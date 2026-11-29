@@ -431,13 +431,6 @@ export function CustomerFinancePanel({
               : t.title
         }
         icon={<OrderIcon name="tag" size={16} />}
-        extra={
-          quote ? (
-            <span className="finance-status">
-              {t.quoteVersion(quote.version)}
-            </span>
-          ) : null
-        }
       >
         {invoice?.status !== 'PAID' && (
           <p className="customer-finance-desc">
