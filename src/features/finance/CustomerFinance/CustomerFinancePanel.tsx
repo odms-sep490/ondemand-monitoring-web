@@ -13,7 +13,7 @@ import type { CustomerQuote, Invoice, MissionPaymentAllocation } from '../types'
 import '../finance.css'
 import { CardComponent, EmptyState } from '../../../shared/components/antd'
 import { OrderIcon } from '../../manager/components/common/OrderIcon'
-import { isNotFound, messageOf } from './customerFinanceHelpers'
+import { isFinanceCancelled, isNotFound, messageOf } from './customerFinanceHelpers'
 import { QuoteSection } from './components/QuoteSection'
 import { InvoiceSection, InvoiceSummary } from './components/InvoiceSection'
 import { RefundStatusSection } from './components/RefundStatusSection'
@@ -272,6 +272,7 @@ export function CustomerFinancePanel({
     return messageOf(cause, t)
   }
 
+  const cancelled = isFinanceCancelled(invoice, quote)
   const showQuote = section !== 'payment'
   const showPayment = section !== 'quote'
   const handedOverMilestones = getHandedOverMissionMilestones(missionPayments)
@@ -283,7 +284,9 @@ export function CustomerFinancePanel({
     <InvoiceSummary invoice={invoice} />
   ) : null
 
-  const invoiceContent = invoice ? (
+  const invoiceContent = invoice ? cancelled ? (
+    <Alert type="info" showIcon message={t.orderCancelled} description={t.cancelledPaymentBody} />
+  ) : (
     <>
       {!isContractDepositReady(invoice) && onOpenContract ? (
         <div className="customer-contract-gate-box">

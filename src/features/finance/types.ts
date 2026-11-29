@@ -121,6 +121,8 @@ export type Quote = {
     | 'CONTRACT_REVIEW_REQUIRED'
     | 'CONTRACT_SYSTEM_RESPONSIBILITY'
     | 'CONTRACT_CUSTOMER_RESPONSIBILITY'
+    | 'MANAGER_REQUEST'
+    | 'CUSTOMER_REQUEST'
     | null
   pricingPolicyId?: string
   pricingPolicyVersion?: number
@@ -175,6 +177,8 @@ export type CustomerQuote = {
     | 'CONTRACT_REVIEW_REQUIRED'
     | 'CONTRACT_SYSTEM_RESPONSIBILITY'
     | 'CONTRACT_CUSTOMER_RESPONSIBILITY'
+    | 'MANAGER_REQUEST'
+    | 'CUSTOMER_REQUEST'
     | null
 }
 
@@ -229,6 +233,8 @@ export type Invoice = {
     | 'CONTRACT_REVIEW_REQUIRED'
     | 'CONTRACT_SYSTEM_RESPONSIBILITY'
     | 'CONTRACT_CUSTOMER_RESPONSIBILITY'
+    | 'MANAGER_REQUEST'
+    | 'CUSTOMER_REQUEST'
     | null
 }
 

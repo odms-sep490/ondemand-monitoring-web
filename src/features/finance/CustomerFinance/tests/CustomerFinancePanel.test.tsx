@@ -344,3 +344,35 @@ describe('CustomerFinancePanel', () => {
     ).toBeInTheDocument()
   })
 })
+
+
+it.each(['all', 'payment'] as const)('prioritizes contract cancellation over an accepted quote in %s', async (section) => {
+  vi.spyOn(financeApi, 'getQuote').mockResolvedValue({ ...quote, status: 'ACCEPTED_BY_CUSTOMER', acceptedAt: '2026-11-29T10:00:00Z' })
+  vi.spyOn(financeApi, 'getInvoice').mockResolvedValue({
+    ...invoice, status: 'CANCELLED', orderCancellationReason: 'MANAGER_REQUEST',
+    contractRequired: true, contractConfirmedAt: null,
+  })
+  render(<CustomerFinancePanel orderId="order-1" section={section} onOpenContract={vi.fn()} />)
+  expect(await screen.findByText('Đơn hàng đã hủy')).toBeInTheDocument()
+  expect(screen.queryByText('Đã chấp nhận báo giá')).toBeNull()
+  expect(screen.queryByText('Chờ quản lý xác nhận hợp đồng trước khi thanh toán tiền cọc.')).toBeNull()
+  expect(screen.queryByText('Còn phải thanh toán')).toBeNull()
+  expect(screen.queryByText(/Tiền cọc 30% cần thanh toán/)).toBeNull()
+  expect(screen.getByText('Không còn khoản phải thanh toán')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Xem hợp đồng' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Thanh toán.*cọc/ })).toBeNull()
+})
+
+it('does not ask for contract verification while a paid cancellation awaits financial review', async () => {
+  vi.spyOn(financeApi, 'getQuote').mockResolvedValue({ ...quote, status: 'ACCEPTED_BY_CUSTOMER' })
+  vi.spyOn(financeApi, 'getInvoice').mockResolvedValue({
+    ...invoice, status: 'PARTIALLY_PAID', paidAmount: 1500000, remainingAmount: 3500000,
+    orderCancellationReason: 'CONTRACT_REVIEW_REQUIRED', contractRequired: true,
+  })
+  render(<CustomerFinancePanel orderId="order-1" onOpenContract={vi.fn()} />)
+  expect(await screen.findByText('Đơn hàng đã hủy')).toBeInTheDocument()
+  expect(screen.queryByText('Đã chấp nhận báo giá')).toBeNull()
+  expect(screen.queryByText('Chờ quản lý xác nhận hợp đồng trước khi thanh toán tiền cọc.')).toBeNull()
+  expect(screen.queryByText('Còn phải thanh toán')).toBeNull()
+  expect(screen.getByText('Đã thanh toán').parentElement).toHaveTextContent('1.500.000')
+})
