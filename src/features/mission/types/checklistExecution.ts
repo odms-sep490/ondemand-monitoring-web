@@ -115,6 +115,9 @@ export type MissionChecklistEvidence = EvidenceEligibility & {
   thumbnailUrl?: string | null
   urlExpiresAt: string | null
 }
+/** Inspector-selected files requiring replacement, scoped to each checklist. */
+export type ChecklistEvidenceRejections = Readonly<Record<string, { mediaIds: readonly string[]; reason: string }>>
+
 export type EvidenceCandidate = EvidenceEligibility & {
   mediaId: string
   fileName: string

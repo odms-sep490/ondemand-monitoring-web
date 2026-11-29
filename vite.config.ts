@@ -4,6 +4,12 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    watch: {
+      // Editors and generators may emit changes before a file is fully written.
+      awaitWriteFinish: { stabilityThreshold: 200, pollInterval: 50 },
+    },
+  },
   resolve: {
     alias: {
       '@noble/hashes/sha2.js': new URL(

@@ -334,6 +334,7 @@ export function CreateMissionForm({
           />
 
           <FlightScheduleCard
+            permitLeadTime={correctionMode}
             durationText={durationText}
             canFillFromCustomer={
               !correctionMode && Boolean(dateRangeFromBrief(brief)[0])

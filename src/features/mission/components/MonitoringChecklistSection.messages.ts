@@ -2,6 +2,11 @@ import { defineMessages } from '../../../shared/i18n'
 
 export const monitoringChecklistMessages = defineMessages({
   vi: {
+    fulfilledStatus: 'Đã nghiệm thu đạt',
+    fulfilledVia: (code?: string | null) => `Hoàn tất qua nhiệm vụ bổ sung${code ? ` · ${code}` : ''}`,
+    fulfilledHint: 'Kết quả hiện tại sử dụng bằng chứng đã nghiệm thu của nhiệm vụ bổ sung. Xem ảnh/video trong phần Kết quả nhiệm vụ bổ sung.',
+    fulfilledHistory: 'Xem đánh giá và bằng chứng trước khi bổ sung',
+    fulfilledHistoryHint: 'Dữ liệu lần đánh giá trước chỉ để tra cứu, không phải kết quả nghiệm thu hiện tại.',
     evidenceCount: (count: number | string) => `${count} bằng chứng`,
     missing: (count: number) => ` · thiếu ${count}`,
     permissionsUnavailable:
@@ -102,6 +107,11 @@ export const monitoringChecklistMessages = defineMessages({
     cancelEditing: 'Hủy chỉnh sửa',
   },
   en: {
+    fulfilledStatus: 'Accepted',
+    fulfilledVia: (code?: string | null) => `Completed through a supplemental mission${code ? ` · ${code}` : ''}`,
+    fulfilledHint: 'The current result uses evidence accepted in the supplemental mission. See its images/videos under Supplemental mission results.',
+    fulfilledHistory: 'View assessment and evidence before remediation',
+    fulfilledHistoryHint: 'The previous assessment is retained for reference and is not the current acceptance result.',
     evidenceCount: (count: number | string) => `${count} evidence files`,
     missing: (count: number) => ` · missing ${count}`,
     permissionsUnavailable:

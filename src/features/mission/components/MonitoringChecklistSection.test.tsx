@@ -1,3 +1,4 @@
+import { inspectionCorrectionApi } from '../inspection/inspectionCorrectionApi'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   fireEvent,
@@ -61,6 +62,29 @@ const props = {
 afterEach(() => vi.restoreAllMocks())
 
 describe('MonitoringChecklistSection', () => {
+  it.each([true, false])('only shows the initial loading message without existing data (compact=%s)', (compact) => {
+    const view = render(<MonitoringChecklistSection {...props} compact={compact} loading data={undefined} />)
+    expect(screen.getByText(/Đang tải danh sách kiểm tra/)).toBeInTheDocument()
+    view.rerender(<MonitoringChecklistSection {...props} compact={compact} loading />)
+    expect(screen.queryByText(/Đang tải danh sách kiểm tra/)).toBeNull()
+    expect(screen.getByText(item.content)).toBeInTheDocument()
+  })
+
+  it('keeps the expanded checklist mounted when background refresh temporarily hides correction controls', async () => {
+    vi.spyOn(inspectionCorrectionApi, 'list').mockResolvedValue([])
+    const view = render(<MonitoringChecklistSection {...props} compact />)
+    const row = view.container.querySelector('.mc-row')!
+    const detail = view.container.querySelector('.mc-detail')!
+    expect(detail).not.toBeNull()
+    view.rerender(<MonitoringChecklistSection {...props} compact loading resultKnown={false} />)
+    expect(screen.queryByText(/Đang tải danh sách kiểm tra/)).toBeNull()
+    expect(view.container.querySelector('.mc-row')).toBe(row)
+    expect(view.container.querySelector('.mc-detail')).toBe(detail)
+    view.rerender(<MonitoringChecklistSection {...props} compact />)
+    expect(view.container.querySelector('.mc-detail')).toBe(detail)
+    await waitFor(() => expect(inspectionCorrectionApi.list).toHaveBeenCalled())
+  })
+
   it('renders all accepted guidance sections from the mission response without edit controls', () => {
     render(
       <MonitoringChecklistSection
@@ -352,7 +376,7 @@ describe('MonitoringChecklistSection', () => {
         { loading: true },
         { error: new Error('reload failed') },
       ])(
-        'does not expose stale capability during unknown/error/loading state %j',
+        'blocks mutations during unknown/error/loading state %j',
         (state) => {
           render(
             <MonitoringChecklistSection
@@ -370,7 +394,8 @@ describe('MonitoringChecklistSection', () => {
               }}
             />,
           )
-          expect(selectionButton()).toBeNull()
+          if ('resultKnown' in state) expect(selectionButton()).toBeNull()
+          else expect(selectionButton()).toBeDisabled()
         },
       )
     },
@@ -607,10 +632,14 @@ describe('MonitoringChecklistSection', () => {
     })
     fireEvent.click(screen.getByText('Lưu mục'))
     expect(save).not.toHaveBeenCalled()
-    expect(screen.getByText('Vui lòng ghi rõ nội dung chưa đạt để người thực hiện bổ sung.')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveClass('mc-note-validation')
+    expect(screen.getByLabelText('Ghi chú nghiệm thu')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Ghi chú nghiệm thu')).toHaveAccessibleDescription('Vui lòng ghi rõ nội dung chưa đạt để người thực hiện bổ sung.')
     fireEvent.change(screen.getByLabelText('Ghi chú nghiệm thu'), {
       target: { value: 'The overview image is blurred' },
     })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByLabelText('Ghi chú nghiệm thu')).toHaveAttribute('aria-invalid', 'false')
     fireEvent.click(screen.getByText('Lưu mục'))
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith(
@@ -785,3 +814,45 @@ it.each(['NON_COMPLIANT', 'NOT_ASSESSED'] as const)(
     ).toBeNull()
   },
 )
+
+it.each([true, false])('uses correction readiness rather than the old completed status (compact=%s)', compact => {
+  const correctedData = { ...data, executions: [{ ...item, executionStatus: 'COMPLETED' as const, evidenceReady: true }] }
+  const view = renderView(<MonitoringChecklistSection {...props} data={correctedData} compact={compact} hideWorkflowPanels completionReadiness={{ e: false }} />)
+  const row = view.container.querySelector('.mc-row')!
+  expect(row).not.toHaveTextContent('Hoàn thành')
+  expect(view.container.querySelector('.mc-item')).not.toHaveClass('is-done')
+  view.rerender(<MonitoringChecklistSection {...props} data={correctedData} compact={compact} hideWorkflowPanels completionReadiness={{ e: true }} />)
+  expect(view.container.querySelector('.mc-row')).toHaveTextContent('Hoàn thành')
+  expect(view.container.querySelector('.mc-item')).toHaveClass('is-done')
+  view.rerender(<MonitoringChecklistSection {...props} data={{ ...correctedData, executions: [{ ...correctedData.executions[0], evidenceReady: false }] }} compact={compact} hideWorkflowPanels completionReadiness={{ e: true }} />)
+  expect(view.container.querySelector('.mc-row')).not.toHaveTextContent('Hoàn thành')
+})
+
+it('does not count an old accepted assessment as a completed correction', () => {
+  const correctedData = { ...data, executions: [{ ...item, executionStatus: 'COMPLETED' as const, assessmentStatus: 'COMPLIANT' as const, evidenceReady: true }] }
+  const view = renderView(<MonitoringChecklistSection {...props} data={correctedData} compact assessmentOnly hideWorkflowPanels completionReadiness={{ e: false }} />)
+  expect(view.container.querySelector('.mc-count')).toHaveTextContent('0 / 1')
+  expect(view.container.querySelector('.mc-item')).not.toHaveClass('is-done')
+  view.rerender(<MonitoringChecklistSection {...props} data={correctedData} compact assessmentOnly hideWorkflowPanels completionReadiness={{ e: true }} />)
+  expect(view.container.querySelector('.mc-count')).toHaveTextContent('1 / 1')
+  expect(view.container.querySelector('.mc-item')).toHaveClass('is-done')
+  expect(correctedData.executions[0].executionStatus).toBe('COMPLETED')
+})
+
+it.each([false, true])('separates accepted supplemental results from the historical failed assessment (compact=%s)', compact => {
+  const fulfilled = { ...item, executionStatus: 'COMPLETED' as const, assessmentStatus: 'NON_COMPLIANT' as const,
+    assessmentNote: 'Ảnh cũ chưa đạt', fulfilledByMissionId: 'child', fulfilledByMissionCode: 'MS-14297', evidenceReady: true }
+  const view = render(<MonitoringChecklistSection {...props} data={{ ...data, executions: [fulfilled] }} compact={compact} assessmentOnly canAssess canAttach canDetach canSelectForCustomer />)
+  const heading = view.container.querySelector('.mc-row')!
+  expect(heading).toHaveTextContent('Đã nghiệm thu đạt')
+  expect(heading).not.toHaveTextContent('Không đạt yêu cầu')
+  const historical = view.container.querySelector('.mc-fulfillment-history') as HTMLDetailsElement
+  expect(historical.open).toBe(false)
+  expect(within(historical).getByText('Ảnh cũ chưa đạt', { exact: false })).not.toBeVisible()
+  fireEvent.click(within(historical).getByText('Xem đánh giá và bằng chứng trước khi bổ sung'))
+  historical.open = true
+  expect(within(historical).getByText('Ảnh cũ chưa đạt', { exact: false })).toBeVisible()
+  expect(within(historical).queryByRole('button', { name: 'Đánh giá' })).not.toBeInTheDocument()
+  expect(within(historical).queryByRole('button', { name: /Thêm (ảnh|bằng chứng)/ })).not.toBeInTheDocument()
+  expect(fulfilled.assessmentStatus).toBe('NON_COMPLIANT')
+})

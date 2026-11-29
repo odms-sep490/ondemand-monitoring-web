@@ -1,3 +1,4 @@
+import { useMissionWorkspaceUpdates } from '../realtime/useMissionWorkspaceUpdates'
 import { SupplementInspectionResult } from './SupplementInspectionResult'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Input, Tag, Radio } from 'antd'
@@ -51,8 +52,6 @@ function CorrectionContent({
     [error, setError] = useState<string | null>(null)
   const [resultRefresh, setResultRefresh] = useState(0)
   const [mode, setMode] = useState<CorrectionMode>('DOSSIER_ADJUSTMENT')
-  const refreshRef = useRef(refresh)
-  refreshRef.current = refresh
   const command = useRef(crypto.randomUUID())
   const active = query.data?.find((row) => row.status !== 'RESOLVED')
   const reviewAttempt = useRef('')
@@ -63,8 +62,7 @@ function CorrectionContent({
     if (requested.length !== active.items.length || !requested.length
       || requested.some(row => row.assessmentStatus === 'NOT_ASSESSED')) return
     const failed = requested.filter(row => row.assessmentStatus === 'NON_COMPLIANT')
-    if (failed.length ? failed.some(row => !row.assessmentNote?.trim())
-      : requested.some(row => !row.readyForFinalApproval)) return
+    if (failed.length || requested.some(row => !row.readyForFinalApproval)) return
     const key = `${active.id}:${active.version}:${reviewSignature}`
     if (reviewAttempt.current === key) return
     reviewAttempt.current = key
@@ -97,18 +95,14 @@ function CorrectionContent({
   })
   const failedRows = rows.filter(
     (row) =>
-      !row.fulfilledByMissionId && row.assessmentStatus === 'NON_COMPLIANT',
+      !row.fulfilledByMissionId && row.assessmentStatus === 'NON_COMPLIANT' &&
+      (!active || active.items.some(item => item.executionId === row.id)),
   )
   const selected = failedRows.map((row) => row.id)
   const reasonFor = (row: MissionChecklistExecution) =>
     reasons[`${row.id}:${row.version}`] ?? row.assessmentNote ?? ''
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (!document.hidden) { query.reload(); refreshRef.current?.() }
-    }, 15000)
-    return () => clearInterval(timer)
-  }, [query.reload])
+  useMissionWorkspaceUpdates(missionId, ['corrections'], query.reload)
   async function act(operation: () => Promise<unknown>) {
     if (busy || query.loading) return
     setBusy(true)
@@ -148,7 +142,13 @@ function CorrectionContent({
   )
     return null
   const reviewingSupplement = !manager && canRequest && Boolean(active?.supplementalMissionId) && active?.supplementalMissionStatus === 'COMPLETED'
+  const returningRequest = canRequest && active?.mode === 'DOSSIER_ADJUSTMENT' && active.status === 'SUBMITTED'
+    && active.items.every(item => rows.some(row => row.id === item.executionId && row.assessmentStatus !== 'NOT_ASSESSED'))
+    && failedRows.length > 0
   const creatingRequest = canRequest && !active && failedRows.length > 0
+  const requiresSelection = (row: MissionChecklistExecution) => mode === 'DOSSIER_ADJUSTMENT' || Boolean(row.evidence?.length)
+  const selectedMedia = (row: MissionChecklistExecution) => (media[`${row.id}:${row.version}`] ?? [])
+    .filter(id => row.evidence?.some(link => link.mediaId === id))
   const composingBelowChecklist = creatingRequest && !(query.data?.length)
   const panelTitle = manager ? t.create : t.title
   if (query.loading && !query.data) return <p role="status">{t.loading}</p>
@@ -204,7 +204,7 @@ function CorrectionContent({
                 ? canRespond
                   ? t.dualRoleGuide
                   : t.inspectorGuide
-                : t.staffGuide}
+                : active?.mode === 'SUPPLEMENTAL_FLIGHT' ? t.flightHint : t.staffGuide}
             </p>
           )}
           {!manager && active && (
@@ -258,7 +258,7 @@ function CorrectionContent({
                   </Tag>
                   <small>{format(row.requestedAt)}</small>
                   <span className="inspection-corrections__count">
-                    {t.itemCount(row.items.length)}
+                    {t.itemCount(row.id === active?.id && row.status === 'OPEN' ? row.items.filter(item => !rows.some(execution => execution.id === item.executionId && execution.assessmentStatus === 'COMPLIANT')).length : row.items.length)}
                   </span>
                 </div>
                 <ol className="inspection-corrections__items">
@@ -273,6 +273,7 @@ function CorrectionContent({
                       </span>
                       <div>
                         <strong>{item.content}</strong>
+                        {row.id === active?.id && row.status === 'OPEN' && rows.some(execution => execution.id === item.executionId && execution.assessmentStatus === 'COMPLIANT') && <Tag color="green">{t.retainedAccepted}</Tag>}
                         <p>{item.reason}</p>
                       </div>
                     </li>
@@ -390,7 +391,7 @@ function CorrectionContent({
           })()}
           </div>
           </div>}
-          {creatingRequest && (
+          {(creatingRequest || returningRequest) && (
             <div className="inspection-corrections__form inspection-corrections__composer">
               <div className="inspection-corrections__meta">
                 <h4>{t.strategy}</h4>
@@ -409,6 +410,12 @@ function CorrectionContent({
                   </span>
                 </Radio>
               </Radio.Group>
+              {returningRequest && <div className="inspection-corrections__recheck-summary">
+                <p>{t.recheckHint}</p>
+                {rows.filter(row => active.items.some(item => item.executionId === row.id)).map(row => (
+                  <div key={row.id}><strong>{row.content}</strong><Tag color={row.assessmentStatus === 'COMPLIANT' ? 'green' : 'red'}>{row.assessmentStatus === 'COMPLIANT' ? t.retainedAccepted : t.failedBadge}</Tag></div>
+                ))}
+              </div>}
               <h4>{t.choose} ({failedRows.length})</h4>
               {failedRows.map((row, index) => (
                 <div
@@ -440,17 +447,22 @@ function CorrectionContent({
                           }
                         />
                       </label>
+                      {requiresSelection(row) && !selectedMedia(row).length && <p className="inspection-corrections__selection-hint">{row.evidence?.length ? t.selectFailed : t.noFilesToReplace}</p>}
+                      {selectedMedia(row).length > 0 && <p className="inspection-corrections__selection-hint">{t.selectedFailedTypes(
+                        (row.evidence ?? []).filter(link => selectedMedia(row).includes(link.mediaId) && link.mediaType === 'IMAGE').length,
+                        (row.evidence ?? []).filter(link => selectedMedia(row).includes(link.mediaId) && link.mediaType === 'VIDEO').length,
+                      )}</p>}
                       {!!row.evidence?.length && (
                         <CorrectionEvidenceGallery
                           missionId={missionId}
                           executionId={row.id}
                           links={row.evidence}
-                          selected={media[row.id] ?? []}
+                          selected={selectedMedia(row)}
                           disabled={disabled}
                           onChange={(ids) =>
                             setMedia((current) => ({
                               ...current,
-                              [row.id]: ids,
+                              [`${row.id}:${row.version}`]: ids,
                             }))
                           }
                         />
@@ -471,28 +483,17 @@ function CorrectionContent({
                   disabled={
                     disabled ||
                     !selected.length ||
-                    failedRows.some((row) => !reasonFor(row).trim())
+                    failedRows.some((row) => !reasonFor(row).trim() || (requiresSelection(row) && !selectedMedia(row).length))
                   }
-                  onClick={() =>
-                    void act(() =>
-                      inspectionCorrectionApi.request(
-                        missionId,
-                        command.current,
-                        selected.map((id) => ({
-                          executionId: id,
-                          expectedVersion: rows.find((row) => row.id === id)!
-                            .version,
-                          reason: reasonFor(
-                            rows.find((row) => row.id === id)!,
-                          ).trim(),
-                          mediaIds: media[id] ?? [],
-                        })),
-                        mode,
-                      ),
-                    )
-                  }
+                  onClick={() => {
+                    const requested = failedRows.map(row => ({ executionId: row.id, expectedVersion: row.version,
+                      reason: reasonFor(row).trim(), mediaIds: selectedMedia(row) }))
+                    void act(() => returningRequest && active
+                      ? inspectionCorrectionApi.decide(missionId, active, 'return', requested.map(item => item.reason).join('\n').slice(0, 2000), requested, mode)
+                      : inspectionCorrectionApi.request(missionId, command.current, requested, mode))
+                  }}
                 >
-                  {t.send}
+                  {returningRequest ? mode === 'SUPPLEMENTAL_FLIGHT' ? t.recheckFlight : t.return : t.send}
                 </Button>
               </div>
             </div>

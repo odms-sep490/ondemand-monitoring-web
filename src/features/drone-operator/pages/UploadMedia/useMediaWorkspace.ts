@@ -55,6 +55,7 @@ const mediaWorkspaceMessages = defineMessages({
 
 export function useMediaWorkspace({
   missionId,
+  inspectionCorrectionId,
   setBusyId,
   setError,
   uploadedMediaIds,
@@ -82,6 +83,7 @@ export function useMediaWorkspace({
   setUploadInfo,
 }: {
   missionId: string | null
+  inspectionCorrectionId?: string
   setBusyId: Dispatch<SetStateAction<string | null>>
   setError: Dispatch<SetStateAction<string | null>>
   uploadedMediaIds: RefObject<Record<string, string>>
@@ -398,7 +400,7 @@ export function useMediaWorkspace({
     setError(null)
     setBatchUploading(true)
     try {
-      const { failures } = await uploadStaffMediaBatch({ missionId, deviceId, files: selectedFiles,
+      const { failures } = await uploadStaffMediaBatch({ missionId, deviceId, files: selectedFiles, inspectionCorrectionId,
         onFileStart: index => setBusyId(`staff-file-${index}`),
         onPrepared: async (mediaId, item) => {
           uploadedMediaIds.current[item.localMediaId] = mediaId
@@ -493,6 +495,7 @@ export function useMediaWorkspace({
   )
   const isBusy = !!busyId || batchUploading || completionSubmitting
   const visibleItems = items
+    .filter((item) => effectiveStatus(item) !== 'REMOVED')
     .filter((item) => {
       if (filter === 'all') return true
       const done = successfullyUploadedStatuses.has(effectiveStatus(item))

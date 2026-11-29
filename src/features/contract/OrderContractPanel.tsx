@@ -259,7 +259,7 @@ function ContractContent({
             : t.status[data.status]}
         </Tag>
       </header>
-      {!embedded && !canReview && (
+      {!embedded && !canReview && data.status !== 'CONFIRMED' && (
         <p className="order-contract-panel__hint">
           {manager
             ? t.managerSubtitle

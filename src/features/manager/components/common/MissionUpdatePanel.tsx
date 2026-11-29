@@ -3,12 +3,14 @@ import { Button, Collapse, Tag } from 'antd'
 import { useState, useEffect, useId, useMemo, useCallback } from 'react'
 import { missionsApi } from '../../api/missionsApi'
 import { customerApi } from '../../../customer/api/customerApi'
+import { reworkFlightStartAllowed } from '../../lib/reworkFlightSchedule'
 import { planningError } from '../../lib/planningErrors'
 import { useI18n } from '../../../../shared/i18n'
 import { missionCreatePageMessages } from '../../pages/MissionCreate/MissionCreatePage.messages'
 import { orderReviewPageMessages } from '../../pages/OrderReview/OrderReviewPage.messages'
 import { humanizeMediaRequirement } from './format'
 import { OrderIcon } from './OrderIcon'
+import { planningPresentationMessages } from './planningPresentation.messages'
 import { missionUpdatePanelMessages } from './MissionUpdatePanel.messages'
 import { PlanningFormModal } from '../../pages/OrderReview/components/PlanningFormModal'
 import { TicketResultReviewCard } from '../../../support/components/TicketResultReviewCard'
@@ -72,6 +74,7 @@ export function MissionUpdatePanel({
   const { t } = useI18n(missionCreatePageMessages)
   const { t: reviewT } = useI18n(orderReviewPageMessages)
   const { t: tu } = useI18n(missionUpdatePanelMessages)
+  const { t: planningCopy } = useI18n(planningPresentationMessages)
   const scopeInputId = useId()
   const rework =
     mission.purpose === 'REWORK' || Boolean(mission.inspectionCorrectionId)
@@ -291,6 +294,10 @@ export function MissionUpdatePanel({
       })
       return
     }
+    if (rework && !reworkFlightStartAllowed(scheduledStart)) {
+      setSubmit({ kind: 'validationFailed', message: t.permitLeadTimeRequired })
+      return
+    }
     const s = new Date(scheduledStart)
     const e = new Date(scheduledEnd)
     if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime()) || e <= s) {
@@ -399,7 +406,7 @@ export function MissionUpdatePanel({
                       <li>
                         {tu.planStatus}{' '}
                         <strong>
-                          {plan.planStatus} ({tu.planVersion(plan.revision)})
+                          {plan.planStatus === 'DRAFT' ? planningCopy.draftBadge : planningCopy.finalizedBadge} ({tu.planVersion(plan.revision)})
                         </strong>
 
                       </li>
@@ -453,6 +460,7 @@ export function MissionUpdatePanel({
                 />
 
                 <FlightScheduleCard
+                  permitLeadTime={rework}
                   durationText={durationText}
                   canFillFromCustomer={
                     !rework && Boolean(dateRangeFromBrief(brief)[0])

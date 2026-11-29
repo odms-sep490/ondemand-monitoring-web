@@ -436,11 +436,11 @@
   padding: 0;
 }
 .ce-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  padding: 8px 0;
+  gap: 12px;
+  padding: 10px 0;
   border-bottom: 1px solid #eef2f7;
 }
 .ce-row:last-child {
@@ -448,11 +448,22 @@
 }
 .ce-thumb {
   flex: none;
-  width: 56px;
+  width: 80px;
   height: 56px;
   overflow: hidden;
   border-radius: 8px;
   background: #e2e8f0;
+}
+.ce-thumb .shared-image-preview,
+.ce-thumb .ant-image,
+.ce-thumb .media-video-thumbnail,
+.ce-thumb .media-video-thumbnail__open,
+.ce-thumb .media-video-poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
 }
 .ce-thumb img,
 .ce-thumb video {
@@ -462,7 +473,6 @@
   object-fit: cover;
 }
 .ce-info {
-  flex: 1 1 calc(100% - 66px);
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -477,6 +487,9 @@
   color: #0f172a;
 }
 .ce-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 12px;
   color: #64748b;
 }
@@ -489,7 +502,6 @@
   color: #b45309;
 }
 .ce-actions {
-  flex: 1 0 100%;
   justify-content: flex-end;
   flex-wrap: wrap;
   display: flex;
@@ -1040,4 +1052,46 @@
   display: block;
   width: 100%;
   min-width: 0;
+}
+
+/* Inspector rejection is separate from technical media approval. */
+.checklist-evidence .ce-row.is-rejected {
+  grid-template-areas: "thumb info actions" "reason reason reason";
+  padding: 10px;
+  border: 1px solid var(--ui-warning-border, #f5d59a);
+  border-radius: 9px;
+  background: var(--ui-warning-soft, #fffaf0);
+  margin-bottom: 8px;
+}
+.ce-row.is-rejected > .ce-thumb { grid-area: thumb; }
+.ce-row.is-rejected > .ce-info { grid-area: info; }
+.ce-row.is-rejected > .ce-actions { grid-area: actions; }
+.ce-row .ce-status.is-rejected { color: var(--ui-warning-text, #92400e); font-weight: 650; }
+.checklist-evidence .ce-row > .ce-rejection-reason {
+  grid-area: reason;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-warning-border, #f5d59a);
+  color: var(--ui-warning-text, #92400e);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.ce-actions .ce-detach-rejected {
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 1px solid var(--ui-warning-border, #f5d59a);
+  border-radius: 7px;
+  background: var(--ui-surface, #fff);
+  color: var(--ui-warning-text, #92400e);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ce-actions .ce-detach-rejected:disabled { opacity: .5; cursor: not-allowed; }
+.ce-actions .ce-detach-rejected:focus-visible { outline: 2px solid #d97706; outline-offset: 2px; }
+.checklist-evidence-grid article.is-rejected { border-color: var(--ui-warning-border, #f5d59a); }
+
+@media (max-width: 480px) {
+  .ce-row.is-rejected > .ce-actions { flex-direction: column; align-items: stretch; gap: 6px; }
 }

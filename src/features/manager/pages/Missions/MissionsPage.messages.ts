@@ -2,6 +2,10 @@ import { defineMessages } from '../../../../shared/i18n'
 
 export const missionsPageMessages = defineMessages({
   vi: {
+    actionRequired: 'Cần xử lý',
+    processRequest: 'Xử lý yêu cầu',
+    planSupplement: 'Lập kế hoạch',
+    actionLabels: { CUSTOMER_REVISION: 'Khách yêu cầu chỉnh sửa', REWORK_PLANNING: 'Cần lập kế hoạch thực hiện lại', INSPECTION_FLIGHT_PLANNING: 'Cần lập kế hoạch bay bổ sung' },
     reworkBadge: 'Thực hiện lại',
     statusChips: {
       ALL: 'Tất cả',
@@ -114,6 +118,10 @@ export const missionsPageMessages = defineMessages({
       `${accepted}/${total} đã nhận`,
   },
   en: {
+    actionRequired: 'Needs action',
+    processRequest: 'Review request',
+    planSupplement: 'Plan mission',
+    actionLabels: { CUSTOMER_REVISION: 'Customer requested changes', REWORK_PLANNING: 'Rework planning required', INSPECTION_FLIGHT_PLANNING: 'Supplemental flight planning required' },
     reworkBadge: 'Rework',
     statusChips: {
       ALL: 'All',

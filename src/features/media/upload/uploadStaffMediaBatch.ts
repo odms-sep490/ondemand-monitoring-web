@@ -6,12 +6,14 @@ import type { StaffFileSelection } from '../capture/captureTime'
 /** Each file is explicitly submitted once; transport/validation remains owned by the media API. */
 export async function uploadStaffMediaBatch({
   missionId,
+  inspectionCorrectionId,
   deviceId,
   files,
   onPrepared,
   onFileStart,
 }: {
   missionId: string
+  inspectionCorrectionId?: string
   deviceId: string
   files: StaffFileSelection[]
   onPrepared?: (mediaId: string, item: LocalMedia) => Promise<void>
@@ -33,6 +35,7 @@ export async function uploadStaffMediaBatch({
           onPrepared,
           declaration,
           uploadIntentId,
+          inspectionCorrectionId,
         )
       } catch (cause) {
         const english = getLanguage() === 'en'

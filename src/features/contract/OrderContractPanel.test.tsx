@@ -231,7 +231,7 @@ it('confirmed state notifies the parent once and shows the review history', asyn
       onConfirmed={confirmed}
     />,
   )
-  await screen.findByText(/Hợp đồng đã được xác nhận. Khi đã đủ cọc/)
+  await screen.findByText(/Hợp đồng đã được xác nhận. Bản hợp đồng và lịch sử xử lý/)
   expect(confirmed).toHaveBeenCalledTimes(1)
   expect(screen.getByText('Lần gửi 1')).toBeInTheDocument()
 })
@@ -410,4 +410,16 @@ it('blocks checkout while a signed contract is pending manager verification', as
   await screen.findByRole('button', { name: 'Tải hợp đồng chính thức' })
   expect(screen.queryByRole('button', { name: 'Đi tới thanh toán' })).toBeNull()
   expect(proceed).not.toHaveBeenCalled()
+})
+
+it.each(['vi', 'en'] as const)('confirmed contracts show archival guidance without obsolete signing or deposit instructions (%s)', async (lang) => {
+  setLanguage(lang)
+  vi.spyOn(contractApi, 'get').mockResolvedValue({ ...base, status: 'CONFIRMED' })
+  render(<OrderContractPanel orderId="order" mode="customer" />)
+  expect(await screen.findByText(lang === 'vi'
+    ? 'Hợp đồng đã được xác nhận. Bản hợp đồng và lịch sử xử lý được lưu tại đây để tra cứu.'
+    : 'The contract is confirmed. The contract document and processing history remain available here for reference.')).toBeInTheDocument()
+  expect(screen.queryByText(/Khi đã đủ cọc|Planning can proceed once the deposit is paid/)).not.toBeInTheDocument()
+  expect(screen.queryByText('Ký bên ngoài hệ thống · Gửi bản PDF đã ký để quản lý xác nhận.')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Gửi hợp đồng đã ký' })).not.toBeInTheDocument()
 })

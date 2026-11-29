@@ -382,6 +382,7 @@ export const operatorMediaApi = {
     onPrepared?: (mediaId: string, item: LocalMedia) => Promise<void>,
     declaration: CaptureTimeDeclaration = { captureTimeSource: 'STAFF_CONFIRMED', captureTimeZone: 'Asia/Ho_Chi_Minh', captureTimeConfirmationReason: 'Staff confirmed capture time' },
     uploadIntentId?: string,
+    inspectionCorrectionId?: string,
   ): Promise<string> {
     if (!capturedAt || !Number.isFinite(Date.parse(capturedAt))) {
       throw new Error('Vui lòng xác nhận thời gian chụp/quay của tệp.')
@@ -409,7 +410,7 @@ export const operatorMediaApi = {
         `/missions/${encodeURIComponent(missionId)}/staff-media-uploads`,
         'POST',
         { deviceId, localMediaId, mediaType, fileName: file.name, contentType,
-          fileSize: file.size, checksumSha256, capturedAt: item.capturedAt, sourceType: 'DRONE_CAMERA', ...declaration },
+          fileSize: file.size, checksumSha256, capturedAt: item.capturedAt, sourceType: 'DRONE_CAMERA', ...declaration, inspectionCorrectionId },
       )
       await onPrepared?.(plan.mediaId, { ...item, backendMediaId: plan.mediaId, status: plan.status as LocalMedia['status'] })
       if (terminalUploadedStatuses.has(plan.status)) return plan.mediaId

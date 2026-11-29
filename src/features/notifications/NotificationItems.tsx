@@ -14,6 +14,7 @@ import { notificationsMessages } from './notifications.messages'
 import type { AppNotification } from './types'
 
 const iconByType = {
+  MANAGER_MISSION_ACTION_REQUIRED: AlertOutlined,
   ORDER_CONTRACT_ISSUED: FileTextOutlined,
   ORDER_CONTRACT_SUBMITTED: FileTextOutlined,
   ORDER_CONTRACT_CHANGES_REQUESTED: AlertOutlined,
@@ -55,6 +56,10 @@ export function notificationCopy(
   t: (typeof notificationsMessages)['vi'],
 ) {
   const reference = notification.reference || notification.entityId
+  if (notification.type === 'MANAGER_MISSION_ACTION_REQUIRED') return {
+    title: t.missionActionTitles[notification.action?.kind ?? 'CUSTOMER_REVISION'],
+    description: t.missionActionDescription.replace('{reference}', reference),
+  }
   const copy = {
     ORDER_CONTRACT_ISSUED: [t.contractIssuedTitle, t.contractIssuedDescription],
     ORDER_CONTRACT_SUBMITTED: [

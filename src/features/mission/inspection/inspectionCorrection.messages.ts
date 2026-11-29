@@ -1,6 +1,10 @@
 import { defineMessages } from '../../../shared/i18n'
 export const inspectionCorrectionMessages = defineMessages({
   vi: {
+    recheckFlight: 'Yêu cầu bay bổ sung',
+    retainedAccepted: 'Đạt · Giữ nguyên',
+    recheckHint: 'Giữ nguyên các mục đã đạt. Chọn hướng xử lý cho các mục còn không đạt.',
+    selectedFailedTypes: (images: number, videos: number) => `Cần thay tối thiểu: ${images} ảnh mới · ${videos} video mới`,
     reviewTitle: 'Kiểm tra kết quả bổ sung',
     reviewHint:
       'Đối chiếu yêu cầu với bằng chứng mới, sau đó ghi nhận kết luận.',
@@ -83,7 +87,9 @@ export const inspectionCorrectionMessages = defineMessages({
     newRequest: 'Tạo yêu cầu bổ sung',
     choose: 'Các checklist không đạt cần bổ sung',
     reason: 'Nội dung cần bổ sung',
-    media: 'Media liên quan (không bắt buộc)',
+    media: 'Tệp chưa đạt cần thay thế',
+    selectFailed: 'Chọn ít nhất một tệp chưa đạt. Số ảnh/video đã chọn là số tệp mới tối thiểu phải thay thế.',
+    noFilesToReplace: 'Mục này chưa có tệp để thay thế. Hãy chọn yêu cầu bay bổ sung nếu thiếu bằng chứng.',
     send: 'Ghi nhận yêu cầu bổ sung',
     note: 'Ghi chú xử lý',
     resubmit: 'Gửi lại để nghiệm thu',
@@ -123,6 +129,10 @@ export const inspectionCorrectionMessages = defineMessages({
     number: 'Yêu cầu',
   },
   en: {
+    recheckFlight: 'Request supplemental flight',
+    retainedAccepted: 'Passed · Retained',
+    recheckHint: 'Accepted items remain unchanged. Choose how to address the remaining failed items.',
+    selectedFailedTypes: (images: number, videos: number) => `Minimum replacements: ${images} new images · ${videos} new videos`,
     reviewTitle: 'Review supplemental results',
     reviewHint:
       'Compare the requested corrections with the new evidence, then record your decision.',
@@ -208,7 +218,9 @@ export const inspectionCorrectionMessages = defineMessages({
     newRequest: 'Request corrections',
     choose: 'Failed checklists requiring correction',
     reason: 'Required correction',
-    media: 'Related media (optional)',
+    selectFailed: 'Select at least one failed file. The selected image/video counts are the minimum new replacements required.',
+    noFilesToReplace: 'This item has no files to replace. Choose a supplemental flight when evidence is missing.',
+    media: 'Failed files requiring replacement',
     send: 'Record correction request',
     note: 'Remediation note',
     resubmit: 'Resubmit for inspection',

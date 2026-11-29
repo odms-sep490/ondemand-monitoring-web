@@ -8,6 +8,7 @@ import { missionsApi } from '../../api/missionsApi'
 import { managerHref } from '../../routes'
 import { ApiError } from '../../../../shared/api/httpClient'
 import { planningApi } from '../../api/planningApi'
+import { reworkFlightStartAllowed } from '../../lib/reworkFlightSchedule'
 import { planningError } from '../../lib/planningErrors'
 import type { SubmitState } from './createMissionTypes'
 import type { UseApiQueryState } from '../../../../shared/hooks/useApiQuery'
@@ -91,8 +92,8 @@ export function useCreateMissionSubmit({
       })
       return
     }
-    if ((reworkCase || internalCorrection) && startDate <= new Date()) {
-      setSubmit({ kind: 'validationFailed', message: t.reworkFutureRequired })
+    if ((reworkCase || internalCorrection) && !reworkFlightStartAllowed(scheduledStart)) {
+      setSubmit({ kind: 'validationFailed', message: t.permitLeadTimeRequired })
       return
     }
     const reworkItems = reworkCase?.items.filter(

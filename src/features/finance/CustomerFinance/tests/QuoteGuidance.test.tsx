@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { setLanguage } from '../../../../shared/i18n'
 import { QuoteSection } from '../components/QuoteSection'
 import type { CustomerQuote } from '../../types'
@@ -17,6 +17,7 @@ const quote: CustomerQuote = {
   items: [],
 }
 describe('quote acceptance guidance', () => {
+  beforeEach(() => setLanguage('vi'))
   it('does not warn for valid empty catalog snapshots or infer custom work from absent snapshots', () => {
     const view = render(
       <QuoteSection
@@ -31,7 +32,7 @@ describe('quote acceptance guidance', () => {
         accept={async () => {}}
       />,
     )
-    expect(screen.queryByText('Hướng dẫn thuộc báo giá này')).toBeNull()
+    expect(screen.queryByText('Hướng dẫn thực hiện yêu cầu bổ sung')).toBeNull()
     expect(screen.queryByText(/Báo giá chưa có hướng dẫn/)).toBeNull()
     view.rerender(
       <QuoteSection
@@ -43,7 +44,7 @@ describe('quote acceptance guidance', () => {
         accept={async () => {}}
       />,
     )
-    expect(screen.queryByText('Hướng dẫn thuộc báo giá này')).toBeNull()
+    expect(screen.queryByText('Hướng dẫn thực hiện yêu cầu bổ sung')).toBeNull()
   })
 
   it('shows every section of the quote snapshot alongside acceptance', () => {
@@ -73,6 +74,15 @@ describe('quote acceptance guidance', () => {
         accept={async () => {}}
       />,
     )
+    expect(screen.getByRole('heading', { name: 'Hướng dẫn thực hiện yêu cầu bổ sung' })).toBeInTheDocument()
+    for (const label of ['Nội dung sẽ thực hiện', 'Cách thực hiện', 'Thông tin cần cung cấp', 'Kết quả bạn sẽ nhận']) {
+      expect(screen.getByRole('heading', { name: label })).toBeInTheDocument()
+    }
+    expect(screen.queryByText('Hướng dẫn thuộc báo giá này')).toBeNull()
+    expect(screen.queryByText('Chi tiết thực hiện')).toBeNull()
+    act(() => setLanguage('en'))
+    expect(screen.getByRole('heading', { name: 'Additional request work details' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'What you will receive' })).toBeInTheDocument()
     for (const text of [
       'Frozen scope',
       'Frozen steps',
@@ -81,7 +91,7 @@ describe('quote acceptance guidance', () => {
     ])
       expect(screen.getByText(text)).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: /Chấp nhận/ }),
+      screen.getByRole('button', { name: 'Accept quote' }),
     ).toBeInTheDocument()
   })
   it('renders accepted legacy quotes with a missing-guidance notice in both languages', () => {

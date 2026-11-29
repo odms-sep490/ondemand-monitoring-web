@@ -139,7 +139,7 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 describe('Upload media and monitoring workspace', () => {
-  it('lets Staff add a drone capture from the SD card inside the Mission media workspace', async () => {
+  it.each([undefined, 'open-correction'])('lets Staff upload with the exact correction context %s', async (inspectionCorrectionId) => {
     vi.mocked(missionApi.getPermissions).mockResolvedValue({
       ...permissions,
       canUploadMedia: true,
@@ -147,7 +147,7 @@ describe('Upload media and monitoring workspace', () => {
     const uploadStaffFile = vi
       .spyOn(operatorMediaApi, 'uploadStaffFile')
       .mockResolvedValue('staff-media-1')
-    render(<UploadMediaPage missionId="m" />)
+    render(<UploadMediaPage missionId="m" inspectionCorrectionId={inspectionCorrectionId} />)
 
     const picker = await screen.findByLabelText(
       'Thêm ảnh/video từ thẻ nhớ drone',
@@ -170,6 +170,7 @@ describe('Upload media and monitoring workspace', () => {
         expect.any(Function),
         expect.objectContaining({ captureTimeSource: 'STAFF_CONFIRMED' }),
         expect.any(String),
+        inspectionCorrectionId,
       ),
     )
   })
@@ -711,4 +712,77 @@ it('redirects reporting Staff away from the retired dossier screen', async () =>
   active.actualEndAt = '2026-11-16T12:00:00Z'
   render(<UploadMediaPage missionId="m" mode="checklist" />)
   await waitFor(() => expect(window.location.hash).toBe('#portal/staff/missions/m'))
+})
+
+it('shows import and the open media library without task or recovery panels in the correction upload step', async () => {
+  vi.mocked(operatorMediaApi.reviewItems).mockResolvedValue([{ ...media, backendMediaId: 'uploaded-capture' }])
+  vi.mocked(missionApi.getPermissions).mockResolvedValue({ ...permissions, canUploadMedia: true })
+  const view = render(<UploadMediaPage missionId="m" mode="media" embedded correctionStage="evidence" />)
+  expect(await screen.findByLabelText('Thêm ảnh/video từ thẻ nhớ drone')).toBeInTheDocument()
+  expect(await screen.findByTitle('capture.jpg')).toBeVisible()
+  expect(view.container.querySelector('.upload-media-page')).toHaveClass('is-correction-upload')
+  expect(view.container.querySelector('.upload-media-correction-library')).not.toBeNull()
+  expect(view.container.querySelector('.upload-media-transfer')).toBeNull()
+  expect(screen.queryByText('Trạng thái tải lên và khôi phục')).toBeNull()
+  expect(screen.queryByText(/Tác vụ bằng chứng/)).toBeNull()
+})
+
+it('uses remote previews, hides controller controls and offers removal for uploaded drone files during correction', async () => {
+  vi.mocked(missionApi.getPermissions).mockResolvedValue({ ...permissions, canUploadMedia: true })
+  vi.mocked(operatorMediaApi.status).mockResolvedValue({ status: 'AVAILABLE', attemptNumber: 1 } as never)
+  vi.mocked(operatorMediaApi.reviewItems).mockResolvedValue([
+    { ...media, backendMediaId: 'server-image', version: 3, status: 'AVAILABLE', staffCreated: false,
+      uploadChannel: 'FLIGHT_CONTROLLER', localPreviewUrl: 'http://controller/local.jpg',
+      previewUrl: 'https://example.test/server-preview.jpg', thumbnailUrl: 'https://example.test/server-thumb.jpg' },
+    { ...media, localMediaId: 'video', backendMediaId: 'server-video', version: 4, status: 'AVAILABLE', staffCreated: false,
+      uploadChannel: 'FLIGHT_CONTROLLER', mediaType: 'VIDEO', contentType: 'video/mp4', fileName: 'clip.mp4',
+      localPreviewUrl: 'http://controller/local.mp4', thumbnailUrl: 'https://example.test/server-poster.jpg',
+      previewUrl: 'https://example.test/server-preview.mp4' },
+  ])
+  const view = render(<UploadMediaPage missionId="m" mode="media" embedded correctionStage="evidence" />)
+  expect(await screen.findByRole('button', { name: 'Gỡ ảnh/video: capture.jpg' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Gỡ ảnh/video: clip.mp4' })).toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: 'Kiểm tra bản gốc' })).toHaveLength(2)
+  expect(screen.queryByRole('button', { name: 'Xem tệp trên thiết bị' })).toBeNull()
+  expect(screen.queryByText('Xem trước')).toBeNull()
+  expect(view.container.querySelector('.upload-media-more')).toBeNull()
+  expect(screen.getByAltText('capture.jpg')).toHaveAttribute('src', 'https://example.test/server-thumb.jpg')
+  expect(screen.getByRole('button', { name: 'Xem video clip.mp4' }).querySelector('img')).toHaveAttribute('src', 'https://example.test/server-poster.jpg')
+})
+it('does not restore a removed server asset from the old controller manifest', async () => {
+  vi.mocked(operatorMediaApi.reviewItems).mockResolvedValue([{ ...media, backendMediaId: 'removed', status: 'AVAILABLE' }])
+  vi.mocked(operatorMediaApi.status).mockResolvedValue({ status: 'REMOVED', attemptNumber: 1 } as never)
+  const view = render(<UploadMediaPage missionId="m" mode="media" embedded correctionStage="evidence" />)
+  await waitFor(() => expect(operatorMediaApi.status).toHaveBeenCalledWith('removed'))
+  await waitFor(() => expect(view.container.querySelectorAll('.upload-media-card')).toHaveLength(0))
+})
+
+it('reserves the upload section before permissions arrive while keeping the media list visible', async () => {
+  let resolvePermissions!: (value: typeof permissions) => void
+  const pending = new Promise<typeof permissions>(resolve => { resolvePermissions = resolve })
+  vi.mocked(missionApi.getPermissions).mockReturnValue(pending)
+  render(<UploadMediaPage missionId="m" mode="media" embedded correctionStage="evidence" />)
+  expect(screen.getByRole('status', { name: 'Đang chuẩn bị khu vực tải tệp…' })).toBeInTheDocument()
+  expect(screen.queryByLabelText('Thêm ảnh/video từ thẻ nhớ drone')).toBeNull()
+  await act(async () => { resolvePermissions({ ...permissions, canUploadMedia: true }) })
+  expect(await screen.findByLabelText('Thêm ảnh/video từ thẻ nhớ drone')).toBeInTheDocument()
+  expect(screen.queryByRole('status', { name: 'Đang chuẩn bị khu vực tải tệp…' })).toBeNull()
+})
+
+it('does not offer a controller-only capture as a correction file after the flight', async () => {
+  vi.mocked(operatorMediaApi.reviewItems).mockResolvedValue([{ ...media, fileName: 'only-on-drone.jpg', backendMediaId: undefined, uploadChannel: 'FLIGHT_CONTROLLER', localAvailable: true }])
+  render(<UploadMediaPage missionId="m" mode="media" embedded correctionStage="evidence" />)
+  await screen.findByText('Danh sách ảnh/video')
+  expect(screen.queryByText('only-on-drone.jpg')).not.toBeInTheDocument()
+})
+
+it('passes correction readiness to the checklist presentation despite a previously completed execution', async () => {
+  const baseline = await checklistExecutionApi.getMissionChecklistExecutions('m')
+  vi.mocked(checklistExecutionApi.getMissionChecklistExecutions).mockResolvedValue({ ...baseline,
+    executions: baseline.executions.map(row => ({ ...row, executionStatus: 'COMPLETED', evidenceReady: true })),
+  })
+  const view = render(<UploadMediaPage missionId="m" mode="checklist" embedded correctionStage="evidence" completionReadiness={{ e: false }} />)
+  await screen.findByText('Quan sát hàng rào')
+  expect(view.container.querySelector('.mc-item')).not.toHaveClass('is-done')
+  expect(view.container.querySelector('.mc-row')).not.toHaveTextContent('Hoàn thành')
 })

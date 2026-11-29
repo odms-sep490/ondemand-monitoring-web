@@ -236,6 +236,7 @@ it('automatically includes every failed checklist with its assessment note and e
   expect(screen.getByDisplayValue('Coverage missing')).toBeInTheDocument()
   expect(screen.queryByText('Inspect exit')).toBeNull()
   expect(screen.queryByRole('checkbox', { name: 'Inspect fence' })).toBeNull()
+  fireEvent.click(screen.getByRole('radio', { name: 'Cần thực hiện chuyến bay bổ sung' }))
   fireEvent.click(
     screen.getByRole('button', { name: 'Ghi nhận yêu cầu bổ sung' }),
   )
@@ -253,7 +254,7 @@ it('automatically includes every failed checklist with its assessment note and e
         reason: 'Coverage missing',
         mediaIds: [],
       },
-    ], 'DOSSIER_ADJUSTMENT'),
+    ], 'SUPPLEMENTAL_FLIGHT'),
   )
 })
 it('hides the correction panel when no checklist has failed and no history exists', async () => {
@@ -454,3 +455,53 @@ it('shows next-step guidance on the original mission only when remaining checkli
   ).toBeNull()
 })
 
+
+const failedPhoto = { evidenceId: 'e-photo', mediaId: 'photo', mediaType: 'IMAGE', fileName: 'failed.jpg', mediaStatus: 'AVAILABLE', sourceType: 'DRONE_CAMERA', eligibleForOperationalReadiness: true } as unknown as NonNullable<MissionChecklistExecution['evidence']>[number]
+it('requires selecting failed files before submitting a dossier correction', async () => {
+  vi.spyOn(inspectionCorrectionApi, 'list').mockResolvedValue([])
+  const request = vi.spyOn(inspectionCorrectionApi, 'request').mockResolvedValue(batch)
+  render(<InspectionCorrectionPanel missionId="m1" rows={[{ ...rows[0], assessmentNote: 'Blurred', evidence: [failedPhoto] }]} canRequest />)
+  const send = await screen.findByRole('button', { name: 'Ghi nhận yêu cầu bổ sung' })
+  expect(send).toBeDisabled()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Chọn tệp liên quan failed.jpg' }))
+  expect(send).toBeEnabled()
+  fireEvent.click(send)
+  await waitFor(() => expect(request).toHaveBeenCalledWith('m1', expect.any(String), [expect.objectContaining({ mediaIds: ['photo'] })], 'DOSSIER_ADJUSTMENT'))
+})
+it('requires a fresh failed-file selection when returning a submitted dossier', async () => {
+  const active = { ...batch, mode: 'DOSSIER_ADJUSTMENT' as const, status: 'SUBMITTED' as const }
+  vi.spyOn(inspectionCorrectionApi, 'list').mockResolvedValue([active])
+  const reconcile = vi.spyOn(inspectionCorrectionApi, 'reconcileChecklistReview').mockResolvedValue(true)
+  const decide = vi.spyOn(inspectionCorrectionApi, 'decide').mockResolvedValue(batch)
+  render(<InspectionCorrectionPanel missionId="m1" rows={[{ ...rows[0], assessmentNote: 'Still blurred', evidence: [failedPhoto] }]} canRequest />)
+  const send = await screen.findByRole('button', { name: 'Yêu cầu sửa tiếp' })
+  expect(send).toBeDisabled()
+  expect(reconcile).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Chọn tệp liên quan failed.jpg' }))
+  fireEvent.click(send)
+  await waitFor(() => expect(decide).toHaveBeenCalledWith('m1', active, 'return', 'Still blurred', [expect.objectContaining({ executionId: 'bad', mediaIds: ['photo'], expectedVersion: 3 })], 'DOSSIER_ADJUSTMENT'))
+})
+
+it('lets the Inspector switch a mixed reinspection to a flight for failed items only', async () => {
+  const active = { ...batch, mode: 'DOSSIER_ADJUSTMENT' as const, status: 'SUBMITTED' as const,
+    items: [...batch.items, { ...batch.items[0], executionId: 'good', content: 'Inspect exit' }] }
+  vi.spyOn(inspectionCorrectionApi, 'list').mockResolvedValue([active])
+  const decide = vi.spyOn(inspectionCorrectionApi, 'decide').mockResolvedValue(batch)
+  render(<InspectionCorrectionPanel missionId="m1" rows={[{ ...rows[0], assessmentNote: 'Still blurred', evidence: [failedPhoto] }, rows[1]]} canRequest />)
+  fireEvent.click(await screen.findByRole('radio', { name: 'Cần thực hiện chuyến bay bổ sung' }))
+  expect(screen.getByText('Đạt · Giữ nguyên')).toBeInTheDocument()
+  const send = screen.getByRole('button', { name: 'Yêu cầu bay bổ sung' })
+  expect(send).toBeDisabled()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Chọn tệp liên quan failed.jpg' }))
+  fireEvent.click(send)
+  await waitFor(() => expect(decide).toHaveBeenCalledWith('m1', active, 'return', 'Still blurred',
+    [{ executionId: 'bad', expectedVersion: 3, reason: 'Still blurred', mediaIds: ['photo'] }], 'SUPPLEMENTAL_FLIGHT'))
+})
+it('does not offer a reinspection decision until every requested checklist is assessed', async () => {
+  const active = { ...batch, mode: 'DOSSIER_ADJUSTMENT' as const, status: 'SUBMITTED' as const,
+    items: [...batch.items, { ...batch.items[0], executionId: 'good' }] }
+  vi.spyOn(inspectionCorrectionApi, 'list').mockResolvedValue([active])
+  render(<InspectionCorrectionPanel missionId="m1" rows={[rows[0], { ...rows[1], assessmentStatus: 'NOT_ASSESSED' }]} canRequest />)
+  await screen.findByText('Kiểm tra lại hồ sơ')
+  expect(screen.queryByRole('radio', { name: 'Cần thực hiện chuyến bay bổ sung' })).not.toBeInTheDocument()
+})
