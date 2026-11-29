@@ -223,7 +223,7 @@ function MissionChecklistContent({
           }
           resultStatus={monitoring.data?.result?.approvalStatus ?? null}
           resultNote={monitoring.data?.result?.reviewNote}
-          resultKnown={!monitoring.loading && !monitoring.error}
+          resultKnown={Boolean(monitoring.data)}
           refresh={refreshChecklist}
           loadEvidenceCandidates={loadEvidenceCandidates}
           attachEvidenceCandidates={(items, execution) =>
