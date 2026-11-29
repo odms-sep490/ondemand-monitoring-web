@@ -224,7 +224,7 @@ export function FlightControlTools({
           style={{
             position: 'absolute',
             right: 0,
-            bottom: 46,
+            bottom: 'calc(100% + 8px)',
             display: 'grid',
             gridTemplateColumns: 'repeat(3, 48px)',
             gap: 5,
