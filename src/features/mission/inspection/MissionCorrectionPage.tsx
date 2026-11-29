@@ -316,6 +316,7 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
                     mode={step === 'media' ? 'media' : 'checklist'}
                     embedded
                     correctionStage="evidence"
+                    inspectionCorrectionId={correction?.mode === 'DOSSIER_ADJUSTMENT' ? correction.id : undefined}
                     executionIds={executionIds}
                     onBusyChange={setWorkspaceBusy}
                     onEvidenceChanged={refresh}

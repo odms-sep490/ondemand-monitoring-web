@@ -24,12 +24,18 @@ const messages = {
     missing: 'Không đọc được thời gian chụp/quay. Vui lòng bổ sung và ghi lý do.',
     metadata: 'Tự đọc từ siêu dữ liệu',
     assumed: 'Siêu dữ liệu thiếu múi giờ; áp dụng UTC+7.',
-    invalid:
-      'Thời gian ngoài cửa sổ bay hoặc trong tương lai. Hãy kiểm tra tệp và Nhiệm vụ.',
+    invalid: 'Thời gian chụp/quay không hợp lệ.',
+    future: 'Thời gian chụp/quay đang ở tương lai. Hãy nhập thời điểm thực tế tệp được ghi lại.',
+    outside: 'Thời gian chụp/quay nằm ngoài khoảng bay cho phép bên dưới. Hãy đối chiếu tệp và nhật ký chuyến bay.',
+    allowedWindow: 'Khoảng thời gian chụp/quay cho phép (UTC+7)',
+    unknownStart: 'Chưa xác định thời điểm bắt đầu',
+    windowHint: 'Cho phép lệch 30 phút quanh thời gian bay, không vượt quá hiện tại. Đây là thời gian chụp/quay, không phải thời gian tải lên.',
+
     confirm: 'Nhân viên xác nhận thủ công thời gian này',
     reason: 'Lý do xác nhận hoặc điều chỉnh thời gian',
     upload: 'Tải lên các tệp đã xác nhận',
     clear: 'Bỏ danh sách',
+    dossierHint: 'Bổ sung hồ sơ nghiệm thu: không giới hạn theo giờ bay cũ. Nhập đúng thời gian chụp/quay; tệp thiếu hoặc sửa thời gian phải có lý do xác nhận. Inspector sẽ kiểm tra bằng chứng trước khi nghiệm thu.',
     hint: 'Mỗi tệp có thời gian riêng. Tệp thiếu hoặc cần sửa thời gian phải có lý do xác nhận.',
     error: 'Không thể chuẩn bị danh sách tệp.',
   },
@@ -46,12 +52,18 @@ const messages = {
       'Capture time unavailable. Enter the time and a confirmation reason.',
     metadata: 'Read from metadata',
     assumed: 'Metadata has no timezone; UTC+7 assumed.',
-    invalid:
-      'Time is outside the flight window or in the future. Check the file and Mission.',
+    invalid: 'Invalid capture time.',
+    future: 'Capture time is in the future. Enter when the file was actually recorded.',
+    outside: 'Capture time is outside the permitted flight window shown below. Check the file and flight log.',
+    allowedWindow: 'Allowed capture time window (UTC+7)',
+    unknownStart: 'Start time unavailable',
+    windowHint: 'Allows 30 minutes around the flight, up to the current time. Enter the capture time, not the upload time.',
+
     confirm: 'Confirm this capture time manually',
     reason: 'Reason for confirming or correcting capture time',
     upload: 'Upload confirmed files',
     clear: 'Clear selection',
+    dossierHint: 'Acceptance dossier correction: the original flight window does not apply. Enter the actual capture time; missing or corrected times require a reason. The Inspector will review the evidence before acceptance.',
     hint: 'Each file has its own capture time. Missing or corrected times require a confirmation reason.',
     error: 'Unable to prepare selected files.',
   },
@@ -70,14 +82,16 @@ export function StaffMediaImportPanel({
   flightEnd,
   onUpload,
   theme = 'light',
+  capturePolicy = 'FLIGHT',
 }: {
+  capturePolicy?: 'FLIGHT' | 'DOSSIER_ADJUSTMENT'
   theme?: 'light' | 'dark'
   disabled: boolean
   flightStart?: string | null
   flightEnd?: string | null
   onUpload: (files: StaffFileSelection[]) => Promise<void>
 }) {
-  const { t } = useI18n(messages)
+  const { t, lang } = useI18n(messages)
   const [rows, setRows] = useState<Row[]>([])
   const [reading, setReading] = useState(false)
   const [error, setError] = useState(false)
@@ -88,16 +102,25 @@ export function StaffMediaImportPanel({
     },
     [],
   )
-  const outsideWindow = (instant: string) =>
-    Date.parse(instant) > Date.now() ||
-    Boolean(
-      flightStart && Date.parse(instant) < Date.parse(flightStart) - 1800000,
-    ) ||
-    Boolean(flightEnd && Date.parse(instant) > Date.parse(flightEnd) + 1800000)
+  const dossierUpload = capturePolicy === 'DOSSIER_ADJUSTMENT'
+  const start = !dossierUpload && flightStart ? Date.parse(flightStart) : Number.NaN
+  const end = !dossierUpload && flightEnd ? Date.parse(flightEnd) : Number.NaN
+  const earliest = Number.isFinite(start) ? start - 1800000 : undefined
+  const latest = Math.min(Number.isFinite(end) ? end + 1800000 : Date.now(), Date.now())
+  const timeError = (instant: string): string | null => {
+    const time = Date.parse(instant)
+    if (!Number.isFinite(time) || time < Date.parse('2000-01-01T00:00:00Z')) return t.invalid
+    if (time > Date.now()) return t.future
+    if ((earliest !== undefined && time < earliest) || (Number.isFinite(end) && time > end + 1800000)) return t.outside
+    return null
+  }
+  const formatWindow = (time: number) => new Intl.DateTimeFormat(lang === 'vi' ? 'vi-VN' : 'en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'medium', hour12: false,
+  }).format(new Date(time))
   const selection = (row: Row): StaffFileSelection | null => {
     try {
       const capturedAt = vietnamInputToInstant(row.localTime)
-      if (outsideWindow(capturedAt)) return null
+      if (timeError(capturedAt)) return null
       const unchanged =
         !row.staffConfirmed &&
         row.metadata &&
@@ -179,7 +202,7 @@ export function StaffMediaImportPanel({
           }}
         />
       </label>
-      <p className="staff-media-import__hint">{t.hint}</p>
+      <p className="staff-media-import__hint">{dossierUpload ? t.dossierHint : t.hint}</p>
       {reading && <p role="status">{t.reading}</p>}
       {error && <p role="alert">{t.error}</p>}
       {rows.length > 0 && (
@@ -216,6 +239,8 @@ export function StaffMediaImportPanel({
                 <input
                   type="datetime-local"
                   step="1"
+                  min={earliest === undefined ? undefined : toVietnamInput(new Date(earliest).toISOString())}
+                  max={toVietnamInput(new Date(latest).toISOString())}
                   value={row.localTime}
                   disabled={disabled}
                   aria-label={`${t.time}: ${row.file.name}`}
@@ -224,14 +249,17 @@ export function StaffMediaImportPanel({
                   }
                 />
               </label>
-              {row.localTime &&
-                (() => {
-                  try {
-                    return outsideWindow(vietnamInputToInstant(row.localTime))
-                  } catch {
-                    return true
-                  }
-                })() && <p role="alert">{t.invalid}</p>}
+              {row.localTime && (() => {
+                let error: string | null
+                try { error = timeError(vietnamInputToInstant(row.localTime)) }
+                catch { error = t.invalid }
+                return error ? <p role="alert">{error}</p> : null
+              })()}
+              {(Number.isFinite(start) || Number.isFinite(end)) && <div className="staff-media-import__window">
+                <strong>{t.allowedWindow}</strong>
+                <span>{earliest === undefined ? t.unknownStart : formatWindow(earliest)} — {formatWindow(latest)}</span>
+                <small>{t.windowHint}</small>
+              </div>}
               {row.metadata && (
                 <label>
                   <input

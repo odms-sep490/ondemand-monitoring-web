@@ -108,7 +108,7 @@ describe('operator media retry workflow', () => {
     vi.stubGlobal('fetch', transfer)
     const prepared = vi.fn()
 
-    const mediaId = await operatorMediaApi.uploadStaffFile('mission', 'device-0050', file, '2026-09-26T00:00:00Z', prepared)
+    const mediaId = await operatorMediaApi.uploadStaffFile('mission', 'device-0050', file, '2026-09-26T00:00:00Z', prepared, undefined, undefined, 'open-correction')
 
     expect(mediaId).toBe('media')
     expect(prepared).toHaveBeenCalledOnce()
@@ -118,7 +118,7 @@ describe('operator media retry workflow', () => {
     const prepareCall = vi.mocked(authenticatedFetch).mock.calls[0]
     expect(String(prepareCall[0])).toContain('/staff-media-uploads')
     expect(JSON.parse(String(prepareCall[1]?.body))).toMatchObject({
-      deviceId: 'device-0050', sourceType: 'DRONE_CAMERA', mediaType: 'IMAGE', capturedAt: '2026-09-26T00:00:00.000Z',
+      deviceId: 'device-0050', sourceType: 'DRONE_CAMERA', mediaType: 'IMAGE', capturedAt: '2026-09-26T00:00:00.000Z', inspectionCorrectionId: 'open-correction',
     })
     expect(String(vi.mocked(authenticatedFetch).mock.calls[1][0])).toContain('/uploaded')
   })

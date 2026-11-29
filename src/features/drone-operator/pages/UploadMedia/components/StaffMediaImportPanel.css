@@ -99,10 +99,11 @@
   font-size: 12px;
   line-height: 1.6;
 }
-.staff-media-import__selection {
-  margin: 16px 0 8px;
+.staff-media-import > .staff-media-import__selection {
+  margin: 18px 0 10px;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1.5;
 }
 .staff-media-import__files {
   display: grid;
@@ -268,4 +269,19 @@
   .staff-media-import__actions button {
     width: 100%;
   }
+}
+
+.staff-media-import__window {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1px solid var(--import-line);
+  border-radius: 8px;
+  background: var(--import-tint);
+  color: var(--import-text);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.staff-media-import__window small {
+  color: var(--import-muted);
 }

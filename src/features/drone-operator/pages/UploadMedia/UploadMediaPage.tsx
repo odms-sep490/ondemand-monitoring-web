@@ -42,7 +42,7 @@ import { MediaFileTable } from './components/MediaFileTable'
 import { PreviewLightbox } from './components/PreviewLightbox'
 import { ReworkMissionContextPanel } from './components/ReworkMissionContextPanel'
 
-type WorkspaceOptions = { embedded?: boolean; correctionStage?: 'evidence' | 'review'; executionIds?: string[]; onBusyChange?: (busy: boolean) => void; onEvidenceChanged?: () => void }
+type WorkspaceOptions = { embedded?: boolean; correctionStage?: 'evidence' | 'review'; inspectionCorrectionId?: string; executionIds?: string[]; onBusyChange?: (busy: boolean) => void; onEvidenceChanged?: () => void }
 
 export function UploadMediaPage({
   missionId,
@@ -67,6 +67,7 @@ function UploadMediaContent({
   mode,
   embedded = false,
   correctionStage,
+  inspectionCorrectionId,
   executionIds,
   onBusyChange,
   onEvidenceChanged,
@@ -172,6 +173,7 @@ function UploadMediaContent({
     refreshWorkspace,
   } = useMediaWorkspace({
     missionId,
+    inspectionCorrectionId,
     setBusyId,
     setError,
     uploadedMediaIds,
@@ -476,6 +478,7 @@ function UploadMediaContent({
             {!addingCorrectionFiles && <p className="upload-media-help">{t.autoAttachHint}</p>}
             {canManageMedia && activeMission.data?.deviceId && (
               <StaffMediaImportPanel disabled={isBusy || queue.busy}
+                capturePolicy={inspectionCorrectionId ? 'DOSSIER_ADJUSTMENT' : 'FLIGHT'}
                 flightStart={activeMission.data.actualStartAt ?? activeMission.data.scheduledStartAt}
                 flightEnd={activeMission.data.actualEndAt ?? activeMission.data.scheduledEndAt}
                 onUpload={uploadStaffFiles} />
