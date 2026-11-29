@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   Collapse,
-  Descriptions,
   Empty,
   Skeleton,
   Space,
@@ -150,7 +149,7 @@ export function TicketResultReviewCard({ ticketId }: { ticketId: string }) {
           <Tag color="blue">{t.round(data.roundNumber)}</Tag>
         </Space>
       }
-      extra={<Tag>{t.itemCount(feedbackItems.length)}</Tag>}
+      extra={<span className="sp-result-review__total">{t.itemCount(feedbackItems.length)}</span>}
     >
       {data.generalNote && (
         <div className="sp-result-review__general">
@@ -165,6 +164,8 @@ export function TicketResultReviewCard({ ticketId }: { ticketId: string }) {
         />
       ) : feedbackItems.length > 0 ? (
         <Collapse
+          className="sp-result-review__items"
+          bordered={false}
           defaultActiveKey={[feedbackItems[0].roundItemId]}
           expandIconPosition="end"
           items={feedbackItems.map((item) => {
@@ -174,49 +175,25 @@ export function TicketResultReviewCard({ ticketId }: { ticketId: string }) {
             return {
               key: item.roundItemId,
               label: (
-                <Space wrap>
-                  <Typography.Text strong>{item.title}</Typography.Text>
-                  {item.roundNumber != null && (
-                    <Tag>{t.round(item.roundNumber)}</Tag>
-                  )}
-                  {item.missionCode && <Tag>{item.missionCode}</Tag>}
-                  <Tag>{t.fileCount(selectedEvidence.length)}</Tag>
-                </Space>
+                <div className="sp-result-review__item-heading">
+                  <div><strong>{item.title}</strong><div className="sp-result-review__item-meta">
+                    {item.missionCode && <span>{item.missionCode}</span>}
+                    {item.roundNumber != null && item.roundNumber !== data.roundNumber && <span>{t.round(item.roundNumber)}</span>}
+                    <span>{t.fileCount(selectedEvidence.length)}</span>
+                  </div></div>
+                </div>
               ),
               children: (
-                <Space
-                  direction="vertical"
-                  size={16}
-                  className="sp-result-review__body"
-                >
-                  <Descriptions
-                    size="small"
-                    layout="vertical"
-                    column={{ xs: 1, sm: 2 }}
-                    items={[
-                      {
-                        key: 'reason',
-                        label: t.reason,
-                        children: (
-                          <Tag color="gold">
-                            {t.reasons[item.reasonCode] ?? t.reasons.OTHER}
-                          </Tag>
-                        ),
-                      },
-                      {
-                        key: 'note',
-                        label: t.note,
-                        children: (
-                          <Typography.Paragraph className="sp-result-review__note">
-                            {item.note}
-                          </Typography.Paragraph>
-                        ),
-                      },
-                    ]}
-                  />
-                  <ChecklistGuidance guidance={item} />
+                <div className={`sp-result-review__body${selectedEvidence.length ? ' has-evidence' : ''}`}>
+                  <div className="sp-result-review__feedback">
+                    <dl className="sp-result-review__details">
+                      <div><dt>{t.reason}</dt><dd><Tag color="gold">{t.reasons[item.reasonCode] ?? t.reasons.OTHER}</Tag></dd></div>
+                      {item.note && <div><dt>{t.note}</dt><dd className="sp-result-review__note">{item.note}</dd></div>}
+                    </dl>
+                    <ChecklistGuidance guidance={item} />
+                  </div>
                   {selectedEvidence.length > 0 && (
-                    <div>
+                    <div className="sp-result-review__evidence">
                       <Typography.Text strong>{t.evidence}</Typography.Text>
                       <div className="sp-result-review__media">
                         {selectedEvidence.map((e) => (
@@ -267,7 +244,7 @@ export function TicketResultReviewCard({ ticketId }: { ticketId: string }) {
                       </div>
                     </div>
                   )}
-                </Space>
+                </div>
               ),
             }
           })}
