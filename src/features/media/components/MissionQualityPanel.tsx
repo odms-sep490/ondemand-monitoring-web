@@ -1,3 +1,4 @@
+import { subscribeMissionWorkspace } from '../../mission/realtime/missionWorkspaceUpdates'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Card, Image, Select, Tag, Tooltip } from 'antd'
 import './MissionQualityPanel.css'
@@ -165,27 +166,22 @@ function Panel({
   useEffect(() => {
     if (!open) return
     const abort = new AbortController()
-    let timer: ReturnType<typeof setTimeout>
-    async function poll() {
+    async function fetchRows() {
       try {
         const next = await apiRequest<Row[]>(base, { signal: abort.signal })
         if (!abort.signal.aborted) {
           setRows(next)
           setError('')
         }
-        if (next.some(row => ['PENDING', 'PROCESSING'].includes(row.status ?? '')))
-          timer = setTimeout(() => void poll(), 2500)
       } catch {
         if (!abort.signal.aborted)
           setError('Chưa tải được kiểm tra chất lượng. Bạn cần quyền kiểm duyệt và dịch vụ phải được bật.')
       }
     }
-    void poll()
-    return () => {
-      abort.abort()
-      clearTimeout(timer)
-    }
-  }, [base, open, busy])
+    void fetchRows()
+    const unsubscribe = subscribeMissionWorkspace(missionId, changed => { if (changed.includes('media')) void fetchRows() })
+    return () => { abort.abort(); unsubscribe() }
+  }, [base, open, busy, missionId])
 
   async function batch() {
     setBusy(true)

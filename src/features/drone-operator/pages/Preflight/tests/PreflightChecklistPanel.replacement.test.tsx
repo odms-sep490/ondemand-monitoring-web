@@ -122,6 +122,7 @@ describe('PreflightChecklistPanel replacement request state', () => {
       expect(requestDeviceReplacement).toHaveBeenCalledWith(
         'mission-1',
         'Cánh quạt',
+        'assignment-new',
       )
     })
     expect(await screen.findByText('Đã gửi yêu cầu')).toBeTruthy()

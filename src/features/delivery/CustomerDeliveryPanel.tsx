@@ -1,3 +1,5 @@
+import { shouldRefreshOrder } from '../notifications/orderNotificationRefresh'
+import { subscribeNotificationRefresh as onScreenRefresh } from '../notifications/notificationRealtime'
 import { VideoThumbnail } from '../../shared/components/media/VideoThumbnail'
 import { CheckCircleFilled, DownloadOutlined, FileImageOutlined, PictureOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import {
@@ -318,21 +320,12 @@ function ScopedCustomerDeliveryPanel({
 
   useEffect(() => {
     void load()
-    const refreshVisibleState = () => {
-      if (document.visibilityState !== 'visible') return
-      void load()
+    return onScreenRefresh((notification, replay) => {
+      if (replay || !shouldRefreshOrder(notification, orderId)) return
+      void load(false)
       if (needsMissionPayment) void loadMissionPayments()
-    }
-    const interval = window.setInterval(() => {
-      void load()
-      if (needsMissionPayment) void loadMissionPayments()
-    }, 15_000)
-    document.addEventListener('visibilitychange', refreshVisibleState)
-    return () => {
-      window.clearInterval(interval)
-      document.removeEventListener('visibilitychange', refreshVisibleState)
-    }
-  }, [load, loadMissionPayments, needsMissionPayment])
+    })
+  }, [load, loadMissionPayments, needsMissionPayment, orderId])
 
   useEffect(() => {
     if (!onStateChange) return

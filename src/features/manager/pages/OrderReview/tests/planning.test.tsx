@@ -1,5 +1,7 @@
+import * as notificationRealtime from '../../../../notifications/notificationRealtime'
 import { contractApi } from '../../../../contract/contractApi'
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -454,4 +456,29 @@ describe('Manager multi-Mission planning', () => {
       screen.queryByRole('button', { name: /Tạo Nhiệm vụ thay thế/ }),
     ).not.toBeInTheDocument()
   })
+})
+
+
+it('keeps the payment gate mounted until a manual check or a relevant realtime update, without polling or focus refresh', async () => {
+  let listener: Parameters<typeof notificationRealtime.subscribeNotificationRefresh>[0] | undefined
+  vi.spyOn(notificationRealtime, 'subscribeNotificationRefresh').mockImplementation(callback => {
+    listener = callback
+    return () => undefined
+  })
+  const intervals = vi.spyOn(window, 'setInterval')
+  vi.mocked(financeApi.getManagerInvoice).mockResolvedValue({ id: 'unpaid', paidAmount: 0, depositAmount: 500, remainingAmount: 500 } as Invoice)
+  render(<OrderMissionPlanningSection orderId="o" />)
+  const check = await screen.findByRole('button', { name: 'Kiểm tra thanh toán' })
+  fireEvent(window, new Event('focus'))
+  await act(async () => listener?.({ id: 'other-order', type: 'ORDER_DEPOSIT_PAID', entityId: 'other', reference: '', createdAt: '' }, false))
+  expect(financeApi.getManagerInvoice).toHaveBeenCalledTimes(1)
+  expect(intervals.mock.calls.filter(([, delay]) => Number(delay) >= 1000)).toHaveLength(0)
+  let finish!: (invoice: Invoice) => void
+  vi.mocked(financeApi.getManagerInvoice).mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  act(() => listener?.({ id: 'paid', type: 'ORDER_DEPOSIT_PAID', entityId: 'o', reference: '', createdAt: '' }, false))
+  await waitFor(() => expect(financeApi.getManagerInvoice).toHaveBeenCalledTimes(2))
+  expect(screen.getByRole('button', { name: 'Kiểm tra thanh toán' })).toBe(check)
+  expect(screen.queryByText('Đang tải kế hoạch…')).not.toBeInTheDocument()
+  await act(async () => finish({ id: 'paid', paidAmount: 500, depositAmount: 500, status: 'PAID' } as Invoice))
+  await screen.findByRole('button', { name: 'Chốt kế hoạch' })
 })

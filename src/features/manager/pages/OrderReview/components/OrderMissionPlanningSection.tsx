@@ -1,3 +1,5 @@
+import { subscribeNotificationRefresh } from '../../../../notifications/notificationRealtime'
+import { shouldRefreshOrder } from '../../../../notifications/orderNotificationRefresh'
 import { isExecutableOrderChecklist } from '../../../lib/orderChecklistSnapshot'
 import { missionPlanningReturnHref } from '../../../lib/missionPlanningReturn'
 import { managerHref } from '../../../routes'
@@ -388,26 +390,9 @@ function OrderPlanningWorkspace({
     })
   }, [data, depositPaid, isFinalized])
 
-  // Keep the separate contract/deposit stage in sync with customer payments.
-  useEffect(() => {
-    if (reworkCaseId || inspectionContext || depositPaid || !data?.invoice)
-      return
-    const refresh = () => {
-      if (document.visibilityState === 'visible') query.reload()
-    }
-    const interval = window.setInterval(refresh, 15_000)
-    window.addEventListener('focus', refresh)
-    return () => {
-      window.clearInterval(interval)
-      window.removeEventListener('focus', refresh)
-    }
-  }, [
-    reworkCaseId,
-    inspectionContext,
-    depositPaid,
-    data?.invoice?.id,
-    query.reload,
-  ])
+  useEffect(() => subscribeNotificationRefresh((notification, replay) => {
+    if (!replay && shouldRefreshOrder(notification, orderId)) query.reload()
+  }), [orderId, query.reload])
 
   // Automatically collapse sidebar when plan is finalized/ready
   useEffect(() => {
@@ -646,7 +631,7 @@ function OrderPlanningWorkspace({
         onConfirm={reasonModalState.onConfirm}
       />
 
-      {query.loading && <p role="status">{ts.loadingPlan}</p>}
+      {query.loading && !data && <p role="status">{ts.loadingPlan}</p>}
       {query.error ? <p role="alert">{planningError(query.error)}</p> : null}
       {message && (
         <p role="status" className="odm-planning-notice">

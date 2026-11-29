@@ -67,13 +67,6 @@ export function MissionsPage(_props: MissionsListPageProps = {}) {
     [statusFilter],
   )
   useEffect(() => subscribeNotificationRefresh((_, replay) => { if (!replay) query.reload() }), [query.reload])
-  useEffect(() => {
-    const refresh = () => { if (document.visibilityState === 'visible') query.reload() }
-    const timer = window.setInterval(refresh, 30_000)
-    window.addEventListener('focus', refresh)
-    document.addEventListener('visibilitychange', refresh)
-    return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh) }
-  }, [query.reload])
   const actions = useMemo(() => query.data?.actions ?? [], [query.data?.actions])
   const missions = useMemo(
     () => dedupeById(query.data?.items ?? []),

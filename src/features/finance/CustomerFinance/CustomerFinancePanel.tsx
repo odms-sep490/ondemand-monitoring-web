@@ -1,3 +1,4 @@
+import { shouldRefreshOrder } from '../../notifications/orderNotificationRefresh'
 import { isContractDepositReady } from '../contractPaymentEligibility'
 import { subscribeNotificationRefresh } from '../../notifications/notificationRealtime'
 import { OrderContractPanel } from '../../contract/OrderContractPanel'
@@ -154,9 +155,9 @@ export function CustomerFinancePanel({
     void load()
   }, [load])
 
-  useEffect(() => subscribeNotificationRefresh((_notification, replay) => {
-    if (!replay) void load()
-  }), [load])
+  useEffect(() => subscribeNotificationRefresh((notification, replay) => {
+    if (!replay && shouldRefreshOrder(notification, orderId)) void load()
+  }), [load, orderId])
 
   useEffect(() => {
     if (!active || !invoice) return
@@ -176,16 +177,7 @@ export function CustomerFinancePanel({
     }
 
     refreshWhenVisible()
-    const intervalId = window.setInterval(refreshWhenVisible, 15_000)
-    window.addEventListener('focus', refreshWhenVisible)
-    document.addEventListener('visibilitychange', refreshWhenVisible)
-
-    return () => {
-      controller.abort()
-      window.clearInterval(intervalId)
-      window.removeEventListener('focus', refreshWhenVisible)
-      document.removeEventListener('visibilitychange', refreshWhenVisible)
-    }
+    return () => controller.abort()
   }, [active, invoice?.id, orderId, refreshMissionPayments])
 
   useEffect(() => {

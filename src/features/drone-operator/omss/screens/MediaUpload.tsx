@@ -1,3 +1,4 @@
+import { subscribeMissionWorkspace } from '../../../mission/realtime/missionWorkspaceUpdates'
 import { VideoThumbnail } from '../../../../shared/components/media/VideoThumbnail'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -83,8 +84,7 @@ export default function MediaUpload({ mission, onDone, onManual }: Props) {
 
   useEffect(() => {
     void refresh()
-    const timer = window.setInterval(() => void refresh(), 10000)
-    return () => window.clearInterval(timer)
+    if (operationalMissionId) return subscribeMissionWorkspace(operationalMissionId, changed => { if (changed.includes('media')) void refresh() })
   }, [refresh])
 
   async function discard(item: LocalMedia) {

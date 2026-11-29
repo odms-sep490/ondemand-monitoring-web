@@ -1,3 +1,4 @@
+import { subscribeMissionWorkspaceEvents } from '../../../../notifications/notificationRealtime'
 import { useState, useRef, useEffect } from 'react'
 import {
   readStoredPreflightState,
@@ -215,15 +216,14 @@ export function PreflightChecklistPanel({
       setRuntimeStatus(nextRuntimeStatus)
     }
 
-    const timer = window.setInterval(() => {
-      void refreshPersistedCheck()
-    }, 5000)
+    void refreshPersistedCheck()
+    const unsubscribe = subscribeMissionWorkspaceEvents(event => { if (!event || event.missionId === missionId) void refreshPersistedCheck() })
     return () => {
       alive = false
       controller.abort()
-      window.clearInterval(timer)
+      unsubscribe()
     }
-  }, [persistedPreflightId, updatingItem])
+  }, [missionId, persistedPreflightId, updatingItem])
 
   const {
     itemStates,

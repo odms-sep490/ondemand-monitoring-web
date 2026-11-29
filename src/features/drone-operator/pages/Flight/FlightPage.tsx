@@ -1,3 +1,4 @@
+import { subscribeMissionWorkspace } from '../../../mission/realtime/missionWorkspaceUpdates'
 import { hasMissionFlightEnded } from '../../lib/missionFlightLifecycle'
 import { hasInspectionWorkspaceAccess } from '../../../mission/types/permissions'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -61,7 +62,6 @@ export function FlightPage({
       loadedMissionIdRef.current = null
     }
     let active = true
-    let timer: number | undefined
     const refresh = async () => {
       try {
         const [result, access] = await Promise.all([
@@ -81,15 +81,11 @@ export function FlightPage({
           setPermissions(null)
           setError(t.loadMissionFailed)
         }
-      } finally {
-        if (active) timer = window.setTimeout(() => void refresh(), 2000)
       }
     }
     void refresh()
-    return () => {
-      active = false
-      window.clearTimeout(timer)
-    }
+    const unsubscribe = subscribeMissionWorkspace(missionId, () => void refresh())
+    return () => { active = false; unsubscribe() }
   }, [missionId, t.loadMissionFailed])
 
   const startPostflight = useCallback(async () => {
