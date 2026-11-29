@@ -569,7 +569,9 @@ function OrderPlanningWorkspace({
           message={reworkT.internalScope}
           description={
             <ul>
-              {data?.inspectionCorrection?.items.map((item) => (
+              {data?.inspectionCorrection?.items.filter(item =>
+                data.order.checklistItems.some(checklist => checklist.id === item.orderChecklistItemId),
+              ).map((item) => (
                 <li key={item.executionId}>
                   <strong>{item.content}</strong> — {item.reason}
                 </li>
@@ -738,7 +740,7 @@ function OrderPlanningWorkspace({
                   }}
                 />
               )}
-              {activeTab === 'permit' ? (
+              {activeTab === 'permit' && !inspectionContext && !reworkCaseId ? (
                 <div className="odm-flight-permits-container">
                   {effective.length === 0 ? (
                     <div className="odm-plan-empty">
@@ -815,8 +817,6 @@ function OrderPlanningWorkspace({
                     onReload={query.reload}
                     onFinalize={() => void handleFinalizePlan()}
                     extraActions={
-                      !reworkCaseId &&
-                      !inspectionContext &&
                       isFinalized &&
                       effective.length > 0
                         ? effective.map((mission) => (
