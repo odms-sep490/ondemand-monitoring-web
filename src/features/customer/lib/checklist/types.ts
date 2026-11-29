@@ -81,6 +81,9 @@ export type ChecklistSnapshot = {
   expectedOutputs?: string[] | null
   displayOrder: number
   sourceType: 'SERVICE_TEMPLATE' | 'CUSTOMER_SELECTED' | 'CUSTOMER_CUSTOM'
+  reviewStatus?:
+    'PENDING' | 'INCLUDED' | 'ADDITIONAL' | 'DUPLICATE' | 'REJECTED' | null
+  rejectionReason?: string | null
   minimumEvidenceCount?: number
   requiredEvidenceType?: RequiredEvidenceType
   evidencePolicyVersion?: number

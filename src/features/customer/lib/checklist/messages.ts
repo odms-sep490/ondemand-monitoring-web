@@ -36,7 +36,9 @@ export const checklistMessages = defineMessages({
       'Giá của dịch vụ này sẽ được xem xét và báo giá sau khi quản lý duyệt yêu cầu.',
     priceDuplicate:
       'Không tính phí — yêu cầu đã được bao gồm trong dịch vụ hiện tại.',
-    priceRejected: 'Yêu cầu không được chấp thuận · 0 ₫',
+    priceRejected: 'Yêu cầu bị từ chối',
+    rejectionReason: (reason: string) => `Lý do từ chối: ${reason}`,
+    reviewAccepted: 'Được chấp nhận',
     priceAdditional: 'Dịch vụ bổ sung:',
     pricePending: 'Đang chờ quản lý xem xét giá.',
     showMore: (n: number) => `Xem thêm ${n} nội dung`,
@@ -206,7 +208,9 @@ export const checklistMessages = defineMessages({
       'The price of this service is reviewed and quoted after the Manager approves the request.',
     priceDuplicate:
       'No charge — this request is already included in the current service.',
-    priceRejected: 'Request not approved · 0 ₫',
+    priceRejected: 'Request rejected',
+    rejectionReason: (reason: string) => `Reason for rejection: ${reason}`,
+    reviewAccepted: 'Accepted',
     priceAdditional: 'Additional service:',
     pricePending: 'Waiting for the Manager to review the price.',
     showMore: (n: number) => `Show ${n} more`,
