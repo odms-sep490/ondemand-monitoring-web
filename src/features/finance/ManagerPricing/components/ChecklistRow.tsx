@@ -1,4 +1,8 @@
-import { Button } from 'antd'
+import { Button, Modal, Input, Select } from 'antd'
+import { useState } from 'react'
+import { CopyOutlined, StopOutlined, InfoCircleOutlined } from '@ant-design/icons'
+import './ChecklistReviewModal.css'
+import './ChecklistReviewSummary.css'
 import {
   ChecklistGuidance,
   hasChecklistGuidance,
@@ -45,7 +49,8 @@ export function ChecklistRow({
     item: PricingChecklistItem,
     status: ChecklistReviewStatus,
     managerNote?: string | undefined,
-  ) => Promise<void>
+    duplicateOfItemId?: string | null,
+  ) => Promise<void | boolean>
   draft: Draft
   setDraft: Dispatch<SetStateAction<Draft>>
   dirtyPriceIds: RefObject<Set<string>>
@@ -56,15 +61,26 @@ export function ChecklistRow({
 }) {
   const { t } = useI18n(pricingMessages)
   const { t: g } = useI18n(guidanceMessages)
+  const [reviewStatus, setReviewStatus] =
+    useState<ChecklistReviewStatus | null>(null)
+  const [reviewReason, setReviewReason] = useState('')
+  const [originalId, setOriginalId] = useState<string | undefined>()
+  const [savingReview, setSavingReview] = useState(false)
+  const excluded =
+    item.reviewStatus === 'DUPLICATE' || item.reviewStatus === 'REJECTED'
+  const originals = data.checklistItems.filter(
+    (candidate) =>
+      candidate.id !== item.id &&
+      (candidate.reviewStatus === 'INCLUDED' ||
+        candidate.reviewStatus === 'ADDITIONAL'),
+  )
   const isCustom = item.sourceType === 'CUSTOMER_CUSTOM'
   const noteOpen = openNote === item.id
   const pending = item.reviewStatus === 'PENDING'
   const system = liveSystemPrice(item, data?.systemCalculation?.items)
   const initialPrice = initialManagerPrice(item, system)
   const range = priceRange(system)
-  const proposed = amount(
-    draft.prices[item.id] ?? String(initialPrice),
-  )
+  const proposed = amount(draft.prices[item.id] ?? String(initialPrice))
   const outsideRange = isOutsidePriceRange(proposed, system, range)
   const priceReason =
     draft.priceReasons[item.id] ?? item.managerPriceAdjustmentReason ?? ''
@@ -77,7 +93,7 @@ export function ChecklistRow({
       </span>
       <div className="finance-requirement-main">
         <strong>{item.content}</strong>
-        {isCustom ? (
+        {isCustom && !excluded ? (
           <div className="finance-guidance-status">
             <span role="status">
               {item.guidanceReady
@@ -107,6 +123,21 @@ export function ChecklistRow({
             )}
           </span>
         ) : null}
+        {excluded ? <div className={`finance-review-summary is-${item.reviewStatus.toLowerCase()}`}>
+          <p className="finance-review-summary__label">{item.reviewStatus === 'DUPLICATE' ? t.statusDuplicate : t.reviewRejectionReason}</p>
+          {item.reviewStatus === 'DUPLICATE' ? <p className="finance-review-summary__target">
+            {t.reviewDuplicateOf(item.duplicateOfItemContent ?? t.reviewOriginalUnknown)}
+          </p> : null}
+          {item.managerNote || item.reviewStatus === 'REJECTED' ? <p className="finance-review-summary__reason">{item.managerNote || '—'}</p> : null}
+          <div className="finance-review-summary__footer">
+            <small>{t.reviewExcluded}</small>
+            {!accepted ? <Button size="small" onClick={() => {
+              setReviewReason(item.managerNote ?? '')
+              setOriginalId(item.duplicateOfItemId ?? undefined)
+              setReviewStatus(item.reviewStatus)
+            }}>{t.reviewEdit}</Button> : null}
+          </div>
+        </div> : null}
       </div>
       {item.sourceType === 'SERVICE_TEMPLATE' ? (
         <div className="finance-zero">{t.includedInPackage}</div>
@@ -116,12 +147,14 @@ export function ChecklistRow({
           <select
             value={item.reviewStatus}
             disabled={accepted}
-            onChange={(event) =>
-              void updateReview(
-                item,
-                event.target.value as ChecklistReviewStatus,
-              )
-            }
+            onChange={(event) => {
+              const status = event.target.value as ChecklistReviewStatus
+              if (status === 'DUPLICATE' || status === 'REJECTED') {
+                setReviewReason(item.managerNote ?? '')
+                setOriginalId(item.duplicateOfItemId ?? undefined)
+                setReviewStatus(status)
+              } else void updateReview(item, status)
+            }}
           >
             <option value="PENDING" disabled>
               {t.pending}
@@ -137,14 +170,18 @@ export function ChecklistRow({
       <div className="finance-item-price">
         <small className="finance-system-price">
           <span>{t.systemPriceInline}</span>
-          <strong>{formatVnd(liveSystemPrice(item, data?.systemCalculation?.items))}</strong>
+          <strong>
+            {formatVnd(
+              excluded
+                ? 0
+                : liveSystemPrice(item, data?.systemCalculation?.items),
+            )}
+          </strong>
         </small>
         {isManagerPriced(item) ? (
           <MoneyInput
             label={t.approvedPriceLabel}
-            value={
-              draft.prices[item.id] ?? String(initialPrice)
-            }
+            value={draft.prices[item.id] ?? String(initialPrice)}
             onChange={(value) =>
               setDraft((state) => {
                 dirtyPriceIds.current.add(item.id)
@@ -164,11 +201,7 @@ export function ChecklistRow({
           />
         ) : null}
         {isManagerPriced(item) ? (
-          <PriceDifference
-            system={system}
-            range={range}
-            proposed={proposed}
-          />
+          <PriceDifference system={system} range={range} proposed={proposed} />
         ) : null}
         {isManagerPriced(item) && outsideRange ? (
           <label className="finance-price-range-reason">
@@ -207,7 +240,11 @@ export function ChecklistRow({
                 item.managerApprovedAmount == null &&
                 item.managerQuotedPrice == null
               ? t.badgeAwaitingPrice
-              : t.badgeReviewed}
+              : excluded
+                ? item.reviewStatus === 'DUPLICATE'
+                  ? t.statusDuplicate
+                  : t.statusRejected
+                : t.badgeReviewed}
         </span>
       ) : null}
       <button
@@ -219,7 +256,7 @@ export function ChecklistRow({
       >
         <span aria-hidden="true">⌄</span>
       </button>
-      {hasChecklistGuidance(item) && (
+      {!excluded && hasChecklistGuidance(item) && (
         <div className="finance-requirement-guidance">
           <ChecklistGuidance guidance={item} summaryLabel={t.workDetails} />
         </div>
@@ -247,6 +284,99 @@ export function ChecklistRow({
           )}
         </div>
       ) : null}
+      <Modal
+        open={reviewStatus !== null}
+        centered
+        width={600}
+        className="checklist-review-modal"
+        title={
+          <div className="checklist-review-modal__heading">
+            <span className="checklist-review-modal__icon" aria-hidden="true">
+              {reviewStatus === 'DUPLICATE' ? <CopyOutlined /> : <StopOutlined />}
+            </span>
+            <div>
+              <span>{reviewStatus === 'DUPLICATE' ? t.statusDuplicate : t.statusRejected}</span>
+              <p>{reviewStatus === 'DUPLICATE' ? t.reviewDuplicateIntro : t.reviewRejectedIntro}</p>
+            </div>
+          </div>
+        }
+        onCancel={() => {
+          if (!savingReview) setReviewStatus(null)
+        }}
+        cancelText={t.reviewCancel}
+        okText={t.reviewConfirm}
+        confirmLoading={savingReview}
+        okButtonProps={{
+          disabled:
+            reviewStatus === 'DUPLICATE' ? !originalId : !reviewReason.trim(),
+        }}
+        onOk={async () => {
+          if (!reviewStatus) return
+          setSavingReview(true)
+          try {
+            const saved = await updateReview(
+              item,
+              reviewStatus,
+              reviewReason,
+              reviewStatus === 'DUPLICATE' ? (originalId ?? null) : null,
+            )
+            if (saved !== false) setReviewStatus(null)
+          } finally {
+            setSavingReview(false)
+          }
+        }}
+      >
+        <div className="checklist-review-modal__body">
+          <div className="checklist-review-modal__context">
+            <span>{t.reviewCurrentRequest}</span>
+            <strong>{item.content}</strong>
+          </div>
+          {reviewStatus === 'DUPLICATE' ? (
+            <div className="checklist-review-modal__field">
+              <label htmlFor={`review-original-${item.id}`}>
+                {t.reviewOriginal}<span className="checklist-review-modal__required" aria-hidden="true"> *</span>
+              </label>
+              <Select
+                id={`review-original-${item.id}`}
+                aria-required="true"
+                aria-describedby={`review-original-help-${item.id}`}
+                value={originalId}
+                placeholder={t.reviewSelectOriginal}
+                onChange={setOriginalId}
+                options={originals.map((original) => ({ value: original.id, label: original.content }))}
+              />
+              <p id={`review-original-help-${item.id}`} className="checklist-review-modal__hint">{t.reviewDuplicateHint}</p>
+            </div>
+          ) : null}
+          <div className="checklist-review-modal__field">
+            <div className="checklist-review-modal__label">
+              <label htmlFor={`review-reason-${item.id}`}>
+                {t.reviewReason}
+                {reviewStatus === 'REJECTED' ? <span className="checklist-review-modal__required" aria-hidden="true"> *</span> : null}
+              </label>
+              {reviewStatus === 'DUPLICATE' ? <span>{t.reviewOptional}</span> : null}
+            </div>
+            <Input.TextArea
+              id={`review-reason-${item.id}`}
+              value={reviewReason}
+              onChange={(event) => setReviewReason(event.target.value)}
+              rows={3}
+              maxLength={1000}
+              aria-required={reviewStatus === 'REJECTED'}
+              aria-describedby={`review-reason-help-${item.id}`}
+              placeholder={reviewStatus === 'DUPLICATE' ? t.reviewDuplicateReasonPlaceholder : t.reviewRejectedReasonPlaceholder}
+            />
+            <div className="checklist-review-modal__meta">
+              <span id={`review-reason-help-${item.id}`}>{t.reviewCustomerVisibility}</span>
+              <span>{reviewReason.length} / 1000</span>
+            </div>
+          </div>
+          <div className="checklist-review-modal__notice">
+            <InfoCircleOutlined aria-hidden="true" />
+            <span>{t.reviewExcluded}</span>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

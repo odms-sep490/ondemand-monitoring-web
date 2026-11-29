@@ -56,7 +56,8 @@ export function ChecklistReview({
     item: PricingChecklistItem,
     status: ChecklistReviewStatus,
     managerNote?: string,
-  ) => Promise<void>
+    duplicateOfItemId?: string | null,
+  ) => Promise<void | boolean>
   draft: Draft
   setDraft: Dispatch<SetStateAction<Draft>>
   dirtyPriceIds: RefObject<Set<string>>

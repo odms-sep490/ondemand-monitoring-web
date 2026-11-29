@@ -28,6 +28,7 @@ export const financeApi = {
     itemId: string,
     body: {
       status: ChecklistReviewStatus
+      duplicateOfItemId?: string | null
       managerNote: string | null
       expectedChecklistRevision?: number | null
     },

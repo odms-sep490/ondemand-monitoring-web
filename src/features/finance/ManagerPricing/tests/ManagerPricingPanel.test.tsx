@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../../../../shared/api/httpClient'
@@ -270,6 +270,10 @@ describe('ManagerPricingPanel', () => {
     fireEvent.change(screen.getAllByLabelText('Phân loại')[1], {
       target: { value: 'DUPLICATE' },
     })
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.mouseDown(within(dialog).getByRole('combobox'))
+    fireEvent.click(document.querySelector('.ant-select-item-option[title="Extra requirement"]')!)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu phân loại' }))
 
     await waitFor(() =>
       expect(financeApi.getPricingReview).toHaveBeenCalledTimes(2),

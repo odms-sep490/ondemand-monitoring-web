@@ -841,3 +841,21 @@ it('blocks inspector supplemental flight finalization inside the permit lead tim
   expect(screen.getByText('Vui lòng chọn giờ cất cánh cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép bay.')).toBeInTheDocument()
   expect(finalize).not.toHaveBeenCalled()
 })
+
+it('excludes duplicate and rejected requests from the original mission assignment workspace', async () => {
+  missions = []
+  vi.mocked(ordersApi.getOrder).mockResolvedValue({
+    id: 'order', status: 'APPROVED', checklistItems: [
+      { ...checklistItems[0], content: 'Nội dung được thực hiện', reviewStatus: 'ADDITIONAL' },
+      { ...checklistItems[1], content: 'Yêu cầu trùng không phân công', reviewStatus: 'DUPLICATE' },
+      { ...checklistItems[2], content: 'Yêu cầu từ chối không phân công', reviewStatus: 'REJECTED' },
+    ],
+  } as OrderDetail)
+  const plan = await planningApi.getExecutionPlan('order')
+  vi.mocked(planningApi.getExecutionPlan).mockResolvedValue({ ...plan, planStatus: 'DRAFT', missions: [],
+    coverage: { total: 1, covered: 0, uncovered: 1, repeated: 0, coverageReady: false, uncoveredItemIds: ['A'] } })
+  render(<OrderMissionPlanningSection orderId="order" />)
+  expect(await screen.findByText('Nội dung được thực hiện')).toBeInTheDocument()
+  expect(screen.queryByText('Yêu cầu trùng không phân công')).not.toBeInTheDocument()
+  expect(screen.queryByText('Yêu cầu từ chối không phân công')).not.toBeInTheDocument()
+})

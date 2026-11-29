@@ -99,6 +99,7 @@ export const managerLibMessages = defineMessages({
     planning: {
       blockers: {
         MISSION_PERMIT_LEAD_TIME_REQUIRED: 'Lịch bay bổ sung hoặc thực hiện lại phải cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép bay. Vui lòng chọn lại lịch bay.',
+        ORDER_CHECKLIST_REVIEW_INVALID: 'Danh sách có nội dung đã từ chối hoặc trùng lặp. Vui lòng tải lại và chỉ chọn các nội dung được chấp thuận.',
         ORDER_NOT_APPROVED: 'Đơn hàng chưa ở trạng thái cho phép chốt kế hoạch.',
         INVOICE_NOT_PAYABLE:
           'Khách hàng cần chấp nhận báo giá trước khi tạo nhiệm vụ.',
@@ -242,6 +243,7 @@ export const managerLibMessages = defineMessages({
     },
     planning: {
       blockers: {
+        ORDER_CHECKLIST_REVIEW_INVALID: 'The selection includes rejected or duplicate requests. Reload and choose only accepted work.',
         MISSION_PERMIT_LEAD_TIME_REQUIRED: 'Supplemental and rework flights must start at least 7 days after plan finalization to allow time for a flight permit. Choose a later schedule.',
         ORDER_NOT_APPROVED: 'The order is not in a state that allows finalizing the plan.',
         INVOICE_NOT_PAYABLE:

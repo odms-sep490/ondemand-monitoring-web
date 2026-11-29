@@ -284,6 +284,9 @@ export type OrderCreateResponse = {
 
 /** Historical OrderChecklistItem DTO; never reconstructed from the catalog. */
 export type OrderChecklistSnapshot = {
+  reviewStatus?: 'PENDING' | 'INCLUDED' | 'ADDITIONAL' | 'DUPLICATE' | 'REJECTED'
+  duplicateOfItemId?: string | null
+  duplicateOfItemContent?: string | null
   id: string
   sourceChecklistId: string | null
   sourceType: 'SERVICE_TEMPLATE' | 'CUSTOMER_CUSTOM'

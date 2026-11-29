@@ -64,6 +64,10 @@ export type ChecklistUpdatePayload = {
 }
 
 export type ChecklistSnapshot = {
+  reviewStatus?: 'PENDING' | 'INCLUDED' | 'ADDITIONAL' | 'DUPLICATE' | 'REJECTED'
+  managerNote?: string | null
+  duplicateOfItemId?: string | null
+  duplicateOfItemContent?: string | null
   guidanceVersion?: number
   guidanceConfirmedVersion?: number | null
   guidanceReady?: boolean

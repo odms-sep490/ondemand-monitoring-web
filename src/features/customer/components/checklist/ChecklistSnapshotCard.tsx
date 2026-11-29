@@ -21,6 +21,7 @@ import {
   isRevisionConflict,
   isStaleChecklist,
 } from '../../lib/checklist/errors'
+import { pricingMessages } from '../../../finance/ManagerPricing/pricing.messages'
 import { checklistMessages } from '../../lib/checklist/messages'
 import type { ChecklistSnapshot } from '../../lib/checklist/types'
 import { useOrderChecklistEdit } from '../../lib/checklist/useOrderChecklistEdit'
@@ -48,6 +49,7 @@ export function ChecklistSnapshotCard({
   onUpdated?: () => void
 }) {
   const { t } = useI18n(checklistMessages)
+  const { t: reviewT } = useI18n(pricingMessages)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -243,8 +245,7 @@ export function ChecklistSnapshotCard({
   const priceSummary = (item: ChecklistSnapshot) => {
     if (item.sourceType === 'SERVICE_TEMPLATE') return null
     if (!item.priceAvailable) return t.pricePending
-    if (item.pricingStatus === 'DUPLICATE') return t.priceDuplicate
-    if (item.pricingStatus === 'REJECTED') return t.priceRejected
+    if (item.pricingStatus === 'DUPLICATE' || item.pricingStatus === 'REJECTED') return null
     return (
       <>
         {t.priceAdditional} {formatVnd(item.approvedPrice ?? 0)}
@@ -338,6 +339,7 @@ export function ChecklistSnapshotCard({
         {sortedItems.length ? (
           <ol className="checklist-snapshot" aria-label={t.title}>
             {sortedItems.map((item, index) => {
+              const excluded = item.pricingStatus === 'DUPLICATE' || item.pricingStatus === 'REJECTED'
               const guidanceAvailable = hasChecklistGuidance(item)
               const detailsAvailable =
                 guidanceAvailable ||
@@ -360,7 +362,26 @@ export function ChecklistSnapshotCard({
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <span className="checklist-snapshot-content">
-                    {item.content}
+                    <span className="checklist-snapshot-title">
+                      <span>{item.content}</span>
+                      {excluded ? <span className={`checklist-snapshot-status is-${item.pricingStatus?.toLowerCase()}`}>
+                        {item.pricingStatus === 'DUPLICATE' ? reviewT.statusDuplicate : reviewT.statusRejected}
+                      </span> : null}
+                    </span>
+                    {excluded ? <span className="checklist-snapshot-decision">
+                      {item.pricingStatus === 'DUPLICATE' ? <span className="checklist-snapshot-original">
+                        <span className="checklist-snapshot-decision-label">{t.duplicateOriginalLabel}</span>
+                        <span className="checklist-snapshot-decision-value">{item.duplicateOfItemContent ?? reviewT.reviewOriginalUnknown}</span>
+                      </span> : null}
+                      {item.managerNote ? <span className="checklist-snapshot-reason">
+                        <span className="checklist-snapshot-decision-label">{t.reviewReasonLabel}</span>
+                        <span className="checklist-snapshot-decision-value">{item.managerNote}</span>
+                      </span> : null}
+                      <span className="checklist-snapshot-excluded-hint">
+                        <span className="checklist-snapshot-treatment is-free">{t.reviewNoCharge}</span>
+                        <span className="checklist-snapshot-treatment">{t.reviewNoAssignment}</span>
+                      </span>
+                    </span> : null}
                     {item.required ? (
                       <span
                         className="checklist-custom-tag is-mandatory"
@@ -381,7 +402,7 @@ export function ChecklistSnapshotCard({
               )
 
               return (
-                <li key={item.id} className="checklist-snapshot-item">
+                <li key={item.id} className={`checklist-snapshot-item${excluded ? ' has-review-decision' : ''}`}>
                   {detailsAvailable ? (
                     <details>
                       <summary>{row}</summary>

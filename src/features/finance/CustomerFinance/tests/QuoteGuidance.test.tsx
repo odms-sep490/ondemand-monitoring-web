@@ -94,6 +94,18 @@ describe('quote acceptance guidance', () => {
       screen.getByRole('button', { name: 'Accept quote' }),
     ).toBeInTheDocument()
   })
+  it('shows frozen duplicate targets and rejection reasons even without custom guidance', () => {
+    render(<QuoteSection quote={{ ...quote, checklistGuidanceSnapshot: { schemaVersion: 1, items: [], reviews: [
+      { itemId: 'dup', content: 'Yêu cầu trùng', status: 'DUPLICATE', managerNote: 'Đã bao gồm', duplicateOfItemId: 'base', duplicateOfItemContent: 'Chụp mặt ngoài' },
+      { itemId: 'reject', content: 'Yêu cầu từ chối', status: 'REJECTED', managerNote: 'Ngoài phạm vi hỗ trợ', duplicateOfItemId: null, duplicateOfItemContent: null },
+    ] } }} legalReady invoice={null} busy={false} legalStatus="APPROVED" accept={async () => {}} />)
+    expect(screen.getByText('Chụp mặt ngoài')).toBeInTheDocument()
+    expect(screen.getByText(/Ngoài phạm vi hỗ trợ/)).toBeInTheDocument()
+    expect(screen.getAllByText('Không tính phí')).toHaveLength(2)
+    act(() => setLanguage('en'))
+    expect(screen.getByText('Duplicate of')).toBeInTheDocument()
+    expect(screen.getAllByText('No separate assignment')).toHaveLength(2)
+  })
   it('renders accepted legacy quotes with a missing-guidance notice in both languages', () => {
     render(
       <QuoteSection

@@ -1,3 +1,4 @@
+import { isExecutableOrderChecklist } from '../../../lib/orderChecklistSnapshot'
 import { missionPlanningReturnHref } from '../../../lib/missionPlanningReturn'
 import { managerHref } from '../../../routes'
 import {
@@ -116,7 +117,7 @@ function OrderPlanningWorkspace({
       const [
         initialPlan,
         initialMissions,
-        order,
+        rawOrder,
         invoice,
         initialRevisionCase,
         paymentAllocation,
@@ -134,6 +135,7 @@ function OrderPlanningWorkspace({
             .getManagerMissionPaymentAllocations(orderId, signal)
             .catch(() => null),
       ])
+      const order = { ...rawOrder, checklistItems: (rawOrder.checklistItems ?? []).filter(isExecutableOrderChecklist) }
       let plan = initialPlan
       let missions = initialMissions
       let revisionCase = initialRevisionCase

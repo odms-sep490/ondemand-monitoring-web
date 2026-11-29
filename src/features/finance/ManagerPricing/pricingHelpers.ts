@@ -172,6 +172,8 @@ export function errorMessage(error: unknown) {
       QUOTE_GUIDANCE_SNAPSHOT_STALE: guidance.quoteStale,
       CHECKLIST_GUIDANCE_SNAPSHOT_STALE: guidance.quoteStale,
       ORDER_CHECKLIST_REVIEW_INVALID: t.errReviewInvalid,
+      CHECKLIST_DUPLICATE_TARGET_INVALID: t.duplicateTargetInvalid,
+      CHECKLIST_DUPLICATE_ORIGINAL_REFERENCED: t.duplicateOriginalReferenced,
       STALE_PRICING_POLICY: t.errStalePolicy,
       STALE_PRICING_REVISION: t.errStaleRevision,
       PRICING_ADJUSTMENT_REASON_REQUIRED:

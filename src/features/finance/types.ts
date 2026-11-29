@@ -1,6 +1,14 @@
 import type { ChecklistGuidanceData } from '../../shared/components/ChecklistGuidance'
 
 export type ChecklistGuidanceSnapshot = {
+  reviews?: Array<{
+    itemId: string
+    content: string
+    status: 'DUPLICATE' | 'REJECTED'
+    managerNote: string | null
+    duplicateOfItemId: string | null
+    duplicateOfItemContent: string | null
+  }>
   schemaVersion: 1
   items: Array<
     ChecklistGuidanceData & {
@@ -36,6 +44,8 @@ export type PricingChecklistItem = ChecklistGuidanceData & {
   displayOrder: number
   sourceType: 'SERVICE_TEMPLATE' | 'CUSTOMER_SELECTED' | 'CUSTOMER_CUSTOM'
   reviewStatus: ChecklistReviewStatus
+  duplicateOfItemId?: string | null
+  duplicateOfItemContent?: string | null
   managerNote: string | null
   managerQuoteRequired: boolean
   pricingSnapshotVersion?: number
