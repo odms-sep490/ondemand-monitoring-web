@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../shared/api/httpClient'
 import { setLanguage } from '../../shared/i18n'
@@ -131,6 +131,19 @@ describe('manager publication boundaries', () => {
     downloadable: false,
     accessReason: null,
   }
+
+  it('opens the requested revision checklist directly from a manager action link', async () => {
+    const previous = window.location.hash
+    window.location.hash = '#portal/manager/missions/source/detail?tab=result&revision=case'
+    vi.mocked(deliveryApi.managerGetRevisionCase).mockResolvedValue(reviewCase([flagged]))
+    try {
+      render(<ManagerDeliveryPanel orderId="o" />)
+      await waitFor(() => expect(screen.getByText('First feedback')).toBeVisible())
+      expect(screen.getByText('flagged-photo.jpg')).toBeVisible()
+    } finally {
+      window.location.hash = previous
+    }
+  })
 
   it('shows the exact flagged media under its feedback round and opens the selected video', async () => {
     const revision = reviewCase([flagged])

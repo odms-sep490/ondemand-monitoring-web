@@ -258,6 +258,9 @@ function ScopedManagerDeliveryPanel({
     void load()
   }, [load])
 
+  const revisionSectionRef = useRef<HTMLElement | null>(null)
+  const [activeRevisionKeys, setActiveRevisionKeys] = useState<string[]>([])
+  const focusedRevisionId = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('revision')
   const [activeChecklistKeys, setActiveChecklistKeys] = useState<string[]>([])
   const lastFocusRefreshAt = useRef(0)
 
@@ -519,6 +522,13 @@ function ScopedManagerDeliveryPanel({
       checklistIds.has(item.orderChecklistItemId),
     )
   }, [missionId, revisionCase, checklistDelivery])
+  useEffect(() => {
+    if (!focusedRevisionId || revisionCase?.caseId !== focusedRevisionId || !scopedCaseItems.length) return
+    setActiveRevisionKeys(scopedCaseItems.filter(item => item.status === 'NEEDS_TRIAGE' || item.status === 'IN_PROGRESS').map(item => item.caseItemId))
+    const frame = requestAnimationFrame(() => revisionSectionRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }))
+    return () => cancelAnimationFrame(frame)
+  }, [focusedRevisionId, revisionCase?.caseId, scopedCaseItems])
+
 
   const checklistItems = useMemo(
     () =>
@@ -1125,6 +1135,7 @@ function ScopedManagerDeliveryPanel({
 
         {revisionCase ? (
           <section
+            ref={revisionSectionRef}
             className="delivery-section delivery-revision-case"
             aria-labelledby="delivery-revision-case-title"
           >
@@ -1150,6 +1161,8 @@ function ScopedManagerDeliveryPanel({
             </div>
             <Collapse
               className="delivery-review-collapse"
+              activeKey={activeRevisionKeys}
+              onChange={keys => setActiveRevisionKeys(Array.isArray(keys) ? keys.map(String) : [String(keys)])}
               items={scopedCaseItems.map((item, index) => {
                 const draft = decisionDrafts[item.caseItemId] ?? {
                   scope: 'IN_SCOPE' as const,

@@ -1,3 +1,4 @@
+import { managerMissionActionHref, type ManagerMissionAction } from '../../../api/missionActionsApi'
 import { Button, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 
@@ -12,6 +13,7 @@ import type { PageMessages } from '../missionsTypes'
 
 type Options = {
   t: PageMessages
+  actions?: ManagerMissionAction[]
   locale: 'vi-VN' | 'en-US'
 }
 
@@ -20,6 +22,7 @@ const stop = (event: { stopPropagation: () => void }) => event.stopPropagation()
 export function missionsColumns({
   t,
   locale,
+  actions = [],
 }: Options): ColumnsType<MissionCalendarItem> {
   return [
     {
@@ -88,6 +91,7 @@ export function missionsColumns({
         return (
           <span className="mgr-cell-stack">
             <MissionStatusTag mission={m} />
+            {actions.filter(action => action.missionId === m.id).map(action => <Tag key={action.id} color="orange">{t.actionLabels[action.kind]}</Tag>)}
             {currentMainDeviceAssignment?.replacementRequestedAt ? (
               <small
                 className="mgr-cell-sub"
@@ -123,6 +127,7 @@ export function missionsColumns({
       align: 'right',
       render: (_, m) => (
         <span className="mgr-row-actions">
+          {actions.filter(action => action.missionId === m.id).map(action => <Button key={action.id} type="primary" size="small" href={managerMissionActionHref(action)} onClick={stop}>{action.kind === 'CUSTOMER_REVISION' ? t.processRequest : t.planSupplement}</Button>)}
           <Button
             size="small"
             href={managerHref({ screen: 'missionDetail', missionId: m.id })}

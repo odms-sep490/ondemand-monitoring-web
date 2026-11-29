@@ -2,6 +2,8 @@ import { defineMessages } from '../../shared/i18n'
 
 export const notificationsMessages = defineMessages({
   vi: {
+    missionActionTitles: { CUSTOMER_REVISION: 'Khách hàng yêu cầu chỉnh sửa', REWORK_PLANNING: 'Cần lập kế hoạch thực hiện lại', INSPECTION_FLIGHT_PLANNING: 'Inspector yêu cầu bay bổ sung' },
+    missionActionDescription: 'Nhiệm vụ {reference} có yêu cầu cần xử lý. Mở để xem đúng nội dung yêu cầu.',
     depositRequiredTitle: 'Yêu cầu thanh toán cọc',
     depositRequiredDescription: 'Vui lòng thanh toán cọc {amount} cho đơn {reference} để tiếp tục lập kế hoạch.',
     contractIssuedTitle: 'Hợp đồng đã được phát hành',
@@ -86,6 +88,8 @@ export const notificationsMessages = defineMessages({
     pageDescription: 'Cập nhật liên quan đến đơn hàng và nhiệm vụ của bạn.',
   },
   en: {
+    missionActionTitles: { CUSTOMER_REVISION: 'Customer requested changes', REWORK_PLANNING: 'Rework planning required', INSPECTION_FLIGHT_PLANNING: 'Inspector requested a supplemental flight' },
+    missionActionDescription: 'Mission {reference} requires action. Open to view the request.',
     depositRequiredTitle: 'Deposit payment required',
     depositRequiredDescription: 'Please pay the {amount} deposit for order {reference} to continue planning.',
     contractIssuedTitle: 'Contract issued',

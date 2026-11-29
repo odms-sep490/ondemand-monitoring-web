@@ -1,3 +1,4 @@
+import { managerMissionActionHref } from '../manager/api/missionActionsApi'
 import type { UserRole } from '../auth/types'
 import { customerHref } from '../customer/routes'
 import { managerHref } from '../manager/routes'
@@ -16,6 +17,8 @@ export function notificationHref(
   notification: AppNotification,
   role: UserRole,
 ): string | undefined {
+  if (notification.type === 'MANAGER_MISSION_ACTION_REQUIRED')
+    return (role === 'MANAGER' || role === 'ADMIN') && notification.action ? managerMissionActionHref(notification.action) : undefined
   if (notification.type.startsWith('ORDER_')) {
     if (role === 'CUSTOMER')
       return (
