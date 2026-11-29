@@ -2,6 +2,9 @@ import { defineMessages } from '../../../shared/i18n'
 
 export const checklistEvidencePanelMessages = defineMessages({
   vi: {
+    rejectedByInspector: 'Inspector yêu cầu thay',
+    inspectorReason: 'Lý do',
+    detachRejected: 'Gỡ tệp chưa đạt',
     remaining: (count: number) => `Còn thiếu ${count} bằng chứng hợp lệ`,
     imageOnly: 'Chỉ ảnh',
     videoOnly: 'Chỉ video',
@@ -10,7 +13,7 @@ export const checklistEvidencePanelMessages = defineMessages({
     evidenceVideo: 'Video bằng chứng',
     evidenceImage: 'Ảnh bằng chứng',
     detachConfirm:
-      'Gỡ bằng chứng khỏi mục này? Hệ thống chỉ dọn tệp trên S3 khi không còn được sử dụng và không thuộc hồ sơ nghiệm thu cần giữ.',
+      'Gỡ tệp này khỏi checklist? Bạn cần gắn tệp thay thế nếu chưa đủ bằng chứng yêu cầu.',
     ineligible:
       'Ảnh/video không phù hợp. Chọn đúng loại ảnh/video và nguồn bằng chứng được hỗ trợ.',
     updateFailed:
@@ -98,6 +101,9 @@ export const checklistEvidencePanelMessages = defineMessages({
     page: (page: number) => `Trang ${page}`,
   },
   en: {
+    rejectedByInspector: 'Inspector requested replacement',
+    inspectorReason: 'Reason',
+    detachRejected: 'Remove failed file',
     remaining: (count: number) => `Missing ${count} valid evidence files`,
     imageOnly: 'Images only',
     videoOnly: 'Videos only',
@@ -106,7 +112,7 @@ export const checklistEvidencePanelMessages = defineMessages({
     evidenceVideo: 'Evidence video',
     evidenceImage: 'Evidence image',
     detachConfirm:
-      'Remove this attachment? S3 cleanup only applies to unused draft files that are not retained in a result.',
+      'Remove this file from the checklist? Attach a replacement if the evidence requirements are not met.',
     ineligible:
       'This file is not eligible. Select the required image/video type and a supported evidence source.',
     updateFailed:

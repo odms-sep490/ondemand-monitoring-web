@@ -86,6 +86,27 @@ const props = {
 }
 afterEach(() => vi.restoreAllMocks())
 describe('Checklist evidence', () => {
+  it.each([false, true])('keeps the attachment control mounted while monitoring refreshes (compact=%s)', (compact) => {
+    const common = {
+      missionId: 'm', data: { missionId: 'm', legacySnapshot: false, readyForSubmission: false, executions: [item] },
+      loading: false, canAttach: true, canExecute: true, hideAssessment: true, hideWorkflowPanels: true,
+      resultStatus: 'DRAFT' as const, refresh: vi.fn(), compact,
+    }
+    const view = render(<MonitoringChecklistSection {...common} />)
+    fireEvent.click(view.container.querySelector('.mc-row')!)
+    const add = screen.getByRole('button', { name: compact ? 'Thêm ảnh/video' : 'Thêm bằng chứng từ ảnh/video Nhiệm vụ' })
+    view.rerender(<MonitoringChecklistSection {...common} loading />)
+    expect(add).toBeInTheDocument()
+    expect(add).toBeDisabled()
+    view.rerender(<MonitoringChecklistSection {...common} error={new Error('offline')} />)
+    expect(add).toBeInTheDocument()
+    expect(add).toBeDisabled()
+    view.rerender(<MonitoringChecklistSection {...common} />)
+    expect(add).toBeEnabled()
+    view.rerender(<MonitoringChecklistSection {...common} canAttach={false} />)
+    expect(add).not.toBeInTheDocument()
+  })
+
   it('shows per-item preview, source, status and backend readiness', () => {
     render(<ChecklistEvidencePanel {...props} />)
     expect(screen.getByAltText('capture.jpg')).toBeInTheDocument()
@@ -109,12 +130,13 @@ describe('Checklist evidence', () => {
     )
   })
   it('soft-detach command uses association id and execution version', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const detach = vi
       .spyOn(checklistEvidenceApi, 'detach')
       .mockResolvedValue(undefined)
     render(<ChecklistEvidencePanel {...props} />)
     fireEvent.click(screen.getByText('Gỡ bằng chứng'))
+    expect(detach).not.toHaveBeenCalled()
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Gỡ bằng chứng' }))
     await waitFor(() =>
       expect(detach).toHaveBeenCalledWith('m', 'e', 'link', 4),
     )
@@ -239,6 +261,7 @@ describe('Checklist evidence', () => {
     )
   })
   it('retains rejected evidence with blocker and supports video', async () => {
+    vi.spyOn(http, 'apiRequest').mockResolvedValue({ mediaId: link.mediaId, viewUrl: '/rejected-original.mp4' })
     render(
       <ChecklistEvidencePanel
         {...props}
@@ -261,8 +284,8 @@ describe('Checklist evidence', () => {
     expect(screen.getByText(/Bằng chứng hợp lệ: 0 \/ 1/)).toBeInTheDocument()
     expect(screen.getByText('Ảnh/video đã bị từ chối.')).toBeInTheDocument()
     expect(document.querySelector('video')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: `Xem video ${link.fileName}` }))
-    expect(await screen.findByLabelText(link.fileName, { selector: 'video' })).toHaveAttribute('src', link.previewUrl)
+    fireEvent.click(screen.getByRole('button', { name: `Xem: ${link.fileName}` }))
+    await waitFor(() => expect(document.querySelector('.shared-video-preview video')).toHaveAttribute('src', '/rejected-original.mp4'))
   })
   it('Inspector may attach while execution editing remains read-only', () => {
     render(
@@ -556,4 +579,53 @@ it('uses the FC poster and plays local video while backend evidence is still val
   expect(screen.queryByRole('link', { name: 'Xem' })).toBeNull()
   expect(screen.getAllByRole('button', { name: 'Xem' })).toHaveLength(1)
   expect(api).not.toHaveBeenCalled()
+})
+
+it('marks only Inspector-selected files and offers a direct authorized detach action', async () => {
+  const detach = vi.spyOn(checklistEvidenceApi, 'detach').mockResolvedValue(undefined)
+  const kept = { ...link, evidenceId: 'kept-link', mediaId: 'kept-media', fileName: 'kept.jpg' }
+  const originalStatus = link.mediaStatus
+  const view = render(<ChecklistEvidencePanel {...props} item={{ ...item, evidence: [link, kept] }} compact rejection={{ mediaIds: [link.mediaId], reason: 'Video không rõ mặt ngoài' }} />)
+  expect(screen.getByText('Inspector yêu cầu thay')).toBeInTheDocument()
+  expect(screen.getByText('Lý do: Video không rõ mặt ngoài')).toBeInTheDocument()
+  expect(view.container.querySelectorAll('.ce-row.is-rejected')).toHaveLength(1)
+  expect(screen.getByTitle('kept.jpg').closest('.ce-row')).not.toHaveClass('is-rejected')
+  fireEvent.click(screen.getByRole('button', { name: 'Gỡ tệp chưa đạt' }))
+  expect(detach).not.toHaveBeenCalled()
+  expect(screen.getByRole('dialog')).toHaveTextContent(link.fileName)
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Gỡ bằng chứng' }))
+  await waitFor(() => expect(detach).toHaveBeenCalledWith('m', 'e', 'link', 4))
+  expect(link.mediaStatus).toBe(originalStatus)
+})
+it('shows the Inspector finding without allowing detach when permission is absent', () => {
+  render(<ChecklistEvidencePanel {...props} canDetach={false} compact inspectionView rejection={{ mediaIds: [link.mediaId], reason: 'Ảnh mờ' }} />)
+  expect(screen.getByText('Inspector yêu cầu thay')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Gỡ tệp chưa đạt' })).toBeNull()
+})
+
+ it.each([false, true])('opens the same original video viewer from thumbnail and View (compact=%s)', async (compact) => {
+  const api = vi.spyOn(http, 'apiRequest').mockResolvedValue({ mediaId: link.mediaId, viewUrl: '/authorized-original.mp4' })
+  expect(api).not.toHaveBeenCalled()
+  for (const name of ['Xem: flight.mp4', 'Xem']) {
+    const view = render(<ChecklistEvidencePanel {...props} compact={compact} item={{ ...item, evidence: [{ ...link, mediaType: 'VIDEO', fileName: 'flight.mp4' }] }} />)
+    fireEvent.click(screen.getByRole('button', { name }))
+    await waitFor(() => expect(document.querySelector('.shared-video-preview video')).toHaveAttribute('src', '/authorized-original.mp4'))
+    expect(document.querySelector('.media-inspection-dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('flight.mp4')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    view.unmount()
+  }
+  expect(api).toHaveBeenCalledTimes(2)
+  expect(api).toHaveBeenLastCalledWith('/api/operator/missions/m/media/backend-media/original-view', expect.objectContaining({ method: 'POST' }))
+ })
+
+it('cancels evidence removal without a browser dialog or API mutation', () => {
+  const browserConfirm = vi.spyOn(window, 'confirm')
+  const detach = vi.spyOn(checklistEvidenceApi, 'detach')
+  render(<ChecklistEvidencePanel {...props} compact />)
+  fireEvent.click(screen.getByText('Gỡ bằng chứng'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Huỷ' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(detach).not.toHaveBeenCalled()
+  expect(browserConfirm).not.toHaveBeenCalled()
 })

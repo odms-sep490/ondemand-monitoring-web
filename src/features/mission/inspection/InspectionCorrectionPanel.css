@@ -687,3 +687,9 @@
     grid-template-columns: minmax(280px, 1.15fr) minmax(0, 1.35fr);
   }
 }
+
+.inspection-corrections__recheck-summary { padding: 12px 14px; border: 1px solid var(--ui-border, #dce4ef); border-radius: 10px; background: var(--ui-surface, #fff); }
+.inspection-corrections__recheck-summary > p { margin: 0 0 10px; font-size: 12px; color: var(--ui-text-2, #64748b); line-height: 1.6; }
+.inspection-corrections__recheck-summary > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 0; font-size: 13px; }
+.inspection-corrections__recheck-summary > div + div { border-top: 1px solid var(--ui-border, #e2e8f0); }
+.inspection-corrections__recheck-summary .ant-tag { margin: 0; border-radius: 20px; }

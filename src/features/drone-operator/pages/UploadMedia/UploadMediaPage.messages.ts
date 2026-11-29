@@ -2,7 +2,10 @@ import { defineMessages } from '../../../../shared/i18n'
 
 export const uploadMediaPageMessages = defineMessages({
   vi: {
+    emptyCorrectionMedia: 'Chưa có tệp đã tải lên. Hãy tải ảnh/video mới để bổ sung hồ sơ.',
     permissionsLoadFailed: 'Chưa tải được quyền truy cập nhiệm vụ.',
+    loadingUploadContext: 'Đang chuẩn bị khu vực tải tệp…',
+    uploadContextFailed: 'Chưa tải được thông tin để tải tệp. Vui lòng thử lại.',
     attachFailure: (reason: string) => `Tệp được giữ lại. Chưa gắn được bằng chứng: ${reason} Chọn “Gắn bằng chứng” để thử lại; không cần tải tệp lên lần nữa.`,
     stepTitle: 'Tải ảnh/video lên',
     approveEvidence: 'Duyệt bằng chứng',
@@ -111,6 +114,9 @@ export const uploadMediaPageMessages = defineMessages({
     deleteFailed: 'Không xóa được ảnh/video',
   },
   en: {
+    emptyCorrectionMedia: 'No uploaded files yet. Upload new photos/videos to correct the dossier.',
+    loadingUploadContext: 'Preparing file upload…',
+    uploadContextFailed: 'Upload information could not be loaded. Please retry.',
     permissionsLoadFailed: 'Unable to load mission permissions.',
     attachFailure: (reason: string) => `The file is retained. Evidence could not be attached: ${reason} Choose “Attach evidence” to retry without uploading again.`,
     stepTitle: 'Upload media',

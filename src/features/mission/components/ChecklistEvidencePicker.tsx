@@ -21,6 +21,7 @@ export function ChecklistEvidencePicker({
   onClose,
   onSelect,
   allowManualBackup = false,
+  disabled = false,
 }: {
   missionId: string
   open: boolean
@@ -31,6 +32,7 @@ export function ChecklistEvidencePicker({
   onClose: () => void
   onSelect: (items: EvidenceCandidate[]) => Promise<void>
   allowManualBackup?: boolean
+  disabled?: boolean
 }) {
   const { t, lang } = useI18n(checklistEvidencePickerMessages)
   const [page, setPage] = useState(0)
@@ -110,6 +112,7 @@ export function ChecklistEvidencePicker({
       item.fileName.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
   )
   async function add() {
+    if (disabled || busy || loading) return
     setBusy(true)
     setError(null)
     setAttachmentCode(undefined)
@@ -144,7 +147,7 @@ export function ChecklistEvidencePicker({
           </Button>
           <Button
             type="primary"
-            disabled={!Object.keys(selected).length || loading || busy || error === 'load'}
+            disabled={disabled || !Object.keys(selected).length || loading || busy || error === 'load'}
             loading={busy}
             onClick={() => void add()}
           >
@@ -205,7 +208,7 @@ export function ChecklistEvidencePicker({
             <div key={item.mediaId} className="checklist-evidence-picker-row">
               <Checkbox
                 checked={!!selected[item.mediaId]}
-                disabled={!eligible(item) || busy}
+                disabled={disabled || !eligible(item) || busy}
                 onChange={(event) =>
                   setSelected((previous) => {
                     const next = { ...previous }
