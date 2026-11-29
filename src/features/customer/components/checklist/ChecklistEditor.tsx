@@ -55,6 +55,17 @@ export function ChecklistEditor({
   const showAdvancedToolbar = compact && visibleRows.length > 8
   const ready = status === 'ready'
   const [editingKey, setEditingKey] = useState<string | null>(null)
+  const [touchedContent, setTouchedContent] = useState<Set<string>>(() => new Set())
+  const touchContent = (key: string) =>
+    setTouchedContent((current) => new Set(current).add(key))
+  // An empty new draft still blocks submission, but is not an error before interaction.
+  const showLengthError = rows.some((row) => {
+    const length = normalizeContent(row.content).length
+    return row.selected && (length > 500 || (length === 0 && touchedContent.has(row.key)))
+  })
+  const visibleValidation = checklist.validation === t.length && !showLengthError
+    ? null
+    : checklist.validation
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
   const [query, setQuery] = useState('')
@@ -581,10 +592,14 @@ export function ChecklistEditor({
               rows={2}
               value={row.content}
               disabled={!row.selected}
-              aria-invalid={row.selected && Boolean(checklist.validation)}
-              onChange={(event) =>
+              aria-invalid={row.selected && Boolean(visibleValidation) &&
+                (checklist.validation !== t.length ||
+                  (invalid && (normalizedLength > 500 || touchedContent.has(row.key))))}
+              onBlur={() => touchContent(row.key)}
+              onChange={(event) => {
+                touchContent(row.key)
                 checklist.change(row.key, { content: event.target.value })
-              }
+              }}
             />
           )}
           {evidenceRequirements}
@@ -761,9 +776,9 @@ export function ChecklistEditor({
             showSummaryTotal={!compact}
           />
         )}
-        {checklist.validation && (
+        {visibleValidation && (
           <p role="alert" className="co-notice is-danger">
-            {checklist.validation}
+            {visibleValidation}
           </p>
         )}
       </Card>
