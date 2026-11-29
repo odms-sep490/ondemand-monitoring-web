@@ -1,4 +1,7 @@
-import { formatIssueType, formatTicketTitle } from '../../../../manager/lib/ticketText'
+import {
+  formatIssueType,
+  formatTicketTitle,
+} from '../../../../manager/lib/ticketText'
 import { maintenanceDeviceLabel } from '../maintenanceHelpers'
 import { maintenancePageMessages } from '../MaintenancePage.messages'
 import { useI18n } from '../../../../../shared/i18n'
@@ -33,8 +36,10 @@ export function TicketCard({
           : 'is-medium'
 
   const severityLabel =
-    getTicketSeverityLabel((ticket.severity || 'MEDIUM') as TicketSeverity, lang) ??
-    t.severityUnknown
+    getTicketSeverityLabel(
+      (ticket.severity || 'MEDIUM') as TicketSeverity,
+      lang,
+    ) ?? t.severityUnknown
 
   return (
     <article className={`mnt-ticket ${themeClass}`}>
@@ -56,7 +61,9 @@ export function TicketCard({
       <div className="mnt-ticket-body">
         <h3 className="mnt-ticket-title">
           {formatTicketTitle(
-            ticket.description || formatIssueType(ticket.issueType ?? '') || t.defaultIssue,
+            ticket.description ||
+              formatIssueType(ticket.issueType ?? '') ||
+              t.defaultIssue,
             maintenanceDeviceLabel(ticket),
           )}
         </h3>
@@ -66,7 +73,10 @@ export function TicketCard({
             <span className="mnt-ticket-meta-label">
               {t.droneLabel.replace(/:$/, '')}
             </span>
-            <span className="mnt-ticket-meta-value is-mono" title={maintenanceDeviceLabel(ticket)}>
+            <span
+              className="mnt-ticket-meta-value is-mono"
+              title={maintenanceDeviceLabel(ticket)}
+            >
               {maintenanceDeviceLabel(ticket)}
             </span>
           </div>
