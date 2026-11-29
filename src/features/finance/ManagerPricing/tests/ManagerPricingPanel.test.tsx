@@ -756,6 +756,37 @@ describe('ManagerPricingPanel', () => {
 })
 
 describe('checklist manager note autosave', () => {
+  it('waits for a rejection reason and then saves the selected rejected status with that reason', async () => {
+    const base = reviewWith(400_000)
+    const data = {
+      ...base,
+      checklistItems: [
+        { ...base.checklistItems[0], reviewStatus: 'PENDING' as const },
+      ],
+    }
+    vi.spyOn(financeApi, 'getPricingReview').mockResolvedValue(data)
+    const review = vi.spyOn(financeApi, 'reviewChecklist').mockResolvedValue({
+      ...data.checklistItems[0],
+      reviewStatus: 'REJECTED',
+      managerNote: 'Outside the supported service scope',
+    })
+    render(<ManagerPricingPanel orderId="order-1" />)
+
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Phân loại' }), {
+      target: { value: 'REJECTED' },
+    })
+    expect(review).not.toHaveBeenCalled()
+    const reason = await screen.findByLabelText('Lý do từ chối')
+    fireEvent.change(reason, {
+      target: { value: 'Outside the supported service scope' },
+    })
+    fireEvent.blur(reason)
+
+    await waitFor(() => expect(review).toHaveBeenCalledWith('order-1', 'additional-1', {
+      status: 'REJECTED', managerNote: 'Outside the supported service scope', expectedChecklistRevision: null,
+    }))
+  })
+
   it('edits package notes without submitting unchanged values', async () => {
     const data = reviewWith(400_000)
     const item = { ...data.checklistItems[0], sourceType: 'SERVICE_TEMPLATE' as const, reviewStatus: 'INCLUDED' as const }

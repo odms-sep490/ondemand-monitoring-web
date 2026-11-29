@@ -242,11 +242,13 @@ export function ChecklistSnapshotCard({
 
   const priceSummary = (item: ChecklistSnapshot) => {
     if (item.sourceType === 'SERVICE_TEMPLATE') return null
-    if (!item.priceAvailable) return t.pricePending
+    if (item.reviewStatus === 'REJECTED' || item.pricingStatus === 'REJECTED')
+      return t.priceRejected
     if (item.pricingStatus === 'DUPLICATE') return t.priceDuplicate
-    if (item.pricingStatus === 'REJECTED') return t.priceRejected
+    if (!item.priceAvailable) return t.pricePending
     return (
       <>
+        {item.reviewStatus === 'ADDITIONAL' ? `${t.reviewAccepted} · ` : null}
         {t.priceAdditional} {formatVnd(item.approvedPrice ?? 0)}
       </>
     )
@@ -367,6 +369,12 @@ export function ChecklistSnapshotCard({
                         title={t.mandatoryHint}
                       >
                         {t.mandatory}
+                      </span>
+                    ) : null}
+                    {item.reviewStatus === 'REJECTED' &&
+                    item.rejectionReason ? (
+                      <span className="checklist-snapshot-rejection">
+                        {t.rejectionReason(item.rejectionReason)}
                       </span>
                     ) : null}
                   </span>

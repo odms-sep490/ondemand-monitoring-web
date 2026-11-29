@@ -110,6 +110,8 @@ export const pricingMessages = defineMessages({
     managerNote: 'Ghi chú của quản lý',
     notePlaceholderPending: 'Phân loại nội dung trước',
     notePlaceholderReason: 'Lý do hoặc phạm vi xử lý',
+    rejectionReason: 'Lý do từ chối',
+    rejectionReasonRequired: 'Vui lòng nhập lý do từ chối trước khi lưu quyết định.',
   },
   en: {
     workDetails: 'Guidance',
@@ -221,5 +223,7 @@ export const pricingMessages = defineMessages({
     managerNote: 'Manager note',
     notePlaceholderPending: 'Classify the item first',
     notePlaceholderReason: 'Reason or handling scope',
+    rejectionReason: 'Rejection reason',
+    rejectionReasonRequired: 'Enter a rejection reason before saving this decision.',
   },
 })
