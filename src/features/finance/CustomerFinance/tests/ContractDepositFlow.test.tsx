@@ -175,7 +175,7 @@ it('blocks demo deposit before confirmation and allows it afterwards', async () 
   )
   await waitFor(() => expect(pay).toHaveBeenCalledExactlyOnceWith('i'))
 })
-it('shows an existing paid deposit pending verification without offering a second deposit', async () => {
+it('preserves a paid deposit receipt while the contract is unconfirmed without offering another deposit', async () => {
   vi.mocked(financeApi.getInvoice).mockResolvedValue({
     ...invoice,
     contractSubmittedAt: '2026-11-16T01:00:00Z',
@@ -184,11 +184,13 @@ it('shows an existing paid deposit pending verification without offering a secon
     status: 'PARTIALLY_PAID',
     depositStatus: 'DEPOSIT_PAID',
   })
+  const createDeposit = vi.spyOn(financeApi, 'createDeposit')
   render(<CustomerFinancePanel orderId="o" section="payment" />)
-  expect(
-    await screen.findByText('Đã nhận cọc · Chờ xác minh hợp đồng'),
-  ).toBeInTheDocument()
+  const summary = await screen.findByRole('region', { name: 'Hóa đơn INV-1' })
+  expect(summary).toHaveTextContent('Cọc: Đã nhận')
+  expect(summary).toHaveTextContent(/Trong đó tiền cọc: 300/)
   expect(screen.queryByRole('button', { name: /Thanh to.n .*c.c/i })).toBeNull()
+  expect(createDeposit).not.toHaveBeenCalled()
 })
 
 it.each([

@@ -663,7 +663,7 @@ describe('OrderReviewPage', () => {
     act(() => setLanguage('en'))
 
     expect(
-      screen.getByRole('heading', { name: 'Order details' }),
+      screen.getByRole('heading', { name: 'Order management' }),
     ).toBeInTheDocument()
   })
 })

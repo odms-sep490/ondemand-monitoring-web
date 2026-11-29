@@ -162,7 +162,7 @@ describe('Manager multi-Mission planning', () => {
     expect(screen.getByText('Chờ xác nhận hợp đồng')).toBeInTheDocument()
   })
 
-  it('shows the per-Mission payment milestones after the plan is finalized', async () => {
+  it('reads existing Mission allocations without recalculating payments when viewing a finalized plan', async () => {
     vi.mocked(planningApi.getExecutionPlan).mockResolvedValue({
       ...plan,
       planStatus: 'FINALIZED',
@@ -187,11 +187,10 @@ describe('Manager multi-Mission planning', () => {
       remainingAmount: 500,
       finalPaymentAllowed: true,
     } as Invoice)
-    // The old "awaiting final payment" banner was replaced by the auto-calculated
-    // per-Mission payment panel.
-    vi.spyOn(
+    const calculate = vi.spyOn(financeApi, 'calculateManagerMissionPaymentAllocations')
+    const readAllocations = vi.spyOn(
       financeApi,
-      'calculateManagerMissionPaymentAllocations',
+      'getManagerMissionPaymentAllocations',
     ).mockResolvedValue({
       invoiceId: 'invoice-awaiting-final-payment',
       allocationTargetAmount: 500,
@@ -215,12 +214,9 @@ describe('Manager multi-Mission planning', () => {
 
     render(<OrderMissionPlanningSection orderId="o" />)
 
-    expect(
-      await screen.findByRole('heading', {
-        name: 'Khoản thanh toán theo nhiệm vụ',
-      }),
-    ).toBeInTheDocument()
-    expect(await screen.findByText('Chưa bàn giao')).toBeInTheDocument()
+    expect(await screen.findByRole('article', { name: 'M1' })).toBeInTheDocument()
+    expect(readAllocations).toHaveBeenCalledWith('o', expect.any(AbortSignal))
+    expect(calculate).not.toHaveBeenCalled()
   })
 
   it('keeps a completed Order Mission card historical with no operational actions', async () => {
@@ -258,9 +254,10 @@ describe('Manager multi-Mission planning', () => {
       '#portal/manager/missions/m1/detail',
     )
     expect(within(card).getByText('Requirement A')).toBeInTheDocument()
-    // A completed Order is read-only: no editing, removal, confirmation,
-    // cancellation or resource-adding controls on the card, and no plan actions.
-    expect(within(card).queryByRole('button')).not.toBeInTheDocument()
+    // Read-only information actions may remain, but operational mutations are forbidden.
+    expect(within(card).queryByRole('button', {
+      name: /Chỉnh sửa|Xóa|Xác nhận|Hủy nhiệm vụ|Thêm thiết bị|Phân công/,
+    })).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Chốt kế hoạch' }),
     ).not.toBeInTheDocument()

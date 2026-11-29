@@ -6,6 +6,7 @@ import { env } from '../../../../config/env'
 import { setLanguage } from '../../../../shared/i18n'
 import { ApiError } from '../../../../shared/api/httpClient'
 import { financeApi } from '../../api'
+import { refundApi } from '../../refundApi'
 import { CustomerFinancePanel } from '../CustomerFinancePanel'
 import type { CustomerQuote, Invoice, Payment } from '../../types'
 
@@ -62,6 +63,9 @@ const noMissionPayments = {
 }
 
 beforeEach(() => {
+  setLanguage('vi')
+  vi.spyOn(refundApi, 'getCustomerOrderRefund').mockResolvedValue(null)
+  vi.spyOn(financeApi, 'getInvoicePayments').mockResolvedValue([])
   vi.spyOn(
     financeApi,
     'getCustomerMissionPaymentAllocations',
@@ -157,7 +161,7 @@ describe('CustomerFinancePanel', () => {
     ).toBeNull()
   })
 
-  it('shows a handed-over Mission amount, payment history, and an independent retry action', async () => {
+  it('retains failed Mission payment history and retries from the shared checkout action', async () => {
     vi.spyOn(financeApi, 'getQuote').mockResolvedValue(quote)
     vi.spyOn(financeApi, 'getInvoice').mockResolvedValue({
       ...invoice,
@@ -216,13 +220,18 @@ describe('CustomerFinancePanel', () => {
       screen.getByText('Đã có khoản thanh toán nhiệm vụ'),
     ).toBeInTheDocument()
     expect(screen.queryByText('Đang chuẩn bị nhiệm vụ')).toBeNull()
-    const retry = await screen.findByRole('button', {
-      name: 'Thử thanh toán lại',
-    })
+    const retry = await screen.findByRole('button', { name: /Thanh toán 1\.000\.000/ })
+    expect(screen.getAllByRole('button', { name: /Thanh toán 1\.000\.000/ })).toHaveLength(1)
     fireEvent.click(retry)
-    await waitFor(() =>
-      expect(createPayment).toHaveBeenCalledWith('milestone-1'),
-    )
+    await waitFor(() => expect(createPayment).toHaveBeenCalledExactlyOnceWith('milestone-1'))
+    // A provider response without a checkout URL must remain retryable and keep history.
+    expect(await screen.findByText('Cổng thanh toán chưa trả về đường dẫn thanh toán.')).toBeInTheDocument()
+    expect(retry).toBeEnabled()
+    expect(screen.getByText('MISSION-RETRY-1')).toBeInTheDocument()
+    fireEvent.click(retry)
+    await waitFor(() => expect(createPayment).toHaveBeenCalledTimes(2))
+    expect(createPayment).toHaveBeenLastCalledWith('milestone-1')
+    await waitFor(() => expect(retry).toBeEnabled())
   })
 
   it('explains when the order has no quote or payment records yet', async () => {
