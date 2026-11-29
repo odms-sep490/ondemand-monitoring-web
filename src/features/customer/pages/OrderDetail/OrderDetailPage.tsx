@@ -187,6 +187,11 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
     },
     [orderId],
   )
+  const handleRefreshAll = useCallback(() => {
+    detail.reload()
+    missionQuery.reload()
+    setFinanceRefreshVersion((version) => version + 1)
+  }, [detail.reload, missionQuery.reload])
   const cachedDelivery =
     deliveryState?.orderId === order?.id ? deliveryState : null
 
@@ -302,7 +307,12 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
 
   return (
     <div className="cus-page od-page">
-      <OrderHeader order={order} onUpdated={detail.reload} />
+      <OrderHeader
+        order={order}
+        onUpdated={detail.reload}
+        onRefresh={handleRefreshAll}
+        refreshing={detail.loading || missionQuery.loading || finance.loading}
+      />
       <ReviewNotice order={order} onInformationSubmitted={detail.reload} />
 
       <div className="od-detail-layout">
