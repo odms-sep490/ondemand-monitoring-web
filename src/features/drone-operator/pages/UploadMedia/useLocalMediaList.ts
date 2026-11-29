@@ -111,6 +111,10 @@ export function useLocalMediaList({
         })
         setStatuses((previous) => {
           const next = { ...previous, ...refreshedStatuses }
+          // Removal is terminal. A status response started before removal cannot restore the file.
+          for (const [id, status] of Object.entries(previous)) {
+            if (status === 'REMOVED') next[id] = 'REMOVED'
+          }
           return next
         })
         const merged = new Map<string, LocalMedia>(
@@ -137,7 +141,9 @@ export function useLocalMediaList({
             })
           }
         }
-        const nextItems = [...merged.values()]
+        const nextItems = [...merged.values()].filter(item =>
+          (item.backendMediaId ? refreshedStatuses[item.backendMediaId] ?? item.status : item.status) !== 'REMOVED',
+        )
         itemsRef.current = nextItems
         setItems(nextItems)
         setError(null)

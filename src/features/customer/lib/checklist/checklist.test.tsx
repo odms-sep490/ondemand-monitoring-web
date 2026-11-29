@@ -344,6 +344,33 @@ describe('Order checklist state and editor', () => {
     expect(result.current.selectedCount).toBe(100)
   })
 
+  it.each(['full', 'compact'] as const)('does not flag a new untouched blank row in the %s editor', async (variant) => {
+    vi.spyOn(customerApi, 'getServiceChecklist').mockResolvedValue(template())
+    function Editor() {
+      const checklist = useOrderChecklist('A')
+      return <>
+        <ChecklistEditor variant={variant} checklist={checklist} />
+        <button disabled={!checklist.valid}>Continue draft</button>
+      </>
+    }
+    render(<Editor />)
+    fireEvent.click(await screen.findByRole('button', { name: '+ Thêm nội dung' }))
+    const custom = screen.getByLabelText('Nội dung giám sát 3')
+    if (variant === 'compact') await waitFor(() => expect(custom).toHaveFocus())
+    expect(custom).toHaveAttribute('aria-invalid', 'false')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Continue draft' })).toBeDisabled()
+    fireEvent.blur(custom)
+    expect(custom).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('alert')).toHaveTextContent('500')
+    fireEvent.change(custom, { target: { value: 'Additional construction view' } })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(custom).toHaveAttribute('aria-invalid', 'false')
+    expect(screen.getByRole('button', { name: 'Continue draft' })).toBeEnabled()
+    fireEvent.change(custom, { target: { value: '   ' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('500')
+  })
+
   it('shows a single localized validation alert after deselecting every item', async () => {
     vi.spyOn(customerApi, 'getServiceChecklist').mockResolvedValue(template())
     function Editor() {

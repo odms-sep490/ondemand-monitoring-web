@@ -111,6 +111,7 @@ describe('mission action guard', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Không thể xác nhận quyền Mission.',
     )
+    expect(screen.getByRole('link', { name: 'Về danh sách nhiệm vụ' })).toHaveAttribute('href', '#portal/staff/missions')
     expect(screen.queryByText('Forbidden')).toBeNull()
     expect(screen.queryByText('Upload form')).toBeNull()
   })

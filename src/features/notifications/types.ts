@@ -1,6 +1,8 @@
+import type { ManagerMissionAction } from '../manager/api/missionActionsApi'
 import type { UserRole } from '../auth/types'
 
 export type NotificationType =
+  | 'MANAGER_MISSION_ACTION_REQUIRED'
   | 'ORDER_CONTRACT_ISSUED'
   | 'ORDER_CONTRACT_SUBMITTED'
   | 'ORDER_CONTRACT_CHANGES_REQUESTED'
@@ -37,6 +39,7 @@ export type NotificationType =
   | 'SYSTEM_UPDATE'
 
 export type AppNotification = {
+  action?: ManagerMissionAction | null
   id: string
   type: NotificationType
   entityId: string

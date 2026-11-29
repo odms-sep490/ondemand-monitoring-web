@@ -21,6 +21,25 @@ const candidate = (id: string): EvidenceCandidate => ({
   alreadyAttachedExecutionIds: [],
 })
 describe('multi-select evidence picker', () => {
+  it('keeps selected files while background revalidation temporarily disables attachment', async () => {
+    const onSelect = vi.fn().mockResolvedValue(undefined)
+    const loadCandidates = vi.fn().mockResolvedValue([candidate('image')])
+    const props = { missionId: 'm', open: true, onClose: vi.fn(), onSelect, loadCandidates }
+    const view = render(<ChecklistEvidencePicker {...props} />)
+    const checkbox = await screen.findByRole('checkbox', { name: 'image.jpg' })
+    fireEvent.click(checkbox)
+    view.rerender(<ChecklistEvidencePicker {...props} disabled />)
+    expect(checkbox).toBeChecked()
+    expect(checkbox).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Gắn 1 tệp' }))
+    expect(onSelect).not.toHaveBeenCalled()
+    view.rerender(<ChecklistEvidencePicker {...props} />)
+    expect(checkbox).toBeChecked()
+    expect(checkbox).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Gắn 1 tệp' })).toBeEnabled()
+    expect(loadCandidates).toHaveBeenCalledOnce()
+  })
+
   it('retains selections across pages and adds all files with one confirmation', async () => {
     const first = Array.from({ length: 50 }, (_, index) =>
       candidate(`first-${index}`),

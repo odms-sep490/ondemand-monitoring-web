@@ -58,6 +58,8 @@ vi.mock('../../../../mission/components/MonitoringChecklistSection', () => ({
 
 describe('PostflightCompletedView', () => {
   beforeEach(() => {
+    vi.mocked(missionApi.getPermissions).mockReset()
+    vi.mocked(missionApi.getPermissions).mockResolvedValue({ canAccessMissionInspection: false } as never)
     testState.backgroundLoading = false
     testState.canComplete = false
     vi.mocked(missionApi.completeMission).mockReset()
@@ -132,6 +134,54 @@ describe('PostflightCompletedView', () => {
       deviceId="d" inspectionResults={null} notes="" telemetrySnapshot={null} />)
     expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(summaries)
     expect(screen.getAllByRole('tab')[0]).toBe(tabs[0])
+  })
+
+  it.each([false, true])('localizes postflight results in the active language (per-device=%s)', (perDevice) => {
+    const check = {
+      id: 'check', overallOk: true, checkedAt: '2026-11-28T00:00:00Z', completedAt: '2026-11-28T00:00:00Z',
+      items: [
+        { checkType: 'd1', checkName: 'Communication logs', status: 'PASSED', message: 'Post-flight inspection passed' },
+        { checkType: 'e1', checkName: 'Landing battery', status: 'PASSED', message: 'Landing battery 60.0%' },
+      ],
+    }
+    const review = testState.reviewData as { postflight: unknown }
+    review.postflight = check
+    render(<PostflightCompletedView inspectionOnly missionId="mission-1" missionLabel="MS-1"
+      completed={{ overallOk: true, ticketCreated: false, droneStatus: 'AVAILABLE' }}
+      deviceId="d" inspectionResults={null} notes="" telemetrySnapshot={null}
+      deviceChecks={perDevice ? [{ id: 'd', label: 'DRN-009', check }] : undefined} />)
+    fireEvent.click(screen.getByRole('tab', { name: /Sau bay/ }))
+    if (perDevice) fireEvent.click(screen.getByText('DRN-009', { selector: 'summary strong' }))
+    expect(screen.getByText('Nhật ký liên lạc')).toBeVisible()
+    expect(screen.getByText('Kiểm tra sau bay đạt yêu cầu')).toBeVisible()
+    expect(screen.getByText('Mức pin khi hạ cánh: 60,0%')).toBeVisible()
+    expect(screen.queryByText('Communication logs')).toBeNull()
+    act(() => setLanguage('en'))
+    expect(screen.getByText('Communication logs')).toBeVisible()
+    expect(screen.getByText('Post-flight inspection passed')).toBeVisible()
+  })
+
+  it('uses shared media translations and MIME fallback in the media tab', () => {
+    const review = testState.reviewData as { media: unknown[] }
+    review.media = [
+      { id: 'image', type: 'IMAGE', status: 'AVAILABLE' },
+      { id: 'video', contentType: 'video/mp4', status: 'PENDING_MANAGER_APPROVAL' },
+      { id: 'other', type: 'FUTURE_TYPE', status: 'FUTURE_STATUS' },
+    ]
+    const view = render(<PostflightCompletedView inspectionOnly missionId="mission-1" missionLabel="MS-1"
+      completed={{ overallOk: true, ticketCreated: false, droneStatus: 'AVAILABLE' }}
+      deviceId="d" inspectionResults={null} notes="" telemetrySnapshot={null} />)
+    fireEvent.click(screen.getByRole('tab', { name: /Ảnh & video/ }))
+    const captions = () => Array.from(view.container.querySelectorAll('.postflight-review-media-caption')).map(node => node.textContent)
+    expect(captions()[0]).toContain('Ảnh')
+    expect(captions()[0]).toContain('Đã duyệt')
+    expect(captions()[1]).toContain('Video')
+    expect(captions().join(' ')).not.toMatch(/IMAGE|AVAILABLE|PENDING_MANAGER_APPROVAL|FUTURE_TYPE|FUTURE_STATUS/)
+    act(() => setLanguage('en'))
+    expect(captions()[0]).toContain('Image')
+    expect(captions()[0]).toContain('Approved')
+    expect(captions()[2]).toContain('Other file')
+    expect(captions()[2]).toContain('Unknown status')
   })
 
   it('confirms inspection without returning to the flight stepper', async () => {
@@ -224,8 +274,9 @@ it('keeps completion blocked when customer evidence selection is incomplete', ()
 it('directs accepted supplemental results to the original Mission instead of claiming separate customer publication', async () => {
   const review = testState.reviewData as { mission: { inspectionSourceMissionId?: string } }
   review.mission.inspectionSourceMissionId = 'original'
+  vi.mocked(missionApi.getPermissions).mockResolvedValue({ canAccessMissionInspection: true } as never)
   render(<PostflightCompletedView inspectionOnly missionId="mission-1" missionLabel="MS-CHILD" completed={{ overallOk: true, ticketCreated: false, droneStatus: 'AVAILABLE' }} deviceId="d" inspectionResults={null} notes="" telemetrySnapshot={null} />)
-  expect(screen.getByRole('link', { name: 'Trở về nghiệm thu Mission gốc' })).toHaveAttribute('href', '#portal/staff/inspection/original')
+  expect(await screen.findByRole('link', { name: 'Trở về nghiệm thu Mission gốc' })).toHaveAttribute('href', '#portal/staff/inspection/original')
   expect(screen.queryByRole('button', { name: 'Nghiệm thu và công bố' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đạt và gửi kết quả về nhiệm vụ gốc' }))
   await waitFor(() => expect(testState.submitMissionResult).toHaveBeenCalledOnce())
@@ -243,4 +294,27 @@ it('allows original publication with compliant original work plus explicitly res
   expect(testState.submitMissionResult.mock.calls[0][1].summary).toContain('2/2')
 })
 
+
+  it.each([true, false])('shows the source inspection link only for explicit source permission (%s)', async (allowed) => {
+    const review = testState.reviewData as { mission: { inspectionSourceMissionId?: string } }
+    review.mission.inspectionSourceMissionId = 'original'
+    vi.mocked(missionApi.getPermissions).mockResolvedValue({ canAccessMissionInspection: allowed } as never)
+    render(<PostflightCompletedView inspectionOnly missionId="mission-1" missionLabel="MS-CHILD" completed={{ overallOk: true, ticketCreated: false, droneStatus: 'AVAILABLE' }} deviceId="d" inspectionResults={null} notes="" telemetrySnapshot={null} />)
+    await waitFor(() => expect(missionApi.getPermissions).toHaveBeenCalledWith('original'))
+    await act(async () => {})
+    const links = screen.queryAllByRole('link').filter(link => link.getAttribute('href') === '#portal/staff/inspection/original')
+    expect(links).toHaveLength(allowed ? 1 : 0)
+    expect(screen.getByRole('link', { name: 'Thông tin nhiệm vụ' })).toHaveAttribute('href', '#portal/staff/missions/mission-1')
+  })
+  it('hides the source link while source permission is unresolved or denied', async () => {
+    const review = testState.reviewData as { mission: { inspectionSourceMissionId?: string } }
+    review.mission.inspectionSourceMissionId = 'original'
+    let reject!: (error: Error) => void
+    vi.mocked(missionApi.getPermissions).mockImplementation(() => new Promise((_, fail) => { reject = fail }))
+    render(<PostflightCompletedView inspectionOnly missionId="mission-1" missionLabel="MS-CHILD" completed={{ overallOk: true, ticketCreated: false, droneStatus: 'AVAILABLE' }} deviceId="d" inspectionResults={null} notes="" telemetrySnapshot={null} />)
+    expect(screen.queryAllByRole('link').some(link => link.getAttribute('href') === '#portal/staff/inspection/original')).toBe(false)
+    await act(async () => reject(new Error('Forbidden')))
+    expect(screen.queryAllByRole('link').some(link => link.getAttribute('href') === '#portal/staff/inspection/original')).toBe(false)
+    expect(screen.queryByText('Forbidden')).not.toBeInTheDocument()
+  })
 })

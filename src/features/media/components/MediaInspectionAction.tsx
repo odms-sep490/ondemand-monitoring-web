@@ -1,15 +1,15 @@
 import { cloneElement, useEffect, useRef, useState } from 'react'
 import type { ImgHTMLAttributes, ReactElement } from 'react'
-import { Button, Image, Modal, Spin } from 'antd'
+import { Button, Image, Spin } from 'antd'
 import {
   EyeOutlined,
-  FileImageOutlined,
-  VideoCameraOutlined,
   ExclamationCircleOutlined,
 } from '@ant-design/icons'
 import './MediaInspectionAction.css'
 import { apiRequest } from '../../../shared/api/httpClient'
 import { defineMessages, useI18n } from '../../../shared/i18n'
+import { VideoPreview } from '../../../shared/components/media/VideoPreview'
+import { VideoPoster } from '../../../shared/components/media/VideoThumbnail'
 import { ImagePreview } from '../../../shared/components/media/ImagePreview'
 
 const messages = defineMessages({
@@ -61,6 +61,7 @@ type Props = {
   buttonLabel?: string
   className?: string
   compact?: boolean
+  thumbnail?: { poster?: string | null; fallbackPoster?: string | null }
   appearance?: 'default' | 'cockpit'
 }
 export function MediaInspectionAction(props: Props) {
@@ -80,6 +81,7 @@ function Inspection({
   className,
   buttonLabel,
   compact = false,
+  thumbnail,
   appearance = 'default',
   originalReady = true,
 }: Props) {
@@ -162,7 +164,20 @@ function Inspection({
   if (!localUrl && !mediaId) return null
   return (
     <>
-      <Button
+      {thumbnail ? (
+        <div className="media-video-thumbnail">
+          <button type="button" className="media-video-thumbnail__open"
+            aria-label={buttonLabel ?? fileName}
+            disabled={busy || (!localUrl && !originalReady)}
+            onClick={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              void inspect()
+            }}>
+            <VideoPoster {...thumbnail} fileName={fileName} />
+          </button>
+        </div>
+      ) : <Button
         size="small"
         className={className}
         onClick={() => void inspect()}
@@ -180,50 +195,15 @@ function Inspection({
             : localUrl
               ? t.local
               : t.open)}
-      </Button>
+      </Button>}
       {mediaType === 'VIDEO' && (
-        <Modal
+        <VideoPreview
           open={open}
-          className={`media-inspection-dialog${appearance === 'cockpit' ? ' media-inspection-dialog--cockpit' : ''}`}
-          title={
-            <div className="media-inspection__heading">
-              <span className="media-inspection__icon" aria-hidden>
-                {mediaType === 'VIDEO' ? (
-                  <VideoCameraOutlined />
-                ) : (
-                  <FileImageOutlined />
-                )}
-              </span>
-              <div className="media-inspection__identity">
-                <div className="media-inspection__caption">
-                  <span>{mediaType === 'VIDEO' ? t.video : t.image}</span>
-                  <span className="media-inspection__source">
-                    {usingLocal ? t.onDevice : t.original}
-                  </span>
-                </div>
-                <div className="media-inspection__filename" title={fileName}>
-                  {fileName}
-                </div>
-              </div>
-            </div>
-          }
-          onCancel={close}
-          footer={
-            <div className="media-inspection__footer">
-              <span className="media-inspection__hint">
-                {usingLocal ? t.localQuality : t.quality}
-              </span>
-              <div className="media-inspection__tools">
-                <Button onClick={close}>{t.close}</Button>
-              </div>
-            </div>
-          }
-          width={1180}
-          centered
-          destroyOnHidden
+          fileName={fileName}
+          onClose={close}
+          appearance={appearance === 'cockpit' ? 'cockpit' : undefined}
         >
-          <div className="media-inspection__stage">
-            {statusContent ??
+          {statusContent ??
               (url && mediaType === 'VIDEO' && (
                 <video
                   key={url}
@@ -233,8 +213,7 @@ function Inspection({
                   onError={() => setFailed(true)}
                 />
               ))}
-          </div>
-        </Modal>
+        </VideoPreview>
       )}
       {open && mediaType !== 'VIDEO' && appearance !== 'cockpit' && (
         <ImagePreview

@@ -2,6 +2,10 @@ import { defineMessages } from '../../shared/i18n'
 
 export const managerDeliveryPanelMessages = defineMessages({
   vi: {
+    customerFeedback: 'Phản hồi khách hàng',
+    decisionHeading: 'Quyết định xử lý',
+    decisionReasonPlaceholder: 'Nêu căn cứ xác định phạm vi và phương án xử lý…',
+    decisionInstructionsPlaceholder: 'Mô tả nội dung cần chỉnh sửa hoặc thực hiện lại…',
     inspectorPublication:
       'Nghiệm thu viên chọn media và xác nhận nghiệm thu từng nhiệm vụ. Kết quả được tự gửi ngay cho từng nhiệm vụ đã nghiệm thu.',
     loadFailed: 'Không tải được thông tin bàn giao.',
@@ -91,7 +95,7 @@ export const managerDeliveryPanelMessages = defineMessages({
     surplusRequired: 'Xác nhận media dư trước khi gửi.',
     revisionCase: 'Xử lý yêu cầu chỉnh sửa',
     revisionCaseHelp:
-      'Bước 1: Mở từng hạng mục để xem phản hồi khách hàng, xác định phạm vi và chọn cách xử lý trước khi cập nhật kết quả bên dưới.',
+      'Xem phản hồi và tệp được đánh dấu, sau đó xác định phạm vi và cách xử lý cho từng hạng mục.',
     pendingRevisionChangesHint:
       'Hãy xử lý yêu cầu chỉnh sửa và chọn media thay thế/bổ sung ở các mục trên trước khi gửi lại.',
     caseOpen: 'Đang xử lý',
@@ -142,6 +146,10 @@ export const managerDeliveryPanelMessages = defineMessages({
     reloadDraft: 'Tải lại bản mới nhất',
   },
   en: {
+    customerFeedback: 'Customer feedback',
+    decisionHeading: 'Resolution decision',
+    decisionReasonPlaceholder: 'Explain the scope and the proposed resolution…',
+    decisionInstructionsPlaceholder: 'Describe what needs to be corrected or repeated…',
     inspectorPublication:
       'The inspector selects media and confirms each mission. Results are sent automatically after each mission passes inspection.',
     loadFailed: 'Could not load delivery information.',

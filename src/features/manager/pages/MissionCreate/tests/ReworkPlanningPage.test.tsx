@@ -262,7 +262,7 @@ it.each(['IN_PROGRESS', 'COMPLETED'] as const)(
   },
 )
 
-it('finalizes the complete rework plan and automatically opens flight permits', async () => {
+it('finalizes customer rework then opens the normal mission detail through the shared action', async () => {
   missions.push(reworkMission())
   assignments['rework-1'] = ['A', 'B']
   const finalize = vi
@@ -277,33 +277,26 @@ it('finalizes the complete rework plan and automatically opens flight permits', 
   expect(
     within(card).queryByRole('button', { name: 'Xác nhận' }),
   ).not.toBeInTheDocument()
-  expect(screen.getByRole('tab', { name: 'Giấy phép bay' })).toHaveAttribute(
-    'aria-disabled',
-    'true',
-  )
+  expect(screen.queryByRole('tab', { name: 'Giấy phép bay' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Chốt kế hoạch' }))
   const dialog = await screen.findByRole('dialog', { name: 'Chốt kế hoạch?' })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Chốt kế hoạch' }))
   await waitFor(() => expect(finalize).toHaveBeenCalledWith('order', 4, 'case'))
-  await waitFor(() =>
-    expect(screen.getByRole('tab', { name: 'Giấy phép bay' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    ),
-  )
+  const openMission = await screen.findByRole('link', { name: 'Mở nhiệm vụ · MS-REWORK' })
+  expect(openMission).toHaveAttribute('href', '#portal/manager/missions/rework-1/detail?tab=plan')
+  expect(screen.queryByRole('tab', { name: 'Giấy phép bay' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Xác nhận đã được cấp phép' })).not.toBeInTheDocument()
   expect(confirm).not.toHaveBeenCalled()
 })
 
-it('reopens finalized rework directly on flight permits', async () => {
+it('reopens finalized customer rework with the shared mission action instead of inline permits', async () => {
   missions.push({ ...reworkMission(), status: 'PENDING_CONFIRMATION' })
   assignments['rework-1'] = ['A', 'B']
   render(<ReworkPlanningPage orderId="order" caseId="case" />)
-  await waitFor(() =>
-    expect(screen.getByRole('tab', { name: 'Giấy phép bay' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    ),
-  )
+  const openMission = await screen.findByRole('link', { name: 'Mở nhiệm vụ · MS-REWORK' })
+  expect(openMission).toHaveAttribute('href', '#portal/manager/missions/rework-1/detail?tab=plan')
+  expect(screen.queryByRole('tab', { name: 'Giấy phép bay' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Xác nhận đã được cấp phép' })).not.toBeInTheDocument()
   expect(
     screen.queryByRole('button', { name: 'Chốt kế hoạch' }),
   ).not.toBeInTheDocument()
@@ -316,10 +309,7 @@ it('cannot finalize while checklist items remain unassigned', async () => {
   expect(
     await screen.findByRole('button', { name: 'Chốt kế hoạch' }),
   ).toBeDisabled()
-  expect(screen.getByRole('tab', { name: 'Giấy phép bay' })).toHaveAttribute(
-    'aria-disabled',
-    'true',
-  )
+  expect(screen.queryByRole('tab', { name: 'Giấy phép bay' })).not.toBeInTheDocument()
 })
 
 it('keeps planning open after finalization fails', async () => {
@@ -339,10 +329,7 @@ it('keeps planning open after finalization fails', async () => {
       'case',
     ),
   )
-  expect(screen.getByRole('tab', { name: 'Giấy phép bay' })).toHaveAttribute(
-    'aria-disabled',
-    'true',
-  )
+  expect(screen.queryByRole('tab', { name: 'Giấy phép bay' })).not.toBeInTheDocument()
   expect(screen.getByRole('article', { name: 'MS-REWORK' })).toBeInTheDocument()
 })
 
@@ -485,6 +472,7 @@ it('opens the automatically created internal draft with its fixed failed checkli
     customer: { fullName: 'Customer' },
   } as OrderDetail)
   const correction = internalRequest()
+  correction.items.push({ ...correction.items[0], executionId: 'execution-B', orderChecklistItemId: 'B', content: 'Công việc B', reason: 'Đã đạt ở lần kiểm tra lại' })
   vi.spyOn(inspectionCorrectionApi, 'list').mockImplementation(async () =>
     structuredClone([correction]),
   )
@@ -519,6 +507,9 @@ it('opens the automatically created internal draft with its fixed failed checkli
   const sidebar = await screen.findByRole('complementary')
   expect(within(sidebar).getByText('Công việc A')).toBeInTheDocument()
   expect(within(sidebar).queryByText('Công việc B')).toBeNull()
+  const scopeNotice = screen.getByText('Bổ sung theo yêu cầu nghiệm thu').closest('.ant-alert') as HTMLElement
+  expect(within(scopeNotice).getByText('Công việc A')).toBeInTheDocument()
+  expect(within(scopeNotice).queryByText('Công việc B')).not.toBeInTheDocument()
   expect(screen.queryByText('MS-ORIGINAL')).toBeNull()
   await screen.findByRole('article', { name: 'MS-INTERNAL' })
   expect(create).toHaveBeenCalledWith(
@@ -532,7 +523,7 @@ it('opens the automatically created internal draft with its fixed failed checkli
   expect(deliveryApi.managerGetRevisionCase).not.toHaveBeenCalled()
   expect(screen.queryByRole('button', { name: /Thêm mới nhiệm vụ/ })).toBeNull()
 })
-it('finalizes internal scope through its own endpoint then waits for Staff acceptance before permit actions', async () => {
+it('finalizes internal scope then opens the normal mission detail instead of an inline permit form', async () => {
   vi.mocked(ordersApi.getOrder).mockResolvedValue({
     id: 'order',
     status: 'IN_PROGRESS',
@@ -586,20 +577,10 @@ it('finalizes internal scope through its own endpoint then waits for Staff accep
       4,
     ),
   )
-  await waitFor(() =>
-    expect(
-      screen.getByRole('tab', { name: 'Giấy phép bay' }),
-    ).not.toHaveAttribute('aria-disabled', 'true'),
-  )
-  fireEvent.click(screen.getByRole('tab', { name: 'Giấy phép bay' }))
-  expect(
-    await screen.findByText(
-      'Chưa có nhân sự được phân công. Hãy phân công nhân sự trước khi xác nhận giấy phép bay.',
-    ),
-  ).toBeInTheDocument()
-  expect(
-    screen.queryByRole('button', { name: 'Xác nhận đã được cấp phép' }),
-  ).toBeNull()
+  const openMission = await screen.findByRole('link', { name: 'Mở nhiệm vụ · MS-INTERNAL' })
+  expect(openMission).toHaveAttribute('href', '#portal/manager/missions/internal-1/detail?tab=plan')
+  expect(screen.queryByRole('tab', { name: 'Giấy phép bay' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Xác nhận đã được cấp phép' })).not.toBeInTheDocument()
   expect(finalizeOriginal).not.toHaveBeenCalled()
 })
 
@@ -806,4 +787,57 @@ it('keeps internal correction planning writable when source is a REWORK mission 
     card.getByText('Vui lòng cập nhật lịch bay trước khi phân công thiết bị.'),
   ).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Chốt kế hoạch' })).toBeInTheDocument()
+})
+
+it('blocks customer rework finalization with less than seven days for the permit', async () => {
+  const mission = reworkMission()
+  mission.scheduledStartAt = new Date(Date.now() + 3 * 86400000).toISOString()
+  mission.scheduledEndAt = new Date(Date.now() + 3 * 86400000 + 3600000).toISOString()
+  missions.push(mission)
+  assignments['rework-1'] = ['A', 'B']
+  const finalize = vi.spyOn(planningApi, 'finalizeExecutionPlan')
+  render(<ReworkPlanningPage orderId="order" caseId="case" />)
+  await screen.findByRole('article', { name: 'MS-REWORK' })
+  expect(screen.getByRole('button', { name: 'Chốt kế hoạch' })).toBeDisabled()
+  expect(screen.getByText('Vui lòng chọn giờ cất cánh cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép bay.')).toBeInTheDocument()
+  expect(finalize).not.toHaveBeenCalled()
+})
+
+it('blocks inspector supplemental flight finalization inside the permit lead time', async () => {
+  vi.mocked(ordersApi.getOrder).mockResolvedValue({
+    id: 'order',
+    status: 'IN_PROGRESS',
+    code: 'ORD-1',
+    serviceName: 'Monitoring',
+    preferredDate: '2099-11-11',
+    preferredTimeName: 'Morning',
+    center: null,
+    checklistItems,
+    customer: { fullName: 'Customer' },
+  } as OrderDetail)
+  const correction = {
+    ...internalRequest(),
+    supplementalMissionId: 'internal-1',
+    supplementalMissionStatus: 'PLANNING',
+  }
+  missions.push({
+    ...reworkMission(),
+    scheduledStartAt: new Date(Date.now() + 6 * 86400000).toISOString(),
+    scheduledEndAt: new Date(Date.now() + 6 * 86400000 + 3600000).toISOString(),
+    id: 'internal-1',
+    missionCode: 'MS-INTERNAL',
+    resultRevisionCaseId: null,
+    inspectionCorrectionId: 'correction',
+    inspectionSourceMissionId: 'original',
+  })
+  assignments['internal-1'] = ['A']
+  vi.spyOn(inspectionCorrectionApi, 'list').mockImplementation(async () =>
+    structuredClone([correction]),
+  )
+  const finalize = vi.spyOn(inspectionCorrectionApi, 'finalize')
+  render(<InternalCorrectionPlanningPage orderId="order" sourceMissionId="original" correctionId="correction" />)
+  const button = await screen.findByRole('button', { name: 'Chốt kế hoạch' })
+  expect(button).toBeDisabled()
+  expect(screen.getByText('Vui lòng chọn giờ cất cánh cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép bay.')).toBeInTheDocument()
+  expect(finalize).not.toHaveBeenCalled()
 })

@@ -60,6 +60,7 @@ export function ChecklistGuidance({
   summaryLabel,
   showEmpty = false,
   collapsible = true,
+  sectionLabels,
 }: {
   guidance?: ChecklistGuidanceData | null
   sections?: Section[]
@@ -67,6 +68,7 @@ export function ChecklistGuidance({
   summaryLabel?: string
   showEmpty?: boolean
   /** Render only the content when a parent disclosure owns the open/closed state. */
+  sectionLabels?: Partial<Record<Section, string>>
   collapsible?: boolean
 }) {
   const { t } = useI18n(messages)
@@ -79,13 +81,13 @@ export function ChecklistGuidance({
     <div className="odm-cg-body">
       {sections.includes('description') && guidance.description?.trim() ? (
         <section className="odm-cg-section odm-cg-section-description">
-          <h4>{t.description}</h4>
+          <h4>{sectionLabels?.description ?? t.description}</h4>
           <p>{guidance.description.trim()}</p>
         </section>
       ) : null}
       {sections.includes('steps') && steps.length > 0 ? (
         <section className="odm-cg-section odm-cg-section-steps">
-          <h4>{t.steps}</h4>
+          <h4>{sectionLabels?.steps ?? t.steps}</h4>
           <ol className="odm-cg-steps">
             {steps.map((step, index) => (
               <li key={`${index}:${step}`}>
@@ -100,7 +102,7 @@ export function ChecklistGuidance({
       ) : null}
       {sections.includes('inputs') && inputs.length > 0 ? (
         <section className="odm-cg-section odm-cg-section-inputs">
-          <h4>{t.inputs}</h4>
+          <h4>{sectionLabels?.inputs ?? t.inputs}</h4>
           <ul className="odm-cg-list">
             {inputs.map((item, index) => (
               <li key={`${index}:${item}`}>{item}</li>
@@ -110,7 +112,7 @@ export function ChecklistGuidance({
       ) : null}
       {sections.includes('outputs') && outputs.length > 0 ? (
         <section className="odm-cg-section odm-cg-section-outputs">
-          <h4>{t.outputs}</h4>
+          <h4>{sectionLabels?.outputs ?? t.outputs}</h4>
           <ul className="odm-cg-list">
             {outputs.map((item, index) => (
               <li key={`${index}:${item}`}>{item}</li>

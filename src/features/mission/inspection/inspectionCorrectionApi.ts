@@ -22,7 +22,12 @@ export type InspectionCorrection = {
     requestedExecutionVersion: number
     reason: string
     mediaIds: string[]
+    replacement?: {
+      requiredImages: number; requiredVideos: number; attachedImages: number; attachedVideos: number
+      rejectedFilesDetached: boolean; ready: boolean
+    }
   }[]
+  replacementMediaIds?: string[]
   events: {
     action: string
     actor: string
@@ -76,6 +81,8 @@ export const inspectionCorrectionApi = {
     row: InspectionCorrection,
     action: 'resubmit' | 'resolve' | 'return' | 'require-flight',
     note: string,
+    items?: CorrectionItemRequest[],
+    mode?: CorrectionMode,
   ) =>
     apiRequest<InspectionCorrection>(
       `${path(id)}/${encodeURIComponent(row.id)}/${action}`,
@@ -85,6 +92,8 @@ export const inspectionCorrectionApi = {
           expectedVersion: row.version,
           reviewToken: row.reviewToken,
           note,
+          ...(items ? { items } : {}),
+          ...(mode ? { mode } : {}),
         },
       },
     ),

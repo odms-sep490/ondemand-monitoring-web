@@ -1,6 +1,8 @@
+import { missionActionsApi } from '../../api/missionActionsApi'
+import { subscribeNotificationRefresh } from '../../../notifications/notificationRealtime'
 import './missionsBanner.css'
 // MNG-08: Mission list + detail panel
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button, Skeleton } from 'antd'
 import {
   ReloadOutlined,
@@ -35,6 +37,7 @@ export function MissionsPage(_props: MissionsListPageProps = {}) {
 
   const statusChips: Array<{ value: StatusChip; label: string }> = [
     { value: 'ALL', label: t.statusChips.ALL },
+    { value: 'ACTION_REQUIRED', label: t.actionRequired },
     { value: 'IN_FLIGHT', label: t.statusChips.IN_FLIGHT },
     { value: 'COMPLETED', label: t.statusChips.COMPLETED },
     { value: 'FAILED', label: t.statusChips.FAILED },
@@ -44,24 +47,34 @@ export function MissionsPage(_props: MissionsListPageProps = {}) {
 
   const query = useApiQuery(
     async (signal) => {
-      const result = await missionsApi.listMissions({
-        status: statusFilter === 'ALL' ? undefined : statusFilter,
-        signal,
-      })
+      const [result, actions] = await Promise.all([
+        missionsApi.listMissions({ status: statusFilter === 'ALL' || statusFilter === 'ACTION_REQUIRED' ? undefined : statusFilter, signal }),
+        missionActionsApi.list(signal),
+      ])
+      const actionable = new Set(actions.map(action => action.missionId))
       const orderIds = [...new Set(result.items
-        .filter((mission) => mission.status === 'PLANNING' && mission.orderId)
+        .filter((mission) => mission.status === 'PLANNING' && mission.orderId && !actionable.has(mission.id))
         .map((mission) => mission.orderId))]
       const plans = await Promise.all(orderIds.map(async (id) => {
         const plan = await planningApi.getExecutionPlan(id, signal)
         return [id, plan.planStatus === 'FINALIZED'] as const
       }))
       const finalized = new Map(plans)
-      return { ...result, items: result.items.filter((mission) =>
-        mission.status !== 'PLANNING' || finalized.get(mission.orderId) === true,
+      return { ...result, actions, items: result.items.filter((mission) =>
+        actionable.has(mission.id) || mission.status !== 'PLANNING' || finalized.get(mission.orderId) === true,
       ) }
     },
     [statusFilter],
   )
+  useEffect(() => subscribeNotificationRefresh((_, replay) => { if (!replay) query.reload() }), [query.reload])
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') query.reload() }
+    const timer = window.setInterval(refresh, 30_000)
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh) }
+  }, [query.reload])
+  const actions = useMemo(() => query.data?.actions ?? [], [query.data?.actions])
   const missions = useMemo(
     () => dedupeById(query.data?.items ?? []),
     [query.data?.items],
@@ -69,10 +82,10 @@ export function MissionsPage(_props: MissionsListPageProps = {}) {
   const [search, setSearch] = useState('')
 
   const visible = useMemo(
-    () => missions.filter((mission) => matchesMissionSearch(mission, search)),
-    [missions, search],
+    () => missions.filter((mission) => matchesMissionSearch(mission, search) && (statusFilter !== 'ACTION_REQUIRED' || actions.some(action => action.missionId === mission.id))),
+    [missions, search, statusFilter, actions],
   )
-  const ready = !query.loading && !query.error
+  const ready = Boolean(query.data)
 
   return (
     <div className="mgr-view mgr-missions">
@@ -136,7 +149,7 @@ export function MissionsPage(_props: MissionsListPageProps = {}) {
 
       <div className="mgr-list-grid">
         <div className="mgr-detail-main">
-          {query.loading && (
+          {query.loading && !query.data && (
             <CardComponent aria-busy="true">
               <Skeleton active paragraph={{ rows: 6 }} />
             </CardComponent>
@@ -162,7 +175,7 @@ export function MissionsPage(_props: MissionsListPageProps = {}) {
           )}
 
           {ready && visible.length > 0 && (
-            <MissionsTable missions={visible} total={missions.length} />
+            <MissionsTable missions={visible} total={missions.length} actions={actions} />
           )}
         </div>
       </div>

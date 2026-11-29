@@ -10,8 +10,8 @@ import type { MissionChecklistEvidence } from '../types/checklistExecution'
 const messages = defineMessages({
   vi: {
     referenceTitle: 'Tệp được đánh dấu trong yêu cầu',
-    title: 'Ảnh/video liên quan (không bắt buộc)',
-    hint: 'Chọn tệp minh họa vấn đề cần bổ sung. Các tệp này không phải lựa chọn bàn giao cho khách hàng.',
+    title: 'Chọn ảnh/video chưa đạt',
+    hint: 'Đánh dấu đúng tệp cần thay. Mỗi ảnh/video chưa đạt phải được thay bằng một tệp mới cùng loại; tệp đã đạt được giữ lại.',
     selected: (count: number) => `Đã chọn ${count} tệp`,
     select: (name: string) => `Chọn tệp liên quan ${name}`,
     view: (name: string) => `Xem bằng chứng ${name}`,
@@ -22,8 +22,8 @@ const messages = defineMessages({
   },
   en: {
     referenceTitle: 'Files referenced in the request',
-    title: 'Related images/videos (optional)',
-    hint: 'Select files that illustrate the required corrections. This does not select files for customer delivery.',
+    title: 'Select failed images/videos',
+    hint: 'Mark files requiring replacement. Each failed image/video requires a new file of the same type; accepted files can remain.',
     selected: (count: number) => `${count} files selected`,
     select: (name: string) => `Select related file ${name}`,
     view: (name: string) => `View evidence ${name}`,

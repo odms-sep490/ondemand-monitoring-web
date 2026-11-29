@@ -3,7 +3,7 @@ import type { DeliveryStatus as WorkflowDeliveryStatus } from '../../../delivery
 import type { MissionResultApprovalStatus } from '../../types/missions'
 import { missionsPageMessages } from './MissionsPage.messages'
 
-export type StatusChip = 'ALL' | MissionStatus
+export type StatusChip = 'ACTION_REQUIRED' | 'ALL' | MissionStatus
 
 export type DeliveryStatus =
   | WorkflowDeliveryStatus

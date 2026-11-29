@@ -123,3 +123,24 @@ describe('notification routes', () => {
     })
   })
 })
+
+
+describe('manager pending mission action links', () => {
+  const action = {
+    id: 'a', kind: 'CUSTOMER_REVISION' as const, missionId: 'source', sourceMissionId: 'source',
+    orderId: 'order', reference: 'MS-1', revisionCaseId: 'case', occurredAt: '2026-11-29T00:00:00Z',
+  }
+  const notification: AppNotification = { ...missionNotification, type: 'MANAGER_MISSION_ACTION_REQUIRED', action }
+  it('opens the exact customer revision and never routes a customer or pilot to manager work', () => {
+    expect(notificationHref(notification, 'MANAGER')).toBe('#portal/manager/missions/source/detail?tab=result&revision=case')
+    expect(notificationHref(notification, 'CUSTOMER')).toBeUndefined()
+    expect(notificationHref(notification, 'STAFF')).toBeUndefined()
+  })
+  it('opens the correct planner for customer rework and inspector flight requests', () => {
+    expect(notificationHref({ ...notification, action: { ...action, kind: 'REWORK_PLANNING' } }, 'MANAGER'))
+      .toBe('#portal/manager/orders/order/rework/case')
+    expect(notificationHref({ ...notification, action: { ...action, kind: 'INSPECTION_FLIGHT_PLANNING', correctionId: 'corr' } }, 'MANAGER'))
+      .toBe('#portal/manager/orders/order/inspection/source/corr')
+    expect(notificationHref({ ...notification, action: null }, 'MANAGER')).toBeUndefined()
+  })
+})

@@ -90,7 +90,7 @@ it('renders the related-media controls in English', () => {
   setLanguage('en')
   render(<CorrectionEvidenceGallery {...props} onChange={vi.fn()} />)
   expect(
-    screen.getByText('Related images/videos (optional)'),
+    screen.getByText('Select failed images/videos'),
   ).toBeInTheDocument()
   expect(
     screen.getByRole('button', { name: 'View evidence roof.jpg' }),

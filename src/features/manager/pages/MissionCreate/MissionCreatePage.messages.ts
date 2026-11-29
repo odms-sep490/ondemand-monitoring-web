@@ -2,11 +2,13 @@ import { defineMessages } from '../../../../shared/i18n'
 
 export const missionCreatePageMessages = defineMessages({
   vi: {
+    permitLeadTimeHint: 'Lịch bay bổ sung hoặc thực hiện lại phải cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép. Mốc sớm nhất được kiểm tra lại khi chốt.',
+    permitLeadTimeRequired: 'Vui lòng chọn giờ cất cánh cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép bay.',
     internalReadOnly: 'Yêu cầu bổ sung hoặc đơn hàng không còn cho phép lập kế hoạch. Nội dung được hiển thị để tra cứu.',
     internalTitle: 'Kế hoạch bổ sung kết quả',
     internalCreate: 'Tạo nhiệm vụ bổ sung',
     internalDescription:
-      'Lập lịch, phân công và chốt kế hoạch. Nhân sự chấp nhận nhiệm vụ trước khi xử lý giấy phép bay và thực hiện.',
+      'Lập lịch, phân công và chốt kế hoạch. Sau đó mở nhiệm vụ để cập nhật ghi chú và giấy phép bay trong mục Hợp đồng & giấy phép bay.',
     internalScope: 'Bổ sung theo yêu cầu nghiệm thu',
     internalUnavailable:
       'Yêu cầu bổ sung không còn hợp lệ. Hãy tải lại nhiệm vụ gốc.',
@@ -113,11 +115,13 @@ export const missionCreatePageMessages = defineMessages({
     weatherCheckTime: 'Giờ muốn kiểm tra',
   },
   en: {
+    permitLeadTimeHint: 'Supplemental and rework flights require at least 7 days after plan finalization for a flight permit. The earliest start is checked again when finalizing.',
+    permitLeadTimeRequired: 'Choose a flight start at least 7 days after plan finalization to allow time for a flight permit.',
     internalReadOnly: 'This correction request or Order no longer allows planning. The plan is available for reference.',
     internalTitle: 'Result correction planning',
     internalCreate: 'Create supplemental Mission',
     internalDescription:
-      'Schedule, assign resources and finalize the plan. Staff must accept before flight permit processing and execution.',
+      'Schedule, assign resources and finalize the plan. Then open the mission to update notes and the permit under Contract & flight permit.',
     internalScope: 'Inspector correction scope',
     internalUnavailable:
       'The correction request is no longer available. Reload the original Mission.',

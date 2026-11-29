@@ -1,3 +1,4 @@
+import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
 import { SafetyCertificateOutlined, ArrowLeftOutlined, FileTextOutlined } from '@ant-design/icons'
 import { ImagePreview } from '../../../../../shared/components/media/ImagePreview'
 import { VideoThumbnail } from '../../../../../shared/components/media/VideoThumbnail'
@@ -14,6 +15,8 @@ import { postflightPageMessages } from '../PostflightPage.messages'
 import { usePostflightReviewData } from '../usePostflightReviewData'
 import type { PostflightCheckStatus } from '../../MissionDetail/types'
 import { formatMetric } from '../postflightHelpers'
+import { postflightResultLabel, postflightResultMessage } from '../postflightResultPresentation'
+import { getUploadMediaTypeLabel, getUploadMediaStatusLabel } from '../../UploadMedia/uploadMediaHelpers'
 import './PostflightCompletedView.css'
 import { MissionQualityPanel } from '../../../../media/components/MissionQualityPanel'
 
@@ -56,6 +59,13 @@ export function PostflightCompletedView({
   const reviewTabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   const mission = review.data?.mission
+  const sourceMissionId = mission?.inspectionSourceMissionId
+  const sourceAccess = useApiQuery(async () => sourceMissionId ? {
+    missionId: sourceMissionId,
+    permissions: await missionApi.getPermissions(sourceMissionId),
+  } : null, [sourceMissionId])
+  const canReturnToSource = !sourceAccess.loading && !sourceAccess.error &&
+    sourceAccess.data?.missionId === sourceMissionId && sourceAccess.data?.permissions.canAccessMissionInspection === true
   const missionStatus = mission?.status
   const failureConfirmed = failureConfirmedLocally || missionStatus === 'FAILED'
   const awaitingFailureAcceptance =
@@ -335,7 +345,7 @@ export function PostflightCompletedView({
   if (reviewLoading && !review.data && !monitoring.data) {
     return (
       <div className={`odm-card postflight-page postflight-acceptance${inspectionOnly ? ' inspection-workspace' : ''}`}>
-        {mission?.inspectionSourceMissionId && <a className="postflight-review-secondary" href={operatorHref({screen:'inspection',missionId:mission.inspectionSourceMissionId})}>{t.backToInspectionSource}</a>}
+        {canReturnToSource && sourceMissionId && <a className="postflight-review-secondary" href={operatorHref({screen:'inspection',missionId:sourceMissionId})}>{t.backToInspectionSource}</a>}
       {inspectionOnly ? inspectionHeading : <FlightStepHeader
           title={t.completedStepTitle}
           missionId={missionLabel}
@@ -452,9 +462,9 @@ export function PostflightCompletedView({
         completedLabel={acceptanceProgressLabel}
       />}
 
-      {mission?.inspectionSourceMissionId && <aside className="inspection-workspace__context" role="status">
+      {canReturnToSource && sourceMissionId && <aside className="inspection-workspace__context" role="status">
         <div><strong>{t.supplementContextTitle}</strong><p>{t.supplementDeliveryHint}</p></div>
-        <a className="odm-btn odm-btn-p" href={operatorHref({ screen: 'inspection', missionId: mission.inspectionSourceMissionId })}><ArrowLeftOutlined aria-hidden="true" /> {t.backToInspectionSource}</a>
+        {canReturnToSource && <a className="odm-btn odm-btn-p" href={operatorHref({ screen: 'inspection', missionId: sourceMissionId })}><ArrowLeftOutlined aria-hidden="true" /> {t.backToInspectionSource}</a>}
       </aside>}
       <div className="postflight-content postflight-review-content">
         <section className="postflight-review-hero">
@@ -653,8 +663,8 @@ export function PostflightCompletedView({
                         <ResultList>
                           {(check.items ?? []).map((item, index) => (
                             <ResultLine key={item.checkType ?? index}
-                              title={item.checkName ?? item.checkType ?? `${index + 1}`}
-                              detail={item.message ?? undefined}
+                              title={postflightResultLabel(item, lang) ?? `${index + 1}`}
+                              detail={postflightResultMessage(item.message, lang)}
                               label={resultStatusLabel(item.status, t)}
                               tone={resultTone(item.status)} />
                           ))}
@@ -694,8 +704,8 @@ export function PostflightCompletedView({
                     {postflightItems.map((item, index) => (
                       <ResultLine
                         key={item.checkType ?? index}
-                        title={item.checkName ?? item.checkType ?? `${t.reviewPostflight} ${index + 1}`}
-                        detail={item.message ?? undefined}
+                        title={postflightResultLabel(item, lang) ?? `${t.reviewPostflight} ${index + 1}`}
+                        detail={postflightResultMessage(item.message, lang)}
                         label={resultStatusLabel(item.status, t)}
                         tone={resultTone(item.status)}
                       />
@@ -741,7 +751,8 @@ export function PostflightCompletedView({
                     const isVideo =
                       item.contentType?.startsWith('video/') ||
                       item.type?.toUpperCase() === 'VIDEO'
-                    const mediaLabel = item.type ?? item.contentType ?? t.reviewMedia
+                    const mediaType = isVideo ? 'VIDEO' : item.contentType?.startsWith('image/') ? 'IMAGE' : item.type?.toUpperCase() ?? ''
+                    const mediaLabel = getUploadMediaTypeLabel(mediaType, lang)
                     const previewUrl = item.previewUrl ?? null
                     const mediaPreview = isVideo ? previewUrl ? (
                       <VideoThumbnail src={previewUrl} poster={item.thumbnailUrl} fileName={mediaLabel} />
@@ -761,7 +772,7 @@ export function PostflightCompletedView({
                         {mediaPreview}
                         <div className="postflight-review-media-caption">
                           <strong>{mediaLabel}</strong>
-                          <span>{t.reviewMediaStatus}: {item.status ?? t.reviewPending}</span>
+                          <span>{t.reviewMediaStatus}: {item.status ? getUploadMediaStatusLabel(item.status, lang) : t.reviewPending}</span>
                           {item.capturedAt && <time>{formatDate(item.capturedAt, lang)}</time>}
                         </div>
                       </article>

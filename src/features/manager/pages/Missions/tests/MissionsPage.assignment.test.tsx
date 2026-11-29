@@ -1,11 +1,13 @@
+import { missionActionsApi } from '../../../api/missionActionsApi'
 import { render, screen, within } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { beforeEach, afterEach, expect, it, vi } from 'vitest'
 import { MissionsPage } from '../MissionsPage'
 import { missionsApi } from '../../../api/missionsApi'
 import { planningApi } from '../../../api/planningApi'
 import type { MissionCalendarItem } from '../../../types/missions'
 import type { ExecutionPlan } from '../../../types/planning'
 
+beforeEach(() => { vi.spyOn(missionActionsApi, 'list').mockResolvedValue([]) })
 afterEach(() => vi.restoreAllMocks())
 it('Mission menu has exact resume links and Order context but no duplicate planning block', async () => {
   vi.spyOn(planningApi, 'getExecutionPlan').mockResolvedValue({

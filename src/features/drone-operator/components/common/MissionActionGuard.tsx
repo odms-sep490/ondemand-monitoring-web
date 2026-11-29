@@ -25,7 +25,8 @@ export function MissionActionGuard({
         : Promise.reject(new Error('Select a mission first.')),
     [missionId, action],
   )
-  const backHref = missionId
+  const hasMissionAccess = Boolean(missionId && query.data && !query.error)
+  const backHref = hasMissionAccess && missionId
     ? operatorHref({ screen: 'missionDetail', missionId })
     : operatorHref({ screen: 'missions' })
   const pilotOnOperatorStep =
@@ -107,8 +108,8 @@ export function MissionActionGuard({
               ? 'Mở buồng lái'
               : 'Open cockpit'
             : lang === 'vi'
-              ? 'Quay lại mission'
-              : 'Back to mission',
+              ? hasMissionAccess ? 'Quay lại nhiệm vụ' : 'Về danh sách nhiệm vụ'
+              : hasMissionAccess ? 'Back to mission' : 'Back to missions',
           href:
             pilotOnOperatorStep && missionId
               ? operatorHref({ screen: 'flight', missionId })

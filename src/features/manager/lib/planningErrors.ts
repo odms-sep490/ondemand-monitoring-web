@@ -12,6 +12,8 @@ export function planningBlocker(code: string): string {
 }
 
 const backendMessageTranslations: Record<string, string> = {
+  'The rework Mission must be scheduled in the future':
+    'Giờ cất cánh của nhiệm vụ thực hiện lại phải sau thời điểm hiện tại. Vui lòng chọn lại lịch bay.',
   'Mission schedule is required for availability':
     'Vui lòng cập nhật lịch bay (giờ bắt đầu và kết thúc) trước khi phân công nhân sự hoặc thiết bị.',
   'Mission schedule is required':
@@ -55,6 +57,8 @@ const backendMessageTranslations: Record<string, string> = {
 }
 
 const backendEnglishOverrides: Record<string, string> = {
+  'The rework Mission must be scheduled in the future':
+    'The rework Mission must be scheduled in the future',
   'Mission schedule is required for availability':
     'Please set the mission flight schedule (start and end time) before assigning staff or devices.',
 }

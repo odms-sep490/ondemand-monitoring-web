@@ -1,0 +1,104 @@
+.finance-quote-guidance {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.finance-quote-guidance__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.finance-quote-guidance__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  height: 34px;
+  border: 1px solid var(--ui-border);
+  border-radius: 9px;
+  background: var(--ui-primary-soft);
+  color: var(--ui-primary);
+  font-size: 17px;
+}
+.finance-quote-guidance__header h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ui-text);
+}
+.finance-quote-guidance__header p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ui-text-3);
+}
+.finance-quote-guidance__item {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+}
+.finance-quote-guidance__item-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-primary-soft);
+}
+.finance-quote-guidance__number {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--ui-surface);
+  color: var(--ui-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+.finance-quote-guidance__item-heading h4 {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.finance-quote-guidance__item > .odm-cg {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.finance-quote-guidance__item .odm-cg-body {
+  gap: 0;
+  padding: 0 14px;
+}
+.finance-quote-guidance__item .odm-cg-section {
+  padding: 14px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.finance-quote-guidance__item .odm-cg-section h4 {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 13px;
+}
+.finance-quote-guidance__item > p {
+  margin: 0;
+  padding: 14px;
+  color: var(--ui-text-3);
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .finance-quote-guidance__item .odm-cg-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 12px;
+  }
+  .finance-quote-guidance__item .odm-cg-section {
+    padding: 12px 0;
+  }
+  .finance-quote-guidance__item .odm-cg-section + .odm-cg-section {
+    border-top: 1px solid var(--ui-border);
+  }
+}

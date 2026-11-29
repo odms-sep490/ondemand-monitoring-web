@@ -45,6 +45,7 @@ export function MediaCard({
   detachTarget,
   showChecklistAttachment = true,
   automaticAttach = false,
+  serverOnly = false,
   remotePreviewUrl,
   remoteThumbnailUrl,
   reviewMedia,
@@ -78,6 +79,7 @@ export function MediaCard({
   detachTarget?: (executionId: string, mediaId: string) => Promise<void>
   showChecklistAttachment?: boolean
   automaticAttach?: boolean
+  serverOnly?: boolean
   remotePreviewUrl?: string
   remoteThumbnailUrl?: string
   reviewMedia?: (mediaId: string) => Promise<void>
@@ -85,7 +87,7 @@ export function MediaCard({
   const { t, lang } = useI18n(uploadMediaPageMessages)
   const [failedSources, setFailedSources] = useState<string[]>([])
   const [previewVisible, setPreviewVisible] = useState(false)
-  const sources = staffMediaSources(item, remotePreviewUrl, remoteThumbnailUrl)
+  const sources = staffMediaSources(serverOnly ? { ...item, localAvailable: false } : item, remotePreviewUrl, remoteThumbnailUrl)
   const imageSource = sources.images.find((url) => !failedSources.includes(url))
   const videoSource = sources.videos[0]
   return (
@@ -169,8 +171,9 @@ export function MediaCard({
         )}
         <div className="upload-media-actions">
           <MediaInspectionAction missionId={item.missionId} mediaId={item.backendMediaId}
-            mediaType={item.mediaType} fileName={item.fileName} localUrl={sources.localPreview} />
-          {onMediaRemoved && <MediaRemovalAction item={item} canRemove={canRemoveMedia} disabled={isBusy} onRemoved={onMediaRemoved} />}
+            mediaType={item.mediaType} fileName={item.fileName} localUrl={sources.localPreview}
+            originalReady={!serverOnly || ['AVAILABLE', 'PENDING_MANAGER_APPROVAL', 'REJECTED'].includes(status)} />
+          {onMediaRemoved && <MediaRemovalAction item={{ ...item, status: status as LocalMedia['status'] }} canRemove={canRemoveMedia} disabled={isBusy} onRemoved={onMediaRemoved} />}
           {reviewMedia &&
             item.backendMediaId &&
             status === 'PENDING_MANAGER_APPROVAL' && (
@@ -211,7 +214,7 @@ export function MediaCard({
                     : t.approveUpload}
               </button>
             )}
-          {item.mediaType === 'IMAGE' &&
+          {!serverOnly && item.mediaType === 'IMAGE' &&
             sources.images.length > 0 && (
               <button
                 type="button"
@@ -223,7 +226,7 @@ export function MediaCard({
                 <span className="upload-media-sr">{t.enlargePreview}</span>
               </button>
             )}
-          {canManageMedia && item.uploadChannel !== 'STAFF_FILE' && (
+          {!serverOnly && canManageMedia && item.uploadChannel !== 'STAFF_FILE' && (
             <details className="upload-media-more">
               <summary aria-label={t.moreActions} title={t.moreActions}>
                 ⋮

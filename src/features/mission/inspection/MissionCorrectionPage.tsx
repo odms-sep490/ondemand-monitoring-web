@@ -6,6 +6,8 @@ import {
   ArrowRightOutlined,
   CheckCircleOutlined,
   ReloadOutlined,
+  SendOutlined,
+  DownOutlined,
 } from '@ant-design/icons'
 import { useApiQuery } from '../../../shared/hooks/useApiQuery'
 import { useI18n } from '../../../shared/i18n'
@@ -35,6 +37,7 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
   const monitoring = useMissionMonitoring(missionId)
   const [step, setStep] = useState<Step>('overview')
   const [note, setNote] = useState('')
+  const [flightReason, setFlightReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [workspaceBusy, setWorkspaceBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -68,15 +71,15 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
   const scopeKnown = Boolean(
     correction && rows.length === executionIds.length && rows.length > 0,
   )
-  const evidenceReady =
-    scopeKnown &&
-    rows.every(
-      (row) =>
-        row.evidenceReady === true &&
-        (row.evidence ?? []).every(
-          (link) => link.eligibleForOperationalReadiness === true,
-        ),
-    )
+  const requiresNewUploads = correction?.mode === 'DOSSIER_ADJUSTMENT'
+  const replacementMediaIds = correction?.replacementMediaIds ?? []
+  const uploadReady = !requiresNewUploads || replacementMediaIds.length > 0
+  const hasNewEvidence = (row: (typeof rows)[number]) => !requiresNewUploads || row.assessmentStatus === 'COMPLIANT' ||
+    (correction?.items.find(item => item.executionId === row.id)?.replacement?.ready === true &&
+      (row.evidence ?? []).some(link => replacementMediaIds.includes(link.mediaId) && link.eligibleForOperationalReadiness === true))
+  const rowReady = (row: (typeof rows)[number]) => row.evidenceReady === true && hasNewEvidence(row) &&
+    (row.evidence ?? []).every(link => link.eligibleForOperationalReadiness === true)
+  const evidenceReady = scopeKnown && rows.every(rowReady)
   const disabled =
     busy ||
     workspaceBusy ||
@@ -87,11 +90,12 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
     query.reload()
     monitoring.reload()
   }
-  useMissionWorkspaceUpdates(missionId, ['corrections'], query.reload)
+  useMissionWorkspaceUpdates(missionId, ['corrections', 'media'], query.reload)
   async function decide(
     action: 'resubmit' | 'require-flight',
   ) {
-    if (!correction || disabled || !note.trim()) return
+    const decisionNote = action === 'require-flight' ? flightReason.trim() : note.trim()
+    if (!correction || disabled || !decisionNote || (action === 'resubmit' && !evidenceReady)) return
     setBusy(true)
     setError(null)
     try {
@@ -99,9 +103,10 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
         missionId,
         correction,
         action,
-        note.trim(),
+        decisionNote,
       )
       setNote('')
+      setFlightReason('')
       setStep('overview')
       refresh()
     } catch (cause) {
@@ -122,11 +127,32 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
     }
   }
   function go(next: Step) {
-    if (disabled) return
+    if (disabled || ((next === 'evidence' || next === 'submit') && !uploadReady)) return
     setStep(next)
     setError(null)
     refresh()
   }
+  const flightRequest = <details className="mcw-escalation">
+    <summary>
+      <span className="mcw-escalation__heading"><strong>{t.details}</strong><small>{t.escalateHint}</small></span>
+      <DownOutlined className="mcw-escalation__chevron" aria-hidden="true" />
+    </summary>
+    <div className="mcw-escalation__body">
+      <div className="mcw-escalation__field">
+        <label htmlFor="correction-flight-reason">{t.flightReasonLabel}<span aria-hidden="true"> *</span></label>
+        <Input.TextArea id="correction-flight-reason" value={flightReason} maxLength={2000}
+          autoSize={{ minRows: 3, maxRows: 6 }} disabled={disabled} required
+          placeholder={t.flightReasonPlaceholder} aria-describedby="correction-flight-hint"
+          onChange={event => setFlightReason(event.target.value)} />
+        <span className="mcw-escalation__counter">{flightReason.length}/2000</span>
+      </div>
+      <div className="mcw-escalation__footer">
+        <p id="correction-flight-hint">{t.flightPlanningHint}</p>
+        <Button type="primary" icon={<SendOutlined aria-hidden="true" />} loading={busy} disabled={disabled || !flightReason.trim()}
+          onClick={() => void decide('require-flight')}>{t.escalate}</Button>
+      </div>
+    </div>
+  </details>
   const steps: { id: Step; label: string }[] = [
     { id: 'overview', label: t.overview },
     { id: 'media', label: t.media },
@@ -150,8 +176,8 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
             <ArrowLeftOutlined />{' '}
             {returnToInspection ? t.backToInspection : t.back}
           </a>
-          <h1>{canReview ? t.inspectorTitle : t.title}</h1>
-          <p>{canReview ? t.reviewHint : t.guide}</p>
+          <h1>{correction?.mode === 'SUPPLEMENTAL_FLIGHT' ? t.flightTitle : canReview ? t.inspectorTitle : t.title}</h1>
+          <p>{correction?.mode === 'SUPPLEMENTAL_FLIGHT' ? t.flightGuide : canReview ? t.reviewHint : t.guide}</p>
         </div>
         <Button
           icon={<ReloadOutlined />}
@@ -176,11 +202,12 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
                 ? t.inspector
                 : t.reporter}
             </Tag>
-            <strong>{t.count(correction.items.length)}</strong>
-            <span>
-              {new Date(correction.requestedAt).toLocaleString(locale, {
+            <strong>{t.count(active ? executionIds.length : correction.items.length)}</strong>
+            <span className="mcw-requested-time">
+              {t.requestedAt}{' '}
+              <time dateTime={correction.requestedAt}>{new Date(correction.requestedAt).toLocaleString(locale, {
                 timeZone: 'Asia/Ho_Chi_Minh',
-              })}
+              })}</time>
             </span>
           </div>
           {correction.mode !== 'DOSSIER_ADJUSTMENT' ? (
@@ -216,7 +243,7 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
                     <button
                       key={item.id}
                       type="button"
-                      disabled={disabled}
+                      disabled={disabled || ((item.id === 'evidence' || item.id === 'submit') && !uploadReady)}
                       aria-label={item.label}
                       aria-current={step === item.id ? 'step' : undefined}
                       onClick={() => go(item.id)}
@@ -224,7 +251,7 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
                       <span>{index + 1}</span>
                       <strong>
                         {item.label}
-                        {item.id === 'media' && <small>{t.optional}</small>}
+                        {item.id === 'media' && <small>{uploadReady ? t.uploadComplete : t.required}</small>}
                       </strong>
                     </button>
                   ))}
@@ -264,59 +291,85 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
                   )}
 
                   <ol className="mcw-findings">
-                    {correction.items.filter(item => !active || executionIds.includes(item.executionId)).map((item) => {
-                      const related =
-                        rows
-                          .find((row) => row.id === item.executionId)
-                          ?.evidence?.filter((link) =>
-                            item.mediaIds.includes(link.mediaId),
-                          ) ?? []
+                    {correction.items.filter(item => !active || executionIds.includes(item.executionId)).map((item, index) => {
+                      const row = rows.find(row => row.id === item.executionId)
+                      const related = row?.evidence?.filter(link => item.mediaIds.includes(link.mediaId)) ?? []
+                      const ready = row?.evidenceReady === true && hasNewEvidence(row) && (row.evidence ?? []).every(link => link.eligibleForOperationalReadiness === true)
+                      const reviewFlagged = active && related.length > 0
                       return (
                         <li key={item.executionId}>
-                          <h3>{item.content}</h3>
-                          <small>{t.reason}</small>
-                          <p>{active ? rows.find(row => row.id === item.executionId)?.assessmentNote || item.reason : item.reason}</p>
-                          {related.length > 0 && (
-                            <CorrectionEvidenceGallery
-                              missionId={missionId}
-                              executionId={item.executionId}
-                              links={related}
-                              selected={[]}
-                              disabled
-                              onChange={() => {}}
-                              readOnly
-                            />
-                          )}
+                          <header className="mcw-finding-heading">
+                            <span className="mcw-finding-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                            <h3>{item.content}</h3>
+                            {active && <Tag color={reviewFlagged || !ready ? 'gold' : 'blue'}>
+                              {reviewFlagged ? t.reviewReferenced : ready ? t.evidenceReady : t.evidenceMissing}
+                            </Tag>}
+                          </header>
+                          <div className={`mcw-finding-body${related.length ? ' has-media' : ''}`}>
+                            <div className="mcw-finding-request">
+                              <div className="mcw-finding-note">
+                                <span className="mcw-finding-label">{t.reason}</span>
+                                <p>{item.reason}</p>
+                              </div>
+                              <div className="mcw-finding-metrics">
+                                {item.replacement && <div>
+                                  <span className="mcw-finding-label">{t.replacementLabel}</span>
+                                  <strong>{t.replacementSummary(item.replacement)}</strong>
+                                </div>}
+                                {row && <div>
+                                  <span className="mcw-finding-label">{t.evidenceQuota}</span>
+                                  <strong>{evidenceCountLabel(row, lang)}</strong>
+                                </div>}
+                              </div>
+                              {item.replacement && !item.replacement.rejectedFilesDetached && <small className="mcw-finding-hint is-warning">{t.detachRejected}</small>}
+                              {ready && active ? <small className="mcw-finding-hint is-ready"><CheckCircleOutlined aria-hidden />{t.evidenceHintReady}</small>
+                                : !related.length && <small className="mcw-finding-hint">{item.mediaIds.length ? t.replacedReferences : t.noReferencedFiles}</small>}
+
+
+                            </div>
+                            {related.length > 0 && (
+                              <CorrectionEvidenceGallery
+                                missionId={missionId}
+                                executionId={item.executionId}
+                                links={related}
+                                selected={[]}
+                                disabled
+                                onChange={() => {}}
+                                readOnly
+                              />
+                            )}
+                          </div>
                         </li>
                       )
                     })}
                   </ol>
                   {canRespond && (
-                    <div className="mcw-actions">
-                      <Button
-                        type="primary"
-                        onClick={() => go('evidence')}
-                        disabled={disabled}
-                      >
-                        {t.existing}
-                      </Button>
-                      <Button onClick={() => go('media')} disabled={disabled}>
+                    <div className="mcw-actions mcw-overview-actions">
+                      <Button type="primary" onClick={() => go('media')} disabled={disabled}>
                         {t.addFiles}
                       </Button>
                     </div>
                   )}
                 </details>
               )}
+              {canRespond && step === 'overview' && flightRequest}
               {canRespond && (step === 'media' || step === 'evidence') && (
                 <section className="mcw-section">
                   <h2>{step === 'media' ? t.media : t.evidence}</h2>
                   <p>{step === 'media' ? t.mediaHint : t.evidenceHint}</p>
+                  {step === 'media' && <Alert type={uploadReady ? 'success' : 'info'} showIcon message={uploadReady ? t.uploadComplete : t.uploadRequired} />}
+                  {step === 'evidence' && requiresNewUploads && correction.items.some(item => executionIds.includes(item.executionId) && !item.replacement) && (
+                    <Alert type="warning" showIcon message={t.replacementUnavailable} />
+                  )}
                   <UploadMediaPage
                     missionId={missionId}
                     mode={step === 'media' ? 'media' : 'checklist'}
                     embedded
                     correctionStage="evidence"
+                    inspectionCorrectionId={correction?.mode === 'DOSSIER_ADJUSTMENT' ? correction.id : undefined}
                     executionIds={executionIds}
+                    completionReadiness={Object.fromEntries(rows.map(row => [row.id, rowReady(row)]))}
+                    evidenceRejections={Object.fromEntries(correction.items.map(item => [item.executionId, { mediaIds: item.mediaIds, reason: item.reason }]))}
                     onBusyChange={setWorkspaceBusy}
                     onEvidenceChanged={refresh}
                   />
@@ -330,7 +383,7 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
                         step === 'media' ? t.nextEvidence : t.nextSubmit
                       }
                       icon={<ArrowRightOutlined />}
-                      disabled={disabled}
+                      disabled={disabled || (step === 'media' ? !uploadReady : !evidenceReady)}
                       onClick={() =>
                         go(step === 'media' ? 'evidence' : 'submit')
                       }
@@ -341,8 +394,11 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
                 </section>
               )}
               {canRespond && step === 'submit' && (
-                <section className="mcw-section">
-                  <h2>{t.submit}</h2>
+                <section className="mcw-section mcw-submit">
+                  <header className="mcw-submit-heading">
+                    <div><h2>{t.submit}</h2><p>{t.submitHint}</p></div>
+                    <span className={`mcw-submit-count${evidenceReady ? ' is-ready' : ''}`}>{t.readyCount(rows.filter(rowReady).length, rows.length)}</span>
+                  </header>
                   {!evidenceReady && (
                     <Alert
                       type="warning"
@@ -351,45 +407,41 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
                     />
                   )}
                   <ul className="mcw-validation">
-                    {rows.map((row) => (
-                      <li key={row.id}>
-                        <strong>{row.content}</strong>
-                        <span>{evidenceCountLabel(row, lang)}</span>
-                        <Tag
-                          color={
-                            (
-                              canReview
-                                ? row.readyForFinalApproval
-                                : row.evidenceReady
-                            )
-                              ? 'green'
-                              : 'orange'
-                          }
-                        >
-                          {(
-                            canReview
-                              ? row.readyForFinalApproval
-                              : row.evidenceReady
-                          )
-                            ? t.ready
-                            : t.needsWork}
-                        </Tag>
+                    {rows.map((row, index) => {
+                      const replacement = correction.items.find(item => item.executionId === row.id)?.replacement
+                      const ready = rowReady(row)
+                      return <li key={row.id}>
+                        <span className={`mcw-submit-number${ready ? ' is-ready' : ''}`} aria-hidden="true">{ready ? <CheckCircleOutlined /> : String(index + 1).padStart(2, '0')}</span>
+                        <div className="mcw-submit-item">
+                          <strong>{row.content}</strong>
+                          <div className="mcw-submit-facts">
+                            <span>{t.evidenceQuota}: <b>{evidenceCountLabel(row, lang)}</b></span>
+                            {replacement && <span>{t.replacementLabel}: <b>{t.replacementSummary(replacement)}</b></span>}
+                          </div>
+                        </div>
+                        <Tag color={ready ? 'green' : 'orange'}>{ready ? t.ready : t.needsWork}</Tag>
                       </li>
-                    ))}
+                    })}
                   </ul>
+                  <div className="mcw-submit-note">
                   <label htmlFor="correction-note">
-                    {t.note}
+                    {t.note} <span className="mcw-required" aria-hidden="true">*</span>
                   </label>
                   <Input.TextArea
                     id="correction-note"
+                    aria-label={t.note}
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
-                    rows={4}
+                    autoSize={{ minRows: 3, maxRows: 6 }}
+                    showCount
+                    required
                     maxLength={2000}
                     disabled={disabled}
                     placeholder={t.noteHint}
                   />
-                  <div className="mcw-actions">
+                  </div>
+                  <div className="mcw-actions mcw-submit-actions">
+                    <span className="mcw-submit-help">{!evidenceReady ? t.needsWork : !note.trim() ? t.noteRequired : t.submissionHint}</span>
 
                       <>
                         <Button
@@ -401,6 +453,7 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
                         <Button
                           type="primary"
                           disabled={disabled || !note.trim() || !evidenceReady}
+                          icon={<SendOutlined aria-hidden />}
                           onClick={() => void decide('resubmit')}
                         >
                           {t.resend}
@@ -408,18 +461,6 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
                       </>
 
                   </div>
-                  {canRespond && (
-                    <details>
-                      <summary>{t.details}</summary>
-                      <p>{t.escalateHint}</p>
-                      <Button
-                        disabled={disabled || !note.trim()}
-                        onClick={() => void decide('require-flight')}
-                      >
-                        {t.escalate}
-                      </Button>
-                    </details>
-                  )}
                 </section>
               )}
             </>

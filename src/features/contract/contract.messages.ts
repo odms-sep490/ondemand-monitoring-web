@@ -64,7 +64,7 @@ export const contractMessages = defineMessages({
     reason: 'Lý do cần bổ sung',
     proceedToPayment: 'Đi tới thanh toán',
     confirmed:
-      'Hợp đồng đã được xác nhận. Khi đã đủ cọc, hệ thống có thể tiếp tục lập kế hoạch nhiệm vụ.',
+      'Hợp đồng đã được xác nhận. Bản hợp đồng và lịch sử xử lý được lưu tại đây để tra cứu.',
     history: 'Lịch sử gửi và kiểm tra',
     submission: (n: number) => `Lần gửi ${n}`,
     submitted: 'Gửi lúc',
@@ -166,7 +166,7 @@ export const contractMessages = defineMessages({
     reason: 'Reason for changes',
     proceedToPayment: 'Go to payment',
     confirmed:
-      'The contract is confirmed. Planning can proceed once the deposit is paid.',
+      'The contract is confirmed. The contract document and processing history remain available here for reference.',
     history: 'Submission and review history',
     submission: (n: number) => `Submission ${n}`,
     submitted: 'Submitted at',

@@ -1,3 +1,4 @@
+import { Skeleton } from 'antd'
 import { EmptyState, LoadingState } from '../../../../shared/components/odm/StateView'
 import { hasInspectionWorkspaceAccess } from '../../../mission/types/permissions'
 import { withStaffLocalEvidence } from '../../../media/upload/staffEvidencePresentation'
@@ -13,6 +14,7 @@ import { operatorHref } from '../../routes'
 import { QueueStatusPanel } from './components/QueueStatusPanel'
 import type {
   EvidenceCandidate,
+  ChecklistEvidenceRejections,
   MissionChecklistExecution,
 } from '../../../mission/types/checklistExecution'
 import { type LocalMedia } from '../../../media/api/operatorMediaApi'
@@ -42,7 +44,7 @@ import { MediaFileTable } from './components/MediaFileTable'
 import { PreviewLightbox } from './components/PreviewLightbox'
 import { ReworkMissionContextPanel } from './components/ReworkMissionContextPanel'
 
-type WorkspaceOptions = { embedded?: boolean; correctionStage?: 'evidence' | 'review'; executionIds?: string[]; onBusyChange?: (busy: boolean) => void; onEvidenceChanged?: () => void }
+type WorkspaceOptions = { embedded?: boolean; correctionStage?: 'evidence' | 'review'; inspectionCorrectionId?: string; completionReadiness?: Readonly<Record<string, boolean>>; evidenceRejections?: ChecklistEvidenceRejections; executionIds?: string[]; onBusyChange?: (busy: boolean) => void; onEvidenceChanged?: () => void }
 
 export function UploadMediaPage({
   missionId,
@@ -67,6 +69,9 @@ function UploadMediaContent({
   mode,
   embedded = false,
   correctionStage,
+  inspectionCorrectionId,
+  completionReadiness,
+  evidenceRejections,
   executionIds,
   onBusyChange,
   onEvidenceChanged,
@@ -172,6 +177,7 @@ function UploadMediaContent({
     refreshWorkspace,
   } = useMediaWorkspace({
     missionId,
+    inspectionCorrectionId,
     setBusyId,
     setError,
     uploadedMediaIds,
@@ -357,7 +363,12 @@ function UploadMediaContent({
     if (changed) onEvidenceChanged?.()
   }, [evidenceVersion, onEvidenceChanged])
   const addingCorrectionFiles = correctionStage === 'evidence' && mode === 'media'
-  const Library = addingCorrectionFiles ? 'details' : 'div'
+  const serverKnown = (item: LocalMedia) => Boolean(item.backendMediaId || uploadedMediaIds.current[item.localMediaId])
+  const libraryItems = addingCorrectionFiles ? items.filter(serverKnown) : items
+  const libraryVisibleItems = addingCorrectionFiles ? visibleItems.filter(serverKnown) : visibleItems
+  const uploadContextPending = addingCorrectionFiles &&
+    ((!permissions.data && !permissions.error) || (!activeMission.data && !activeMission.error))
+  const uploadContextFailed = addingCorrectionFiles && Boolean(permissions.error || activeMission.error)
   const retiredDossierRoute = !embedded && mode === 'checklist'
     && Boolean(activeMission.data?.actualEndAt || activeMission.data?.completedAt)
   const replacementRoute = hasInspectionWorkspaceAccess(permissions.data) ? 'inspection' : 'missionDetail'
@@ -371,6 +382,8 @@ function UploadMediaContent({
 
   const checklist = missionId ? (
     <MonitoringChecklistSection
+      completionReadiness={completionReadiness}
+      evidenceRejections={evidenceRejections}
       canReviewCorrections={monitoring.data?.permissions.canAccessMissionInspection}
       showInspectionCorrections={!embedded}
       hideWorkflowPanels={embedded}
@@ -413,7 +426,7 @@ function UploadMediaContent({
     />
   ) : null
   return (
-    <div className={`odm-card upload-media-page${embedded ? ' is-embedded' : ''}`} style={{ marginBottom: 0 }}>
+    <div className={`odm-card upload-media-page${embedded ? ' is-embedded' : ''}${addingCorrectionFiles ? ' is-correction-upload' : ''}`} style={{ marginBottom: 0 }}>
       {!embedded && <FlightStepHeader
         title={mode === 'checklist' ? t.checklistTitle : t.mediaTitle}
         missionId={missionLabel}
@@ -448,13 +461,13 @@ function UploadMediaContent({
             </a>
           </div>
         </nav>}
-        <QueueStatusPanel
+        {!correctionStage && <QueueStatusPanel
           jobs={queue.jobs}
           retry={queue.retry}
           remove={queue.remove}
           backup={queue.retryBackup}
           onRefresh={refreshWorkspace}
-        />
+        />}
         {missionId && activeMission.data?.purpose === 'REWORK' && !activeMission.data?.inspectionCorrectionId && (
           <ReworkMissionContextPanel missionId={missionId} />
         )}
@@ -474,16 +487,26 @@ function UploadMediaContent({
         ) : (
           <section className="upload-media-panel" aria-label={t.mediaTitle}>
             {!addingCorrectionFiles && <p className="upload-media-help">{t.autoAttachHint}</p>}
-            {canManageMedia && activeMission.data?.deviceId && (
+            {uploadContextPending ? (
+              <section className="staff-media-import upload-media-import-placeholder" role="status" aria-label={t.loadingUploadContext}>
+                <Skeleton active title={{ width: 160 }} paragraph={{ rows: 2 }} />
+                <span className="upload-media-sr">{t.loadingUploadContext}</span>
+              </section>
+            ) : uploadContextFailed ? (
+              <div className="upload-media-notice is-danger" role="alert">
+                {t.uploadContextFailed}
+                <button type="button" className="odm-btn" onClick={() => { permissions.reload(); activeMission.reload() }}>{t.retryTask}</button>
+              </div>
+            ) : canManageMedia && activeMission.data?.deviceId && (
               <StaffMediaImportPanel disabled={isBusy || queue.busy}
+                capturePolicy={inspectionCorrectionId ? 'DOSSIER_ADJUSTMENT' : 'FLIGHT'}
                 flightStart={activeMission.data.actualStartAt ?? activeMission.data.scheduledStartAt}
                 flightEnd={activeMission.data.actualEndAt ?? activeMission.data.scheduledEndAt}
                 onUpload={uploadStaffFiles} />
             )}
-            <Library className={addingCorrectionFiles ? 'mcw-existing-files' : undefined}>
-              {addingCorrectionFiles && <summary>{t.mediaTitle}</summary>}
+            <div className={addingCorrectionFiles ? 'upload-media-correction-library' : undefined}>
             <MediaToolbar
-              items={items}
+              items={libraryItems}
               filter={filter}
               setFilter={setFilter}
               sort={sort}
@@ -504,14 +527,14 @@ function UploadMediaContent({
                 </button>
               </p>
             )}
-            {!loading && !visibleItems.length && !remoteItems.length && (
-              <p className="upload-media-empty">{t.emptyMedia}</p>
+            {!loading && !libraryVisibleItems.length && !remoteItems.length && (
+              <p className="upload-media-empty">{addingCorrectionFiles ? t.emptyCorrectionMedia : t.emptyMedia}</p>
             )}
             <div
               className={`upload-media-grid${view === 'list' ? ' is-list' : ''}`}
             >
               {[
-                ...visibleItems.map((item) => {
+                ...libraryVisibleItems.map((item) => {
                   const id = item.backendMediaId ?? uploadedMediaIds.current[item.localMediaId]
                   const remote = (backend.data?.items ?? []).find((media) => media.mediaId === id)
                   return {
@@ -545,6 +568,7 @@ function UploadMediaContent({
                   item={item}
                   canRemoveMedia={canManageMedia}
                   onMediaRemoved={(mediaId) => {
+                    setStatuses(previous => ({ ...previous, [mediaId]: 'REMOVED' }))
                     const remaining = itemsRef.current.filter(entry => entry.backendMediaId !== mediaId)
                     itemsRef.current = remaining
                     setItems(remaining)
@@ -586,6 +610,7 @@ function UploadMediaContent({
                   uploadPc={uploadPc}
                   showChecklistAttachment={!addingCorrectionFiles}
                   automaticAttach
+                  serverOnly={addingCorrectionFiles}
                   reviewMedia={
                     canReviewMedia
                       ? async (mediaId) => {
@@ -634,10 +659,10 @@ function UploadMediaContent({
                 </button>
               </div>
             )}
-            </Library>
+            </div>
           </section>
         )}
-        {(!embedded || mode === 'media') && <details className="upload-media-transfer">
+        {!addingCorrectionFiles && (!embedded || mode === 'media') && <details className="upload-media-transfer">
           <summary>{t.transferDetails}</summary>
           <UploadMediaBar
             loadedMedia={loadedMedia}
@@ -660,7 +685,7 @@ function UploadMediaContent({
               files={files}
               busyId={busyId}
               isBusy={isBusy || queue.busy}
-              items={items}
+              items={libraryItems}
               approve={approve}
               effectiveStatus={effectiveStatus}
             />
