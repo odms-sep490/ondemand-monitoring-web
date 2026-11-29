@@ -9,6 +9,7 @@ import { missionCreatePageMessages } from '../../pages/MissionCreate/MissionCrea
 import { orderReviewPageMessages } from '../../pages/OrderReview/OrderReviewPage.messages'
 import { humanizeMediaRequirement } from './format'
 import { OrderIcon } from './OrderIcon'
+import { planningPresentationMessages } from './planningPresentation.messages'
 import { missionUpdatePanelMessages } from './MissionUpdatePanel.messages'
 import { PlanningFormModal } from '../../pages/OrderReview/components/PlanningFormModal'
 import { TicketResultReviewCard } from '../../../support/components/TicketResultReviewCard'
@@ -72,6 +73,7 @@ export function MissionUpdatePanel({
   const { t } = useI18n(missionCreatePageMessages)
   const { t: reviewT } = useI18n(orderReviewPageMessages)
   const { t: tu } = useI18n(missionUpdatePanelMessages)
+  const { t: planningCopy } = useI18n(planningPresentationMessages)
   const scopeInputId = useId()
   const rework =
     mission.purpose === 'REWORK' || Boolean(mission.inspectionCorrectionId)
@@ -399,7 +401,7 @@ export function MissionUpdatePanel({
                       <li>
                         {tu.planStatus}{' '}
                         <strong>
-                          {plan.planStatus} ({tu.planVersion(plan.revision)})
+                          {plan.planStatus === 'DRAFT' ? planningCopy.draftBadge : planningCopy.finalizedBadge} ({tu.planVersion(plan.revision)})
                         </strong>
 
                       </li>
