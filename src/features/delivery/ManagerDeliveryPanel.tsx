@@ -35,6 +35,7 @@ import { DeliveryReplacementPicker } from './DeliveryReplacementPicker'
 import { ImagePreview } from '../../shared/components/media/ImagePreview'
 import type { MediaRecoveryResult } from '../../shared/components/media/useMediaRecovery'
 import './delivery.css'
+import './ManagerRevisionCase.css'
 import { MissionDeliveryTabs } from './MissionDeliveryTabs'
 
 type ReplacementSelection = Record<string, string>
@@ -73,7 +74,7 @@ function ScopedManagerDeliveryPanel({
   allowLegacyPublication?: boolean
 }) {
   const { t: fb } = useI18n(managerDeliveryFeedbackMessages)
-  const { t } = useI18n(managerDeliveryPanelMessages)
+  const { t, locale } = useI18n(managerDeliveryPanelMessages)
   const { t: reviewLabels } = useI18n(customerDeliveryPanelMessages)
   const toast = useToast()
   const confirm = useConfirm()
@@ -1220,19 +1221,22 @@ function ScopedManagerDeliveryPanel({
                     </div>
                   ),
                   children: (
-                    <div className="delivery-review-item">
-                      <div className="delivery-case-feedback">
+                    <div className="delivery-review-item delivery-revision-workspace">
+                      <section className="delivery-case-feedback" aria-label={t.customerFeedback}>
+                        <h4 className="delivery-revision-step"><span>1</span>{t.customerFeedback}</h4>
                         {item.feedback.map((feedback) => (
                           <article key={feedback.requestId}>
+                            <div className="delivery-revision-feedback-meta">
                             <Tag>{t.feedbackRound(feedback.roundNumber)}</Tag>
                             <Tag>
                               {t.reasonCode} ·{' '}
                               {reviewLabels.reasonCodes[feedback.reasonCode]}
                             </Tag>
-                            <p>{feedback.customerNote}</p>
-                            <small>
-                              {new Date(feedback.submittedAt).toLocaleString()}
-                            </small>
+                            <time dateTime={feedback.submittedAt}>
+                              {new Date(feedback.submittedAt).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })}
+                            </time>
+                            </div>
+                            {feedback.customerNote ? <p className="delivery-revision-customer-note">{feedback.customerNote}</p> : null}
                             <div className="delivery-feedback-evidence">
                               <Typography.Text strong>
                                 {t.flaggedMedia}
@@ -1278,7 +1282,9 @@ function ScopedManagerDeliveryPanel({
                             </div>
                           </article>
                         ))}
-                      </div>
+                      </section>
+                      <section className="delivery-revision-decision" aria-label={t.decisionHeading}>
+                        <h4 className="delivery-revision-step"><span>2</span>{t.decisionHeading}</h4>
                       {reworkLocked ? (
                         <Space direction="vertical" size={12}>
                           <Tag color="orange">{t.reworkStrategy}</Tag>
@@ -1317,7 +1323,7 @@ function ScopedManagerDeliveryPanel({
                           </AntButton>
                         </Space>
                       ) : (
-                        <>
+                        <div className="delivery-revision-form">
                           <label className="delivery-feedback-label">
                             {t.chooseScope}
                             <Select
@@ -1368,10 +1374,11 @@ function ScopedManagerDeliveryPanel({
                               />
                             </label>
                           ) : null}
-                          <label className="delivery-feedback-label">
+                          <label className="delivery-feedback-label delivery-revision-form-wide">
                             {t.scopeReason}
                             <Input.TextArea
-                              rows={2}
+                              placeholder={t.decisionReasonPlaceholder}
+                              rows={3}
                               maxLength={2000}
                               value={draft.reason}
                               onChange={(event) =>
@@ -1385,10 +1392,11 @@ function ScopedManagerDeliveryPanel({
                               }
                             />
                           </label>
-                          <label className="delivery-feedback-label">
+                          <label className="delivery-feedback-label delivery-revision-form-wide">
                             {t.managerInstructions}
                             <Input.TextArea
-                              rows={2}
+                              placeholder={t.decisionInstructionsPlaceholder}
+                              rows={3}
                               maxLength={2000}
                               value={draft.instructions}
                               onChange={(event) =>
@@ -1416,7 +1424,7 @@ function ScopedManagerDeliveryPanel({
                               message={t.scopeAcknowledged}
                             />
                           ) : null}
-                          <Space wrap>
+                          <div className="delivery-revision-decision-actions">
                             <AntButton
                               type="primary"
                               disabled={
@@ -1450,9 +1458,10 @@ function ScopedManagerDeliveryPanel({
                                 {t.notifyCustomer}
                               </AntButton>
                             ) : null}
-                          </Space>
-                        </>
+                          </div>
+                        </div>
                       )}
+                      </section>
                     </div>
                   ),
                 }
