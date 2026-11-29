@@ -7,6 +7,8 @@ import type {
 const path = (orderId: string) =>
   `/api/orders/${encodeURIComponent(orderId)}/contract`
 export const contractApi = {
+  cancellationContext: (orderId: string) =>
+    apiRequest<{ depositPaid: number }>(`${path(orderId)}/cancellation/context`),
   cancellation: (orderId: string, signal?: AbortSignal) =>
     apiRequest<ContractCancellation | null>(`${path(orderId)}/cancellation`, {
       signal,

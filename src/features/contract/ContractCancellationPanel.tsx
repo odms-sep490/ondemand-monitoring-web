@@ -42,18 +42,31 @@ function CancellationContent({ orderId, contract, manager, onChanged }: Props) {
   const command = useRef(crypto.randomUUID()),
     observed = useRef<string | null>(null)
   useEffect(() => {
-    const timer = setInterval(() => {
-      if (!document.hidden) query.reload()
-    }, 15000)
-    return () => clearInterval(timer)
-  }, [query.reload])
-  useEffect(() => {
     if (!query.data) return
     const key = `${query.data.id}:${query.data.version}`
     if (observed.current && observed.current !== key) onChanged()
     observed.current = key
   }, [query.data, onChanged])
   const row = query.data
+  const [depositPaid, setDepositPaid] = useState<number | null>(null)
+  const hasDeposit = (row?.depositPaid ?? depositPaid ?? 0) > 0
+  async function open() {
+    if (row) {
+      setEditing(true)
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const context = await contractApi.cancellationContext(orderId)
+      setDepositPaid(context.depositPaid)
+      setEditing(true)
+    } catch (cause) {
+      setError(cause)
+    } finally {
+      setBusy(false)
+    }
+  }
   async function save() {
     if (busy || query.loading || query.error) return
     setBusy(true)
@@ -70,10 +83,10 @@ function CancellationContent({ orderId, contract, manager, onChanged }: Props) {
         await contractApi.cancel(orderId, {
           clientRequestId: command.current,
           expectedVersion: contract.version,
-          responsibility: party,
+          responsibility: hasDeposit ? party : 'UNRESOLVED',
           reason: reason.trim(),
-          basis: basis.trim() || null,
-          customerLiabilityAcknowledged: ack,
+          basis: hasDeposit ? basis.trim() || null : null,
+          customerLiabilityAcknowledged: hasDeposit && ack,
         })
       setEditing(false)
       query.reload()
@@ -94,9 +107,10 @@ function CancellationContent({ orderId, contract, manager, onChanged }: Props) {
   const disabled = busy || query.loading || Boolean(query.error)
   const invalid =
     (!row && reason.trim().length < 10) ||
-    (row && party === 'UNRESOLVED') ||
-    (party !== 'UNRESOLVED' && basis.trim().length < 10) ||
-    (party === 'CUSTOMER' && !ack)
+    (!row && depositPaid === null) ||
+    (hasDeposit && ((row && party === 'UNRESOLVED') ||
+      (party !== 'UNRESOLVED' && basis.trim().length < 10) ||
+      (party === 'CUSTOMER' && !ack)))
   const time = (value: string) =>
     new Date(value).toLocaleString(locale, {
       timeZone: 'Asia/Ho_Chi_Minh',
@@ -116,19 +130,22 @@ function CancellationContent({ orderId, contract, manager, onChanged }: Props) {
       {row && (
         <div className="contract-cancellation__record">
           <div className="contract-cancellation__heading">
-            <h4>{t.title}</h4>
+            <h4>{row.status === 'NO_PAYMENT_DUE' ? t.cancelledTitle : t.title}</h4>
             <Tag
               color={row.status === 'REVIEW_REQUIRED' ? 'orange' : 'default'}
             >
               {t.status[row.status]}
             </Tag>
           </div>
-          <p>{row.reason}</p>
-          <dl>
-            <div>
+          <div className="contract-cancellation__reason">
+            <span>{t.reason}</span>
+            <p>{row.reason}</p>
+          </div>
+          {row.depositPaid > 0 && <dl>
+            {row.depositPaid > 0 && <div>
               <dt>{t.party}</dt>
               <dd>{t.parties[row.responsibility]}</dd>
-            </div>
+            </div>}
             <div>
               <dt>{t.paid}</dt>
               <dd>
@@ -138,16 +155,20 @@ function CancellationContent({ orderId, contract, manager, onChanged }: Props) {
                 }).format(row.depositPaid)}
               </dd>
             </div>
-          </dl>
+          </dl>}
           {row.basis && (
             <p>
               <strong>{t.basis}: </strong>
               {row.basis}
             </p>
           )}
-          <small>
-            {t.requested}: {time(row.requestedAt)}
-            {row.decidedAt && ` · ${t.decisionAt}: ${time(row.decidedAt)}`}
+          <small className="contract-cancellation__audit">
+            {row.status === 'NO_PAYMENT_DUE' ? (
+              <>{t.cancelledAt}: {time(row.decidedAt ?? row.requestedAt)}</>
+            ) : (
+              <>{t.requested}: {time(row.requestedAt)}
+                {row.decidedAt && ` · ${t.decisionAt}: ${time(row.decidedAt)}`}</>
+            )}
           </small>
           {row.status === 'REFUND_REQUESTED' && (
             <Alert type="info" showIcon message={t.refundHint} />
@@ -155,7 +176,7 @@ function CancellationContent({ orderId, contract, manager, onChanged }: Props) {
         </div>
       )}
       {canOpen && !editing && (
-        <Button type="text" danger onClick={() => setEditing(true)}>
+        <Button type="text" danger loading={busy} onClick={() => void open()}>
           {row ? t.decide : t.open}
         </Button>
       )}
@@ -163,6 +184,7 @@ function CancellationContent({ orderId, contract, manager, onChanged }: Props) {
         <div className="contract-cancellation__form">
           <h4>{row ? t.decide : t.open}</h4>
           <p>{t.intro}</p>
+
           {!row && (
             <label>
               {t.reason}
@@ -176,6 +198,7 @@ function CancellationContent({ orderId, contract, manager, onChanged }: Props) {
               />
             </label>
           )}
+          {hasDeposit && <>
           <label>
             {t.party}
             <Select
@@ -222,6 +245,7 @@ function CancellationContent({ orderId, contract, manager, onChanged }: Props) {
               {t.acknowledgement}
             </Checkbox>
           )}
+          </>}
           <div className="order-contract-panel__actions">
             <Button disabled={busy} onClick={() => setEditing(false)}>
               {t.close}

@@ -422,17 +422,6 @@ function ContractContent({
             />
           </label>}
           <div className="order-contract-panel__actions">
-            {data.invoiceId && (
-              <ContractCancellationPanel
-                orderId={orderId}
-                contract={data}
-                manager={manager}
-                onChanged={() => {
-                  query.reload()
-                  onUpdated?.()
-                }}
-              />
-            )}
             <Button
               danger
               disabled={disabled || (reasonOpen && !reason.trim())}
@@ -482,7 +471,7 @@ function ContractContent({
         />
       )}
       {error && <Alert type="error" showIcon message={errorText(error)} />}
-      {!canReview && data.invoiceId && (
+      {data.invoiceId && (
         <ContractCancellationPanel
           orderId={orderId}
           contract={data}
