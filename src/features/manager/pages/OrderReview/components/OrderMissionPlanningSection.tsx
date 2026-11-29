@@ -127,7 +127,7 @@ function OrderPlanningWorkspace({
         initialOrderRef.current ?? ordersApi.getOrder(orderId, signal),
         financeApi.getManagerInvoice(orderId, signal).catch(() => null),
         reworkCaseId
-          ? deliveryApi.managerGetRevisionCase(orderId, signal)
+          ? deliveryApi.managerGetRevisionCaseById(orderId, reworkCaseId, signal)
           : Promise.resolve(null),
         reworkCaseId || inspectionContext
           ? Promise.resolve(null)
@@ -224,11 +224,13 @@ function OrderPlanningWorkspace({
           revisionCase.orderId !== orderId
         )
           throw new Error(reworkT.reworkUnavailable)
-        await deliveryApi.managerEnsureReworkDrafts(reworkCaseId, signal)
+        if (revisionCase.active && revisionCase.status === 'OPEN') {
+          await deliveryApi.managerEnsureReworkDrafts(reworkCaseId, signal)
+        }
           ;[plan, missions, revisionCase] = await Promise.all([
             planningApi.getExecutionPlan(orderId, signal),
             planningApi.getOrderMissions(orderId, signal),
-            deliveryApi.managerGetRevisionCase(orderId, signal),
+            deliveryApi.managerGetRevisionCaseById(orderId, reworkCaseId, signal),
           ])
         if (
           !revisionCase ||
@@ -806,21 +808,12 @@ function OrderPlanningWorkspace({
                     onOpenSidebar={() => setSidebarCollapsed(false)}
                     uncovered={data.plan.coverage.uncovered}
                     canEdit={writable && data.plan.planStatus === 'DRAFT'}
-                    canAddMission={canCreateMission}
-                    addMissionLabel={
-                      inspectionContext || reworkCaseId
-                        ? ts.restoreDraft
-                        : undefined
-                    }
+                    canAddMission={canCreateMission && originalWorkspace}
                     creating={creating}
                     busy={busy}
                     canConfirmPlan={canConfirmPlan}
                     reloading={query.loading}
-                    onAddMission={() =>
-                      inspectionContext || reworkCaseId
-                        ? void restoreDrafts()
-                        : setCreating(true)
-                    }
+                    onAddMission={() => setCreating(true)}
                     onReload={query.reload}
                     onFinalize={() => void handleFinalizePlan()}
                     extraActions={
@@ -844,13 +837,21 @@ function OrderPlanningWorkspace({
                     }
                   />
 
-                  {originalWorkspace && workspaceMissions.length > 0 && (
-                    <h3>{ts.originalMissions}</h3>
+                  {workspaceMissions.length > 0 && (
+                    <h3>{originalWorkspace ? ts.originalMissions : ts.reworkMissions}</h3>
+                  )}
+                  {!originalWorkspace && canCreateMission && effective.length === 0 && (
+                    <div className="odm-plan-empty">
+                      <p>{ts.automaticDraftHint}</p>
+                      <button type="button" className="odm-btn" disabled={busy} onClick={() => void restoreDrafts()}>
+                        {ts.restoreDraft}
+                      </button>
+                    </div>
                   )}
                   {workspaceMissions.length === 0 ? (
                     <div className="odm-plan-empty">
                       <h3>{ts.noMissions}</h3>
-                      <p>{ts.planEmptyHint}</p>
+                      <p>{originalWorkspace ? ts.planEmptyHint : ts.automaticDraftHint}</p>
                     </div>
                   ) : (
                     <div className="odm-workspace-grid odm-unified-mission-list">

@@ -71,11 +71,12 @@ export function MissionGridCard({
   const isPlanning = mission.status === 'PLANNING'
   const isReady = mission.status === 'READY'
   const isCancelled = mission.status === 'CANCELLED'
+  const canEditResources = !disabled && isPlanning
   const hasFlightWindow = Boolean(
     mission.scheduledStartAt && mission.scheduledEndAt,
   )
   const requiresScheduleBeforeAssignment =
-    !disabled && !isCancelled && !hasFlightWindow
+    canEditResources && !hasFlightWindow
   const cardRef = useRef<HTMLElement>(null)
   const missionIdRef = useRef(mission.id)
   missionIdRef.current = mission.id
@@ -447,6 +448,16 @@ export function MissionGridCard({
             </a>
           </strong>
           <span>{mission.scopeLabel || mission.orderTitle || t.orderScope}</span>
+          {(sourceMission || mission.inspectionSourceMissionId || mission.resultRevisionCaseId) && (
+            <div className="odm-mcard-origin">
+              <span>{t.originLabel}</span>
+              {sourceMission || mission.inspectionSourceMissionId ? (
+                <a href={managerHref({ screen: 'missionDetail', missionId: sourceMission?.id ?? mission.inspectionSourceMissionId! })}>
+                  {sourceMission?.code ?? t.viewSourceMission}
+                </a>
+              ) : <span>{t.customerRequest}</span>}
+            </div>
+          )}
         </div>
         <div className="odm-mcard-inline">
           <StatusBadge tone={mission.purpose === 'REWORK' ? 'warning' : 'info'}>
@@ -509,17 +520,6 @@ export function MissionGridCard({
             ))}
         </div>
       </div>
-
-      {(sourceMission || mission.inspectionSourceMissionId || mission.resultRevisionCaseId) && (
-        <div className="odm-mcard-origin">
-          <span>{t.originLabel}</span>
-          {sourceMission || mission.inspectionSourceMissionId ? (
-            <a href={managerHref({ screen: 'missionDetail', missionId: sourceMission?.id ?? mission.inspectionSourceMissionId! })}>
-              {sourceMission?.code ?? t.viewSourceMission}
-            </a>
-          ) : <span>{t.customerRequest}</span>}
-        </div>
-      )}
 
       {errorMsg && (
         <div className="odm-mcard-error" role="alert">
@@ -662,19 +662,19 @@ export function MissionGridCard({
                 href={managerHref({
                   screen: 'schedule',
                   assignmentMissionId: mission.id,
-                  assignmentCanEdit: !disabled && !isCancelled,
+                  assignmentCanEdit: canEditResources,
                   assignmentReturnOrderId: order.id,
                 })}
                 className="odm-mcard-office-link"
                 title={
-                  disabled || isCancelled
+                  !canEditResources
                     ? t.office3dViewLinkTitle
                     : t.office3dLinkTitle
                 }
               >
                 <ApartmentOutlined aria-hidden="true" />
                 <span>
-                  {disabled || isCancelled ? t.office3dViewLink : t.office3dLink}
+                  {!canEditResources ? t.office3dViewLink : t.office3dLink}
                 </span>
                 <ArrowRightOutlined aria-hidden="true" />
               </a>
@@ -702,7 +702,7 @@ export function MissionGridCard({
               </span>
             ) : (
               <>
-                {!disabled && canAssignMissionDrone(mission) && (
+                {canEditResources && canAssignMissionDrone(mission) && (
                   <a
                     href={managerHref({
                       screen: 'drones',
@@ -716,8 +716,7 @@ export function MissionGridCard({
                     <ArrowRightOutlined aria-hidden="true" />
                   </a>
                 )}
-                {!isCancelled &&
-                  !disabled &&
+                {canEditResources &&
                   hasFlightWindow &&
                   currentDevices.length < maxDevices && (
                     <button
@@ -743,14 +742,13 @@ export function MissionGridCard({
             <MissionGridDeviceList
               t={t}
               devices={currentDevices}
-              canRemove={!isCancelled && !disabled}
+              canRemove={canEditResources}
               busy={busy}
               onRemove={handleRemoveDevice}
               enteringDeviceId={revealedDeviceId}
             />
 
-            {!isCancelled &&
-              !disabled &&
+            {canEditResources &&
               hasFlightWindow &&
               currentDevices.length < maxDevices &&
               (showAddDevice || animation.phase !== 'IDLE') && (
@@ -776,7 +774,7 @@ export function MissionGridCard({
                 </div>
               )}
 
-            {showAddDevice && hasFlightWindow && (
+            {canEditResources && showAddDevice && hasFlightWindow && (
               <MissionGridAddDeviceForm
                 t={t}
                 loading={loadingDevices}
