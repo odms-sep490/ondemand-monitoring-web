@@ -19,6 +19,7 @@ import {
   dateTime,
 } from './requestDetailHelpers'
 import { FactSection } from './FactSection'
+import { OrderAuthorizationDocuments } from './OrderAuthorizationDocuments'
 
 export function OrderCustomerRequestDetails({
   order,
@@ -97,25 +98,6 @@ export function OrderCustomerRequestDetails({
           : order.monitoringAuthorizationConfirmed
             ? m.confirmed
             : m.notConfirmed,
-    },
-    {
-      label: m.siteDocuments,
-      value:
-        order.monitoringAuthorizationDocuments &&
-        order.monitoringAuthorizationDocuments.length > 0 ? (
-          <span className="odm-or-req-files">
-            {order.monitoringAuthorizationDocuments.map((file) => (
-              <a
-                key={file.id}
-                href={file.dataUrl}
-                download={file.fileName}
-                title={file.documentName || file.fileName}
-              >
-                {file.documentName || file.fileName}
-              </a>
-            ))}
-          </span>
-        ) : null,
     },
   ]
   const weatherFallback = text(order.weatherFallback)
@@ -212,7 +194,7 @@ export function OrderCustomerRequestDetails({
     (order.deliverables != null && order.deliverables.length > 0) ||
     (order.mediaRequirements != null && order.mediaRequirements.length > 0)
 
-  if (!hasDetails) return null
+  if (!hasDetails && order.monitoringAuthorizationDocuments == null) return null
 
   return (
     <section className="odm-or-card odm-or-req">
@@ -294,6 +276,8 @@ export function OrderCustomerRequestDetails({
             ) : null}
           </FactSection>
         </div>
+
+        <OrderAuthorizationDocuments documents={order.monitoringAuthorizationDocuments} />
 
         {weatherFallback ? (
           <aside className="odm-or-req-fallback" aria-label={t.weatherFallback}>

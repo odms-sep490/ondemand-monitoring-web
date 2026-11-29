@@ -2,7 +2,10 @@ import { useState } from 'react'
 import {
   ArrowRightOutlined,
   CheckCircleOutlined,
+  CloseCircleOutlined,
+  ExclamationCircleOutlined,
   LockOutlined,
+  RollbackOutlined,
   SwapOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons'
@@ -84,6 +87,8 @@ export function HandoverSection({
   )
   const [discrepancyNotes, setDiscrepancyNotes] = useState('')
   const [rejectionReason, setRejectionReason] = useState('')
+  const [receiptChoice, setReceiptChoice] = useState<'full' | 'discrepancy' | 'reject'>('full')
+  const [showReleaseForm, setShowReleaseForm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -334,76 +339,191 @@ export function HandoverSection({
             </h3>
           </div>
           <div className="mw-spotlight-body">
-            <div className="mw-form-grid">
-              <div className="mw-field">
-                <label className="mw-field-label">
+            <p className="mw-receipt-intro">{t.handover.receiptHint}</p>
+
+            <div
+              className="mw-receipt-options"
+              role="radiogroup"
+              aria-label={t.handover.receiptTitle}
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={receiptChoice === 'full'}
+                className={`mw-receipt-option mw-receipt-option--full${
+                  receiptChoice === 'full' ? ' is-selected' : ''
+                }`}
+                onClick={() => {
+                  setReceiptChoice('full')
+                  setError(null)
+                }}
+              >
+                <span className="mw-receipt-option-head">
+                  <CheckCircleOutlined />
+                  <strong>{t.handover.receiptFullTitle}</strong>
+                </span>
+                <span className="mw-receipt-option-desc">
+                  {t.handover.receiptFullDesc}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="radio"
+                aria-checked={receiptChoice === 'discrepancy'}
+                className={`mw-receipt-option mw-receipt-option--warn${
+                  receiptChoice === 'discrepancy' ? ' is-selected' : ''
+                }`}
+                onClick={() => {
+                  setReceiptChoice('discrepancy')
+                  setError(null)
+                }}
+              >
+                <span className="mw-receipt-option-head">
+                  <ExclamationCircleOutlined />
+                  <strong>{t.handover.receiptDiscrepancyTitle}</strong>
+                </span>
+                <span className="mw-receipt-option-desc">
+                  {t.handover.receiptDiscrepancyDesc}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="radio"
+                aria-checked={receiptChoice === 'reject'}
+                className={`mw-receipt-option mw-receipt-option--danger${
+                  receiptChoice === 'reject' ? ' is-selected' : ''
+                }`}
+                onClick={() => {
+                  setReceiptChoice('reject')
+                  setError(null)
+                }}
+              >
+                <span className="mw-receipt-option-head">
+                  <CloseCircleOutlined />
+                  <strong>{t.handover.receiptRejectTitle}</strong>
+                </span>
+                <span className="mw-receipt-option-desc">
+                  {t.handover.receiptRejectDesc}
+                </span>
+              </button>
+            </div>
+
+            {receiptChoice === 'discrepancy' && (
+              <div className="mw-receipt-panel mw-receipt-panel--warn">
+                <label className="mw-field-label" htmlFor="mw-discrepancy-notes">
                   {t.handover.discrepancyNotes}
                 </label>
                 <TextArea
-                  rows={2}
-                  placeholder={t.handover.discrepancyNotes}
+                  id="mw-discrepancy-notes"
+                  rows={3}
+                  placeholder={t.handover.discrepancyPlaceholder}
                   value={discrepancyNotes}
                   onChange={(e) => setDiscrepancyNotes(e.target.value)}
                 />
               </div>
-              <div className="mw-field">
-                <label className="mw-field-label">
+            )}
+
+            {receiptChoice === 'reject' && (
+              <div className="mw-receipt-panel mw-receipt-panel--danger">
+                <label className="mw-field-label" htmlFor="mw-rejection-reason">
                   {t.handover.rejectionReason}
                 </label>
                 <TextArea
-                  rows={2}
-                  placeholder={t.handover.rejectionReason}
+                  id="mw-rejection-reason"
+                  rows={3}
+                  placeholder={t.handover.rejectionPlaceholder}
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
                 />
               </div>
-            </div>
+            )}
 
             <div className="mw-action-row">
-              <Button
-                type="primary"
-                loading={busy}
-                onClick={() => handleReceipt(true, false)}
-              >
-                {t.handover.confirmFull}
-              </Button>
-              <Button loading={busy} onClick={() => handleReceipt(true, true)}>
-                {t.handover.confirmDiscrepancy}
-              </Button>
-              <Button
-                danger
-                loading={busy}
-                onClick={() => handleReceipt(false, false)}
-              >
-                {t.handover.rejectReceipt}
-              </Button>
+              {receiptChoice === 'full' && (
+                <Button
+                  type="primary"
+                  loading={busy}
+                  onClick={() => handleReceipt(true, false)}
+                >
+                  {t.handover.confirmFull}
+                </Button>
+              )}
+              {receiptChoice === 'discrepancy' && (
+                <Button
+                  type="primary"
+                  loading={busy}
+                  disabled={!discrepancyNotes.trim()}
+                  onClick={() => handleReceipt(true, true)}
+                >
+                  {t.handover.confirmDiscrepancy}
+                </Button>
+              )}
+              {receiptChoice === 'reject' && (
+                <Button
+                  type="primary"
+                  danger
+                  loading={busy}
+                  disabled={!rejectionReason.trim()}
+                  onClick={() => handleReceipt(false, false)}
+                >
+                  {t.handover.rejectReceipt}
+                </Button>
+              )}
             </div>
 
             {canRelease && (
-              <div
-                style={{
-                  marginTop: 8,
-                  paddingTop: 12,
-                  borderTop: '1px dashed var(--mw-border)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8,
-                }}
-              >
-                <label className="mw-field-label">
-                  {t.handover.releaseReason}
-                </label>
-                <TextArea
-                  rows={2}
-                  placeholder={t.handover.releaseReason}
-                  value={releaseReason}
-                  onChange={(e) => setReleaseReason(e.target.value)}
-                />
-                <div className="mw-action-row">
-                  <Button loading={busy} onClick={handleRelease}>
-                    {t.handover.release}
-                  </Button>
-                </div>
+              <div className="mw-release-bar">
+                {!showReleaseForm ? (
+                  <div className="mw-release-toggle">
+                    <span className="mw-release-hint">{t.handover.releaseHint}</span>
+                    <Button
+                      size="small"
+                      type="text"
+                      icon={<RollbackOutlined />}
+                      onClick={() => {
+                        setShowReleaseForm(true)
+                        setError(null)
+                      }}
+                    >
+                      {t.handover.release}
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="mw-receipt-panel">
+                    <label className="mw-field-label" htmlFor="mw-release-reason">
+                      {t.handover.releaseReason}
+                    </label>
+                    <TextArea
+                      id="mw-release-reason"
+                      rows={2}
+                      placeholder={t.handover.releaseReasonPlaceholder}
+                      value={releaseReason}
+                      onChange={(e) => setReleaseReason(e.target.value)}
+                    />
+                    <div className="mw-action-row">
+                      <Button
+                        loading={busy}
+                        disabled={!releaseReason.trim()}
+                        onClick={handleRelease}
+                      >
+                        {t.handover.releaseConfirm}
+                      </Button>
+                      <Button
+                        type="text"
+                        disabled={busy}
+                        onClick={() => {
+                          setShowReleaseForm(false)
+                          setReleaseReason('')
+                          setError(null)
+                        }}
+                      >
+                        {t.handover.releaseCancel}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

@@ -153,12 +153,26 @@ function Panel({
     return () => abort.abort()
   }, [missionId, open])
 
+  function describeQualityLoadError(cause: unknown) {
+    const raw = cause instanceof Error ? cause.message : ''
+    if (raw.includes('QUALITY_SCHEMA_REQUIRED')) {
+      return 'Thiếu bảng dữ liệu kiểm tra chất lượng (image_quality_check). Vui lòng khởi động lại backend để tự tạo bảng.'
+    }
+    if (raw.includes('QUALITY_NOT_CONFIGURED')) {
+      return 'Backend chưa bật cấu hình kiểm tra chất lượng (IMAGE_QUALITY_ENABLED=true và IMAGE_QUALITY_INTERNAL_TOKEN).'
+    }
+    if (raw.includes('QUALITY_REVIEW_FORBIDDEN')) {
+      return 'Tài khoản hiện tại không có quyền kiểm duyệt chất lượng ảnh của nhiệm vụ này.'
+    }
+    return 'Chưa tải được kiểm tra chất lượng. Bạn cần quyền kiểm duyệt nhiệm vụ và dịch vụ phải được bật.'
+  }
+
   async function load() {
     try {
       setRows(await apiRequest<Row[]>(base))
       setError('')
-    } catch {
-      setError('Chưa tải được kiểm tra chất lượng. Bạn cần quyền kiểm duyệt nhiệm vụ và dịch vụ phải được bật.')
+    } catch (cause) {
+      setError(describeQualityLoadError(cause))
     }
   }
 
@@ -175,9 +189,9 @@ function Panel({
         }
         if (next.some(row => ['PENDING', 'PROCESSING'].includes(row.status ?? '')))
           timer = setTimeout(() => void poll(), 2500)
-      } catch {
+      } catch (cause) {
         if (!abort.signal.aborted)
-          setError('Chưa tải được kiểm tra chất lượng. Bạn cần quyền kiểm duyệt và dịch vụ phải được bật.')
+          setError(describeQualityLoadError(cause))
       }
     }
     void poll()

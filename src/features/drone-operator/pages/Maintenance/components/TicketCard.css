@@ -1,0 +1,324 @@
+/* Physical Aviation / Drone Maintenance Service Ticket Card */
+
+.mnt-ticket {
+  --ticket-accent: #f59e0b;
+  --ticket-accent-dark: #d97706;
+  --ticket-accent-soft: rgba(245, 158, 11, 0.11);
+  --ticket-accent-text: #b45309;
+  --ticket-notch-bg: var(--odm-bg, var(--mgr-bg, #f4f7fb));
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: 16px;
+  border: 1px solid var(--mgr-border, #e2e8f0);
+  background: var(--mgr-card, #ffffff);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 24px -8px rgba(15, 23, 42, 0.09);
+  overflow: visible;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease;
+}
+
+.mnt-ticket:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 4px 10px rgba(15, 23, 42, 0.06),
+    0 14px 32px -10px rgba(15, 23, 42, 0.14);
+  border-color: color-mix(in srgb, var(--ticket-accent) 45%, var(--mgr-border, #cbd5e1));
+}
+
+/* Severity & Status color themes */
+.mnt-ticket.is-critical,
+.mnt-ticket.is-high {
+  --ticket-accent: #ef4444;
+  --ticket-accent-dark: #dc2626;
+  --ticket-accent-soft: rgba(239, 68, 68, 0.1);
+  --ticket-accent-text: #b91c1c;
+}
+
+.mnt-ticket.is-low {
+  --ticket-accent: #3b82f6;
+  --ticket-accent-dark: #2563eb;
+  --ticket-accent-soft: rgba(59, 130, 246, 0.1);
+  --ticket-accent-text: #1d4ed8;
+}
+
+.mnt-ticket.is-resolved {
+  --ticket-accent: #10b981;
+  --ticket-accent-dark: #059669;
+  --ticket-accent-soft: rgba(16, 185, 129, 0.11);
+  --ticket-accent-text: #047857;
+}
+
+/* Top color strip (ticket stub header band) */
+.mnt-ticket-band {
+  height: 5px;
+  border-radius: 15px 15px 0 0;
+  background: linear-gradient(90deg, var(--ticket-accent), var(--ticket-accent-dark));
+}
+
+/* Ticket top header: serial code + severity stamp */
+.mnt-ticket-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px 10px;
+}
+
+.mnt-ticket-serial-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mnt-ticket-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--mgr-muted, #64748b);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mnt-ticket-kicker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ticket-accent);
+  box-shadow: 0 0 0 3px var(--ticket-accent-soft);
+}
+
+.mnt-ticket-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--mgr-text, #0f172a);
+  background: var(--mgr-card-2, #f1f5f9);
+  border: 1px solid var(--mgr-border, #e2e8f0);
+  padding: 3px 9px;
+  border-radius: 6px;
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mnt-ticket-severity {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: var(--ticket-accent-soft);
+  color: var(--ticket-accent-text);
+  border: 1.5px solid color-mix(in srgb, var(--ticket-accent) 45%, transparent);
+}
+
+/* Main ticket body */
+.mnt-ticket-body {
+  padding: 2px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.mnt-ticket-title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.42;
+  font-weight: 750;
+  color: var(--mgr-text, #0f172a);
+}
+
+/* Boarding-pass style 2-column metadata grid */
+.mnt-ticket-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--mgr-card-2, #f8fafc);
+  border: 1px solid var(--mgr-border, #e2e8f0);
+}
+
+.mnt-ticket-meta-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mnt-ticket-meta-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mgr-muted, #64748b);
+}
+
+.mnt-ticket-meta-value {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--mgr-text, #1e293b);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mnt-ticket-meta-value.is-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.mnt-ticket-report {
+  background: var(--mgr-card-2, #f8fafc);
+  border: 1px solid var(--mgr-border, #e2e8f0);
+  border-left: 3px solid var(--ticket-accent);
+  padding: 8px 11px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--mgr-muted, #475569);
+}
+
+.mnt-ticket-report b {
+  color: var(--mgr-text, #0f172a);
+}
+
+/* Signature perforated tear-off divider with left/right semicircular punch-outs */
+.mnt-ticket-perforation {
+  position: relative;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+}
+
+.mnt-ticket-perforation-line {
+  width: 100%;
+  border-top: 2px dashed var(--mgr-border, #cbd5e1);
+}
+
+.mnt-ticket-perforation::before,
+.mnt-ticket-perforation::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ticket-notch-bg);
+  transform: translateY(-50%);
+  z-index: 2;
+}
+
+.mnt-ticket-perforation::before {
+  left: -10px;
+  box-shadow: inset -1px 0 0 var(--mgr-border, #cbd5e1);
+}
+
+.mnt-ticket-perforation::after {
+  right: -10px;
+  box-shadow: inset 1px 0 0 var(--mgr-border, #cbd5e1);
+}
+
+/* Bottom tear-off action stub */
+.mnt-ticket-stub {
+  padding: 10px 18px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: color-mix(in srgb, var(--mgr-card-2, #f8fafc) 55%, var(--mgr-card, #ffffff));
+  border-radius: 0 0 15px 15px;
+}
+
+.mnt-ticket-stub-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Decorative aviation ticket micro-barcode */
+.mnt-ticket-barcode {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 1.5px;
+  height: 22px;
+  opacity: 0.45;
+  flex-shrink: 0;
+}
+
+.mnt-ticket-barcode span {
+  display: block;
+  background: var(--mgr-text, #334155);
+  border-radius: 1px;
+}
+
+.mnt-ticket-date {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.mnt-ticket-date-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mgr-muted, #64748b);
+}
+
+.mnt-ticket-date-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mgr-text, #334155);
+}
+
+.mnt-ticket-cta.odm-btn {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 9px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+}
+
+.mnt-ticket-resolved-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #047857;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.mnt-ticket-resolved-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+}

@@ -7,6 +7,7 @@ export const orderHeaderMessages = defineMessages({
     copyId: 'Sao chép mã đơn',
     missionCompleted: 'Nhiệm vụ đã thực hiện xong',
     orderTitleFallback: 'Chi tiết đơn hàng',
+    refresh: 'Làm mới',
   },
   en: {
     backToOrders: '← My orders',
@@ -14,5 +15,6 @@ export const orderHeaderMessages = defineMessages({
     copyId: 'Copy order ID',
     missionCompleted: 'Mission completed',
     orderTitleFallback: 'Order details',
+    refresh: 'Refresh',
   },
 })

@@ -4,7 +4,6 @@ import {
   BulbOutlined,
   CloseOutlined,
   LoadingOutlined,
-  SendOutlined,
 } from '@ant-design/icons'
 import { useEffect, useRef, useState } from 'react'
 import type { OrderChecklistSnapshot, OrderDetail } from '../../types/orders'
@@ -22,7 +21,6 @@ import { planningApi } from '../../api/planningApi'
 import { missionsApi } from '../../api/missionsApi'
 import { planningError } from '../../lib/planningErrors'
 import { getVisibleMissionStaffAssignments } from '../../lib/missionStaffAssignments'
-import { canAssignMissionDrone } from '../../lib/missionDroneAssignments'
 import { droneApi, type AvailableDrone } from '../../../staff/api/droneApi'
 import { MissionUpdatePanel } from './MissionUpdatePanel'
 import {
@@ -702,20 +700,6 @@ export function MissionGridCard({
               </span>
             ) : (
               <>
-                {!disabled && canAssignMissionDrone(mission) && (
-                  <a
-                    href={managerHref({
-                      screen: 'drones',
-                      assignmentMissionId: mission.id,
-                    })}
-                    className="odm-mcard-office-link"
-                    title={t.droneTeamLinkTitle}
-                  >
-                    <SendOutlined aria-hidden="true" />
-                    <span>{t.droneTeamLink}</span>
-                    <ArrowRightOutlined aria-hidden="true" />
-                  </a>
-                )}
                 {!isCancelled &&
                   !disabled &&
                   hasFlightWindow &&

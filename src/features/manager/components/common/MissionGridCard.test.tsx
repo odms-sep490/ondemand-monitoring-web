@@ -107,15 +107,13 @@ async function openDevicePicker() {
 afterEach(() => vi.restoreAllMocks())
 
 describe('MissionGridCard navigation', () => {
-  it('opens Drone Team with the mission selected when the mission has a flight window', () => {
+  it('keeps device assignment inline without the Drone Team shortcut', () => {
     renderMissionCard(scheduledMission)
 
     expect(
-      screen.getByRole('link', { name: 'Gán trong Đội drone' }),
-    ).toHaveAttribute(
-      'href',
-      '#portal/manager/drones?assignmentMissionId=mission-1',
-    )
+      screen.queryByRole('link', { name: 'Gán trong Đội drone' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Thêm$/ })).toBeInTheDocument()
   })
 
   it('requires a flight schedule before exposing staff or device assignment actions', () => {
