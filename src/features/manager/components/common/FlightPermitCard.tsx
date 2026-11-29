@@ -1,3 +1,5 @@
+import { reworkFlightStartAllowed, reworkMinimumStartInput } from '../../lib/reworkFlightSchedule'
+import { missionCreatePageMessages } from '../../pages/MissionCreate/MissionCreatePage.messages'
 import { useEffect, useState } from 'react'
 import { missionsApi } from '../../api/missionsApi'
 import { ApiError } from '../../../../shared/api/httpClient'
@@ -33,6 +35,7 @@ export function FlightPermitCard({
   showResources?: boolean
 }) {
   const { t } = useI18n(flightPermitCardMessages)
+  const { t: permitCopy } = useI18n(missionCreatePageMessages)
   const { t: fb } = useI18n(managerFeedbackMessages)
   const toast = useToast()
   const executionStarted = Boolean(mission.actualStartAt) || ['IN_PROGRESS', 'AWAITING_REVIEW', 'PENDING_REVIEW', 'COMPLETED', 'FAILED', 'CANCELLED'].includes(mission.status)
@@ -213,6 +216,10 @@ export function FlightPermitCard({
         setError(t.missionOutsideOrderRange)
         return
       }
+    }
+    if (mission.purpose === 'REWORK' && !reworkFlightStartAllowed(newStart, mission.planningFinalizedAt)) {
+      setError(permitCopy.permitLeadTimeRequired)
+      return
     }
     setBusy(true)
     try {
@@ -711,7 +718,8 @@ export function FlightPermitCard({
                     {t.newStart}
                     <input
                       type="datetime-local"
-                      value={newStart}
+                      min={mission.purpose === 'REWORK' ? reworkMinimumStartInput(mission.planningFinalizedAt) : undefined}
+                value={newStart}
                       onChange={(e) => setNewStart(e.target.value)}
                     />
                   </label>

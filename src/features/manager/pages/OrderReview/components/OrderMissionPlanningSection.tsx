@@ -14,6 +14,7 @@ import type { MissionStatus } from '../../../../../shared/types/domain'
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
 import { ordersApi, toOrderMissionBrief } from '../../../api/ordersApi'
 import { planningApi } from '../../../api/planningApi'
+import { reworkFlightStartAllowed } from '../../../lib/reworkFlightSchedule'
 import { planningError, finalizeError } from '../../../lib/planningErrors'
 import { MasterChecklistSidebar } from '../../../components/common/MasterChecklistSidebar'
 import { MissionGridCard } from '../../../components/common/MissionGridCard'
@@ -438,10 +439,14 @@ function OrderPlanningWorkspace({
           ['APPROVED', 'IN_PROGRESS'].includes(data.order.status)),
     )
 
+  const permitLeadBlocked = Boolean((reworkCaseId || inspectionContext) && workspaceMissions.some(
+    mission => mission.status === 'PLANNING' && !reworkFlightStartAllowed(mission.scheduledStartAt),
+  ))
   const canConfirmPlan = Boolean(
     data &&
     writable &&
     !busy &&
+    !permitLeadBlocked &&
     data.plan.planStatus === 'DRAFT' &&
     workspaceMissions.length > 0 &&
     data.plan.coverage.uncovered === 0,
@@ -492,6 +497,10 @@ function OrderPlanningWorkspace({
 
   async function handleFinalizePlan() {
     if (!data || !writable || busy) return
+    if ((reworkCaseId || inspectionContext) && workspaceMissions.some(mission => mission.status === 'PLANNING' && !reworkFlightStartAllowed(mission.scheduledStartAt))) {
+      setCoverageWarning(reworkT.permitLeadTimeRequired)
+      return
+    }
     if (
       !(await confirmation.confirm({
         title: ts.finalizeTitle,
@@ -633,11 +642,6 @@ function OrderPlanningWorkspace({
         onConfirm={reasonModalState.onConfirm}
       />
 
-      {data && !query.error && (inspectionContext || reworkCaseId) && (
-        <p role="status" className="odm-planning-notice">
-          {ts.automaticDraftHint}
-        </p>
-      )}
       {query.loading && <p role="status">{ts.loadingPlan}</p>}
       {query.error ? <p role="alert">{planningError(query.error)}</p> : null}
       {message && (
@@ -645,6 +649,7 @@ function OrderPlanningWorkspace({
           {message}
         </p>
       )}
+      {permitLeadBlocked && <p role="alert" className="odm-planning-notice">{reworkT.permitLeadTimeRequired}</p>}
       {coverageWarning && (
         <p role="alert" className="odm-planning-notice">
           {coverageWarning}

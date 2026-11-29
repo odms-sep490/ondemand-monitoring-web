@@ -137,6 +137,7 @@ export type Mission = {
   droneAssignmentId: string | null
   /** PROPOSED — id of the current `mission_operator_assignment` row, needed for release. */
   operatorAssignmentId: string | null
+  planningFinalizedAt?: string | null
   scheduledStartAt: string | null
   scheduledEndAt: string | null
   orderPreferredDateFrom?: string | null
@@ -316,6 +317,7 @@ export type MissionResponse = {
   radiusM?: number | null
   coverageArea?: GeoJsonPolygon | null
   address: string | null
+  planningFinalizedAt?: string | null
   scheduledStartAt: string | null
   scheduledEndAt?: string | null
   lastRescheduleReason?: MissionRescheduleReason | null

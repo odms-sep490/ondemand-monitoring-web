@@ -1,3 +1,4 @@
+import { reworkMinimumStartInput } from '../../../lib/reworkFlightSchedule'
 import { OrderIcon } from '../../../components/common/OrderIcon'
 import { formatLocalInput } from '../createMissionHelpers'
 import { missionCreatePageMessages } from '../MissionCreatePage.messages'
@@ -6,6 +7,7 @@ import type { SubmitState } from '../createMissionTypes'
 import type { Dispatch, SetStateAction } from 'react'
 
 export function FlightScheduleCard({
+  permitLeadTime = false,
   durationText,
   canFillFromCustomer,
   fillFromCustomer,
@@ -16,6 +18,7 @@ export function FlightScheduleCard({
   submit,
   scopeLabel,
 }: {
+  permitLeadTime?: boolean
   durationText: string | null
   canFillFromCustomer: boolean
   fillFromCustomer: () => void
@@ -51,6 +54,7 @@ export function FlightScheduleCard({
             {t.fillFromCustomer}
           </button>
         ) : null}
+        {permitLeadTime ? <p className="odm-planning-notice">{t.permitLeadTimeHint}</p> : null}
         <div className="odm-or-form-row">
           <label className="odm-or-field">
             <span className="odm-or-field-label">{t.start}</span>
@@ -58,6 +62,7 @@ export function FlightScheduleCard({
               className="odm-or-input"
               lang={locale}
               type="datetime-local"
+              min={permitLeadTime ? reworkMinimumStartInput() : undefined}
               value={scheduledStart}
               onChange={(e) => setScheduledStart(e.target.value)}
             />

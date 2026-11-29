@@ -3,6 +3,7 @@ import { Button, Collapse, Tag } from 'antd'
 import { useState, useEffect, useId, useMemo, useCallback } from 'react'
 import { missionsApi } from '../../api/missionsApi'
 import { customerApi } from '../../../customer/api/customerApi'
+import { reworkFlightStartAllowed } from '../../lib/reworkFlightSchedule'
 import { planningError } from '../../lib/planningErrors'
 import { useI18n } from '../../../../shared/i18n'
 import { missionCreatePageMessages } from '../../pages/MissionCreate/MissionCreatePage.messages'
@@ -293,6 +294,10 @@ export function MissionUpdatePanel({
       })
       return
     }
+    if (rework && !reworkFlightStartAllowed(scheduledStart)) {
+      setSubmit({ kind: 'validationFailed', message: t.permitLeadTimeRequired })
+      return
+    }
     const s = new Date(scheduledStart)
     const e = new Date(scheduledEnd)
     if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime()) || e <= s) {
@@ -455,6 +460,7 @@ export function MissionUpdatePanel({
                 />
 
                 <FlightScheduleCard
+                  permitLeadTime={rework}
                   durationText={durationText}
                   canFillFromCustomer={
                     !rework && Boolean(dateRangeFromBrief(brief)[0])

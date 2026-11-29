@@ -45,6 +45,7 @@ export function toMissionCalendarItem(
     operatorId: source.operatorId,
     droneAssignmentId: null,
     operatorAssignmentId: null,
+    planningFinalizedAt: source.planningFinalizedAt,
     scheduledStartAt: source.scheduledStartAt,
     scheduledEndAt: source.scheduledEndAt ?? null,
     orderPreferredDateFrom: source.orderPreferredDateFrom ?? null,

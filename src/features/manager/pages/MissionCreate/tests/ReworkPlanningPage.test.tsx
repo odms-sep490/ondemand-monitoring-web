@@ -788,3 +788,56 @@ it('keeps internal correction planning writable when source is a REWORK mission 
   ).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Chốt kế hoạch' })).toBeInTheDocument()
 })
+
+it('blocks customer rework finalization with less than seven days for the permit', async () => {
+  const mission = reworkMission()
+  mission.scheduledStartAt = new Date(Date.now() + 3 * 86400000).toISOString()
+  mission.scheduledEndAt = new Date(Date.now() + 3 * 86400000 + 3600000).toISOString()
+  missions.push(mission)
+  assignments['rework-1'] = ['A', 'B']
+  const finalize = vi.spyOn(planningApi, 'finalizeExecutionPlan')
+  render(<ReworkPlanningPage orderId="order" caseId="case" />)
+  await screen.findByRole('article', { name: 'MS-REWORK' })
+  expect(screen.getByRole('button', { name: 'Chốt kế hoạch' })).toBeDisabled()
+  expect(screen.getByText('Vui lòng chọn giờ cất cánh cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép bay.')).toBeInTheDocument()
+  expect(finalize).not.toHaveBeenCalled()
+})
+
+it('blocks inspector supplemental flight finalization inside the permit lead time', async () => {
+  vi.mocked(ordersApi.getOrder).mockResolvedValue({
+    id: 'order',
+    status: 'IN_PROGRESS',
+    code: 'ORD-1',
+    serviceName: 'Monitoring',
+    preferredDate: '2099-11-11',
+    preferredTimeName: 'Morning',
+    center: null,
+    checklistItems,
+    customer: { fullName: 'Customer' },
+  } as OrderDetail)
+  const correction = {
+    ...internalRequest(),
+    supplementalMissionId: 'internal-1',
+    supplementalMissionStatus: 'PLANNING',
+  }
+  missions.push({
+    ...reworkMission(),
+    scheduledStartAt: new Date(Date.now() + 6 * 86400000).toISOString(),
+    scheduledEndAt: new Date(Date.now() + 6 * 86400000 + 3600000).toISOString(),
+    id: 'internal-1',
+    missionCode: 'MS-INTERNAL',
+    resultRevisionCaseId: null,
+    inspectionCorrectionId: 'correction',
+    inspectionSourceMissionId: 'original',
+  })
+  assignments['internal-1'] = ['A']
+  vi.spyOn(inspectionCorrectionApi, 'list').mockImplementation(async () =>
+    structuredClone([correction]),
+  )
+  const finalize = vi.spyOn(inspectionCorrectionApi, 'finalize')
+  render(<InternalCorrectionPlanningPage orderId="order" sourceMissionId="original" correctionId="correction" />)
+  const button = await screen.findByRole('button', { name: 'Chốt kế hoạch' })
+  expect(button).toBeDisabled()
+  expect(screen.getByText('Vui lòng chọn giờ cất cánh cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép bay.')).toBeInTheDocument()
+  expect(finalize).not.toHaveBeenCalled()
+})
