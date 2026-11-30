@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import '../../../components/layout/mgrLayout.css'
 import { OrderAttachmentsCard } from '../../../components/common/OrderAttachmentsCard'
 import { OrderCustomerCard } from '../../../components/common/OrderCustomerCard'
+import { OrderSiteVerificationCard } from '../../../components/common/OrderSiteVerificationCard'
 import { useI18n } from '../../../../../shared/i18n'
 import type { OrderDetail } from '../../../types/orders'
 import { orderReviewPageMessages } from '../OrderReviewPage.messages'
@@ -32,9 +33,14 @@ export function ReviewLayout({
   const showCustomerInSidebar = !wide && reviewStep === 1
   const showCustomerInMain =
     !wide && !showCustomerInSidebar && reviewStep !== 2 && reviewStep !== 3
+  const showSiteVerificationInConditions = reviewStep === 3
   const hasAttachments = Boolean(order.attachments?.length)
-  const showExtraInMain =
-    showCustomerInMain || (hasAttachments && !showCustomerInSidebar)
+  const showAttachmentsInMain =
+    hasAttachments &&
+    !showCustomerInSidebar &&
+    reviewStep !== 2 &&
+    !showSiteVerificationInConditions
+  const showExtraInMain = showCustomerInMain || showAttachmentsInMain
   const sidebar = (
     <aside className="mgr-detail-side">
       {showCustomerInSidebar ? (
@@ -46,20 +52,20 @@ export function ReviewLayout({
   const main = (
     <div className="mgr-detail-main">
       {children}
-      {wide ? actionTarget : null}
-      {showCustomerInSidebar && hasAttachments ? (
-        <OrderAttachmentsCard order={order} t={t} />
+      {showSiteVerificationInConditions ? (
+        <OrderSiteVerificationCard order={order} t={t} />
       ) : null}
+      {wide ? actionTarget : null}
       {showExtraInMain ? (
         <div
           className={`mgr-detail-extra${
-            showCustomerInMain && hasAttachments ? '' : ' is-single'
+            showCustomerInMain && showAttachmentsInMain ? '' : ' is-single'
           }`}
         >
           {showCustomerInMain ? (
             <OrderCustomerCard order={order} t={t} hideEmpty />
           ) : null}
-          {hasAttachments ? <OrderAttachmentsCard order={order} t={t} /> : null}
+          {showAttachmentsInMain ? <OrderAttachmentsCard order={order} t={t} /> : null}
         </div>
       ) : null}
     </div>

@@ -24,6 +24,10 @@ export const pricingMessages = defineMessages({
     reviewRejectedReason: (reason: string) => `Từ chối: ${reason}`,
     reviewDecisions: 'Yêu cầu không thực hiện riêng',
     reviewDuplicateHint: 'Chọn checklist có nội dung trùng với yêu cầu này. Không đối chiếu loại hoặc số lượng ảnh/video khi phân loại trùng lặp.',
+    correctionRequested: 'Đã yêu cầu khách hàng chỉnh sửa hạng mục bị từ chối.',
+    correctionRequired:
+      'Có hạng mục bị từ chối. Khách hàng cần sửa hoặc bỏ hạng mục rồi gửi duyệt lại; nếu không đồng ý, khách có thể hủy đơn.',
+    sendCorrectionRequest: 'Gửi yêu cầu khách chỉnh sửa',
     workDetails: 'Hướng dẫn',
     statusAdditional: 'Tính phí bổ sung',
     statusDuplicate: 'Trùng lặp',
@@ -69,7 +73,8 @@ export const pricingMessages = defineMessages({
 
     summaryAria: 'Tóm tắt báo giá',
     summaryTitle: 'Tóm tắt báo giá',
-    systemPriceSourceHint: 'Giá Base Checklist được Backend tính từ giá gốc và diện tích tiêu chuẩn do ADMIN cấu hình.',
+    systemPriceSourceHint:
+      'Giá Base Checklist được Backend tính từ giá gốc và diện tích tiêu chuẩn do ADMIN cấu hình.',
     policyVersion: 'Chính sách giá v',
     systemPrice: 'Giá hệ thống',
     adjustment: 'Điều chỉnh',
@@ -133,7 +138,8 @@ export const pricingMessages = defineMessages({
     notePlaceholderPending: 'Phân loại nội dung trước',
     notePlaceholderReason: 'Lý do hoặc phạm vi xử lý',
     rejectionReason: 'Lý do từ chối',
-    rejectionReasonRequired: 'Vui lòng nhập lý do từ chối trước khi lưu quyết định.',
+    rejectionReasonRequired:
+      'Vui lòng nhập lý do từ chối trước khi lưu quyết định.',
   },
   en: {
     reviewRejectionReason: 'Rejection reason',
@@ -158,6 +164,11 @@ export const pricingMessages = defineMessages({
     reviewRejectedReason: (reason: string) => `Rejected: ${reason}`,
     reviewDecisions: 'Requests not performed separately',
     reviewDuplicateHint: 'Select the checklist with duplicated content. Media types and quantities do not determine duplication.',
+    correctionRequested:
+      'The customer has been asked to revise the rejected checklist.',
+    correctionRequired:
+      'Some checklist items were rejected. The customer must revise or remove them and resubmit, or cancel the order if they disagree.',
+    sendCorrectionRequest: 'Request customer correction',
     workDetails: 'Guidance',
     statusAdditional: 'Charge as extra',
     statusDuplicate: 'Duplicate',
@@ -203,7 +214,8 @@ export const pricingMessages = defineMessages({
 
     summaryAria: 'Quote summary',
     summaryTitle: 'Quote summary',
-    systemPriceSourceHint: 'System prices use the Base Checklist price and standard area configured by ADMIN.',
+    systemPriceSourceHint:
+      'System prices use the Base Checklist price and standard area configured by ADMIN.',
     policyVersion: 'Pricing policy v',
     systemPrice: 'System price',
     adjustment: 'Adjustment',
@@ -255,7 +267,8 @@ export const pricingMessages = defineMessages({
     pending: 'Not reviewed',
     systemPriceInline: 'System price: ',
     approvedPriceLabel: 'Approved price',
-    moneyRoundingHint: 'Entered or edited prices round to the nearest 1,000 VND.',
+    moneyRoundingHint:
+      'Entered or edited prices round to the nearest 1,000 VND.',
     priceRangeReasonLabel: (min: number) =>
       `Reason for going outside the system range (at least ${min} characters)`,
     priceRangeReasonPlaceholder:
@@ -268,6 +281,7 @@ export const pricingMessages = defineMessages({
     notePlaceholderPending: 'Classify the item first',
     notePlaceholderReason: 'Reason or handling scope',
     rejectionReason: 'Rejection reason',
-    rejectionReasonRequired: 'Enter a rejection reason before saving this decision.',
+    rejectionReasonRequired:
+      'Enter a rejection reason before saving this decision.',
   },
 })

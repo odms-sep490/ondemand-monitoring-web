@@ -19,16 +19,20 @@ import {
   dateTime,
 } from './requestDetailHelpers'
 import { FactSection } from './FactSection'
+import { OrderAttachmentsCard } from './OrderAttachmentsCard'
 import { OrderAuthorizationDocuments } from './OrderAuthorizationDocuments'
+import { OrderAreaFilesSection } from './OrderSiteVerificationCard'
 
 export function OrderCustomerRequestDetails({
   order,
   t,
+  includeAttachments = false,
 }: {
   order: OrderDetail
   t: OrderReviewMessages
+  includeAttachments?: boolean
 }) {
-  const { t: m } = useI18n(orderCustomerRequestDetailsMessages)
+  const { t: m, lang } = useI18n(orderCustomerRequestDetailsMessages)
   const { t: terms } = useI18n(deliveryOptionsCardMessages)
   const [termsOpen, setTermsOpen] = useState(false)
   const contact =
@@ -277,8 +281,6 @@ export function OrderCustomerRequestDetails({
           </FactSection>
         </div>
 
-        <OrderAuthorizationDocuments documents={order.monitoringAuthorizationDocuments} />
-
         {weatherFallback ? (
           <aside className="odm-or-req-fallback" aria-label={t.weatherFallback}>
             <span className="odm-or-req-fallback-icon" aria-hidden="true">
@@ -290,6 +292,49 @@ export function OrderCustomerRequestDetails({
             <strong>{weatherFallback}</strong>
           </aside>
         ) : null}
+
+        {(() => {
+          const areaCount = order.areaFiles?.length ?? 0
+          const authCount = order.monitoringAuthorizationDocuments?.length ?? 0
+          const attCount = includeAttachments ? (order.attachments?.length ?? 0) : 0
+          const showDocsGroup =
+            areaCount > 0 ||
+            order.monitoringAuthorizationDocuments != null ||
+            attCount > 0
+          if (!showDocsGroup) return null
+          const totalFiles = areaCount + authCount + attCount
+          const docsTitle =
+            lang === 'en' ? 'Documents & attachments' : 'Hồ sơ & tệp đính kèm'
+          const countText =
+            lang === 'en'
+              ? `${totalFiles} ${totalFiles === 1 ? 'file' : 'files'}`
+              : `${totalFiles} tệp`
+          return (
+            <section className="odm-or-req-docs-group" aria-label={docsTitle}>
+              <header className="odm-or-req-docs-head">
+                <span className="odm-or-req-docs-title">
+                  <OrderIcon name="file" size={16} />
+                  <strong>{docsTitle}</strong>
+                </span>
+                {totalFiles > 0 ? (
+                  <span className="odm-or-req-docs-count">{countText}</span>
+                ) : null}
+              </header>
+              <div className="odm-or-req-docs-body">
+                <OrderAreaFilesSection
+                  areaFiles={order.areaFiles}
+                  downloadLabel={t.download}
+                />
+
+                <OrderAuthorizationDocuments documents={order.monitoringAuthorizationDocuments} />
+
+                {includeAttachments && order.attachments?.length ? (
+                  <OrderAttachmentsCard order={order} t={t} embedded />
+                ) : null}
+              </div>
+            </section>
+          )
+        })()}
 
       </div>
     </section>

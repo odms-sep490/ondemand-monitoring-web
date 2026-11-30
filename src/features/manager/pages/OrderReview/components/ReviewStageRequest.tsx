@@ -30,7 +30,7 @@ export function ReviewStageRequest({
           <OrderLocationCard order={order} t={t} overview />
         </div>
         <div className="mgr-intake-request">
-          <OrderCustomerRequestDetails order={order} t={t} />
+          <OrderCustomerRequestDetails order={order} t={t} includeAttachments />
         </div>
       </ReadOnlyScope>
       <ReviewStageActions

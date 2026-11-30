@@ -54,6 +54,7 @@ export function MissionDashboard({
   refreshWorkspace,
   mediaRevision,
   onAccept,
+  onCheckWeather,
   onStartWorkflow,
   onAcceptWeather,
   onCancelMission,
@@ -72,6 +73,7 @@ export function MissionDashboard({
   refreshWorkspace: () => void
   mediaRevision: number
   onAccept: () => void
+  onCheckWeather?: () => void
   onStartWorkflow: () => void
   onAcceptWeather: () => void
   onCancelMission: () => void
@@ -294,7 +296,7 @@ export function MissionDashboard({
             reviewMode
             canCheckWeather
             checkingWeather={submitting}
-            onCheckWeather={onStartWorkflow}
+            onCheckWeather={onCheckWeather ?? onStartWorkflow}
             canCancelMission={access?.canCancelMission === true}
             onCancelMission={onCancelMission}
             canApproveWeather

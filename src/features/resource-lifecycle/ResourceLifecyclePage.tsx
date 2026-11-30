@@ -86,7 +86,9 @@ export function ResourceLifecyclePage({
   useEffect(() => {
     const controller = new AbortController()
     void loadAll(controller.signal)
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+    }
   }, [loadAll])
 
   return (
@@ -143,6 +145,7 @@ export function ResourceLifecyclePage({
               <OverviewTab
                 overview={overview}
                 drones={drones}
+                policies={policies}
                 staff={staff}
                 loading={loading}
               />
@@ -186,20 +189,6 @@ export function ResourceLifecyclePage({
             children: (
               <PoliciesTab
                 family="WORKFORCE"
-                policies={policies}
-                drones={drones}
-                staff={staff}
-                loading={loading}
-                onRefresh={() => void loadAll()}
-              />
-            ),
-          },
-          {
-            key: 'allocationPolicies',
-            label: t.tabs.allocationPolicies,
-            children: (
-              <PoliciesTab
-                family="ALLOCATION"
                 policies={policies}
                 drones={drones}
                 staff={staff}

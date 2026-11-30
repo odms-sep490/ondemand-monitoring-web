@@ -1820,36 +1820,252 @@
 }
 
 /* Attachments */
+.odm-or-att-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.odm-or-att-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: var(--or-muted, #64748b);
+  font-size: 13.5px;
+}
+
 .odm-or-attachments {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .odm-or-attachment {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--or-border);
-  border-radius: 8px;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--or-border, #e2e8f0);
+  border-radius: 12px;
+  background: #f8fafc;
   color: var(--or-tx2);
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.odm-or-attachment:hover {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+.odm-or-attachment-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.odm-or-attachment-badge.is-image {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #2563eb;
+}
+
+.odm-or-attachment-badge.is-pdf {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.odm-or-attachment-badge.is-video {
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+  color: #7c3aed;
+}
+
+.odm-or-attachment-badge.is-archive {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+.odm-or-attachment-badge.is-doc {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+.odm-or-attachment-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .odm-or-attachment-main {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
 .odm-or-attachment-name {
-  color: var(--or-tx);
+  color: var(--or-tx, #0f172a);
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: 14px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .odm-or-attachment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
   font-size: 12px;
+  color: #64748b;
+}
+
+.odm-or-attachment-ext {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.odm-or-attachment-ext.is-image {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.odm-or-attachment-ext.is-pdf {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.odm-or-attachment-ext.is-video {
+  background: #f5f3ff;
+  color: #7c3aed;
+}
+
+.odm-or-attachment-ext.is-archive {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.odm-or-attachment-ext.is-doc {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.odm-or-attachment-size {
+  font-weight: 600;
+  color: #475569;
+}
+
+.odm-or-attachment-mime {
+  color: #94a3b8;
+}
+
+.odm-or-attachment-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.odm-or-attachment-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.odm-or-attachment-btn.is-primary {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+}
+
+.odm-or-attachment-btn.is-primary:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.odm-or-attachment-btn.is-ghost {
+  width: 34px;
+  padding: 0;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+}
+
+.odm-or-attachment-btn.is-ghost:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
+  text-decoration: none;
+}
+
+.odm-or-attachment-btn:active {
+  transform: translateY(1px);
+}
+
+.odm-or-attachment-btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .odm-or-attachment {
+    flex-wrap: wrap;
+  }
+
+  .odm-or-attachment-actions {
+    width: 100%;
+    padding-left: 60px;
+  }
+
+  .odm-or-attachment-btn.is-primary {
+    flex: 1;
+  }
 }
 
 /* Customer */
@@ -3529,6 +3745,237 @@
 .odm-or-req-fallback strong {
   overflow-wrap: anywhere;
   font-size: 15px;
+}
+
+.odm-or-req-docs-group {
+  border: 1px solid var(--or-border);
+  border-radius: 14px;
+  background: var(--or-card, #ffffff);
+  overflow: hidden;
+}
+
+.odm-or-req-docs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--or-border);
+}
+
+.odm-or-req-docs-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--or-tx, #0f172a);
+}
+
+.odm-or-req-docs-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d4ed8;
+}
+
+.odm-or-req-docs-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.odm-or-req-docs-body > * + * {
+  border-top: 1px solid #eef2f6;
+}
+
+/* Flatten & unify all 3 embedded document sections inside the single group card */
+.odm-or-req-docs-body > .odm-or-site-area-files,
+.odm-or-req-docs-body > .odm-or-authorization,
+.odm-or-req-docs-body > .odm-or-card.is-embedded {
+  margin: 0;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Identical sub-section header row across all 3 sections */
+.odm-or-req-docs-body .odm-or-site-permit-head,
+.odm-or-req-docs-body .odm-or-auth-header,
+.odm-or-review-page .odm-or-req-docs-body .odm-or-card.is-embedded > .odm-or-card-head,
+.odm-or-req-docs-body .odm-or-card.is-embedded > .odm-or-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  min-height: 26px;
+}
+
+/* Identical left-side icon + title across all 3 sections */
+.odm-or-req-docs-body .odm-or-site-permit-head,
+.odm-or-req-docs-body .odm-or-auth-title-wrap,
+.odm-or-review-page .odm-or-req-docs-body .odm-or-card.is-embedded .odm-or-card-title,
+.odm-or-req-docs-body .odm-or-card.is-embedded .odm-or-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: -0.01em;
+}
+
+.odm-or-req-docs-body .odm-or-authorization h4 {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+/* Identical 26px soft-blue icon badge for all 3 sub-section headers */
+.odm-or-req-docs-body .odm-or-site-permit-head > svg,
+.odm-or-req-docs-body .odm-or-auth-icon,
+.odm-or-review-page .odm-or-req-docs-body .odm-or-card.is-embedded .odm-or-card-title > svg,
+.odm-or-req-docs-body .odm-or-card.is-embedded .odm-or-card-title > svg {
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  box-shadow: none;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.odm-or-req-docs-body .odm-or-auth-icon {
+  padding: 0;
+}
+
+.odm-or-req-docs-body .odm-or-auth-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Identical right-aligned count pill for all 3 sub-sections */
+.odm-or-req-docs-body .odm-or-site-area-count,
+.odm-or-req-docs-body .odm-or-auth-count,
+.odm-or-req-docs-body .odm-or-att-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1;
+}
+
+.odm-or-req-docs-body .odm-or-site-area-count {
+  margin-left: auto;
+}
+
+.odm-or-req-docs-body .odm-or-card.is-embedded > .odm-or-card-body {
+  padding: 0;
+}
+
+/* Identical file item cards across all 3 sections */
+.odm-or-req-docs-body .odm-or-auth-card,
+.odm-or-req-docs-body .odm-or-site-area-item,
+.odm-or-req-docs-body .odm-or-attachment {
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+.odm-or-req-docs-body .odm-or-auth-card:hover,
+.odm-or-req-docs-body .odm-or-site-area-item:hover,
+.odm-or-req-docs-body .odm-or-attachment:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  box-shadow: none;
+}
+
+/* Identical 40px file badge across all 3 sections */
+.odm-or-req-docs-body .odm-or-site-area-badge,
+.odm-or-req-docs-body .odm-or-auth-file-badge,
+.odm-or-req-docs-body .odm-or-attachment-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+/* Identical soft-blue download button across all 3 sections */
+.odm-or-req-docs-body .odm-or-auth-download,
+.odm-or-req-docs-body .odm-or-site-area-btn.is-primary,
+.odm-or-req-docs-body .odm-or-attachment-btn.is-primary {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.odm-or-req-docs-body .odm-or-auth-download:hover,
+.odm-or-req-docs-body .odm-or-site-area-btn.is-primary:hover,
+.odm-or-req-docs-body .odm-or-attachment-btn.is-primary:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1e40af;
+}
+
+.odm-or-req-docs-body .odm-or-auth-disclaimer {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+}
+
+.odm-or-location-area-files {
+  border-top: 1px solid #eef2f6;
+  padding: 12px 16px;
+}
+
+.odm-or-location-area-files > .odm-or-site-area-files {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.odm-or-location-area-files .odm-or-site-permit-head {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.odm-or-location-area-files .odm-or-site-area-item {
+  padding: 10px 12px;
+  border-radius: 10px;
 }
 
 .odm-or-req-section {

@@ -382,10 +382,12 @@ export function DroneLifecycleTab({
                       : row.maintenanceStatus
                 return (
                   <Space direction="vertical" size={4}>
-                    <Tag color={statusTagColor(effectiveStatus)}>
-                      {t.statuses[effectiveStatus as keyof typeof t.statuses] ??
-                        effectiveStatus}
-                    </Tag>
+                    {effectiveStatus !== 'HEALTHY' && (
+                      <Tag color={statusTagColor(effectiveStatus)}>
+                        {t.statuses[effectiveStatus as keyof typeof t.statuses] ??
+                          effectiveStatus}
+                      </Tag>
+                    )}
                     <Tag
                       color={
                         row.operationalStatus === 'AVAILABLE'
@@ -403,7 +405,7 @@ export function DroneLifecycleTab({
               },
             },
             {
-              title: 'Giờ bay thực tế (tích lũy)',
+              title: 'Giờ sử dụng (tích lũy)',
               key: 'actual',
               render: (_, row) => (
                 <strong>{formatHoursOrUnknown(row.lifetimeActualSeconds, t.unknown)}</strong>
@@ -450,15 +452,6 @@ export function DroneLifecycleTab({
                 <Tag color={source === 'TELEMETRY_ACTUAL' ? 'blue' : 'default'}>
                   {t.sources[source] ?? source}
                 </Tag>
-              ),
-            },
-            {
-              title: 'Thao tác',
-              key: 'actions',
-              render: (_, row) => (
-                <Button size="small" type="primary" ghost onClick={() => setUsageTarget(row)}>
-                  {t.actions.recordUsage}
-                </Button>
               ),
             },
           ]}

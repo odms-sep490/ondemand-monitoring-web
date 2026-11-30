@@ -18,6 +18,28 @@ const order = {
 } as OrderDetailView
 
 describe('ReviewNotice', () => {
+  it('asks for checklist correction instead of unrelated additional information', () => {
+    const edit = vi.fn()
+    render(
+      <ReviewNotice
+        order={{
+          ...order,
+          requestedUpdateScope: 'CHECKLIST',
+          rejectReason: 'Test 3: cần sửa phạm vi',
+        }}
+        onReviewChecklist={edit}
+      />,
+    )
+    expect(screen.getByText(/Test 3: cần sửa phạm vi/)).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Sửa nội dung giám sát' }),
+    )
+    expect(edit).toHaveBeenCalledOnce()
+    expect(
+      screen.queryByRole('button', { name: 'Gửi lại cho manager' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByText(/hủy đơn/)).toBeInTheDocument()
+  })
   beforeEach(() => {
     vi.mocked(apiRequest).mockReset()
     vi.mocked(apiRequest).mockResolvedValue(undefined)
@@ -130,7 +152,14 @@ describe('ReviewNotice', () => {
   it('resubmits the stored polygon without replacing it with a circle', async () => {
     const coverageArea = {
       type: 'Polygon',
-      coordinates: [[[106.689, 10.639], [106.691, 10.639], [106.69, 10.641], [106.689, 10.639]]],
+      coordinates: [
+        [
+          [106.689, 10.639],
+          [106.691, 10.639],
+          [106.69, 10.641],
+          [106.689, 10.639],
+        ],
+      ],
     }
     render(
       <ReviewNotice
@@ -148,10 +177,14 @@ describe('ReviewNotice', () => {
 
     expect(screen.getByText('Cập nhật khu vực giám sát')).toBeInTheDocument()
     expect(await screen.findByDisplayValue('Vị trí cũ')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Tự vẽ vùng' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Tự vẽ vùng' }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Đa giác' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Chữ nhật' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Hình tròn' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Hình tròn' }),
+    ).toBeInTheDocument()
     expect(
       screen.queryByText('Người liên hệ hiện trường'),
     ).not.toBeInTheDocument()

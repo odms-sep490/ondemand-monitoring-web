@@ -1,18 +1,19 @@
 import type { ReactElement } from 'react'
 import { toolbarGroupStyle, buttonStyle } from './flightControlStyles'
 import { Icon } from './Icon'
-import { getLanguage, useI18n } from '../../../../../shared/i18n'
+import { useI18n } from '../../../../../shared/i18n'
 import { GlassPanel } from './GlassPanel'
-import { moreToolControls, weatherControls } from './flightControlItems'
+import {
+  mediaCaptureControls,
+  moreToolControls,
+  weatherControls,
+} from './flightControlItems'
 import { inFlightControlMessages } from './InFlightControl.messages'
 import type { FlightCommand, IconName, WeatherPreset } from '../inFlightTypes'
 
 export function FlightControlTools({
-  onReviewMedia,
   busyCommand,
-  onReferenceCapture,
   canFly,
-  referenceBusy,
   onFinishFlight,
   commandDisabled,
   finishFlightBusy,
@@ -21,19 +22,16 @@ export function FlightControlTools({
   missionFailureRequested,
   canFinishFlight,
   finishFlightBlockedReason,
-  onCommand,
-  thermalEnabled,
-  thermalLabel,
   onToggleMore,
   moreOpen,
   controlButton,
   onWeatherPreset,
 }: {
-  onReviewMedia: (() => void) | undefined
+  onReviewMedia?: (() => void) | undefined
   busyCommand: FlightCommand | null
-  onReferenceCapture: (() => void) | undefined
+  onReferenceCapture?: (() => void) | undefined
   canFly: boolean
-  referenceBusy: boolean | undefined
+  referenceBusy?: boolean | undefined
   onFinishFlight: (() => void) | undefined
   commandDisabled: (command: FlightCommand) => boolean
   finishFlightBusy: boolean | undefined
@@ -42,9 +40,9 @@ export function FlightControlTools({
   missionFailureRequested?: boolean
   canFinishFlight: boolean
   finishFlightBlockedReason?: string
-  onCommand: (command: FlightCommand) => void
-  thermalEnabled: boolean
-  thermalLabel: string
+  onCommand?: (command: FlightCommand) => void
+  thermalEnabled?: boolean
+  thermalLabel?: string
   onToggleMore: () => void
   moreOpen: boolean
   controlButton: (item: {
@@ -95,41 +93,7 @@ export function FlightControlTools({
       >
         {t.toolbar.cameraTools}
       </div>
-      {onReviewMedia && (
-        <button
-          onClick={onReviewMedia}
-          disabled={busyCommand !== null}
-          aria-label={t.toolbar.reviewMedia}
-          style={{ ...buttonStyle(), width: 88 }}
-          title={t.toolbar.reviewMedia}
-        >
-          <Icon name="photo" size={14} />
-          <span>{t.toolbar.review}</span>
-        </button>
-      )}
-      {onReferenceCapture && (
-        <button
-          onClick={onReferenceCapture}
-          disabled={!canFly || busyCommand !== null || referenceBusy}
-          style={{ ...buttonStyle(), width: 62 }}
-          title={
-            getLanguage() === 'en'
-              ? 'Capture real-world reference image (Mapillary)'
-              : 'Chụp ảnh tham chiếu thực tế (Mapillary)'
-          }
-        >
-          <Icon name="photo" size={14} />
-          <span>
-            {referenceBusy
-              ? getLanguage() === 'en'
-                ? 'Fetching…'
-                : 'Đang lấy…'
-              : getLanguage() === 'en'
-                ? 'Ref. photo'
-                : 'Ảnh TT'}
-          </span>
-        </button>
-      )}
+      {mediaCaptureControls.map(controlButton)}
       {onFinishFlight && (
         <button
           onClick={onFinishFlight}
@@ -197,20 +161,6 @@ export function FlightControlTools({
         </button>
       )}
       <button
-        onClick={() => onCommand('thermal_toggle')}
-        disabled={commandDisabled('thermal_toggle')}
-        style={{
-          ...buttonStyle(thermalEnabled ? 'amber' : undefined),
-          width: 62,
-        }}
-        title={thermalLabel}
-      >
-        <Icon name="thermometer" size={14} />
-        <span>
-          {busyCommand === 'thermal_toggle' ? t.toolbar.sending : thermalLabel}
-        </span>
-      </button>
-      <button
         onClick={onToggleMore}
         disabled={busyCommand !== null}
         style={buttonStyle()}
@@ -226,7 +176,7 @@ export function FlightControlTools({
             right: 0,
             bottom: 'calc(100% + 8px)',
             display: 'grid',
-            gridTemplateColumns: 'repeat(3, 48px)',
+            gridTemplateColumns: 'repeat(2, 54px)',
             gap: 5,
             padding: 6,
             zIndex: 10,

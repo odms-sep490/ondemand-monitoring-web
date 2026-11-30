@@ -15,7 +15,6 @@ import { ManagerErrorBoundary } from '../../components/common/ManagerErrorBounda
 import { OrderCustomerRequestDetails } from '../../components/common/OrderCustomerRequestDetails'
 import { OrderLocationCard } from '../OrderReview/components/OrderLocationCard'
 import { OrderCustomerCard } from '../../components/common/OrderCustomerCard'
-import { OrderAttachmentsCard } from '../../components/common/OrderAttachmentsCard'
 import { orderReviewPageMessages } from '../OrderReview/OrderReviewPage.messages'
 import '../OrderReview/orderReview.scss'
 import { managerHref } from '../../routes'
@@ -82,13 +81,8 @@ export function OrderResultsPage({ orderId }: { orderId: string }) {
         </ManagerErrorBoundary>
       </div>
       <ManagerErrorBoundary resetKey={order.id}>
-        <OrderCustomerRequestDetails order={order} t={reviewText} />
+        <OrderCustomerRequestDetails order={order} t={reviewText} includeAttachments />
       </ManagerErrorBoundary>
-      {Boolean(order.attachments?.length) && (
-        <ManagerErrorBoundary resetKey={order.id}>
-          <OrderAttachmentsCard order={order} t={reviewText} />
-        </ManagerErrorBoundary>
-      )}
 
       {results.length === 0 ? (
         <CardComponent><EmptyState icon={<FileSearchOutlined />} title={t.emptyTitle} description={t.emptyDescription} /></CardComponent>

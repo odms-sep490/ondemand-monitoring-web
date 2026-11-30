@@ -59,9 +59,7 @@ export function WeatherCard({
     canApproveWeather &&
     weatherIsFresh &&
     !weatherIsAccepted
-  const canCheck =
-    canCheckWeather &&
-    (!weatherIsFresh || weather?.safeToFly !== true)
+  const canCheck = canCheckWeather
   const canCancel = canCancelMission && !weatherIsAccepted
 
   return (
@@ -84,7 +82,9 @@ export function WeatherCard({
                     ? weatherIsAccepted
                       ? 'green'
                       : 'yellow'
-                    : 'red'
+                    : weatherIsAccepted
+                      ? 'yellow'
+                      : 'red'
           }
         >
           {loading && !weather
@@ -98,7 +98,9 @@ export function WeatherCard({
                     : canApproveWeather
                       ? t.weatherAwaitingInspector
                       : t.weatherSafe
-                  : t.weatherNotSafe
+                  : weatherIsAccepted
+                    ? t.weatherAccepted
+                    : t.weatherNotSafe
               : t.weatherNotChecked}
         </StatusBadge>
       </div>

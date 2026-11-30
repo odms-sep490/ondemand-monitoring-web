@@ -7,7 +7,6 @@ import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import type { MissionChecklistResponse } from '../../../mission/types/checklistExecution'
 import { checklistExecutionApi } from '../../../mission/api/checklistExecutionApi'
 import { Alert, Button, Skeleton } from 'antd'
-import { ManagerMissionProgress } from './components/ManagerMissionProgress'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import { CardComponent } from '../../../../shared/components/antd'
 import { ErrorState } from '../../components/common/ErrorState'
@@ -274,12 +273,6 @@ function MissionDetail({
       )}
 
       <div className="mgr-md-content-layout">
-        <ManagerMissionProgress
-          mission={mission}
-          preflight={preflight}
-          postcheck={postcheck}
-          result={detail.result}
-        />
         <div className="mgr-md-workbench">
           <MissionDetailTabs
             tabs={tabs}

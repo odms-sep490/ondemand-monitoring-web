@@ -82,7 +82,26 @@ function reviewWith(amount: number) {
 }
 
 describe('ManagerPricingPanel', () => {
-  it('saves the quote explicitly and opens contract preparation without approving or sending it', async () => {
+  it('keeps rejected items excluded and allows updating the quote for the remaining scope', async () => {
+    const data = reviewWith(400_000)
+    const rejected = {
+      ...data.checklistItems[0], id: 'rejected-1', content: 'Unsupported requirement',
+      reviewStatus: 'REJECTED' as const, managerNote: 'Outside supported scope',
+    }
+    vi.spyOn(financeApi, 'getPricingReview').mockResolvedValue({
+      ...data, checklistItems: [...data.checklistItems, rejected],
+    })
+    const save = vi.spyOn(financeApi, 'saveDraft').mockRejectedValue(new Error('Test save rejected'))
+    const review = vi.spyOn(financeApi, 'reviewChecklist')
+    render(<ManagerPricingPanel orderId="order-1" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Cập nhật báo giá' }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith('order-1', expect.objectContaining({
+      additionalUnitPrices: { 'additional-1': 400_000 },
+    })))
+    expect(review).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Gửi yêu cầu khách chỉnh sửa' })).toBeNull()
+  })
+  it('shows analysis before a quote exists, saves explicitly and opens the saved quote without approving it', async () => {
     vi.spyOn(financeApi, 'getPricingReview').mockResolvedValue(reviewWith(400_000))
     const save = vi.spyOn(financeApi, 'saveDraft').mockResolvedValue({
       id: 'quote-1', orderId: 'order-1', version: 1, status: 'DRAFT',

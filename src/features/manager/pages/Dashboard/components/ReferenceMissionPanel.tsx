@@ -1,10 +1,11 @@
 import {
   CalendarOutlined,
-  RocketOutlined,
+  CheckOutlined,
+  CloseOutlined,
   UserOutlined,
 } from '@ant-design/icons'
-import { Badge, Button, Tag } from 'antd'
-import { useState } from 'react'
+import { Badge, Button } from 'antd'
+import { lazy, Suspense, useState } from 'react'
 
 import { CardComponent } from '../../../../../shared/components/antd'
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
@@ -22,8 +23,125 @@ import { formatDashboardDate, statusLabel } from '../dashboardHelpers'
 import { statusChartColor } from '../dashboardTone'
 import { DashboardEmptyState } from './DashboardEmptyState'
 import { DonutChart } from './charts/DonutChart'
+import { MissionDroneStaticFallback } from './MissionDroneStaticFallback'
+
+const MissionDrone3DStage = lazy(() => import('./MissionDrone3DStage'))
 
 const MAX_VISIBLE_MISSIONS = 6
+
+const MISSION_STATUS_STEP: Record<string, number> = {
+  CREATED: 0,
+  WAITING_DEPOSIT: 0,
+  PLANNING: 0,
+  RESOURCE_ASSIGNING: 0,
+  PENDING_CONFIRMATION: 0,
+  WAITING_OPERATOR_ACCEPTANCE: 0,
+  SCHEDULED: 1,
+  CONNECTED: 2,
+  PREFLIGHT_CHECKING: 2,
+  FAILED_PREFLIGHT: 2,
+  READY: 3,
+  READY_TO_FLY: 3,
+  IN_PROGRESS: 4,
+  IN_FLIGHT: 4,
+  RETURNING: 4,
+  POSTFLIGHT_CHECKING: 5,
+  AWAITING_REVIEW: 6,
+  PENDING_REVIEW: 6,
+  PENDING_APPROVAL: 6,
+  COMPLETED: 6,
+}
+
+const MISSION_STEPS_VI = [
+  'Nhận',
+  'Sẵn sàng',
+  'Trước bay',
+  'Bàn giao',
+  'Bay',
+  'Sau bay',
+  'Nghiệm thu',
+] as const
+
+const MISSION_STEPS_EN = [
+  'Accepted',
+  'Ready',
+  'Pre-flight',
+  'Handover',
+  'Flight',
+  'Post-flight',
+  'Review',
+] as const
+
+function DashboardMissionProgress({
+  status,
+  vi,
+}: {
+  status: string
+  vi: boolean
+}) {
+  const active = MISSION_STATUS_STEP[status]
+  if (active == null) return null
+
+  const completed = status === 'COMPLETED'
+  const failed = status === 'FAILED_PREFLIGHT'
+  const labels = vi ? MISSION_STEPS_VI : MISSION_STEPS_EN
+  const total = labels.length
+
+  return (
+    <div
+      className="mgr-dash-mission-progress"
+      aria-label={vi ? 'Tiến trình nhiệm vụ' : 'Mission progress'}
+    >
+      <div className="mgr-dash-mp-head">
+        <span className="mgr-dash-mp-title">
+          <span className="mgr-dash-mp-kicker">
+            {vi ? 'Giai đoạn hiện tại' : 'Current phase'}
+          </span>
+          <strong className={failed ? 'is-failed' : completed ? 'is-done' : ''}>
+            {completed
+              ? vi
+                ? 'Đã hoàn thành'
+                : 'Completed'
+              : labels[active]}
+          </strong>
+        </span>
+        <span
+          className={`mgr-dash-mp-pct${completed ? ' is-done' : failed ? ' is-failed' : ''}`}
+        >
+          {completed ? '7/7' : `${active + 1}/${total}`}
+        </span>
+      </div>
+
+      <ol className="mgr-dash-mp-segments">
+        {labels.map((label, idx) => {
+          const isDone = completed || idx < active
+          const isFailed = failed && idx === active
+          const isCurrent = !completed && !isFailed && idx === active
+          const stateClass = isDone
+            ? 'is-done'
+            : isFailed
+              ? 'is-failed'
+              : isCurrent
+                ? 'is-current'
+                : 'is-upcoming'
+          return (
+            <li key={label} className={`mgr-dash-mp-seg ${stateClass}`}>
+              <span className="mgr-dash-mp-bar" aria-hidden="true" />
+              <span className="mgr-dash-mp-seg-label">
+                {isDone ? (
+                  <CheckOutlined className="mgr-dash-mp-seg-ico" />
+                ) : isFailed ? (
+                  <CloseOutlined className="mgr-dash-mp-seg-ico" />
+                ) : null}
+                <span>{label}</span>
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
 
 export function MissionDistributionPanel({
   points,
@@ -66,7 +184,6 @@ export function MissionDistributionPanel({
 
 export function ReferenceMissionPanel({
   missions,
-  overview,
 }: {
   missions?: ActiveMission[]
   overview?: MissionOverview
@@ -74,6 +191,7 @@ export function ReferenceMissionPanel({
   const { lang } = useLanguage()
   const vi = lang === 'vi'
   const [isExpanded, setIsExpanded] = useState(false)
+  const [active3DMissionId, setActive3DMissionId] = useState<string | null>(null)
   const recent = useApiQuery(
     (signal) =>
       missions?.length
@@ -117,36 +235,6 @@ export function ReferenceMissionPanel({
     ? items
     : items.slice(0, MAX_VISIBLE_MISSIONS)
   const hiddenCount = items.length - visibleItems.length
-
-  const overviewChips = overview
-    ? [
-        {
-          key: 'inFlight',
-          label: vi ? 'Đang bay' : 'In flight',
-          value: overview.inFlightCount + overview.returningCount,
-          tone: 'is-blue',
-        },
-        {
-          key: 'ready',
-          label: vi ? 'Sẵn sàng' : 'Ready',
-          value: overview.readyCount,
-          tone: 'is-emerald',
-        },
-        {
-          key: 'scheduled',
-          label: vi ? 'Đã lên lịch' : 'Scheduled',
-          value: overview.scheduledCount,
-          tone: 'is-neutral',
-        },
-        {
-          key: 'issue',
-          label: vi ? 'Cần chú ý' : 'Issues',
-          value: overview.issueCount,
-          tone: overview.issueCount > 0 ? 'is-danger' : 'is-neutral',
-        },
-      ]
-    : []
-  const hasOverviewCounts = overviewChips.some((chip) => chip.value > 0)
   const missing = recent.loading
     ? vi
       ? 'Đang tải…'
@@ -239,62 +327,115 @@ export function ReferenceMissionPanel({
           ) : null}
           <div className="mgr-scroll-list">
             <ul className="m-0 list-none p-0">
-              {visibleItems.map((m) => {
+              {visibleItems.map((m, idx) => {
                 const accent = statusChartColor(m.status)
                 const isLive = [
                   'IN_FLIGHT',
                   'IN_PROGRESS',
                   'RETURNING',
                 ].includes(m.status)
+                // Keep at most 1 active WebGL context across all visible mission cards
+                const is3DActive = active3DMissionId
+                  ? active3DMissionId === m.missionId
+                  : idx === 0
+                const stageAria = vi
+                  ? `Mô phỏng drone 3D — ${m.missionCode} (${statusLabel(m.status)})`
+                  : `3D drone visualization — ${m.missionCode} (${statusLabel(m.status)})`
                 return (
-                  <li key={m.missionId} className="mgr-dash-row mgr-task-row">
-                    <span
-                      className="mgr-task-icon"
-                      style={{
-                        color: accent,
-                        background: `${accent}14`,
-                      }}
-                      aria-hidden="true"
-                    >
-                      <RocketOutlined />
-                    </span>
-                    <div className="mgr-dash-row-main">
-                      <div className="mgr-dash-row-title mgr-mission-row-title">
-                        <span>{m.missionCode}</span>
-                        <Tag color={accent}>{statusLabel(m.status)}</Tag>
+                  <li
+                    key={m.missionId}
+                    className={`mgr-dash-row mgr-task-row mgr-dash-mission-item${isLive ? ' is-live' : ''}`}
+                    style={{ ['--mission-accent' as string]: accent }}
+                    onMouseEnter={() => {
+                      if (visibleItems.length > 1) setActive3DMissionId(m.missionId)
+                    }}
+                  >
+                    <div className="mgr-dash-mission-top">
+                      <div
+                        className={`mgr-dash-drone3d-box${is3DActive ? ' is-webgl' : ''}`}
+                        onClick={() => {
+                          if (!is3DActive) setActive3DMissionId(m.missionId)
+                        }}
+                      >
+                        {is3DActive ? (
+                          <Suspense
+                            fallback={
+                              <MissionDroneStaticFallback
+                                status={m.status}
+                                accent={accent}
+                              />
+                            }
+                          >
+                            <MissionDrone3DStage
+                              status={m.status}
+                              accent={accent}
+                              label={stageAria}
+                            />
+                          </Suspense>
+                        ) : (
+                          <MissionDroneStaticFallback
+                            status={m.status}
+                            accent={accent}
+                          />
+                        )}
                       </div>
-                      <div className="mgr-dash-row-description mgr-mission-row-facts">
-                        <span>
-                          <CalendarOutlined aria-hidden="true" />{' '}
-                          {m.scheduledStartAt
-                            ? formatDashboardDate(m.scheduledStartAt)
-                            : vi
-                              ? 'Chưa lên lịch'
-                              : 'Not scheduled'}
-                        </span>
-                        <span>·</span>
-                        <span>
-                          <UserOutlined aria-hidden="true" />{' '}
-                          {m.operatorName ?? missing}
-                        </span>
+                      <div className="mgr-dash-row-main">
+                        <div className="mgr-dash-row-title mgr-mission-row-title">
+                          <span className="mgr-dash-mission-code">
+                            {m.missionCode}
+                          </span>
+                          <span
+                            className={`mgr-dash-live-pill${isLive ? ' is-live' : ''}`}
+                            style={{
+                              color: accent,
+                              background: `${accent}14`,
+                              borderColor: `${accent}33`,
+                            }}
+                          >
+                            <span
+                              className="mgr-dash-live-dot"
+                              style={{ background: accent }}
+                              aria-hidden="true"
+                            />
+                            {statusLabel(m.status)}
+                          </span>
+                        </div>
+                        <div className="mgr-dash-mission-chips">
+                          <span className="mgr-dash-meta-chip">
+                            <CalendarOutlined aria-hidden="true" />
+                            {m.scheduledStartAt
+                              ? formatDashboardDate(m.scheduledStartAt)
+                              : vi
+                                ? 'Chưa lên lịch'
+                                : 'Not scheduled'}
+                          </span>
+                          <span className="mgr-dash-meta-chip">
+                            <UserOutlined aria-hidden="true" />
+                            {m.operatorName ?? missing}
+                          </span>
+                          {m.orderCode ? (
+                            <span className="mgr-dash-meta-chip is-mono">
+                              {m.orderCode}
+                            </span>
+                          ) : null}
+                          <span className="mgr-dash-meta-chip is-mono">
+                            {m.droneName ?? missing}
+                          </span>
+                        </div>
                       </div>
-                      <div className="mgr-dash-row-meta">
-                        {m.orderCode ? (
-                          <span className="mgr-task-code">{m.orderCode}</span>
-                        ) : null}
-                        <span>{m.droneName ?? missing}</span>
-                      </div>
+                      <Button
+                        size="small"
+                        type={isLive ? 'primary' : 'default'}
+                        className="mgr-dash-mission-cta"
+                        href={managerHref({
+                          screen: 'missionDetail',
+                          missionId: m.missionId,
+                        })}
+                      >
+                        {vi ? 'Mở nhiệm vụ →' : 'Open mission →'}
+                      </Button>
                     </div>
-                    <Button
-                      size="small"
-                      type={isLive ? 'primary' : 'default'}
-                      href={managerHref({
-                        screen: 'missionDetail',
-                        missionId: m.missionId,
-                      })}
-                    >
-                      {vi ? 'Mở nhiệm vụ' : 'Open mission'}
-                    </Button>
+                    <DashboardMissionProgress status={m.status} vi={vi} />
                   </li>
                 )
               })}
@@ -316,18 +457,6 @@ export function ReferenceMissionPanel({
                   ? `Xem tất cả ${hiddenCount} nhiệm vụ còn lại`
                   : `Show ${hiddenCount} more missions`}
             </Button>
-          ) : items.length === 1 && hasOverviewCounts ? (
-            <div className="mgr-mission-overview-strip">
-              {overviewChips.map((chip) => (
-                <div
-                  key={chip.key}
-                  className={`mgr-mission-overview-chip ${chip.tone}`}
-                >
-                  <span>{chip.label}</span>
-                  <strong>{chip.value}</strong>
-                </div>
-              ))}
-            </div>
           ) : null}
         </>
       )}

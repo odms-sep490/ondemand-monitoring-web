@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { setLanguage } from '../../../../shared/i18n'
 import { QuoteSection } from '../components/QuoteSection'
@@ -75,6 +75,9 @@ describe('quote acceptance guidance', () => {
       />,
     )
     expect(screen.getByRole('heading', { name: 'Hướng dẫn thực hiện yêu cầu bổ sung' })).toBeInTheDocument()
+    // Collapsed by default so the quote summary stays compact until expanded
+    expect(screen.queryByRole('heading', { name: 'Nội dung sẽ thực hiện' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Xem hướng dẫn/i }))
     for (const label of ['Nội dung sẽ thực hiện', 'Cách thực hiện', 'Thông tin cần cung cấp', 'Kết quả bạn sẽ nhận']) {
       expect(screen.getByRole('heading', { name: label })).toBeInTheDocument()
     }

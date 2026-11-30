@@ -90,12 +90,19 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
   } | null>(null)
   useEffect(() => {
     const openLinkedTab = () => {
-      const tab = new URLSearchParams(window.location.hash.split('?')[1]).get('tab')
+      const tab = new URLSearchParams(window.location.hash.split('?')[1]).get(
+        'tab',
+      )
       if (tab === 'contract') {
         setSelectedTab({ orderId, tab: 'contract' })
       } else if (tab === 'finance' || tab === 'payment' || tab === 'quote') {
         setSelectedTab({ orderId, tab: 'finance' })
-      } else if (tab === 'order' || tab === 'monitoring' || tab === 'support' || tab === 'results') {
+      } else if (
+        tab === 'order' ||
+        tab === 'monitoring' ||
+        tab === 'support' ||
+        tab === 'results'
+      ) {
         setSelectedTab({ orderId, tab })
       }
     }
@@ -243,7 +250,11 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         canEdit={
           order.canEditChecklist &&
           ((['PENDING', 'NEEDS_INFO'].includes(order.status) &&
-            !(order.status === 'NEEDS_INFO' && order.requestedUpdateScope)) ||
+            !(
+              order.status === 'NEEDS_INFO' &&
+              order.requestedUpdateScope &&
+              order.requestedUpdateScope !== 'CHECKLIST'
+            )) ||
             (order.status === 'APPROVED' &&
               finance.quote?.status !== 'ACCEPTED_BY_CUSTOMER' &&
               !finance.invoice)) &&
@@ -253,7 +264,9 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
           order.checklistEditBlockedReason ??
           (finance.quote?.status === 'ACCEPTED_BY_CUSTOMER' || finance.invoice
             ? 'QUOTE_ACCEPTED'
-            : order.status === 'NEEDS_INFO' && order.requestedUpdateScope
+            : order.status === 'NEEDS_INFO' &&
+                order.requestedUpdateScope &&
+                order.requestedUpdateScope !== 'CHECKLIST'
               ? 'NEEDS_INFO_SCOPE_RESTRICTED'
               : missions.some((m) => m.status !== 'CANCELLED')
                 ? 'EXECUTION_STARTED'
@@ -313,7 +326,11 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         onRefresh={handleRefreshAll}
         refreshing={detail.loading || missionQuery.loading || finance.loading}
       />
-      <ReviewNotice order={order} onInformationSubmitted={detail.reload} />
+      <ReviewNotice
+        order={order}
+        onInformationSubmitted={detail.reload}
+        onReviewChecklist={() => handleTabChange('monitoring')}
+      />
 
       <div className="od-detail-layout">
         <div className="od-detail-main">
@@ -337,7 +354,9 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
                         <div className="od-results-panel">
                           <OrderFeedbackCard
                             orderId={order.id}
-                            refreshKey={cachedDelivery?.delivery?.deliveryStatus}
+                            refreshKey={
+                              cachedDelivery?.delivery?.deliveryStatus
+                            }
                           />
                           <CustomerDeliveryPanel
                             key={order.id}

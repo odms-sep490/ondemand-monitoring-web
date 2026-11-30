@@ -1,4 +1,9 @@
-import { ControlOutlined } from '@ant-design/icons'
+import {
+  ControlOutlined,
+  DeleteOutlined,
+  FileOutlined,
+} from '@ant-design/icons'
+import { Button, Modal } from 'antd'
 import { useState, type ReactNode } from 'react'
 
 import { Card, FormField } from '../../../components/common/ui'
@@ -61,7 +66,8 @@ type Props = {
 }
 
 export function SiteDetailsPanel({ form, errors, update }: Props) {
-  const { t } = useI18n(siteDetailsPanelMessages)
+  const { t, lang } = useI18n(siteDetailsPanelMessages)
+  const [filesModalOpen, setFilesModalOpen] = useState(false)
 
   function applyParsed(area: ParsedArea) {
     update('latitude', area.latitude.toFixed(7))
@@ -194,15 +200,77 @@ export function SiteDetailsPanel({ form, errors, update }: Props) {
           </div>
         </div>
       </Fold>
-      <Fold title={t.filesSection} filled={form.areaFiles.length > 0}>
-        <div>
+      <div className="co-fold co-site-files-trigger-wrap">
+        <button
+          type="button"
+          className="co-fold-head"
+          onClick={() => setFilesModalOpen(true)}
+        >
+          <span className="co-site-files-trigger-title">
+            <strong>{t.filesSection}</strong>
+            {form.areaFiles.length > 0 && (
+              <span className="co-site-files-count">
+                {form.areaFiles.length}{' '}
+                {lang === 'en'
+                  ? form.areaFiles.length === 1
+                    ? 'file'
+                    : 'files'
+                  : 'tệp'}
+              </span>
+            )}
+          </span>
+          <span className="co-fold-chevron" aria-hidden="true">
+            +
+          </span>
+        </button>
+        {form.areaFiles.length > 0 && (
+          <ul className="co-site-files-chips">
+            {form.areaFiles.map((file) => (
+              <li key={file.id} className="co-site-file-chip">
+                <FileOutlined aria-hidden="true" />
+                <span className="co-site-file-chip-name" title={file.fileName}>
+                  {file.fileName}
+                </span>
+                <button
+                  type="button"
+                  className="co-site-file-chip-del"
+                  aria-label={lang === 'en' ? `Remove ${file.fileName}` : `Xóa ${file.fileName}`}
+                  onClick={() =>
+                    update(
+                      'areaFiles',
+                      form.areaFiles.filter((item) => item.id !== file.id),
+                    )
+                  }
+                >
+                  <DeleteOutlined />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <Modal
+        open={filesModalOpen}
+        centered
+        destroyOnHidden
+        width={540}
+        title={t.filesSection}
+        onCancel={() => setFilesModalOpen(false)}
+        footer={
+          <Button type="primary" onClick={() => setFilesModalOpen(false)}>
+            {lang === 'en' ? 'Done' : 'Xong'}
+          </Button>
+        }
+      >
+        <div className="co-site-files-modal-body">
           <AreaFilesField
             files={form.areaFiles}
             onChange={(files) => update('areaFiles', files)}
             onParsed={applyParsed}
           />
         </div>
-      </Fold>
+      </Modal>
     </Card>
   )
 }

@@ -143,6 +143,73 @@ export function useMissionDetailActions({
     }
   }
 
+  async function fetchCurrentWeatherCheck() {
+    const t = missionDetailActionMessages[getLanguage()]
+    if (
+      typeof mission.latitude !== 'number' ||
+      typeof mission.longitude !== 'number' ||
+      !Number.isFinite(mission.latitude) ||
+      !Number.isFinite(mission.longitude)
+    ) {
+      throw new Error(t.missingCoordinates)
+    }
+    const weatherResponse = await authenticatedFetch(
+      `${env.apiBaseUrl}/api/weather/preflight-check`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          missionId: mission.id,
+          latitude: mission.latitude,
+          longitude: mission.longitude,
+        }),
+      },
+    )
+    if (!weatherResponse.ok) {
+      throw new Error(t.weatherCheckFailed)
+    }
+    const weatherPayload = await weatherResponse.json()
+    const weather = weatherPayload?.data ?? weatherPayload
+    if (
+      !weather ||
+      typeof weather.safeToFly !== 'boolean' ||
+      typeof weather.checkedAt !== 'string' ||
+      typeof weather.windSpeedMps !== 'number' ||
+      typeof weather.windGustMps !== 'number' ||
+      typeof weather.precipitationMmH !== 'number' ||
+      typeof weather.visibilityKm !== 'number' ||
+      typeof weather.temperatureC !== 'number' ||
+      typeof weather.humidityPercent !== 'number'
+    ) {
+      throw new Error(t.weatherInvalid)
+    }
+    setWeatherStatus(weather as WeatherPreflightStatus)
+    void monitoring.reload()
+  }
+
+  async function handleCheckWeather() {
+    const t = missionDetailActionMessages[getLanguage()]
+    setSubmitting(true)
+    setActionError(null)
+    try {
+      if (mission.flightPermitStatus !== 'APPROVED') {
+        throw new Error(flightPermitNotApprovedMessage)
+      }
+      await fetchCurrentWeatherCheck()
+    } catch (error) {
+      setActionError(
+        actionErrorMessage(
+          error,
+          t.weatherCheckFailed,
+          flightPermitNotApprovedMessage,
+          weatherAfterPermitRequiredMessage,
+        ),
+      )
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   async function handleStartWorkflow() {
     const t = missionDetailActionMessages[getLanguage()]
     setSubmitting(true)
@@ -156,46 +223,7 @@ export function useMissionDetailActions({
         mission.flightPermitUpdatedAt,
       )
       if (!weatherIsFresh) {
-        if (
-          typeof mission.latitude !== 'number' ||
-          typeof mission.longitude !== 'number' ||
-          !Number.isFinite(mission.latitude) ||
-          !Number.isFinite(mission.longitude)
-        ) {
-          throw new Error(t.missingCoordinates)
-        }
-        const weatherResponse = await authenticatedFetch(
-          `${env.apiBaseUrl}/api/weather/preflight-check`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              missionId: mission.id,
-              latitude: mission.latitude,
-              longitude: mission.longitude,
-            }),
-          },
-        )
-        if (!weatherResponse.ok) {
-          throw new Error(t.weatherCheckFailed)
-        }
-        const weatherPayload = await weatherResponse.json()
-        const weather = weatherPayload?.data ?? weatherPayload
-        if (
-          !weather ||
-          typeof weather.safeToFly !== 'boolean' ||
-          typeof weather.checkedAt !== 'string' ||
-          typeof weather.windSpeedMps !== 'number' ||
-          typeof weather.windGustMps !== 'number' ||
-          typeof weather.precipitationMmH !== 'number' ||
-          typeof weather.visibilityKm !== 'number' ||
-          typeof weather.temperatureC !== 'number' ||
-          typeof weather.humidityPercent !== 'number'
-        ) {
-          throw new Error(t.weatherInvalid)
-        }
-        setWeatherStatus(weather as WeatherPreflightStatus)
-        void monitoring.reload()
+        await fetchCurrentWeatherCheck()
         // Let the assigned crew member review the measured conditions before starting.
         return
       }
@@ -327,6 +355,7 @@ export function useMissionDetailActions({
   return {
     refreshWorkspace,
     handleAccept,
+    handleCheckWeather,
     handleStartWorkflow,
     handleAcceptWeather,
     handleCancelMission,

@@ -103,6 +103,7 @@ export type OrderDetail = {
   mediaRequirements: OrderMediaRequirement[] | null
   purpose: string | null
   attachments: OrderAttachment[] | null
+  areaFiles?: OrderAttachment[] | null
   title?: string | null
   description?: string | null
   flightPurpose?: string | null
@@ -201,7 +202,7 @@ export type ApprovalDecision = 'REJECTED' | 'NEED_INFO'
 export type ApprovalRequest = {
   decision: ApprovalDecision
   reason: string
-  requestedUpdateScope?: 'LOCATION' | 'ADDITIONAL_INFORMATION'
+  requestedUpdateScope?: 'LOCATION' | 'ADDITIONAL_INFORMATION' | 'CHECKLIST'
 }
 
 export type OrderDeliverableResponse = {

@@ -1,7 +1,6 @@
 import { LeftOutlined, RightOutlined } from '@ant-design/icons'
 import { Button, Card, DatePicker, Descriptions, Input, Segmented, Select, Spin, Tag, Tooltip as AntTooltip } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
-import { reasonVi } from '../formatters'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Bar,
@@ -132,9 +131,9 @@ const SORT_OPTIONS: { label: string; value: SortKey }[] = [
 
 /** One row of the detail panel: hours used vs the limit for a period. */
 function usageText(seconds: number, limit: number | null) {
-  const h = round1(seconds / 3600)
+  const h = Math.round(seconds / 36) / 100
   if (!limit) return `${h} giờ`
-  return `${h} / ${limit} giờ (${Math.round((h / limit) * 100)}%)`
+  return `${h} / ${limit} giờ (${Math.round((seconds / 3600 / limit) * 10000) / 100}%)`
 }
 
 function StaffTooltip({
@@ -150,10 +149,14 @@ function StaffTooltip({
     <div className="rl-tooltip">
       <div className="rl-tooltip-title">{r.fullName}</div>
       <div className="rl-tooltip-row">
-        <span>Giờ làm việc</span>
+        <span>Giờ làm việc (bắt đầu mission → complete)</span>
         <strong>
           {r.limit ? `${r.hours} / ${r.limit} giờ` : `${r.hours} giờ`}
         </strong>
+      </div>
+      <div className="rl-tooltip-row">
+        <span>Thời gian đã làm</span>
+        <strong>{Math.floor(periodSeconds(r.source, 'DAY') / 3600)} giờ {Math.floor(periodSeconds(r.source, 'DAY') % 3600 / 60)} phút {periodSeconds(r.source, 'DAY') % 60} giây (hôm nay)</strong>
       </div>
       {r.percent != null && (
         <div className="rl-tooltip-row">
@@ -235,8 +238,9 @@ export function StaffWorkloadChart({
         (s.activePolicyId ? byId.get(s.activePolicyId) : undefined) ?? fallback
       const warningPercent = num(policy?.rules?.warningPercent) ?? 80
       const limit = periodLimitHours(policy?.rules, period)
-      const hours = round1(periodSeconds(s, period) / 3600)
-      const percent = limit ? Math.round((hours / limit) * 100) : null
+      const seconds = periodSeconds(s, period)
+      const hours = Math.round(seconds / 36) / 100
+      const percent = limit ? Math.round((seconds / 3600 / limit) * 10000) / 100 : null
       const color =
         percent == null
           ? COLORS.none
@@ -622,18 +626,6 @@ export function StaffWorkloadChart({
                 </Descriptions.Item>
                 <Descriptions.Item label="Chính sách áp dụng" span={3}>
                   {selected.source.activePolicyName ?? 'Chưa có'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Lý do cảnh báo / chặn" span={3}>
-                  {[...selected.source.blockingReasons, ...selected.source.warningReasons].length === 0
-                    ? 'Không có'
-                    : [...selected.source.blockingReasons, ...selected.source.warningReasons].map((reason) => (
-                        <Tag
-                          key={reason}
-                          color={selected.source.blockingReasons.includes(reason) ? 'red' : 'orange'}
-                        >
-                          {reasonVi(reason)}
-                        </Tag>
-                      ))}
                 </Descriptions.Item>
               </Descriptions>
             </Card>

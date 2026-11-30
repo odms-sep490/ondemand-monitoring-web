@@ -1,0 +1,13 @@
+.flight-controls-locked button:not([data-flight-start="true"]) {
+  background: #111827 !important;
+  color: #64748b !important;
+  border-color: #273244 !important;
+  box-shadow: none !important;
+  filter: grayscale(1);
+  opacity: .45;
+  cursor: not-allowed !important;
+  pointer-events: none;
+}
+.flight-controls-locked button:not([data-flight-start="true"]) svg {
+  color: inherit !important;
+}
