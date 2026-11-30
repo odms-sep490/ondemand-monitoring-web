@@ -83,6 +83,37 @@ function reviewWith(amount: number) {
 }
 
 describe('ManagerPricingPanel', () => {
+  it('blocks quotation and requests customer correction for an already rejected item', async () => {
+    const data = reviewWith(400_000)
+    const item = {
+      ...data.checklistItems[0],
+      reviewStatus: 'REJECTED' as const,
+      managerNote: 'Outside supported scope',
+    }
+    vi.spyOn(financeApi, 'getPricingReview').mockResolvedValue({
+      ...data,
+      checklistItems: [item],
+    })
+    const review = vi
+      .spyOn(financeApi, 'reviewChecklist')
+      .mockResolvedValue(item)
+    render(<ManagerPricingPanel orderId="order-1" />)
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Gửi yêu cầu khách chỉnh sửa',
+      }),
+    )
+    await waitFor(() =>
+      expect(review).toHaveBeenCalledWith('order-1', item.id, {
+        status: 'REJECTED',
+        managerNote: 'Outside supported scope',
+        expectedChecklistRevision: null,
+      }),
+    )
+    expect(
+      screen.getByRole('button', { name: /Tiếp tục chuẩn bị hợp đồng/ }),
+    ).toBeDisabled()
+  })
   it('shows analysis before a quote exists, saves explicitly and opens the saved quote without approving it', async () => {
     vi.spyOn(financeApi, 'getPricingReview').mockResolvedValue(reviewWith(400_000))
     const save = vi.spyOn(financeApi, 'saveDraft').mockResolvedValue({

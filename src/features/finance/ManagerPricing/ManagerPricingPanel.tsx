@@ -1,4 +1,4 @@
-import { Button } from 'antd'
+import { Button, Modal } from 'antd'
 import { QuoteContractPreparation } from '../../contract/QuoteContractPreparation'
 import type { Quote } from '../types'
 import { ChecklistGuidanceEditor } from './components/ChecklistGuidanceEditor'
@@ -10,6 +10,8 @@ import { ApiError } from '../../../shared/api/httpClient'
 import { useApiQuery } from '../../../shared/hooks/useApiQuery'
 import { useToast } from '../../../shared/components/ui'
 import { useI18n } from '../../../shared/i18n'
+import { ordersApi } from '../../manager/api/ordersApi'
+import { managerHref } from '../../manager/routes'
 import { financeApi } from '../api'
 import { pricingFeedbackMessages } from './pricingFeedback.messages'
 import { pricingMessages } from './pricing.messages'
@@ -54,11 +56,14 @@ export function ManagerPricingPanel({
     [orderId],
   )
   const { t: fb } = useI18n(pricingFeedbackMessages)
-  const { t } = useI18n(pricingMessages)
+  const { t, lang } = useI18n(pricingMessages)
   const { t: g } = useI18n(guidanceMessages)
   const [guidanceItem, setGuidanceItem] = useState<PricingChecklistItem | null>(
     null,
   )
+  const [rejectModalOpen, setRejectModalOpen] = useState(false)
+  const [rejectReason, setRejectReason] = useState('')
+  const [rejectingOrder, setRejectingOrder] = useState(false)
   const toast = useToast()
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [busy, setBusy] = useState(false)
@@ -79,7 +84,9 @@ export function ManagerPricingPanel({
   }, [editRequest])
   const activeQuote = preparedQuote ?? query.data?.currentQuote
   const preparingContract = Boolean(
-    !editingQuote && activeQuote && ['DRAFT', 'APPROVED'].includes(activeQuote.status),
+    !editingQuote &&
+    activeQuote &&
+    ['DRAFT', 'APPROVED'].includes(activeQuote.status),
   )
   useEffect(() => {
     onPreparationChange?.(preparingContract)
@@ -155,6 +162,9 @@ export function ManagerPricingPanel({
   ).length
   const checklistCount = query.data?.checklistItems.length ?? 0
   const reviewedCount = checklistCount - pendingReviewCount
+  const rejectedItems = (query.data?.checklistItems ?? []).filter(
+    (item) => item.reviewStatus === 'REJECTED',
+  )
   const reviewComplete = pendingReviewCount === 0
   const systemPrice =
     query.data?.systemCalculation?.systemCalculatedAmount ??
@@ -180,8 +190,11 @@ export function ManagerPricingPanel({
   })
   const outOfRangeMissingReasonCount = outOfRangeItems.filter(
     (item) =>
-      (draft.priceReasons[item.id] ?? item.managerPriceAdjustmentReason ?? '')
-        .trim().length < MIN_REASON_LENGTH,
+      (
+        draft.priceReasons[item.id] ??
+        item.managerPriceAdjustmentReason ??
+        ''
+      ).trim().length < MIN_REASON_LENGTH,
   ).length
   const requiresGlobalAdjustmentReason =
     amount(draft.adjustmentAmount) !== 0 ||
@@ -209,11 +222,13 @@ export function ManagerPricingPanel({
     item: PricingChecklistItem,
     status: ChecklistReviewStatus,
     managerNote = item.managerNote ?? '',
+    force = false,
   ) {
     const note = managerNote.trim() || null
     if (
       accepted ||
-      (status === item.reviewStatus &&
+      (!force &&
+        status === item.reviewStatus &&
         note === (item.managerNote?.trim() || null))
     )
       return
@@ -246,6 +261,41 @@ export function ManagerPricingPanel({
   const missingGuidance = (query.data?.checklistItems ?? []).filter(
     needsGuidance,
   )
+  function openRejectOrderModal() {
+    const defaultReason = rejectedItems
+      .map((item) =>
+        item.managerNote?.trim()
+          ? `${item.content}: ${item.managerNote.trim()}`
+          : item.content,
+      )
+      .join('; ')
+    setRejectReason(defaultReason)
+    setRejectModalOpen(true)
+  }
+
+  async function confirmRejectOrder() {
+    const reason = rejectReason.trim()
+    if (!reason || rejectingOrder) return
+    setRejectingOrder(true)
+    try {
+      await ordersApi.submitApproval(orderId, {
+        decision: 'REJECTED',
+        reason,
+      })
+      toast.success(
+        lang === 'en' ? 'Order rejected.' : 'Đã từ chối đơn hàng.',
+      )
+      setRejectModalOpen(false)
+      window.location.hash = managerHref({ screen: 'orderQueue' })
+    } catch (cause) {
+      const msg = errorMessage(cause)
+      setError(msg)
+      toast.error(msg)
+    } finally {
+      setRejectingOrder(false)
+    }
+  }
+
   async function prepareQuote() {
     if (!query.data || busy) return
     if (missingGuidance.length) {
@@ -430,6 +480,32 @@ export function ManagerPricingPanel({
         data={query.data}
       />
       <div className="finance-sidebar">
+        {rejectedItems.length > 0 && !accepted ? (
+          <div className="odm-or-card finance-rejected-actions" role="status">
+            <strong>
+              {lang === 'en'
+                ? `${rejectedItems.length} custom item(s) rejected`
+                : `Đã từ chối ${rejectedItems.length} hạng mục bổ sung`}
+            </strong>
+            <p>
+              {lang === 'en'
+                ? 'Rejected items are excluded (0 VND). You can update the quote now or reject the entire order immediately.'
+                : 'Hạng mục bị từ chối được tính 0 đ. Bạn có thể cập nhật báo giá ngay hoặc từ chối toàn bộ đơn hàng.'}
+            </p>
+            <div className="finance-rejected-actions-btns">
+              <Button
+                type="primary"
+                loading={busy}
+                onClick={() => void prepareQuote()}
+              >
+                {lang === 'en' ? 'Update quote' : 'Cập nhật báo giá'}
+              </Button>
+              <Button danger onClick={openRejectOrderModal}>
+                {lang === 'en' ? 'Reject order' : 'Từ chối đơn hàng'}
+              </Button>
+            </div>
+          </div>
+        ) : null}
         {!accepted && missingGuidance.length ? (
           <div className="odm-or-card finance-guidance-missing" role="status">
             <p>{g.pending}</p>
@@ -471,6 +547,62 @@ export function ManagerPricingPanel({
           data={query.data}
         />
       </div>
+
+      <Modal
+        open={rejectModalOpen}
+        centered
+        destroyOnHidden
+        width={480}
+        title={lang === 'en' ? 'Reject order' : 'Từ chối đơn hàng'}
+        onCancel={() => setRejectModalOpen(false)}
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            <Button
+              disabled={rejectingOrder}
+              onClick={() => setRejectModalOpen(false)}
+            >
+              {lang === 'en' ? 'Cancel' : 'Hủy'}
+            </Button>
+            <Button
+              type="primary"
+              danger
+              loading={rejectingOrder}
+              disabled={!rejectReason.trim()}
+              onClick={() => void confirmRejectOrder()}
+            >
+              {lang === 'en' ? 'Confirm reject order' : 'Xác nhận từ chối đơn'}
+            </Button>
+          </div>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <p style={{ margin: 0, color: '#475569', fontSize: 13 }}>
+            {lang === 'en'
+              ? 'The order will move to REJECTED immediately and notify the customer with this reason.'
+              : 'Đơn hàng sẽ chuyển sang trạng thái Từ chối ngay lập tức và thông báo lý do cho khách hàng.'}
+          </p>
+          <textarea
+            rows={3}
+            maxLength={1000}
+            value={rejectReason}
+            placeholder={
+              lang === 'en'
+                ? 'Enter reason for rejecting this order...'
+                : 'Nhập lý do từ chối đơn hàng...'
+            }
+            onChange={(event) => setRejectReason(event.target.value)}
+            style={{
+              width: '100%',
+              boxSizing: 'border-box',
+              padding: '8px 10px',
+              borderRadius: 9,
+              border: '1px solid #cbd5e1',
+              fontSize: 13,
+              lineHeight: 1.5,
+            }}
+          />
+        </div>
+      </Modal>
     </div>
   )
 }

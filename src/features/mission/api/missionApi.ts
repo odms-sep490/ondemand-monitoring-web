@@ -419,6 +419,9 @@ export const missionApi = {
   },
 
   // F3.3 Mark Returning (POST /api/missions/{id}/return)
+  openCockpitUsageSession: (missionId: string): Promise<Mission> =>
+    request<Mission>(`${API_BASE}/missions/${encodeURIComponent(missionId)}/open-cockpit`, { method: 'POST' }),
+
   markReturning: async (missionId: string): Promise<Mission> => {
     return request<Mission>(`${API_BASE}/missions/${missionId}/return`, {
       method: 'POST',

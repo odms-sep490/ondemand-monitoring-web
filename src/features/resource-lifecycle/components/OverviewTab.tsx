@@ -22,6 +22,7 @@ import {
 import type {
   DroneHealthResponse,
   OverviewResponse,
+  PolicyResponse,
   StaffWorkloadResponse,
 } from '../types'
 import { StaffWorkloadChart } from './StaffWorkloadChart'
@@ -30,11 +31,12 @@ interface OverviewTabProps {
   overview: OverviewResponse | null
   drones?: DroneHealthResponse[]
   staff?: StaffWorkloadResponse[]
+  policies?: PolicyResponse[]
   loading: boolean
 }
 
 function toHours(seconds: number | null | undefined): number {
-  if (seconds == null || seconds <= 0) return 0
+  if (!seconds || seconds <= 0) return 0
   return Math.round((seconds / 3600) * 100) / 100
 }
 
@@ -279,7 +281,9 @@ export function OverviewTab({
           {nonZeroHealth.length === 0 ? (
             <div className="rl-empty-chart">
               <strong>Chưa có dữ liệu sức khỏe drone</strong>
-              <span>Dữ liệu sẽ tự cập nhật khi có thiết bị trong hệ thống.</span>
+              <span>
+                Dữ liệu sẽ tự cập nhật khi có thiết bị trong hệ thống.
+              </span>
             </div>
           ) : (
             <div className="rl-gauge-layout">

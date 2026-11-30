@@ -1,7 +1,80 @@
 .finance-quote-guidance {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
+}
+.finance-quote-guidance__toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.finance-quote-guidance__toggle:hover {
+  border-color: var(--ui-primary);
+  background: #f8fafc;
+}
+.finance-quote-guidance__copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.finance-quote-guidance__copy h3 {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--ui-text);
+}
+.finance-quote-guidance__copy p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ui-text-3);
+}
+.finance-quote-guidance__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.finance-quote-guidance__count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1px solid var(--ui-border);
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  white-space: nowrap;
+}
+.finance-quote-guidance__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--ui-primary-soft);
+  border: 1px solid #bfdbfe;
+  color: var(--ui-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.finance-quote-guidance__list {
+  display: grid;
+  gap: 10px;
+}
+.finance-quote-guidance__empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-text-3);
 }
 .finance-quote-guidance__header {
   display: flex;

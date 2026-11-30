@@ -1,4 +1,5 @@
-import { memo } from 'react'
+import './FlightControls.lock.css'
+import { memo, useState } from 'react'
 import type {
   FlightCommand,
   ControlStatus,
@@ -17,6 +18,7 @@ import { FlightControlGrid } from './FlightControlGrid'
 import { FlightControlTools } from './FlightControlTools'
 
 export const FlightControls = memo(function FlightControls({
+  missionId,
   canFly,
   busyCommand,
   lidarDetailsOpen,
@@ -36,6 +38,7 @@ export const FlightControls = memo(function FlightControls({
   onReferenceCapture,
   referenceBusy,
 }: {
+  missionId?: string
   canFly: boolean
   referenceBusy?: boolean
   onReferenceCapture?: () => void
@@ -55,6 +58,7 @@ export const FlightControls = memo(function FlightControls({
   onToggleMore: () => void
   onReviewMedia?: () => void
 }) {
+  const [flightStarted, setFlightStarted] = useState(false)
   useRenderDiagnostics('FlightControls')
   const { t } = useI18n(inFlightControlMessages)
   const thermalEnabled = status?.thermalEnabled === true
@@ -62,7 +66,7 @@ export const FlightControls = memo(function FlightControls({
     ? t.toolbar.thermalOn
     : t.toolbar.thermalOff
   const commandDisabled = () =>
-    busyCommand !== null || !canFly
+    busyCommand !== null || !canFly || !flightStarted
   const controlButton = (item: {
     command: FlightCommand
     labelKey: keyof ControlsText
@@ -99,6 +103,7 @@ export const FlightControls = memo(function FlightControls({
   }
 
   return (
+    <div className={flightStarted ? 'flight-controls-ready' : 'flight-controls-locked'} style={{ display: 'contents' }}>
     <GlassPanel
       style={{
         display: 'grid',
@@ -112,11 +117,14 @@ export const FlightControls = memo(function FlightControls({
       }}
     >
       <FlightControlsHeader
+        missionId={missionId}
+        onStartedChange={setFlightStarted}
         controlButton={controlButton}
         onCommand={onCommand}
         commandDisabled={commandDisabled}
       />
 
+      <fieldset disabled={!flightStarted} style={{ display: 'contents' }}>
       <FlightControlGrid
         onCommand={onCommand}
         commandDisabled={commandDisabled}
@@ -127,7 +135,7 @@ export const FlightControls = memo(function FlightControls({
         onReviewMedia={onReviewMedia}
         busyCommand={busyCommand}
         onReferenceCapture={onReferenceCapture}
-        canFly={canFly}
+        canFly={canFly && flightStarted}
         referenceBusy={referenceBusy}
         onFinishFlight={onFinishFlight}
         commandDisabled={commandDisabled}
@@ -145,6 +153,8 @@ export const FlightControls = memo(function FlightControls({
         controlButton={controlButton}
         onWeatherPreset={onWeatherPreset}
       />
+      </fieldset>
     </GlassPanel>
+    </div>
   )
 })

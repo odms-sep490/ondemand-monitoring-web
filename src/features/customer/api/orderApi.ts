@@ -132,7 +132,7 @@ export type OrderCreateResponse = {
   depositSatisfied?: boolean | null
   invoicePaidInFull?: boolean | null
   rejectReason?: string
-  requestedUpdateScope?: 'LOCATION' | 'ADDITIONAL_INFORMATION'
+  requestedUpdateScope?: 'LOCATION' | 'ADDITIONAL_INFORMATION' | 'CHECKLIST'
   reviewById?: string
   reviewByName?: string
   reviewAt?: string

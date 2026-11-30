@@ -35,9 +35,11 @@ function readDocument(file: File) {
 export function ReviewNotice({
   order,
   onInformationSubmitted,
+  onReviewChecklist,
 }: {
   order: OrderDetailView
   onInformationSubmitted?: () => void
+  onReviewChecklist?: () => void
 }) {
   const { t, locale } = useI18n(reviewNoticeMessages)
   const [information, setInformation] = useState('')
@@ -62,14 +64,14 @@ export function ReviewNotice({
   const rejected = order.status === 'REJECTED'
   const needsInfo = order.status === 'NEEDS_INFO'
   const needsLocation = needsInfo && order.requestedUpdateScope === 'LOCATION'
+  const needsChecklist = needsInfo && order.requestedUpdateScope === 'CHECKLIST'
   const requiresAuthorizationDocument = Boolean(
     needsInfo &&
     order.rejectReason &&
     /giấy tờ|ủy quyền|quyền sử dụng/i.test(order.rejectReason),
   )
   const reviewed =
-    rejected || needsInfo ||
-    (order.status === 'APPROVED' && order.reviewAt)
+    rejected || needsInfo || (order.status === 'APPROVED' && order.reviewAt)
   if (!reviewed) return null
 
   async function submitInformation() {
@@ -78,10 +80,7 @@ export function ReviewNotice({
       return
     }
     const submissionInformation =
-      information.trim() ||
-      (documents.length > 0
-        ? t.docAutoInfo
-        : '')
+      information.trim() || (documents.length > 0 ? t.docAutoInfo : '')
     if (!submissionInformation) {
       setError(t.needInfo)
       return
@@ -148,7 +147,9 @@ export function ReviewNotice({
       ])
     } catch (cause) {
       setError(
-        cause instanceof Error && cause.message !== 'READ_FAILED' ? cause.message : t.readError,
+        cause instanceof Error && cause.message !== 'READ_FAILED'
+          ? cause.message
+          : t.readError,
       )
     }
   }
@@ -182,6 +183,13 @@ export function ReviewNotice({
             onInformationSubmitted?.()
           }}
         />
+      ) : needsChecklist ? (
+        <div className="od-additional-info-form">
+          <p>{t.checklistCorrectionHint}</p>
+          <Button type="primary" onClick={onReviewChecklist}>
+            {t.editChecklist}
+          </Button>
+        </div>
       ) : needsInfo && !sent ? (
         <div className="od-additional-info-form">
           <strong>{t.supplementTitle}</strong>
@@ -221,9 +229,7 @@ export function ReviewNotice({
                 <option value="OWNER">{t.optOwner}</option>
                 <option value="AUTHORIZED_PERSON">{t.optAuthorized}</option>
                 <option value="CONTRACTOR">{t.optContractor}</option>
-                <option value="MANAGER_OR_SUPERVISOR">
-                  {t.optManager}
-                </option>
+                <option value="MANAGER_OR_SUPERVISOR">{t.optManager}</option>
                 <option value="OTHER">{t.optOther}</option>
               </select>
             </label>
@@ -231,7 +237,9 @@ export function ReviewNotice({
           <Checkbox
             className="od-additional-info-confirm"
             checked={authorizationConfirmed}
-            onChange={(event) => setAuthorizationConfirmed(event.target.checked)}
+            onChange={(event) =>
+              setAuthorizationConfirmed(event.target.checked)
+            }
           >
             {t.authorization}
           </Checkbox>
@@ -241,9 +249,7 @@ export function ReviewNotice({
               aria-labelledby="additional-documents-title"
             >
               <div>
-                <strong id="additional-documents-title">
-                  {t.docTitle}
-                </strong>
+                <strong id="additional-documents-title">{t.docTitle}</strong>
                 <span>{t.docRule}</span>
               </div>
               <input
@@ -290,7 +296,11 @@ export function ReviewNotice({
             placeholder={t.informationPlaceholder}
             onChange={(event) => setInformation(event.target.value)}
           />
-          <Button type="primary" disabled={busy} onClick={() => void submitInformation()}>
+          <Button
+            type="primary"
+            disabled={busy}
+            onClick={() => void submitInformation()}
+          >
             {busy ? t.sending : t.sendInformation}
           </Button>
           {error ? <span role="alert">{error}</span> : null}

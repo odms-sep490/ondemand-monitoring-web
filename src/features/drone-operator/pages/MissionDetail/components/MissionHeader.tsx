@@ -58,11 +58,10 @@ export function MissionHeader({
     (deviceState === 'READY_TO_FLY' || mission.status === 'READY_TO_FLY') &&
     mission.flightPermitStatus === 'APPROVED' &&
     access?.canStartMission === true
-  const weatherConditionsReady =
-    isWeatherCheckFreshAfterPermit(
-      weatherStatus,
-      mission.flightPermitUpdatedAt,
-    ) && weatherStatus?.safeToFly === true
+  const weatherConditionsReady = isWeatherCheckFreshAfterPermit(
+    weatherStatus,
+    mission.flightPermitUpdatedAt,
+  )
   const weatherIsReady =
     weatherConditionsReady && weatherStatus?.inspectorAccepted === true
   const canRunPreflight =

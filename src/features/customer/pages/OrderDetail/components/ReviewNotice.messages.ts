@@ -2,6 +2,9 @@ import { defineMessages } from '../../../../../shared/i18n'
 
 export const reviewNoticeMessages = defineMessages({
   vi: {
+    editChecklist: 'Sửa nội dung giám sát',
+    checklistCorrectionHint:
+      'Vui lòng sửa hoặc bỏ các hạng mục bị từ chối rồi lưu để gửi duyệt lại. Nếu không đồng ý thay đổi, bạn có thể chọn hủy đơn hàng.',
     readError: 'Không thể đọc tài liệu.',
     needDocument: 'Vui lòng tải lên giấy tờ được yêu cầu.',
     docAutoInfo: 'Đã bổ sung tài liệu xác minh quyền truy cập hiện trường.',
@@ -39,6 +42,9 @@ export const reviewNoticeMessages = defineMessages({
     by: (name: string) => `bởi ${name}`,
   },
   en: {
+    editChecklist: 'Edit monitoring checklist',
+    checklistCorrectionHint:
+      'Revise or remove the rejected items, then save to submit for review again. If you do not agree to the changes, you can cancel the order.',
     readError: 'Could not read the document.',
     needDocument: 'Please upload the requested document.',
     docAutoInfo: 'Added a document verifying access to the site.',
@@ -60,13 +66,15 @@ export const reviewNoticeMessages = defineMessages({
     rejected: 'Order rejected',
     approved: 'Order approved',
     needsInfo: 'Waiting for your additional information',
-    informationPlaceholder: 'Enter the requested information or confirmation...',
+    informationPlaceholder:
+      'Enter the requested information or confirmation...',
     supplementTitle: 'Add order information',
     contactName: 'On-site contact',
     contactPhone: 'Contact phone',
     accessNotes: 'Site access instructions or conditions',
     relationship: 'Relationship to the monitoring area',
-    authorization: 'I confirm that I am authorized to request monitoring for this area',
+    authorization:
+      'I confirm that I am authorized to request monitoring for this area',
     sendInformation: 'Send back to manager',
     sending: 'Sending…',
     sent: 'Additional information sent.',

@@ -18,6 +18,7 @@ export const resourceLifecycleMessages = defineMessages({
       audits: 'Lịch sử & Kiểm toán',
     },
     sources: {
+      COCKPIT_SESSION: 'Thời gian vận hành buồng lái',
       TELEMETRY_ACTUAL: 'Dữ liệu bay thực tế',
       VERIFIED_MANUAL: 'Nhập tay có xác nhận',
       ASSIGNMENT_ESTIMATED: 'Ước tính từ phân công',
@@ -31,6 +32,7 @@ export const resourceLifecycleMessages = defineMessages({
       MAINTENANCE_DUE_SOON: 'Sắp đến hạn bảo trì',
       MAINTENANCE_REQUIRED: 'Cần bảo trì (Đã khóa)',
       UNKNOWN: 'Chưa xác định',
+      WORKING: 'Đang làm việc',
       ELIGIBLE: 'Đủ điều kiện',
       WARNING: 'Cảnh báo',
       BLOCKED: 'Bị chặn',
@@ -71,6 +73,7 @@ export const resourceLifecycleMessages = defineMessages({
       audits: 'History & Audit',
     },
     sources: {
+      COCKPIT_SESSION: 'Cockpit operation time',
       TELEMETRY_ACTUAL: 'Actual Telemetry',
       VERIFIED_MANUAL: 'Verified Manual',
       ASSIGNMENT_ESTIMATED: 'Assignment Estimated',
@@ -84,6 +87,7 @@ export const resourceLifecycleMessages = defineMessages({
       MAINTENANCE_DUE_SOON: 'Due Soon',
       MAINTENANCE_REQUIRED: 'Maintenance Required (Blocked)',
       UNKNOWN: 'Unknown',
+      WORKING: 'Working',
       ELIGIBLE: 'Eligible',
       WARNING: 'Warning',
       BLOCKED: 'Blocked',

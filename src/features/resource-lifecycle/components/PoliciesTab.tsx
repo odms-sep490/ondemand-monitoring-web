@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { InfoCircleOutlined } from '@ant-design/icons'
 import {
   Alert,
   Button,
@@ -11,6 +12,7 @@ import {
   Space,
   Table,
   Tag,
+  Tooltip,
   message,
 } from 'antd'
 import { resourceLifecycleApi } from '../api'
@@ -42,12 +44,10 @@ const POLICY_PRESETS: Record<PolicyFamily, PolicyPreset[]> = {
     {
       key: 'standard',
       label: 'Tiêu chuẩn',
-      summary: '50h · 100 chu kỳ · 90 ngày',
+      summary: '50 giờ hoạt động',
       values: {
-        name: 'Bảo trì định kỳ tiêu chuẩn (50 giờ bay)',
+        name: 'Bảo trì định kỳ tiêu chuẩn (50 giờ hoạt động)',
         maxFlightHours: 50,
-        maxFlightCycles: 100,
-        maxCalendarDays: 90,
         monitorPercent: 60,
         warningPercent: 80,
         reason: 'Áp dụng chu kỳ bảo trì tiêu chuẩn theo khuyến nghị nhà sản xuất.',
@@ -56,12 +56,10 @@ const POLICY_PRESETS: Record<PolicyFamily, PolicyPreset[]> = {
     {
       key: 'strict',
       label: 'An toàn cao',
-      summary: '30h · 60 chu kỳ · 60 ngày',
+      summary: '30 giờ hoạt động',
       values: {
-        name: 'Bảo trì tăng cường an toàn (30 giờ bay)',
+        name: 'Bảo trì tăng cường an toàn (30 giờ hoạt động)',
         maxFlightHours: 30,
-        maxFlightCycles: 60,
-        maxCalendarDays: 60,
         monitorPercent: 50,
         warningPercent: 75,
         reason: 'Tăng tần suất kiểm tra an toàn cho thiết bị hoạt động cường độ cao.',
@@ -70,12 +68,10 @@ const POLICY_PRESETS: Record<PolicyFamily, PolicyPreset[]> = {
     {
       key: 'extended',
       label: 'Định kỳ dài',
-      summary: '100h · 200 chu kỳ · 180 ngày',
+      summary: '100 giờ hoạt động',
       values: {
-        name: 'Bảo trì chu kỳ dài (100 giờ bay)',
+        name: 'Bảo trì chu kỳ dài (100 giờ hoạt động)',
         maxFlightHours: 100,
-        maxFlightCycles: 200,
-        maxCalendarDays: 180,
         monitorPercent: 70,
         warningPercent: 85,
         reason: 'Áp dụng chu kỳ bảo trì dài hạn cho dòng thiết bị ổn định.',
@@ -208,8 +204,8 @@ const RULE_LABELS: Record<
     color: 'cyan',
   },
   maxFlightHours: {
-    label: 'Ngưỡng giờ bay',
-    format: (v) => `Giới hạn ${v} giờ bay`,
+    label: 'Ngưỡng giờ hoạt động',
+    format: (v) => `Giới hạn ${v} giờ hoạt động`,
     color: 'blue',
   },
   maxFlightCycles: {
@@ -318,6 +314,9 @@ export function PoliciesTab({
   const [versions, setVersions] = useState<PolicyVersionResponse[] | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [form] = Form.useForm()
+  const watchedMaxFlightHours = Form.useWatch('maxFlightHours', form)
+  const watchedMonitorPercent = Form.useWatch('monitorPercent', form)
+  const watchedWarningPercent = Form.useWatch('warningPercent', form)
 
   const filtered = policies.filter((p) => p.family === family)
 
@@ -385,8 +384,8 @@ export function PoliciesTab({
         family === 'MAINTENANCE'
           ? {
               maxFlightHours: values.maxFlightHours,
-              maxFlightCycles: values.maxFlightCycles ?? null,
-              maxCalendarDays: values.maxCalendarDays ?? null,
+              maxFlightCycles: null,
+              maxCalendarDays: null,
               monitorPercent: values.monitorPercent ?? 60,
               warningPercent: values.warningPercent ?? 80,
             }
@@ -650,7 +649,7 @@ export function PoliciesTab({
                 family === 'WORKFORCE'
                   ? 'VD: Chính sách giờ làm việc chuẩn'
                   : family === 'MAINTENANCE'
-                    ? 'VD: Bảo trì định kỳ 50 giờ bay'
+                    ? 'VD: Bảo trì định kỳ 50 giờ hoạt động'
                     : 'VD: Cấu hình trọng số mặc định'
               }
             />
@@ -659,8 +658,8 @@ export function PoliciesTab({
             <>
               <Form.Item
                 name="maxFlightHours"
-                label="Ngưỡng giờ bay (giờ)"
-                rules={[{ required: true, message: 'Nhập ngưỡng giờ bay' }]}
+                label="Ngưỡng giờ hoạt động (giờ)"
+                rules={[{ required: true, message: 'Nhập ngưỡng giờ hoạt động' }]}
                 extra={
                   <Space wrap size={[4, 4]} style={{ marginTop: 6 }}>
                     {[20, 30, 50, 100].map((v) => (
@@ -677,52 +676,142 @@ export function PoliciesTab({
               >
                 <InputNumber min={1} placeholder="VD: 50" style={{ width: '100%' }} />
               </Form.Item>
-              <Form.Item
-                name="maxFlightCycles"
-                label="Ngưỡng số chu kỳ bay (tùy chọn)"
-                extra={
-                  <Space wrap size={[4, 4]} style={{ marginTop: 6 }}>
-                    {[50, 100, 150, 200].map((v) => (
-                      <Tag
-                        key={v}
-                        style={{ cursor: 'pointer', margin: 0 }}
-                        onClick={() => form.setFieldValue('maxFlightCycles', v)}
-                      >
-                        {v} chu kỳ
-                      </Tag>
-                    ))}
-                  </Space>
-                }
-              >
-                <InputNumber min={1} placeholder="VD: 100" style={{ width: '100%' }} />
-              </Form.Item>
-              <Form.Item
-                name="maxCalendarDays"
-                label="Ngưỡng số ngày theo lịch (tùy chọn)"
-                extra={
-                  <Space wrap size={[4, 4]} style={{ marginTop: 6 }}>
-                    {[30, 60, 90, 180].map((v) => (
-                      <Tag
-                        key={v}
-                        style={{ cursor: 'pointer', margin: 0 }}
-                        onClick={() => form.setFieldValue('maxCalendarDays', v)}
-                      >
-                        {v} ngày
-                      </Tag>
-                    ))}
-                  </Space>
-                }
-              >
-                <InputNumber min={1} placeholder="VD: 90" style={{ width: '100%' }} />
-              </Form.Item>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <Form.Item name="monitorPercent" label="% theo dõi" initialValue={60}>
-                  <InputNumber min={1} max={98} style={{ width: '100%' }} />
+                <Form.Item
+                  name="monitorPercent"
+                  initialValue={60}
+                  style={{ marginBottom: 10 }}
+                  label={
+                    <Space size={5}>
+                      <span>% theo dõi</span>
+                      <Tooltip title="Mốc nhắc sớm khi drone đã dùng gần đến hạn bảo trì. Chỉ nhắc sớm, chưa khóa drone.">
+                        <InfoCircleOutlined style={{ color: '#64748b', cursor: 'help' }} />
+                      </Tooltip>
+                    </Space>
+                  }
+                >
+                  <InputNumber min={1} max={98} addonAfter="%" style={{ width: '100%' }} />
                 </Form.Item>
-                <Form.Item name="warningPercent" label="% cảnh báo" initialValue={80}>
-                  <InputNumber min={2} max={99} style={{ width: '100%' }} />
+                <Form.Item
+                  name="warningPercent"
+                  initialValue={80}
+                  style={{ marginBottom: 10 }}
+                  label={
+                    <Space size={5}>
+                      <span>% cảnh báo</span>
+                      <Tooltip title="Mốc cảnh báo sắp đến hạn bảo trì để quản lý chủ động lên lịch bảo trì trước khi bị khóa.">
+                        <InfoCircleOutlined style={{ color: '#64748b', cursor: 'help' }} />
+                      </Tooltip>
+                    </Space>
+                  }
+                >
+                  <InputNumber min={2} max={99} addonAfter="%" style={{ width: '100%' }} />
                 </Form.Item>
               </div>
+              {(() => {
+                const maxH = Number(watchedMaxFlightHours) > 0 ? Number(watchedMaxFlightHours) : 20
+                const monP = Number(watchedMonitorPercent) > 0 ? Number(watchedMonitorPercent) : 60
+                const warnP = Number(watchedWarningPercent) > 0 ? Number(watchedWarningPercent) : 80
+                const fmtH = (hours: number) =>
+                  Number.isInteger(hours) ? `${hours} giờ` : `${hours.toFixed(1).replace(/\.0$/, '')} giờ`
+                const monHours = (maxH * monP) / 100
+                const warnHours = (maxH * warnP) / 100
+                const invalidOrder = monP >= warnP
+                const clampedMon = Math.max(0, Math.min(100, monP))
+                const clampedWarn = Math.max(clampedMon, Math.min(100, warnP))
+                const isExample = !(Number(watchedMaxFlightHours) > 0)
+                return (
+                  <div
+                    style={{
+                      marginBottom: 16,
+                      padding: '12px 14px',
+                      borderRadius: 12,
+                      background: '#f8fafc',
+                      border: `1px solid ${invalidOrder ? '#fecaca' : '#e2e8f0'}`,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        marginBottom: 8,
+                        fontSize: 12.5,
+                        fontWeight: 600,
+                        color: '#1e293b',
+                      }}
+                    >
+                      <span>
+                        {isExample
+                          ? `Ví dụ khi đặt hạn ${fmtH(maxH)} hoạt động:`
+                          : `Mô phỏng các mốc với hạn ${fmtH(maxH)} hoạt động:`}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        height: 7,
+                        borderRadius: 999,
+                        overflow: 'hidden',
+                        background: '#e2e8f0',
+                        marginBottom: 10,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <div style={{ width: `${clampedMon}%`, background: '#22c55e' }} />
+                      <div
+                        style={{
+                          width: `${Math.max(0, clampedWarn - clampedMon)}%`,
+                          background: '#3b82f6',
+                        }}
+                      />
+                      <div
+                        style={{
+                          width: `${Math.max(0, 100 - clampedWarn)}%`,
+                          background: '#f59e0b',
+                        }}
+                      />
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12.5, color: '#334155' }}>
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
+                        <span style={{ width: 8, height: 8, borderRadius: 999, background: '#3b82f6', flexShrink: 0 }} />
+                        <span>
+                          <strong>{monP}% theo dõi</strong> ({fmtH(monHours)}) → hiện{' '}
+                          <strong>“Theo dõi”</strong>{' '}
+                          <span style={{ color: '#64748b' }}>(chỉ nhắc sớm, chưa khóa drone)</span>.
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
+                        <span style={{ width: 8, height: 8, borderRadius: 999, background: '#f59e0b', flexShrink: 0 }} />
+                        <span>
+                          <strong>{warnP}% cảnh báo</strong> ({fmtH(warnHours)}) → hiện{' '}
+                          <strong>“Sắp đến hạn bảo trì”</strong>.
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
+                        <span style={{ width: 8, height: 8, borderRadius: 999, background: '#ef4444', flexShrink: 0 }} />
+                        <span>
+                          <strong>100% đến hạn</strong> ({fmtH(maxH)}) → yêu cầu bảo trì,{' '}
+                          <strong>chặn phân công</strong> theo chính sách.
+                        </span>
+                      </div>
+                    </div>
+
+                    {invalidOrder ? (
+                      <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: '#dc2626' }}>
+                        Mốc % theo dõi ({monP}%) phải nhỏ hơn % cảnh báo ({warnP}%).
+                      </div>
+                    ) : (
+                      <div style={{ marginTop: 8, fontSize: 11.5, color: '#64748b' }}>
+                        Số giờ tính từ lần bảo trì hoàn tất gần nhất.
+                      </div>
+                    )}
+                  </div>
+                )
+              })()}
             </>
           )}
           {family === 'WORKFORCE' && (

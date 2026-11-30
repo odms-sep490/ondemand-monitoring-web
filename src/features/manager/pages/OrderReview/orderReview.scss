@@ -1523,11 +1523,43 @@
   background: #10b981;
 }
 
-@container (min-width: 761px) {
+:root .mgr-layout .mgr-or .finance-workspace .finance-checklist {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+:root .mgr-layout .mgr-or .finance-workspace .finance-requirement,
+:root .mgr-layout .mgr-or .finance-workspace .finance-requirement:has(> .finance-zero) {
+  width: 100%;
+  box-sizing: border-box;
+  align-self: stretch;
+  height: auto;
+  min-height: 0;
+  margin-block: 0;
+  padding: 14px;
+  gap: 10px 12px;
+}
+
+:root .mgr-layout .mgr-or .finance-workspace .finance-requirement:has(> .finance-zero) > .finance-index {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+:root .mgr-layout .mgr-or .finance-workspace .finance-requirement:has(> .finance-zero) .finance-requirement-main strong {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+@container (min-width: 720px) {
   :root .mgr-layout .mgr-or .finance-workspace .finance-table-head,
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement,
   :root .mgr-layout .mgr-or .finance-workspace .finance-requirement:has(> .finance-zero) {
-    grid-template-columns: 44px minmax(0, 1fr) 116px 176px 96px 60px;
-    gap: 8px 12px;
+    grid-template-columns: 42px minmax(190px, 1.5fr) 156px 176px 112px 44px;
+    gap: 10px 12px;
     padding-inline: 14px;
     align-items: center;
   }
@@ -1546,6 +1578,7 @@
     white-space: nowrap;
   }
 
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement > .finance-index,
   :root .mgr-layout .mgr-or .finance-workspace .finance-requirement:has(> .finance-zero) > .finance-index {
     grid-column: 1;
     grid-row: 1;
@@ -1553,35 +1586,53 @@
     margin-top: 0;
   }
 
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement > .finance-requirement-main,
   :root .mgr-layout .mgr-or .finance-workspace .finance-requirement:has(> .finance-zero) > .finance-requirement-main {
     grid-column: 2;
     grid-row: 1;
   }
 
-  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement:has(> .finance-zero) > .finance-zero {
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement > .finance-zero,
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement:has(> .finance-zero) > .finance-zero,
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement > .finance-status-select {
     grid-column: 3;
     grid-row: 1;
-    justify-self: start;
-    padding: 4px 10px;
   }
 
-  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement:has(> .finance-zero) > .finance-item-price {
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement:has(> .finance-zero) > .finance-zero {
+    justify-self: start;
+    margin-top: 0;
+    padding: 5px 11px;
+  }
+
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement > .finance-system-price-col,
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement:has(> .finance-zero) > .finance-system-price-col {
     grid-column: 4;
     grid-row: 1;
     justify-self: end;
-    padding-top: 0;
   }
 
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement > .finance-review-badge {
+    grid-column: 5;
+    grid-row: 1;
+    justify-self: center;
+    margin-top: 0;
+  }
+
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement > .finance-chevron,
   :root .mgr-layout .mgr-or .finance-workspace .finance-requirement:has(> .finance-zero) > .finance-chevron {
     grid-column: 6;
     grid-row: 1;
     justify-self: center;
   }
 
-  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement:has(> .finance-zero) > .finance-requirement-guidance {
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement > .finance-custom-dock,
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement > .finance-requirement-guidance,
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement:has(> .finance-zero) > .finance-requirement-guidance,
+  :root .mgr-layout .mgr-or .finance-workspace .finance-requirement > .finance-note {
     grid-column: 2 / -1;
-    grid-row: 2;
-    margin-top: 6px;
+    grid-row: auto;
+    margin-top: 0;
   }
 }
 

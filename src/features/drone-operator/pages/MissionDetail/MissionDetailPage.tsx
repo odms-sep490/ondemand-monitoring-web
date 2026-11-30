@@ -138,6 +138,7 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
   const {
     refreshWorkspace,
     handleAccept,
+    handleCheckWeather,
     handleStartWorkflow,
     handleAcceptWeather,
     handleCancelMission,
@@ -222,6 +223,7 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
         refreshWorkspace={refreshWorkspace}
         mediaRevision={mediaRevision}
         onAccept={handleAccept}
+        onCheckWeather={handleCheckWeather}
         onStartWorkflow={handleStartWorkflow}
         onAcceptWeather={handleAcceptWeather}
         onCancelMission={() => setShowCancelMission(true)}

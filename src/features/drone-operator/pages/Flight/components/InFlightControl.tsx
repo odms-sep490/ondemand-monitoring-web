@@ -6,7 +6,11 @@ import { useMissionMonitoring } from '../../../../mission/hooks/useMissionMonito
 import { authSession } from '../../../../auth/api/authSession'
 import { inFlightControlMessages } from './InFlightControl.messages'
 import './SatelliteFlightMap.css'
-import { type FlightCommand, type ControlStatus } from '../inFlightTypes'
+import {
+  type FlightCommand,
+  type ControlStatus,
+  type WeatherPreset,
+} from '../inFlightTypes'
 import { controlBaseUrl } from '../inFlightConstants'
 import {
   useRestrictedZones,
@@ -224,6 +228,8 @@ export default function InFlightControl({
     isConstructionChecklist &&
     (autoPlan?.active === true ||
       ['RETURNING', 'LANDING'].includes(autoPlanStatus ?? ''))
+  const [openNoteWeatherPreset, setActiveWeatherPreset] =
+    useState<WeatherPreset>('CLEAR_DAY')
   const handleOnline = useCallback(() => setIsOnline(true), [])
   const handleOffline = useCallback(() => setIsOnline(false), [])
   const handleToggleMore = useCallback(() => setMoreOpen((value) => !value), [])
@@ -270,6 +276,14 @@ export default function InFlightControl({
     setFailureDialogError('')
     setFailureDialogOpen(true)
   }, [failureRequestBusy, missionFailureRequested, onFailureRequested])
+
+  const handleWeatherSelect = useCallback(
+    (preset: WeatherPreset) => {
+      setActiveWeatherPreset(preset)
+      void handleWeatherPreset(preset)
+    },
+    [handleWeatherPreset],
+  )
 
   const handleConfirmMissionFailure = useCallback(async () => {
     if (!onFailureRequested || failureRequestBusy || missionFailureRequested) return
@@ -490,6 +504,7 @@ export default function InFlightControl({
           geofenceTone={geofenceTone}
           geofenceStatus={geofenceStatus}
           geofenceMessage={geofenceMessage}
+          weatherPreset={openNoteWeatherPreset}
         />
 
         <section
@@ -529,13 +544,14 @@ export default function InFlightControl({
         >
           {failureNotice}
           <FlightControls
+            missionId={missionId}
             canFly={normalFlightAllowed && preflightReady}
             busyCommand={busyCommand}
             lidarDetailsOpen={lidarDetailsOpen}
             moreOpen={moreOpen}
             status={controlStatus}
             onCommand={handleCommand}
-            onWeatherPreset={handleWeatherPreset}
+            onWeatherPreset={handleWeatherSelect}
             onToggleMore={handleToggleMore}
             onReviewMedia={handleReviewMedia}
             onFinishFlight={handleFinishFlight}

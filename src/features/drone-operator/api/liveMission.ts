@@ -73,6 +73,7 @@ export type BackendMission = {
   address?: string | null
   scheduledStartAt?: string | null
   scheduledEndAt?: string | null
+  cockpitUsageStartedAt?: string | null
   actualStartAt?: string | null
   actualEndAt?: string | null
   startedAt?: string | null

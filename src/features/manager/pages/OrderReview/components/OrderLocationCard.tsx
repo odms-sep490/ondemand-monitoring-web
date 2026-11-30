@@ -11,6 +11,7 @@ import type { OrderDetail } from '../../../types/orders'
 import type { OrderReviewMessages } from '../OrderReviewPage.messages'
 import { estimatedAreaHa } from '../../../components/common/format'
 import { OrderIcon } from '../../../components/common/OrderIcon'
+import { OrderAreaFilesSection } from '../../../components/common/OrderSiteVerificationCard'
 import { resolveOrderGpsCenter } from '../../../components/common/orderGps'
 import { Button } from '../../../../../shared/components/ui'
 import { useI18n } from '../../../../../shared/i18n'
@@ -332,6 +333,14 @@ export function OrderLocationCard({
             <span className="odm-or-area-address-label">{tl.areaAddress}</span>
             <strong>{areaAddress}</strong>
           </span>
+        </div>
+      ) : null}
+      {showAreaAddress && order.areaFiles && order.areaFiles.length > 0 ? (
+        <div className="odm-or-location-area-files">
+          <OrderAreaFilesSection
+            areaFiles={order.areaFiles}
+            downloadLabel={t.download}
+          />
         </div>
       ) : null}
     </section>
