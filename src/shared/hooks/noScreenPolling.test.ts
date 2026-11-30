@@ -18,3 +18,12 @@ it('does not introduce interval-driven API refreshes into screens; intervals are
     .map(([path]) => path)
   expect(unexpected).toEqual([])
 })
+
+it('image quality progress uses realtime rather than scheduled HTTP probes', () => {
+  const sources = import.meta.glob<string>('/src/features/media/components/*QualityPanel.tsx', { query: '?raw', import: 'default', eager: true })
+  expect(Object.keys(sources).length).toBe(2)
+  for (const source of Object.values(sources)) {
+    expect(source).not.toMatch(/\bset(?:Timeout|Interval)\s*\(/)
+    expect(source).toContain('subscribeMissionWorkspace')
+  }
+})

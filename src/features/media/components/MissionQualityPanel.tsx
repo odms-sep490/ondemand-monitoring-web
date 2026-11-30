@@ -202,7 +202,7 @@ function Panel({
       }
     }
     void fetchRows()
-    const unsubscribe = subscribeMissionWorkspace(missionId, changed => { if (changed.includes('media')) void fetchRows() })
+    const unsubscribe = subscribeMissionWorkspace(missionId, changed => { if (changed.some(area => area === 'media' || area === 'checklist')) void fetchRows() })
     return () => { abort.abort(); unsubscribe() }
   }, [base, open, busy, missionId, canView])
 
@@ -407,6 +407,7 @@ function Panel({
           {selected && (
             <ImageQualityPanel
               mediaId={selected}
+              missionId={missionId}
               readOnly={!canReview}
               fileName={selectedRow?.file_name}
               thumbnailUrl={selectedMedia?.thumbnail}

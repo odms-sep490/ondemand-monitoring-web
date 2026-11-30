@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { subscribeMissionWorkspace } from '../../mission/realtime/missionWorkspaceUpdates'
+import { subscribeImageQualityEvents } from '../../notifications/notificationRealtime'
 import { Alert, Button, Image, Input, Modal, Select, Tag } from 'antd'
 import {
   AimOutlined,
@@ -30,6 +32,7 @@ type Result = {
 export type QualityJob = {
   id: string
   media_id: string
+  mission_id?: string
   status: string
   created_at: string
   decision?: string
@@ -96,6 +99,7 @@ const pending = (job?: QualityJob) => job && ['PENDING', 'PROCESSING'].includes(
 
 export function ImageQualityPanel({
   mediaId,
+  missionId,
   customer = false,
   onChanged,
   thumbnailUrl,
@@ -104,6 +108,7 @@ export function ImageQualityPanel({
   readOnly = false,
 }: {
   mediaId: string
+  missionId?: string
   customer?: boolean
   onChanged?: () => void
   thumbnailUrl?: string | null
@@ -115,6 +120,7 @@ export function ImageQualityPanel({
     <Panel
       key={`${mediaId}:${customer}:${readOnly}`}
       mediaId={mediaId}
+      missionId={missionId}
       customer={customer}
       onChanged={onChanged}
       thumbnailUrl={thumbnailUrl}
@@ -127,6 +133,7 @@ export function ImageQualityPanel({
 
 function Panel({
   mediaId,
+  missionId,
   customer,
   onChanged,
   thumbnailUrl,
@@ -135,6 +142,7 @@ function Panel({
   readOnly = false,
 }: {
   mediaId: string
+  missionId?: string
   customer: boolean
   onChanged?: () => void
   thumbnailUrl?: string | null
@@ -159,54 +167,51 @@ function Panel({
       ? 'Chọn Kiểm tra lại và chờ kết quả để lưu quyết định.'
       : 'Chọn Kiểm tra chất lượng AI và chờ kết quả để lưu quyết định.'
 
+  const refreshSequence = useRef(0)
+  const savedReviewDecision = job?.reviews?.[0]?.decision
   useEffect(() => {
-    setDecision(job?.reviews?.[0]?.decision ?? 'REVIEW_REQUIRED')
-  }, [job?.id, job?.reviews])
+    setDecision(savedReviewDecision ?? 'REVIEW_REQUIRED')
+  }, [job?.id, savedReviewDecision])
 
-  useEffect(() => {
-    const abort = new AbortController()
-    apiRequest<QualityJob[]>(base, { signal: abort.signal })
-      .then(rows => {
-        setHistory(rows)
-        setJob(rows[0])
-        if (!customer && rows[0]) {
-          void apiRequest<QualityJob>(`/api/image-quality/checks/${rows[0].id}`, {
-            signal: abort.signal,
-          })
-            .then(setJob)
-            .catch(() => {
-              if (!abort.signal.aborted) setError('Chưa tải được lịch sử xác nhận của nhân viên.')
-            })
-        }
-      })
-      .catch(() => {
-        if (!abort.signal.aborted)
-          setError('Chưa tải được lịch sử. Hãy kiểm tra quyền truy cập hoặc cấu hình dịch vụ.')
-      })
-    return () => abort.abort()
+  const refresh = useCallback(async (signal?: AbortSignal) => {
+    const sequence = ++refreshSequence.current
+    try {
+      const rows = await apiRequest<QualityJob[]>(base, { signal })
+      const latest = !customer && rows[0]
+        ? await apiRequest<QualityJob>(`/api/image-quality/checks/${rows[0].id}`, { signal })
+        : rows[0]
+      if (signal?.aborted || sequence !== refreshSequence.current) return
+      setHistory(rows)
+      setJob(latest)
+      setError('')
+    } catch {
+      if (!signal?.aborted && sequence === refreshSequence.current)
+        setError('Chưa cập nhật được kết quả kiểm tra ảnh. Vui lòng tải lại.')
+    }
   }, [base, customer])
 
   useEffect(() => {
-    if (!pending(job)) return
     const abort = new AbortController()
-    const timer = setTimeout(() => {
-      apiRequest<QualityJob>(`/api/image-quality/checks/${job!.id}`, { signal: abort.signal })
-        .then(next => {
-          setJob(next)
-          if (!pending(next)) {
-            onChanged?.()
-            setHistory(rows => [next, ...rows.filter(row => row.id !== next.id)])
-          }
+    void refresh(abort.signal)
+    return () => { abort.abort(); refreshSequence.current++ }
+  }, [refresh])
+
+  const workspaceMissionId = missionId ?? job?.mission_id
+  useEffect(() => {
+    const abort = new AbortController()
+    // Customers receive only hints for jobs they requested, not internal mission updates.
+    const unsubscribe = customer
+      ? subscribeImageQualityEvents(event => {
+          if (!event || event.mediaId === mediaId) void refresh(abort.signal)
         })
-        .catch(() => {
-          if (!abort.signal.aborted) setError('Chưa cập nhật được kết quả. Nhấn Tải lại để kiểm tra trạng thái.')
-        })
-    }, 2000)
-    return () => {
-      clearTimeout(timer)
-      abort.abort()
-    }
-  }, [job, onChanged])
+      : workspaceMissionId
+        ? subscribeMissionWorkspace(workspaceMissionId, changed => {
+            if (changed.some(area => ['checklist', 'media', 'permissions', 'result'].includes(area)))
+              void refresh(abort.signal)
+          })
+        : undefined
+    return () => { unsubscribe?.(); abort.abort() }
+  }, [customer, mediaId, workspaceMissionId, refresh])
 
   async function start() {
     if (readOnly || busy || pending(job)) return
@@ -219,7 +224,10 @@ function Panel({
         body: { requestKey: requestKey.current, profile },
       })
       setJob(next)
+      setHistory(rows => [next, ...rows.filter(row => row.id !== next.id)])
       requestKey.current = null
+      onChanged?.()
+      void refresh()
     } catch {
       setError(
         'Chưa bắt đầu được. Ảnh cần còn hạn, đã bàn giao bản gốc hoặc thuộc quyền kiểm duyệt của bạn. Dịch vụ cũng cần được bật.'
@@ -297,7 +305,7 @@ function Panel({
           )}
         </div>
 
-        {error && <Alert type="error" message={error} style={{ marginBottom: 16 }} />}
+        {error && <Alert type="error" message={error} action={<Button size="small" icon={<ReloadOutlined />} onClick={() => void refresh()}>Tải lại</Button>} style={{ marginBottom: 16 }} />}
 
         <div role="status" aria-live="polite" className="iq-live-status">
           {job ? labels[job.status] ?? job.status : 'Chưa kiểm tra ảnh này.'}

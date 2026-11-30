@@ -71,3 +71,15 @@ it('does not request quality results when the account cannot view mission media'
   expect(container).toBeEmptyDOMElement()
   expect(apiRequest).not.toHaveBeenCalled()
 })
+
+it('refreshes list results on quality checklist invalidations without polling', async () => {
+  const api = vi.mocked(apiRequest)
+  api.mockResolvedValue([{ media_id: 'one', file_name: 'Ảnh mới', status: 'PENDING' }])
+  render(<MissionQualityPanel missionId="mission" />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Mở kiểm duyệt' }))
+  await screen.findByText('Đang xử lý')
+  api.mockResolvedValue([{ media_id: 'one', file_name: 'Ảnh mới', status: 'COMPLETED', decision: 'PASS' }])
+  act(() => vi.mocked(subscribeMissionWorkspace).mock.calls.forEach(([, notify]) => notify(['checklist'])))
+  expect(await screen.findByText('Đạt')).toBeVisible()
+  expect(screen.queryByText('Đang xử lý')).toBeNull()
+})
