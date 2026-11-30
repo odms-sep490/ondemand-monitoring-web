@@ -78,10 +78,13 @@
   border-radius: 8px;
   background: #e2e8f0;
 }
-.checklist-evidence-thumb a {
+.checklist-evidence-thumb a,
+.checklist-evidence-thumb .shared-image-preview,
+.checklist-evidence-thumb .shared-image-preview > .ant-image {
   display: block;
   height: 100%;
 }
+.checklist-evidence-thumb .ant-image .ant-image-img,
 .checklist-evidence-thumb img,
 .checklist-evidence-thumb video {
   display: block;
@@ -465,6 +468,7 @@
   min-height: 0;
   aspect-ratio: auto;
 }
+.ce-thumb .ant-image .ant-image-img,
 .ce-thumb img,
 .ce-thumb video {
   display: block;
