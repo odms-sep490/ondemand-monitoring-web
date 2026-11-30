@@ -101,6 +101,7 @@ export function ImageQualityPanel({
   thumbnailUrl,
   previewUrl,
   fileName,
+  readOnly = false,
 }: {
   mediaId: string
   customer?: boolean
@@ -108,16 +109,18 @@ export function ImageQualityPanel({
   thumbnailUrl?: string | null
   previewUrl?: string | null
   fileName?: string
+  readOnly?: boolean
 }) {
   return (
     <Panel
-      key={`${mediaId}:${customer}`}
+      key={`${mediaId}:${customer}:${readOnly}`}
       mediaId={mediaId}
       customer={customer}
       onChanged={onChanged}
       thumbnailUrl={thumbnailUrl}
       previewUrl={previewUrl}
       fileName={fileName}
+      readOnly={readOnly}
     />
   )
 }
@@ -129,6 +132,7 @@ function Panel({
   thumbnailUrl,
   previewUrl,
   fileName,
+  readOnly = false,
 }: {
   mediaId: string
   customer: boolean
@@ -136,6 +140,7 @@ function Panel({
   thumbnailUrl?: string | null
   previewUrl?: string | null
   fileName?: string
+  readOnly?: boolean
 }) {
   const base = `/api/${customer ? 'customer/media' : 'mission-media'}/${encodeURIComponent(mediaId)}/quality-checks`
   const [history, setHistory] = useState<QualityJob[]>([])
@@ -204,7 +209,7 @@ function Panel({
   }, [job, onChanged])
 
   async function start() {
-    if (busy || pending(job)) return
+    if (readOnly || busy || pending(job)) return
     setBusy(true)
     setError('')
     requestKey.current ??= crypto.randomUUID()
@@ -225,7 +230,7 @@ function Panel({
   }
 
   async function review() {
-    if (job?.status !== 'COMPLETED' || busy) return
+    if (readOnly || job?.status !== 'COMPLETED' || busy) return
     setBusy(true)
     setError('')
     try {
@@ -265,7 +270,7 @@ function Panel({
   const conclusionMessage =
     blurCriterion?.status === 'REVIEW_REQUIRED'
       ? blurCriterion.message
-      : result ? 'Xem các mục cần lưu ý trước khi xác nhận ảnh.' : 'Chạy kiểm tra để xem kết quả.'
+      : readOnly ? 'Kết quả được lưu trong hồ sơ nghiệm thu.' : result ? 'Xem các mục cần lưu ý trước khi xác nhận ảnh.' : 'Chạy kiểm tra để xem kết quả.'
 
   const displayImageSrc = previewUrl ?? thumbnailUrl ?? ''
 
@@ -281,7 +286,7 @@ function Panel({
             </div>
             <div>
               <h3 className="iq-title">Kiểm tra ảnh</h3>
-              <p className="iq-subtitle">Xem kết quả và xác nhận chất lượng ảnh.</p>
+              <p className="iq-subtitle">{readOnly ? "Xem kết quả kiểm tra chất lượng ảnh đã lưu." : "Xem kết quả và xác nhận chất lượng ảnh."}</p>
             </div>
           </div>
           {job && (
@@ -323,7 +328,7 @@ function Panel({
             {metaLine && <div className="iq-meta-metrics">{metaLine}</div>}
 
             <div className="iq-action-buttons">
-              <Button
+              {!readOnly && <Button
                 type="primary"
                 aria-label={job ? 'Kiểm tra lại' : 'Kiểm tra chất lượng AI'}
                 loading={busy || pending(job)}
@@ -332,7 +337,7 @@ function Panel({
               >
                 <ReloadOutlined aria-hidden="true" spin={busy || pending(job)} style={{ marginRight: 6 }} />
                 {job ? 'Kiểm tra lại' : 'Kiểm tra chất lượng AI'}
-              </Button>
+              </Button>}
               {displayImageSrc && (
                 <Button
                   onClick={() => window.open(displayImageSrc, '_blank')}
@@ -425,7 +430,7 @@ function Panel({
             </div>
           </div>
 
-          {result && (
+          {result && !readOnly && (
             <Alert
               type="info"
               showIcon
@@ -480,9 +485,10 @@ function Panel({
         <div className="iq-card iq-review-card">
           <div className="iq-review-header">
             <TeamOutlined className="iq-review-icon" />
-            <h3 className="iq-review-title">Xác nhận ảnh</h3>
+            <h3 className="iq-review-title">{readOnly ? "Kết quả xác nhận" : "Xác nhận ảnh"}</h3>
           </div>
 
+          {!readOnly && <>
           {/* Custom Radio Options */}
           <div className="iq-decision-options" role="radiogroup">
             <div
@@ -551,6 +557,8 @@ function Panel({
             Lưu quyết định
           </Button>
 
+          </>}
+          {readOnly && !job?.reviews?.length && <p>Chưa có xác nhận riêng cho ảnh này.</p>}
           {/* Lịch sử xác nhận cũ nếu có */}
           {job?.reviews && job.reviews.length > 0 && (
             <div className="iq-previous-reviews">

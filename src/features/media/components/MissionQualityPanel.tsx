@@ -85,7 +85,8 @@ function Panel({
   const [selected, setSelected] = useState<string>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [canReview, setCanReview] = useState<boolean | null>(null)
+  const [canReview, setCanReview] = useState(false)
+  const [canView, setCanView] = useState(false)
   const [mediaMap, setMediaMap] = useState<
     Record<string, { thumbnail?: string | null; preview?: string | null }>
   >({})
@@ -94,14 +95,22 @@ function Panel({
 
   useEffect(() => {
     let active = true
-    void missionApi.getPermissions(missionId)
-      .then(permissions => {
-        if (active) setCanReview(permissions.canReviewMissionMedia === true)
-      })
-      .catch(() => {
-        if (active) setCanReview(false)
-      })
-    return () => { active = false }
+    async function refreshPermissions() {
+      try {
+        const permissions = await missionApi.getPermissions(missionId)
+        if (active) {
+          setCanView(permissions.canViewMissionMedia === true || permissions.canReviewMissionMedia === true)
+          setCanReview(permissions.canReviewImageQuality ?? permissions.canReviewMissionMedia === true)
+        }
+      } catch {
+        if (active) { setCanView(false); setCanReview(false) }
+      }
+    }
+    void refreshPermissions()
+    const unsubscribe = subscribeMissionWorkspace(missionId, changed => {
+      if (changed.some(area => ['permissions', 'result', 'checklist'].includes(area))) void refreshPermissions()
+    })
+    return () => { active = false; unsubscribe() }
   }, [missionId])
 
   // Ingest any thumbnails provided via props
@@ -124,7 +133,7 @@ function Panel({
 
   // Load media files from mission API to provide thumbnails
   useEffect(() => {
-    if (!open) return
+    if (!open || !canView) return
     const abort = new AbortController()
     void (async () => {
       try {
@@ -152,19 +161,19 @@ function Panel({
       }
     })()
     return () => abort.abort()
-  }, [missionId, open])
+  }, [missionId, open, canView])
 
   async function load() {
     try {
       setRows(await apiRequest<Row[]>(base))
       setError('')
     } catch {
-      setError('Chưa tải được kiểm tra chất lượng. Bạn cần quyền kiểm duyệt nhiệm vụ và dịch vụ phải được bật.')
+      setError('Chưa tải được kết quả kiểm tra chất lượng ảnh. Vui lòng thử tải lại.')
     }
   }
 
   useEffect(() => {
-    if (!open) return
+    if (!open || !canView) return
     const abort = new AbortController()
     async function fetchRows() {
       try {
@@ -175,15 +184,16 @@ function Panel({
         }
       } catch {
         if (!abort.signal.aborted)
-          setError('Chưa tải được kiểm tra chất lượng. Bạn cần quyền kiểm duyệt và dịch vụ phải được bật.')
+          setError('Chưa tải được kết quả kiểm tra chất lượng ảnh. Vui lòng thử tải lại.')
       }
     }
     void fetchRows()
     const unsubscribe = subscribeMissionWorkspace(missionId, changed => { if (changed.includes('media')) void fetchRows() })
     return () => { abort.abort(); unsubscribe() }
-  }, [base, open, busy, missionId])
+  }, [base, open, busy, missionId, canView])
 
   async function batch() {
+    if (!canReview || busy) return
     setBusy(true)
     setError('')
     key.current ??= crypto.randomUUID()
@@ -212,12 +222,12 @@ function Panel({
   const selectedRow = rows.find(r => r.media_id === selected)
   const selectedMedia = selected ? mediaMap[selected] : undefined
 
-  if (canReview !== true) return null
+  if (!canView) return null
 
   return (
-    <Card className={`mission-quality-panel${open ? '' : ' is-collapsed'}`} size="small" title="Kiểm duyệt chất lượng ảnh" extra={
+    <Card className={`mission-quality-panel${open ? '' : ' is-collapsed'}`} size="small" title={canReview ? "Kiểm duyệt chất lượng ảnh" : "Kết quả kiểm tra chất lượng ảnh"} extra={
       <Button size="small" aria-expanded={open} onClick={() => setOpen(value => !value)}>
-        {open ? 'Thu gọn' : 'Mở kiểm duyệt'}
+        {open ? 'Thu gọn' : canReview ? 'Mở kiểm duyệt' : 'Mở kết quả kiểm tra'}
       </Button>
     }>
       {open && (
@@ -299,9 +309,9 @@ function Panel({
                   ['UNCHECKED', 'Chưa kiểm tra'],
                 ].map(([value, label]) => ({ value, label }))}
               />
-              <Button type="primary" size="small" icon={<ScanOutlined />} loading={busy} onClick={() => void batch()}>
+              {canReview && <Button type="primary" size="small" icon={<ScanOutlined />} loading={busy} onClick={() => void batch()}>
                 Kiểm tra tất cả
-              </Button>
+              </Button>}
               <Tooltip title="Tải lại danh sách">
                 <Button size="small" icon={<ReloadOutlined />} aria-label="Tải lại" onClick={() => void load()} />
               </Tooltip>
@@ -373,7 +383,7 @@ function Panel({
                     type={selected === row.media_id ? 'primary' : 'default'}
                     onClick={() => setSelected(row.media_id === selected ? undefined : row.media_id)}
                   >
-                    Xem và duyệt
+                    {canReview ? 'Xem và duyệt' : 'Xem kết quả'}
                   </Button>
                 </div>
               )
@@ -383,6 +393,7 @@ function Panel({
           {selected && (
             <ImageQualityPanel
               mediaId={selected}
+              readOnly={!canReview}
               fileName={selectedRow?.file_name}
               thumbnailUrl={selectedMedia?.thumbnail}
               previewUrl={selectedMedia?.preview}
@@ -391,7 +402,7 @@ function Panel({
           )}
 
           <p className="mission-quality-footer">
-            Người duyệt xác nhận ảnh trước khi bàn giao.
+            {canReview ? 'Người duyệt xác nhận ảnh trước khi bàn giao.' : 'Chỉ xem kết quả đã lưu. Không thể kiểm tra lại hoặc thay đổi quyết định sau nghiệm thu.'}
           </p>
         </div>
       )}

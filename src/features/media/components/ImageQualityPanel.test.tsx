@@ -79,3 +79,17 @@ describe('ImageQualityPanel', () => {
     expect(screen.queryByText('Đạt các tiêu chí đã kiểm tra')).not.toBeInTheDocument()
   })
 })
+
+it('shows stored decisions and notes in read-only mode without checking or review controls', async () => {
+  const job = { id: 'job', media_id: 'image', created_at: '2026-11-26T00:00:00Z', status: 'COMPLETED', decision: 'PASS',
+    reviews: [{ decision: 'PASS', note: 'Ảnh đã được xác nhận', reviewed_at: '2026-11-26T00:00:00Z' }] }
+  api.mockResolvedValueOnce([job]).mockResolvedValueOnce(job)
+  render(<ImageQualityPanel mediaId="image" readOnly />)
+  expect(await screen.findByText('Ảnh đã được xác nhận')).toBeVisible()
+  expect(screen.getByText('Kết quả xác nhận')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Kiểm tra lại' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Lưu quyết định' })).toBeNull()
+  expect(screen.queryByRole('radiogroup')).toBeNull()
+  expect(screen.queryByRole('textbox')).toBeNull()
+  expect(api.mock.calls.every(([, options]) => !options?.method || options.method === 'GET')).toBe(true)
+})
