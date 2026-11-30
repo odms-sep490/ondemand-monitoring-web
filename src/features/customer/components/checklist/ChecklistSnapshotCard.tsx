@@ -244,10 +244,11 @@ export function ChecklistSnapshotCard({
 
   const priceSummary = (item: ChecklistSnapshot) => {
     if (item.sourceType === 'SERVICE_TEMPLATE') return null
+    if (item.reviewStatus === 'REJECTED' || item.pricingStatus === 'REJECTED' || item.pricingStatus === 'DUPLICATE') return null
     if (!item.priceAvailable) return t.pricePending
-    if (item.pricingStatus === 'DUPLICATE' || item.pricingStatus === 'REJECTED') return null
     return (
       <>
+        {item.reviewStatus === 'ADDITIONAL' ? `${t.reviewAccepted} · ` : null}
         {t.priceAdditional} {formatVnd(item.approvedPrice ?? 0)}
       </>
     )
@@ -339,7 +340,7 @@ export function ChecklistSnapshotCard({
         {sortedItems.length ? (
           <ol className="checklist-snapshot" aria-label={t.title}>
             {sortedItems.map((item, index) => {
-              const excluded = item.pricingStatus === 'DUPLICATE' || item.pricingStatus === 'REJECTED'
+              const excluded = item.pricingStatus === 'DUPLICATE' || item.pricingStatus === 'REJECTED' || item.reviewStatus === 'REJECTED'
               const guidanceAvailable = hasChecklistGuidance(item)
               const detailsAvailable =
                 guidanceAvailable ||
@@ -373,9 +374,9 @@ export function ChecklistSnapshotCard({
                         <span className="checklist-snapshot-decision-label">{t.duplicateOriginalLabel}</span>
                         <span className="checklist-snapshot-decision-value">{item.duplicateOfItemContent ?? reviewT.reviewOriginalUnknown}</span>
                       </span> : null}
-                      {item.managerNote ? <span className="checklist-snapshot-reason">
+                      {item.managerNote || item.rejectionReason ? <span className="checklist-snapshot-reason">
                         <span className="checklist-snapshot-decision-label">{t.reviewReasonLabel}</span>
-                        <span className="checklist-snapshot-decision-value">{item.managerNote}</span>
+                        <span className="checklist-snapshot-decision-value">{item.managerNote ?? item.rejectionReason}</span>
                       </span> : null}
                       <span className="checklist-snapshot-excluded-hint">
                         <span className="checklist-snapshot-treatment is-free">{t.reviewNoCharge}</span>

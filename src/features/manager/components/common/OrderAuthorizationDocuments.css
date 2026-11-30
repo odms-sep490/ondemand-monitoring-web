@@ -1,0 +1,10 @@
+.odm-or-authorization { margin-top:20px; padding:18px; border:1px solid var(--or-border,#dce4ef); border-radius:12px; background:var(--or-surface,#fff); }
+.odm-or-authorization h4 { display:flex; align-items:center; gap:8px; margin:0 0 14px; font-size:15px; }
+.odm-or-authorization-list { display:grid; gap:12px; padding:0; margin:0; list-style:none; }
+.odm-or-authorization-list li { min-width:0; padding:14px; border:1px solid var(--or-border,#dce4ef); border-radius:10px; }
+.odm-or-authorization-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+.odm-or-authorization-heading strong,.odm-or-authorization p,.odm-or-authorization a { overflow-wrap:anywhere; }
+.odm-or-authorization-heading > span { font-size:12px; padding:3px 8px; border-radius:6px; background:#eef4ff; color:#254f8f; }
+.odm-or-authorization p { margin:8px 0; line-height:1.5; }
+.odm-or-authorization a { display:inline-block; padding-block:6px; color:var(--or-primary,#1666d8); }
+.odm-or-authorization-hint { color:var(--or-muted,#64748b); font-size:13px; }

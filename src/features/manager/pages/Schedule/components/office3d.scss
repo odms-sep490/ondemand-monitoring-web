@@ -221,6 +221,124 @@
   box-shadow: none;
 }
 
+.mgr-office-rail-title-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.mgr-office-tech-btn.ant-btn {
+  height: 30px;
+  padding: 0 12px;
+  border-color: #1677ff;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1677ff 0%, #0958d9 100%);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 3px 10px rgba(22, 119, 255, 0.22);
+}
+
+.mgr-office-tech-btn.ant-btn:hover,
+.mgr-office-tech-btn.ant-btn:focus-visible {
+  border-color: #4096ff;
+  background: linear-gradient(135deg, #2b85ff 0%, #1668dc 100%);
+  color: #ffffff;
+}
+
+.mgr-office-tech-modal-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: #f4f8ff;
+  border: 1px solid #dbe7f8;
+  color: #15385f;
+  font-size: 13px;
+}
+
+.mgr-office-tech-modal-list {
+  max-height: 390px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+}
+
+.mgr-office-tech-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid #e2eaf4;
+  background: #ffffff;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.mgr-office-tech-row:hover {
+  border-color: #b7d2f6;
+  box-shadow: 0 4px 12px rgba(21, 56, 95, 0.06);
+}
+
+.mgr-office-tech-row.is-qualified {
+  border-color: #a7f3d0;
+  background: #f0fdf4;
+}
+
+.mgr-office-tech-row-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mgr-office-tech-avatar {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e8f1fd;
+  color: #1558c0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mgr-office-tech-row.is-qualified .mgr-office-tech-avatar {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.mgr-office-tech-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: #0f2947;
+  font-size: 14px;
+}
+
+.mgr-office-tech-email {
+  font-size: 12px;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .mgr-office-canvas-wrap {
   position: relative;
   flex: 1 1 auto;

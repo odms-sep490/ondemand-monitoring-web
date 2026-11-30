@@ -1,3 +1,5 @@
+import { ReloadOutlined } from '@ant-design/icons'
+import { Button } from 'antd'
 import { PageHeader } from '../../../components/common/ui'
 import { useI18n } from '../../../../../shared/i18n'
 import { OrderStatusBadge } from '../../../components/common/OrderStatusBadge'
@@ -7,7 +9,17 @@ import { CopyButton } from './CopyButton'
 import { OrderActions } from './OrderActions'
 import { orderHeaderMessages } from './OrderHeader.messages'
 
-export function OrderHeader({ order, onUpdated }: { order: OrderDetailView; onUpdated?: () => void }) {
+export function OrderHeader({
+  order,
+  onUpdated,
+  onRefresh,
+  refreshing = false,
+}: {
+  order: OrderDetailView
+  onUpdated?: () => void
+  onRefresh?: () => void
+  refreshing?: boolean
+}) {
   const { t } = useI18n(orderHeaderMessages)
   const title = getDisplayTitle(order, t.orderTitleFallback)
   return (
@@ -19,7 +31,20 @@ export function OrderHeader({ order, onUpdated }: { order: OrderDetailView; onUp
         </a>
       }
       title={title}
-      actions={<OrderActions order={order} onUpdated={onUpdated} />}
+      actions={
+        <>
+          {onRefresh && (
+            <Button
+              icon={<ReloadOutlined />}
+              loading={refreshing}
+              onClick={onRefresh}
+            >
+              {t.refresh}
+            </Button>
+          )}
+          <OrderActions order={order} onUpdated={onUpdated} />
+        </>
+      }
       subtitle={
         <span className="od-meta">
           <OrderStatusBadge

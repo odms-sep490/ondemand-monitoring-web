@@ -8,6 +8,8 @@ export type MaintenanceTicketDto = {
   droneCode?: string | null
   assignedTechnicianId?: string | null
   assignedTechnicianName?: string | null
+  assignedStaffId?: string | null
+  assignedStaffName?: string | null
   reportedBy?: string | null
   issueType: string
   severity: string
@@ -34,6 +36,14 @@ export const maintenanceTicketApi = {
     return apiRequest<MaintenanceTicketDto[]>(
       `/api/maintenance-tickets${query}`,
       { signal },
+    ).then((tickets): MaintenanceTicketDto[] =>
+      tickets.map((ticket) => ({
+        ...ticket,
+        assignedTechnicianId:
+          ticket.assignedStaffId ?? ticket.assignedTechnicianId,
+        assignedTechnicianName:
+          ticket.assignedStaffName ?? ticket.assignedTechnicianName,
+      })),
     )
   },
 
@@ -43,11 +53,14 @@ export const maintenanceTicketApi = {
     }),
 
   assignTechnician: (id: string, technicianId: string, signal?: AbortSignal) =>
-    apiRequest<MaintenanceTicketDto>(`/api/maintenance-tickets/${id}/assign-staff`, {
-      method: 'PATCH',
-      body: { staffId: technicianId },
-      signal,
-    }),
+    apiRequest<MaintenanceTicketDto>(
+      `/api/maintenance-tickets/${id}/assign-staff`,
+      {
+        method: 'PATCH',
+        body: { staffId: technicianId },
+        signal,
+      },
+    ),
 
   resolveTicket: (
     id: string,

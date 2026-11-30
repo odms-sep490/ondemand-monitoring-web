@@ -454,6 +454,7 @@ describe('ChecklistSnapshotCard', () => {
             content: 'Kiểm tra mái phía sau',
             displayOrder: 0,
             sourceType: 'CUSTOMER_CUSTOM',
+            reviewStatus: 'ADDITIONAL',
             pricingStatus: 'ADJUSTED_AND_APPROVED',
             priceAvailable: true,
             approvedPrice: 800_000,
@@ -461,8 +462,38 @@ describe('ChecklistSnapshotCard', () => {
         ]}
       />,
     )
-    expect(screen.getByText(/Dịch vụ bổ sung: 800.000/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/Được chấp nhận · Dịch vụ bổ sung: 800.000/),
+    ).toBeInTheDocument()
     expect(screen.queryByText(/880.000/)).not.toBeInTheDocument()
+  })
+
+  it('shows a rejected decision and reason without presenting a payable amount', () => {
+    render(
+      <ChecklistSnapshotCard
+        items={[
+          {
+            id: 'custom-rejected',
+            sourceChecklistId: null,
+            content: 'Kiểm tra khu vực ngoài phạm vi',
+            displayOrder: 0,
+            sourceType: 'CUSTOMER_CUSTOM',
+            reviewStatus: 'REJECTED',
+            rejectionReason: 'Không thuộc phạm vi dịch vụ hỗ trợ',
+            pricingStatus: 'REJECTED',
+            priceAvailable: false,
+            approvedPrice: null,
+          },
+        ]}
+      />,
+    )
+
+    expect(screen.getByText('Từ chối')).toBeInTheDocument()
+    expect(
+      screen.getByText('Không thuộc phạm vi dịch vụ hỗ trợ'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/0\s?₫/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Dịch vụ bổ sung:/)).not.toBeInTheDocument()
   })
 })
 

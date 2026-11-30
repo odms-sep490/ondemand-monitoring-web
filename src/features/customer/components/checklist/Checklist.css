@@ -311,6 +311,13 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+.checklist-snapshot-rejection {
+  display: block;
+  margin-top: 4px;
+  color: var(--ui-danger-text, var(--ui-text-2));
+  font-size: 12px;
+  font-weight: 500;
+}
 .checklist-snapshot-media {
   display: flex;
   align-items: center;

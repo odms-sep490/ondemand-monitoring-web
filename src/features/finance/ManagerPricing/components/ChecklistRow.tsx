@@ -1,5 +1,4 @@
 import { Button, Modal, Input, Select } from 'antd'
-import { useState } from 'react'
 import { CopyOutlined, StopOutlined, InfoCircleOutlined } from '@ant-design/icons'
 import './ChecklistReviewModal.css'
 import './ChecklistReviewSummary.css'
@@ -23,6 +22,7 @@ import { MoneyInput } from './MoneyInput'
 import { PriceDifference } from './PriceDifference'
 import type { PricingChecklistItem, PricingReview } from '../../types'
 import type { Draft } from '../pricingHelpers'
+import { useEffect, useState } from 'react'
 import type { Dispatch, SetStateAction, RefObject } from 'react'
 import { useI18n } from '../../../../shared/i18n'
 import { pricingMessages } from '../pricing.messages'
@@ -74,9 +74,14 @@ export function ChecklistRow({
       (candidate.reviewStatus === 'INCLUDED' ||
         candidate.reviewStatus === 'ADDITIONAL'),
   )
+  const [managerNoteDraft, setManagerNoteDraft] = useState(item.managerNote ?? '')
+  useEffect(() => {
+    setManagerNoteDraft(item.managerNote ?? '')
+  }, [item.id, item.managerNote])
+  const statusDraft = item.reviewStatus
   const isCustom = item.sourceType === 'CUSTOMER_CUSTOM'
   const noteOpen = openNote === item.id
-  const pending = item.reviewStatus === 'PENDING'
+  const pending = statusDraft === 'PENDING'
   const system = liveSystemPrice(item, data?.systemCalculation?.items)
   const initialPrice = initialManagerPrice(item, system)
   const range = priceRange(system)
@@ -145,7 +150,7 @@ export function ChecklistRow({
         <label className="finance-status-select">
           <span className="finance-classify-label">{t.classify}</span>
           <select
-            value={item.reviewStatus}
+            value={statusDraft}
             disabled={accepted}
             onChange={(event) => {
               const status = event.target.value as ChecklistReviewStatus
@@ -270,16 +275,25 @@ export function ChecklistRow({
             </>
           ) : (
             <>
-              <label htmlFor={`finance-note-${item.id}`}>{t.managerNote}</label>
+              <label htmlFor={`finance-note-${item.id}`}>
+                {statusDraft === 'REJECTED' ? t.rejectionReason : t.managerNote}
+              </label>
               <input
                 id={`finance-note-${item.id}`}
-                defaultValue={item.managerNote ?? ''}
+                value={managerNoteDraft}
                 disabled={accepted}
-                placeholder={t.notePlaceholderReason}
-                onBlur={(event) =>
-                  void updateReview(item, item.reviewStatus, event.target.value)
-                }
+                maxLength={1000}
+                placeholder={statusDraft === 'REJECTED' ? t.rejectionReason : t.notePlaceholderReason}
+                aria-invalid={statusDraft === 'REJECTED' && !managerNoteDraft.trim()}
+                onChange={(event) => setManagerNoteDraft(event.target.value)}
+                onBlur={() => {
+                  if (statusDraft === 'REJECTED' && !managerNoteDraft.trim()) return
+                  void updateReview(item, statusDraft, managerNoteDraft, item.duplicateOfItemId)
+                }}
               />
+              {statusDraft === 'REJECTED' && !managerNoteDraft.trim() ? (
+                <small role="alert">{t.rejectionReasonRequired}</small>
+              ) : null}
             </>
           )}
         </div>

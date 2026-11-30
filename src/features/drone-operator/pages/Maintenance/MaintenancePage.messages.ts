@@ -4,7 +4,7 @@ export const maintenancePageMessages = defineMessages({
   vi: {
     headerTitle: 'Bảo trì & Khôi phục thiết bị',
     headerSubtitle:
-      'Quản lý phiếu sự cố được phân công, cập nhật báo cáo khắc phục và chuyển thiết bị về trạng thái Sẵn sàng.',
+      'Mở phiếu sự cố, ghi chú xử lý và cập nhật trạng thái thiết bị. Kỹ thuật có thể xử lý phiếu chưa được phân công.',
     needsAction: 'Cần xử lý',
     totalTickets: 'Tổng số phiếu',
     close: 'Đóng',
@@ -24,9 +24,9 @@ export const maintenancePageMessages = defineMessages({
     updateAndRestore: 'Cập nhật & Khôi phục thiết bị',
     notesRequiredError: 'Vui lòng nhập chi tiết công việc sửa chữa/khắc phục.',
     resolveSuccess: (ticketCode: string, deviceId: string, status: string) =>
-      `Đã hoàn tất bảo trì cho phiếu ${ticketCode}. Thiết bị ${deviceId} đã chuyển sang trạng thái ${status}!`,
+      `Đã cập nhật phiếu ${ticketCode}. Thiết bị ${deviceId}: ${status}.`,
     resolveFailed: 'Không thể lưu thông tin bảo trì',
-    modalTitle: 'Cập nhật báo cáo sửa chữa',
+    modalTitle: 'Cập nhật trạng thái thiết bị',
     modalTicketPrefix: 'Phiếu:',
     modalDronePrefix: 'Thiết bị:',
     notesLabel: 'Ghi chú & Chi tiết khắc phục sự cố *',
@@ -45,7 +45,7 @@ export const maintenancePageMessages = defineMessages({
   en: {
     headerTitle: 'Maintenance & device recovery',
     headerSubtitle:
-      'Manage assigned incident tickets, update repair reports, and move the device back to Available.',
+      'Open an incident ticket, add repair notes, and update the device status. Technical staff can handle unassigned tickets directly.',
     needsAction: 'Needs action',
     totalTickets: 'Total tickets',
     close: 'Close',
@@ -65,9 +65,9 @@ export const maintenancePageMessages = defineMessages({
     updateAndRestore: 'Update & restore device',
     notesRequiredError: 'Please enter details of the repair/fix work.',
     resolveSuccess: (ticketCode: string, deviceId: string, status: string) =>
-      `Maintenance completed for ticket ${ticketCode}. Device ${deviceId} moved to ${status}!`,
+      `Updated ticket ${ticketCode}. Device ${deviceId}: ${status}.`,
     resolveFailed: 'Could not save the maintenance information',
-    modalTitle: 'Update repair report',
+    modalTitle: 'Update device status',
     modalTicketPrefix: 'Phiếu:',
     modalDronePrefix: 'Device:',
     notesLabel: 'Repair details / notes *',

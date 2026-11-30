@@ -1,11 +1,31 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { resetHttpTransport, setHttpTransport } from '../../../shared/api/httpClient'
+import {
+  resetHttpTransport,
+  setHttpTransport,
+} from '../../../shared/api/httpClient'
 import { maintenanceTicketApi } from './maintenanceTicketApi'
 
 afterEach(resetHttpTransport)
 
 describe('maintenanceTicketApi backend contract', () => {
+  it('maps backend staff assignment names for the staff screen', async () => {
+    setHttpTransport(async () =>
+      Response.json({
+        success: true,
+        data: [
+          {
+            id: 'ticket',
+            assignedStaffId: 'technical',
+            assignedStaffName: 'Kỹ thuật viên',
+          },
+        ],
+      }),
+    )
+    const [ticket] = await maintenanceTicketApi.listTickets()
+    expect(ticket.assignedTechnicianId).toBe('technical')
+    expect(ticket.assignedTechnicianName).toBe('Kỹ thuật viên')
+  })
   it('uses staffId for the backend list filter', async () => {
     let requestUrl = ''
     setHttpTransport(async (input) => {
