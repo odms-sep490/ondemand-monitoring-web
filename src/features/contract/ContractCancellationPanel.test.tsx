@@ -29,6 +29,7 @@ const changed = vi.fn()
 beforeEach(() => {
   setLanguage('en')
   vi.spyOn(contractApi, 'cancellation').mockResolvedValue(null)
+  vi.spyOn(contractApi, 'cancellationContext').mockResolvedValue({ depositPaid: 0 })
   changed.mockReset()
 })
 afterEach(() => {
@@ -53,22 +54,21 @@ async function party(name: string) {
     }),
   )
 }
-it('defaults to unresolved and creates no automatic refund or retention', async () => {
+it('cancels an unpaid contract using only a reason without financial liability fields', async () => {
   const cancel = vi.spyOn(contractApi, 'cancel').mockResolvedValue(row)
   panel()
   fireEvent.click(
     await screen.findByRole('button', { name: 'Cancel the contract process' }),
   )
-  expect(
-    screen.getByText(
-      'No refund or retention decision yet. The order stops while the case awaits review.',
-    ),
-  ).toBeInTheDocument()
+  await screen.findByLabelText('Cancellation reason')
+  expect(screen.queryByText('No deposit has been received')).toBeNull()
+  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(screen.queryByRole('checkbox')).toBeNull()
   const submit = screen.getByRole('button', {
     name: 'Confirm process cancellation',
   })
   expect(submit).toBeDisabled()
-  fireEvent.change(screen.getByLabelText('Cancellation reason'), {
+  fireEvent.change(await screen.findByLabelText('Cancellation reason'), {
     target: { value: row.reason },
   })
   fireEvent.click(submit)
@@ -82,6 +82,7 @@ it('defaults to unresolved and creates no automatic refund or retention', async 
   expect(cancel.mock.calls[0][1].clientRequestId).toMatch(/^[a-f0-9-]{36}$/)
 })
 it('requires a basis and explicit acknowledgement to retain a customer deposit', async () => {
+  vi.mocked(contractApi.cancellationContext).mockResolvedValue({ depositPaid: 300000 })
   const cancel = vi
     .spyOn(contractApi, 'cancel')
     .mockResolvedValue({ ...row, status: 'DEPOSIT_RETAINED' })
@@ -89,8 +90,9 @@ it('requires a basis and explicit acknowledgement to retain a customer deposit',
   fireEvent.click(
     await screen.findByRole('button', { name: 'Cancel the contract process' }),
   )
+  await screen.findByRole('combobox')
   await party('Customer')
-  fireEvent.change(screen.getByLabelText('Cancellation reason'), {
+  fireEvent.change(await screen.findByLabelText('Cancellation reason'), {
     target: { value: row.reason },
   })
   fireEvent.change(
@@ -185,7 +187,7 @@ it('shows a specific reconciliation warning when an active payment prevents canc
   fireEvent.click(
     await screen.findByRole('button', { name: 'Cancel the contract process' }),
   )
-  fireEvent.change(screen.getByLabelText('Cancellation reason'), {
+  fireEvent.change(await screen.findByLabelText('Cancellation reason'), {
     target: { value: row.reason },
   })
   fireEvent.click(
@@ -197,4 +199,24 @@ it('shows a specific reconciliation warning when an active payment prevents canc
     ),
   ).toBeInTheDocument()
   expect(changed).not.toHaveBeenCalled()
+})
+
+it('fails closed when payment context is unavailable', async () => {
+  vi.mocked(contractApi.cancellationContext).mockRejectedValue(new Error('Unavailable'))
+  panel()
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel the contract process' }))
+  expect(await screen.findByText('Unable to process the cancellation. Refresh and try again.')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Confirm process cancellation' })).toBeNull()
+})
+
+it('shows a terminal unpaid cancellation without asking for a financial decision', async () => {
+  vi.mocked(contractApi.cancellation).mockResolvedValue({ ...row, depositPaid: 0, status: 'NO_PAYMENT_DUE' })
+  panel(false, { ...contract, status: 'CANCELLED' })
+  expect(await screen.findByText('Order cancelled')).toBeInTheDocument()
+  expect(screen.getByText('Contract cancellation result')).toBeInTheDocument()
+  expect(screen.getByText(/^Cancelled at:/)).toBeInTheDocument()
+  expect(screen.queryByText('Verified deposit received')).toBeNull()
+  expect(screen.queryByText(/^Recorded at:/)).toBeNull()
+  expect(screen.queryByText('Responsible party')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Record a decision' })).toBeNull()
 })

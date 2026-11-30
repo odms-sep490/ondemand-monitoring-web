@@ -167,6 +167,7 @@ describe('shared mission workspace websocket events', () => {
         '/topic/notifications/refresh',
         '/user/queue/order-events',
         MISSION_DESTINATION,
+        '/user/queue/image-quality-events',
       ])
       emit(event)
       expect(mission).toHaveBeenLastCalledWith(event)
@@ -351,4 +352,33 @@ describe('shared mission workspace websocket events', () => {
     expect(client.deactivate).toHaveBeenCalledTimes(1)
     expect(state.authListeners.size).toBe(0)
   })
+
+  it('quality jobs share the socket, deduplicate events and recover on reconnect', async () => {
+    const { subscribeImageQualityEvents } = await import('./notificationRealtime')
+    const listener = vi.fn()
+    const stop = subscribeImageQualityEvents(listener)
+    cleanups.push(stop)
+    const client = connect()
+    const handler = client.handlers.get('/user/queue/image-quality-events')!
+    const quality = { eventId: 'quality-1', checkId: 'job', mediaId: 'image', occurredAt: event.occurredAt }
+    handler({ body: JSON.stringify(quality) })
+    handler({ body: JSON.stringify(quality) })
+    handler({ body: JSON.stringify({ ...quality, eventId: 'bad', occurredAt: 'invalid' }) })
+    handler({ body: '{invalid' })
+    expect(listener.mock.calls).toEqual([[undefined], [quality]])
+    client.config.onConnect()
+    expect(listener).toHaveBeenLastCalledWith(undefined)
+    state.token = 'replacement.jwt.token'
+    state.epoch = 'quality-session-2'
+    authChanged()
+    listener.mockClear()
+    handler({ body: JSON.stringify({ ...quality, eventId: 'late' }) })
+    expect(listener).not.toHaveBeenCalled()
+    const replacement = connect()
+    replacement.handlers.get('/user/queue/image-quality-events')!({ body: JSON.stringify(quality) })
+    expect(listener.mock.calls).toEqual([[undefined], [quality]])
+    stop()
+    expect(replacement.deactivate).toHaveBeenCalledTimes(1)
+  })
+
 })

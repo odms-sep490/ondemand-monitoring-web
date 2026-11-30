@@ -4,6 +4,8 @@ export const customerFinancePanelMessages = defineMessages({
   vi: {
     quoteTitle: 'Duyệt & báo giá',
     contractTitle: 'Hợp đồng',
+    orderCancelled: 'Đơn hàng đã hủy',
+    cancelledPaymentBody: 'Đơn hàng đã dừng xử lý. Không cần ký hợp đồng hoặc thanh toán thêm cho đơn hàng này.',
     contractRequiredForPayment:
       'Chờ quản lý xác nhận hợp đồng trước khi thanh toán tiền cọc.',
     openContract: 'Xem hợp đồng',
@@ -44,6 +46,8 @@ export const customerFinancePanelMessages = defineMessages({
   en: {
     quoteTitle: 'Quote',
     contractTitle: 'Contract',
+    orderCancelled: 'Order cancelled',
+    cancelledPaymentBody: 'This order is closed. No further contract signing or payment is required.',
     contractRequiredForPayment:
       'Wait for manager confirmation of the contract before paying the deposit.',
     openContract: 'View contract',

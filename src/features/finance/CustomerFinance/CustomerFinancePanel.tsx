@@ -1,3 +1,4 @@
+import { shouldRefreshOrder } from '../../notifications/orderNotificationRefresh'
 import { isContractDepositReady } from '../contractPaymentEligibility'
 import { subscribeNotificationRefresh } from '../../notifications/notificationRealtime'
 import { OrderContractPanel } from '../../contract/OrderContractPanel'
@@ -12,7 +13,7 @@ import type { CustomerQuote, Invoice, MissionPaymentAllocation } from '../types'
 import '../finance.css'
 import { CardComponent, EmptyState } from '../../../shared/components/antd'
 import { OrderIcon } from '../../manager/components/common/OrderIcon'
-import { isNotFound, messageOf } from './customerFinanceHelpers'
+import { isFinanceCancelled, isNotFound, messageOf } from './customerFinanceHelpers'
 import { QuoteSection } from './components/QuoteSection'
 import { InvoiceSection, InvoiceSummary } from './components/InvoiceSection'
 import { RefundStatusSection } from './components/RefundStatusSection'
@@ -154,9 +155,9 @@ export function CustomerFinancePanel({
     void load()
   }, [load])
 
-  useEffect(() => subscribeNotificationRefresh((_notification, replay) => {
-    if (!replay) void load()
-  }), [load])
+  useEffect(() => subscribeNotificationRefresh((notification, replay) => {
+    if (!replay && shouldRefreshOrder(notification, orderId)) void load()
+  }), [load, orderId])
 
   useEffect(() => {
     if (!active || !invoice) return
@@ -176,16 +177,7 @@ export function CustomerFinancePanel({
     }
 
     refreshWhenVisible()
-    const intervalId = window.setInterval(refreshWhenVisible, 15_000)
-    window.addEventListener('focus', refreshWhenVisible)
-    document.addEventListener('visibilitychange', refreshWhenVisible)
-
-    return () => {
-      controller.abort()
-      window.clearInterval(intervalId)
-      window.removeEventListener('focus', refreshWhenVisible)
-      document.removeEventListener('visibilitychange', refreshWhenVisible)
-    }
+    return () => controller.abort()
   }, [active, invoice?.id, orderId, refreshMissionPayments])
 
   useEffect(() => {
@@ -280,6 +272,7 @@ export function CustomerFinancePanel({
     return messageOf(cause, t)
   }
 
+  const cancelled = isFinanceCancelled(invoice, quote)
   const showQuote = section !== 'payment'
   const showPayment = section !== 'quote'
   const handedOverMilestones = getHandedOverMissionMilestones(missionPayments)
@@ -291,7 +284,9 @@ export function CustomerFinancePanel({
     <InvoiceSummary invoice={invoice} />
   ) : null
 
-  const invoiceContent = invoice ? (
+  const invoiceContent = invoice ? cancelled ? (
+    <Alert type="info" showIcon message={t.orderCancelled} description={t.cancelledPaymentBody} />
+  ) : (
     <>
       {!isContractDepositReady(invoice) && onOpenContract ? (
         <div className="customer-contract-gate-box">
@@ -436,13 +431,6 @@ export function CustomerFinancePanel({
               : t.title
         }
         icon={<OrderIcon name="tag" size={16} />}
-        extra={
-          quote ? (
-            <span className="finance-status">
-              {t.quoteVersion(quote.version)}
-            </span>
-          ) : null
-        }
       >
         {invoice?.status !== 'PAID' && (
           <p className="customer-finance-desc">

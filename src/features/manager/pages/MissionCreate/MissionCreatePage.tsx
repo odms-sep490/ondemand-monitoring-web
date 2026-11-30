@@ -46,7 +46,7 @@ export function MissionCreatePage({
             ? ordersApi.getOrderForMission(orderId, signal, 'REWORK')
             : ordersApi.getOrderForMission(orderId, signal),
         reworkCaseId
-          ? deliveryApi.managerGetRevisionCase(orderId, signal)
+          ? deliveryApi.managerGetRevisionCaseById(orderId, reworkCaseId, signal)
           : Promise.resolve(null),
       ])
       if (

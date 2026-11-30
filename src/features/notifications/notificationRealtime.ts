@@ -13,6 +13,26 @@ export type MissionWorkspaceEvent = {
   occurredAt: string
 }
 
+export type ImageQualityEvent = {
+  eventId: string
+  checkId: string
+  mediaId: string
+  occurredAt: string
+}
+const qualityListeners = new Set<(event?: ImageQualityEvent) => void>()
+const qualityEventIds = new Set<string>()
+const QUALITY_DESTINATION = '/user/queue/image-quality-events'
+function publishQuality(event?: ImageQualityEvent) {
+  qualityListeners.forEach(listener => {
+    try { listener(event) } catch { /* One view cannot interrupt other consumers. */ }
+  })
+}
+export function subscribeImageQualityEvents(listener: (event?: ImageQualityEvent) => void) {
+  qualityListeners.add(listener)
+  startListening()
+  return () => { qualityListeners.delete(listener); stopListeningIfUnused() }
+}
+
 const missionListeners = new Set<(event?: MissionWorkspaceEvent) => void>()
 const missionEventIds = new Set<string>()
 const MISSION_EVENT_LIMIT = 100
@@ -139,7 +159,7 @@ function startListening() {
 }
 
 function stopListeningIfUnused() {
-  if (listeners.size || missionListeners.size) return
+  if (listeners.size || missionListeners.size || qualityListeners.size) return
   unsubscribeAuth?.()
   unsubscribeAuth = undefined
   stopClient()
@@ -163,6 +183,7 @@ function syncClient() {
   const ownerChanged = eventOwnerId !== userId || eventOwnerEpoch !== epoch
   if (ownerChanged || !token) {
     missionEventIds.clear()
+    qualityEventIds.clear()
     customerOrderEvents.clear()
     eventOwnerId = userId
     eventOwnerEpoch = epoch
@@ -214,6 +235,19 @@ function syncClient() {
         }
         publishMissionEvent(event)
       })
+      next.subscribe(QUALITY_DESTINATION, message => {
+        if (!isCurrent()) return
+        try {
+          const event = JSON.parse(message.body) as ImageQualityEvent | null
+          if (!event || !['eventId', 'checkId', 'mediaId', 'occurredAt'].every(key =>
+            typeof event[key as keyof ImageQualityEvent] === 'string' && event[key as keyof ImageQualityEvent].trim()) ||
+            !Number.isFinite(Date.parse(event.occurredAt)) || qualityEventIds.has(event.eventId)) return
+          qualityEventIds.add(event.eventId)
+          while (qualityEventIds.size > MISSION_EVENT_LIMIT) qualityEventIds.delete(qualityEventIds.values().next().value!)
+          publishQuality(event)
+        } catch { /* Ignore malformed frames. */ }
+      })
+      publishQuality()
       publishMissionEvent()
     },
     onStompError: () => {

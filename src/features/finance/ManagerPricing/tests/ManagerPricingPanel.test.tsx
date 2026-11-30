@@ -1,8 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../../../../shared/api/httpClient'
-import * as httpClient from '../../../../shared/api/httpClient'
 import { contractApi } from '../../../contract/contractApi'
 import { financeApi } from '../../api'
 import { ManagerPricingPanel } from '../ManagerPricingPanel'
@@ -83,36 +82,24 @@ function reviewWith(amount: number) {
 }
 
 describe('ManagerPricingPanel', () => {
-  it('blocks quotation and requests customer correction for an already rejected item', async () => {
+  it('keeps rejected items excluded and allows updating the quote for the remaining scope', async () => {
     const data = reviewWith(400_000)
-    const item = {
-      ...data.checklistItems[0],
-      reviewStatus: 'REJECTED' as const,
-      managerNote: 'Outside supported scope',
+    const rejected = {
+      ...data.checklistItems[0], id: 'rejected-1', content: 'Unsupported requirement',
+      reviewStatus: 'REJECTED' as const, managerNote: 'Outside supported scope',
     }
     vi.spyOn(financeApi, 'getPricingReview').mockResolvedValue({
-      ...data,
-      checklistItems: [item],
+      ...data, checklistItems: [...data.checklistItems, rejected],
     })
-    const review = vi
-      .spyOn(financeApi, 'reviewChecklist')
-      .mockResolvedValue(item)
+    const save = vi.spyOn(financeApi, 'saveDraft').mockRejectedValue(new Error('Test save rejected'))
+    const review = vi.spyOn(financeApi, 'reviewChecklist')
     render(<ManagerPricingPanel orderId="order-1" />)
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Gửi yêu cầu khách chỉnh sửa',
-      }),
-    )
-    await waitFor(() =>
-      expect(review).toHaveBeenCalledWith('order-1', item.id, {
-        status: 'REJECTED',
-        managerNote: 'Outside supported scope',
-        expectedChecklistRevision: null,
-      }),
-    )
-    expect(
-      screen.getByRole('button', { name: /Tiếp tục chuẩn bị hợp đồng/ }),
-    ).toBeDisabled()
+    fireEvent.click(await screen.findByRole('button', { name: 'Cập nhật báo giá' }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith('order-1', expect.objectContaining({
+      additionalUnitPrices: { 'additional-1': 400_000 },
+    })))
+    expect(review).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Gửi yêu cầu khách chỉnh sửa' })).toBeNull()
   })
   it('shows analysis before a quote exists, saves explicitly and opens the saved quote without approving it', async () => {
     vi.spyOn(financeApi, 'getPricingReview').mockResolvedValue(reviewWith(400_000))
@@ -123,37 +110,40 @@ describe('ManagerPricingPanel', () => {
       approvedByName: null, approvedAt: null, acceptedAt: null, items: [],
     })
     const approve = vi.spyOn(financeApi, 'approveQuote')
-    const analysis = vi.spyOn(httpClient, 'apiRequest').mockResolvedValue({
-      revision: 'r1', version: 1, total: 400_000, warnings: [], items: [],
-    })
-    render(<ManagerPricingPanel orderId="order-1" />)
+    const onApproved = vi.fn()
+    const onPreparationChange = vi.fn()
+    render(<ManagerPricingPanel orderId="order-1" onApproved={onApproved} onPreparationChange={onPreparationChange} />)
 
-    const details = (await screen.findByText('Phân tích báo giá')).closest('details')!
-    details.open = true
-    fireEvent(details, new Event('toggle'))
+    const prepare = await screen.findByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' })
+    expect(prepare).toBeEnabled()
     expect(save).not.toHaveBeenCalled()
-    expect(analysis).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu và phân tích' }))
-
-    await waitFor(() => expect(analysis).toHaveBeenCalledWith(
-      '/api/manager/orders/order-1/quotes/quote-1/analysis',
-      expect.objectContaining({ signal: expect.any(AbortSignal) }),
-    ))
-    expect(screen.getByText('Phân tích báo giá').closest('details')).toHaveAttribute('open')
-    expect(save).toHaveBeenCalledTimes(1)
     expect(approve).not.toHaveBeenCalled()
+    fireEvent.click(prepare)
+
+    await screen.findByText('official.pdf')
+    expect(save).toHaveBeenCalledExactlyOnceWith('order-1', expect.objectContaining({
+      packagePrice: 400_000,
+      additionalUnitPrices: { 'additional-1': 400_000 },
+      expectedPolicyVersion: 3,
+    }))
+    await waitFor(() => expect(onPreparationChange).toHaveBeenLastCalledWith(true))
+    expect(approve).not.toHaveBeenCalled()
+    expect(onApproved).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Gửi báo giá kèm hợp đồng' })).toBeInTheDocument()
   })
 
-  it('keeps the save-and-analyze action blocked by the same readiness conditions as contract preparation', async () => {
+  it('blocks contract preparation and saving when approval prerequisites are incomplete', async () => {
     vi.spyOn(financeApi, 'getPricingReview').mockResolvedValue(reviewWith(400_000))
     const save = vi.spyOn(financeApi, 'saveDraft')
+    const approve = vi.spyOn(financeApi, 'approveQuote')
     render(<ManagerPricingPanel orderId="order-1" approveBlockedReason="Cần kiểm tra pháp lý" />)
-    const details = (await screen.findByText('Phân tích báo giá')).closest('details')!
-    details.open = true
-    fireEvent(details, new Event('toggle'))
-    expect(screen.getByRole('button', { name: 'Lưu và phân tích' })).toBeDisabled()
-    expect(screen.getByText('Cần kiểm tra pháp lý')).toBeVisible()
+    const prepare = await screen.findByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' })
+    expect(prepare).toBeDisabled()
+    expect(prepare).toHaveAttribute('title', 'Cần kiểm tra pháp lý')
+    fireEvent.click(prepare)
     expect(save).not.toHaveBeenCalled()
+    expect(approve).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Gửi báo giá kèm hợp đồng' })).toBeNull()
   })
 
   it('blocks approval for unconfirmed custom guidance and links directly to its editor', async () => {
@@ -301,6 +291,10 @@ describe('ManagerPricingPanel', () => {
     fireEvent.change(screen.getAllByLabelText('Phân loại')[1], {
       target: { value: 'DUPLICATE' },
     })
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.mouseDown(within(dialog).getByRole('combobox'))
+    fireEvent.click(document.querySelector('.ant-select-item-option[title="Extra requirement"]')!)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu phân loại' }))
 
     await waitFor(() =>
       expect(financeApi.getPricingReview).toHaveBeenCalledTimes(2),
@@ -718,9 +712,9 @@ describe('ManagerPricingPanel', () => {
     fireEvent.click(button)
     expect(approve).not.toHaveBeenCalled()
     await sendPreparedQuote()
-    await screen.findByText(/Đã gửi báo giá và hợp đồng/)
+    await screen.findByText('Báo giá và hợp đồng đã được gửi.')
     expect(reviewItem).not.toHaveBeenCalled()
-    expect(approve).toHaveBeenCalledTimes(1)
+    expect(approve).toHaveBeenCalledExactlyOnceWith('order-1', 'quote-1')
   })
 
   it('shows success and locks the approval button immediately after approval', async () => {
@@ -777,12 +771,12 @@ describe('ManagerPricingPanel', () => {
     expect(approve).not.toHaveBeenCalled()
     await sendPreparedQuote()
     expect(
-      await screen.findByText(/Đã gửi báo giá và hợp đồng/),
+      await screen.findByText('Báo giá và hợp đồng đã được gửi.'),
     ).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Gửi báo giá kèm hợp đồng' }),
     ).toBeNull()
-    expect(approve).toHaveBeenCalledTimes(1)
+    expect(approve).toHaveBeenCalledExactlyOnceWith('order-1', 'quote-1')
   })
 })
 
@@ -807,11 +801,14 @@ describe('checklist manager note autosave', () => {
       target: { value: 'REJECTED' },
     })
     expect(review).not.toHaveBeenCalled()
-    const reason = await screen.findByLabelText('Lý do từ chối')
+    const dialog = await screen.findByRole('dialog')
+    const reason = within(dialog).getByRole('textbox')
     fireEvent.change(reason, {
       target: { value: 'Outside the supported service scope' },
     })
     fireEvent.blur(reason)
+    expect(review).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu phân loại' }))
 
     await waitFor(() => expect(review).toHaveBeenCalledWith('order-1', 'additional-1', {
       status: 'REJECTED', managerNote: 'Outside the supported service scope', expectedChecklistRevision: null,

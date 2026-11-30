@@ -1,3 +1,4 @@
+import { subscribeMissionWorkspace } from '../../../mission/realtime/missionWorkspaceUpdates'
 import { useEffect, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
 import {
@@ -92,21 +93,10 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
       query.reload()
       monitoring.reload()
     }
-    const refreshSupportingData = () => {
-      if (document.hidden) return
-      monitoring.reload()
+    return subscribeMissionWorkspace(missionId, () => {
+      refreshMission()
       if (awaitingResponse) responsePermissions.reload()
-    }
-    const missionTimer = window.setInterval(refreshMission, 15_000)
-    const supportingTimer = window.setInterval(refreshSupportingData, 30_000)
-    window.addEventListener('focus', refreshMission)
-    document.addEventListener('visibilitychange', refreshMission)
-    return () => {
-      window.clearInterval(missionTimer)
-      window.clearInterval(supportingTimer)
-      window.removeEventListener('focus', refreshMission)
-      document.removeEventListener('visibilitychange', refreshMission)
-    }
+    })
   }, [
     missionId,
     monitoring.reload,

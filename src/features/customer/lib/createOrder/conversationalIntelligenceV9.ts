@@ -383,8 +383,8 @@ function buildGroundedAnswer(
         }
       }
       if (analysis.questionCategory === 'HOW_MUCH') {
-        const priceNote = ctx.pricingEstimate?.estimatedTotal
-          ? ` Mức tạm tính hiện tại của đơn là ${ctx.pricingEstimate.estimatedTotal.toLocaleString('vi-VN')} VNĐ.`
+        const priceNote = ctx.pricingEstimate?.totalPrice
+          ? ` Mức tạm tính hiện tại của đơn là ${ctx.pricingEstimate.totalPrice.toLocaleString('vi-VN')} VNĐ.`
           : ''
         return {
           reply:
@@ -487,8 +487,8 @@ function buildGroundedAnswer(
     }
 
     case 'pricing': {
-      const priceNote = ctx.pricingEstimate?.estimatedTotal
-        ? `Mức tạm tính hiện tại là ${ctx.pricingEstimate.estimatedTotal.toLocaleString('vi-VN')} VNĐ.`
+      const priceNote = ctx.pricingEstimate?.totalPrice
+        ? `Mức tạm tính hiện tại là ${ctx.pricingEstimate.totalPrice.toLocaleString('vi-VN')} VNĐ.`
         : ctx.selectedService?.defaultPrice
           ? `Giá tham khảo của ${ctx.selectedService.name} từ ${ctx.selectedService.defaultPrice.toLocaleString('vi-VN')} VNĐ.`
           : 'Chi phí phụ thuộc vào dịch vụ và số hạng mục ảnh/video anh/chị chọn.'

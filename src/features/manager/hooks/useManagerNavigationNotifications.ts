@@ -1,3 +1,4 @@
+import { subscribeNotificationRefresh as onScreenRefresh } from '../../notifications/notificationRealtime'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { authSession } from '../../auth/api/authApi'
@@ -199,16 +200,7 @@ export function useManagerNavigationNotifications(route: ManagerRoute) {
     missions.reload()
   }, [missions.reload, orders.reload])
 
-  useEffect(() => {
-    const timer = window.setInterval(refresh, 10_000)
-    window.addEventListener('focus', refresh)
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      window.clearInterval(timer)
-      window.removeEventListener('focus', refresh)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [refresh])
+  useEffect(() => onScreenRefresh((_, replay) => { if (!replay) refresh() }), [refresh])
 
   return {
     missionsLoaded: missions.data !== undefined,

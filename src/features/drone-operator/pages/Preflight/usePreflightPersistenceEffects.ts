@@ -1,3 +1,4 @@
+import { subscribeMissionWorkspaceEvents } from '../../../notifications/notificationRealtime'
 import { useEffect } from 'react'
 import {
   fetchPersistedPreflight,
@@ -115,13 +116,14 @@ export function usePreflightPersistenceEffects({
     }
 
     void refreshPersistedStatus()
-    const timer = window.setInterval(refreshPersistedStatus, 800)
+    const unsubscribe = subscribeMissionWorkspaceEvents(event => { if (!event || event.missionId === missionId) void refreshPersistedStatus() })
     return () => {
       alive = false
       controller.abort()
-      window.clearInterval(timer)
+      unsubscribe()
     }
   }, [
+    missionId,
     persistedPreflightId,
     persistedPreflightStatus,
     manualOnly,

@@ -121,7 +121,7 @@ beforeEach(() => {
   vi.spyOn(financeApi, 'getManagerInvoice').mockImplementation(async () =>
     structuredClone(invoice),
   )
-  vi.spyOn(deliveryApi, 'managerGetRevisionCase').mockImplementation(async () =>
+  vi.spyOn(deliveryApi, 'managerGetRevisionCaseById').mockImplementation(async () =>
     structuredClone(revisionCase),
   )
   vi.spyOn(planningApi, 'getOrderMissions').mockImplementation(async () =>
@@ -195,7 +195,7 @@ it('keeps the original workspace locked before the deposit is paid', async () =>
   expect(
     screen.queryByRole('button', { name: /Thêm mới nhiệm vụ/ }),
   ).not.toBeInTheDocument()
-  expect(deliveryApi.managerGetRevisionCase).not.toHaveBeenCalled()
+  expect(deliveryApi.managerGetRevisionCaseById).not.toHaveBeenCalled()
 })
 
 it('preserves original planning after the deposit without requiring the final balance', async () => {
@@ -219,7 +219,7 @@ it('preserves original planning after the deposit without requiring the final ba
   expect(
     await screen.findByRole('button', { name: /Thêm mới nhiệm vụ/ }),
   ).toBeEnabled()
-  expect(deliveryApi.managerGetRevisionCase).not.toHaveBeenCalled()
+  expect(deliveryApi.managerGetRevisionCaseById).not.toHaveBeenCalled()
 })
 
 it.each(['IN_PROGRESS', 'COMPLETED'] as const)(
@@ -520,7 +520,7 @@ it('opens the automatically created internal draft with its fixed failed checkli
   expect(screen.queryByRole('button', { name: /Thêm mới nhiệm vụ/ })).toBeNull()
   expect(createOriginal).not.toHaveBeenCalled()
   expect(createRework).not.toHaveBeenCalled()
-  expect(deliveryApi.managerGetRevisionCase).not.toHaveBeenCalled()
+  expect(deliveryApi.managerGetRevisionCaseById).not.toHaveBeenCalled()
   expect(screen.queryByRole('button', { name: /Thêm mới nhiệm vụ/ })).toBeNull()
 })
 it('finalizes internal scope then opens the normal mission detail instead of an inline permit form', async () => {
@@ -840,4 +840,92 @@ it('blocks inspector supplemental flight finalization inside the permit lead tim
   expect(button).toBeDisabled()
   expect(screen.getByText('Vui lòng chọn giờ cất cánh cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép bay.')).toBeInTheDocument()
   expect(finalize).not.toHaveBeenCalled()
+})
+
+it('excludes duplicate and rejected requests from the original mission assignment workspace', async () => {
+  missions = []
+  vi.mocked(ordersApi.getOrder).mockResolvedValue({
+    id: 'order', status: 'APPROVED', checklistItems: [
+      { ...checklistItems[0], content: 'Nội dung được thực hiện', reviewStatus: 'ADDITIONAL' },
+      { ...checklistItems[1], content: 'Yêu cầu trùng không phân công', reviewStatus: 'DUPLICATE' },
+      { ...checklistItems[2], content: 'Yêu cầu từ chối không phân công', reviewStatus: 'REJECTED' },
+    ],
+  } as OrderDetail)
+  const plan = await planningApi.getExecutionPlan('order')
+  vi.mocked(planningApi.getExecutionPlan).mockResolvedValue({ ...plan, planStatus: 'DRAFT', missions: [],
+    coverage: { total: 1, covered: 0, uncovered: 1, repeated: 0, coverageReady: false, uncoveredItemIds: ['A'] } })
+  render(<OrderMissionPlanningSection orderId="order" />)
+  expect(await screen.findByText('Nội dung được thực hiện')).toBeInTheDocument()
+  expect(screen.queryByText('Yêu cầu trùng không phân công')).not.toBeInTheDocument()
+  expect(screen.queryByText('Yêu cầu từ chối không phân công')).not.toBeInTheDocument()
+})
+
+
+it.each([
+  ['customer', 'PLANNING'],
+  ['customer', 'PENDING_CONFIRMATION'],
+  ['inspector', 'PLANNING'],
+  ['inspector', 'PENDING_CONFIRMATION'],
+] as const)('uses the shared planning layout for %s in %s without a new-mission action', async (origin, status) => {
+  const internal = origin === 'inspector'
+  const child = {
+    ...reworkMission(),
+    status,
+    ...(internal ? {
+      resultRevisionCaseId: null,
+      inspectionCorrectionId: 'correction',
+      inspectionSourceMissionId: 'original',
+    } : {}),
+  }
+  missions.push(child)
+  assignments[child.id] = internal ? ['A'] : ['A', 'B']
+  if (internal) {
+    vi.mocked(ordersApi.getOrder).mockResolvedValue({
+      id: 'order', status: 'IN_PROGRESS', checklistItems,
+      customer: { fullName: 'Customer' },
+    } as OrderDetail)
+    vi.spyOn(inspectionCorrectionApi, 'list').mockResolvedValue([{
+      ...internalRequest(), supplementalMissionId: child.id,
+      supplementalMissionStatus: status,
+    }])
+  }
+  render(internal
+    ? <InternalCorrectionPlanningPage orderId="order" sourceMissionId="original" correctionId="correction" />
+    : <ReworkPlanningPage orderId="order" caseId="case" />)
+  const card = await screen.findByRole('article', { name: child.missionCode! })
+  expect(card).toHaveClass('odm-mission-grid-card')
+  expect(card.closest('.odm-unified-mission-list')).not.toBeNull()
+  expect(screen.getByRole('heading', { name: 'Nhiệm vụ thực hiện lại' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Thêm mới nhiệm vụ|Tạo lại bản nháp/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Tải lại kế hoạch' })).toBeInTheDocument()
+  expect(card.querySelector('.odm-mcard-title-group .odm-mcard-origin')).not.toBeNull()
+  const office = within(card).getByRole('link', {
+    name: status === 'PLANNING' ? /Phân công trong Văn phòng 3D/ : /Xem trong Văn phòng 3D/,
+  })
+  expect(office).toBeInTheDocument()
+  if (status === 'PLANNING') {
+    expect(within(card).getByRole('button', { name: 'Thêm' })).toBeEnabled()
+  } else {
+    expect(within(card).queryByRole('button', { name: 'Thêm' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: `Mở nhiệm vụ · ${child.missionCode}` })).toHaveAttribute(
+      'href', '#portal/manager/missions/rework-1/detail?tab=plan',
+    )
+  }
+})
+
+
+it('reopens a completed Customer rework by exact case ID without preparing drafts or reading the active case', async () => {
+  revisionCase.active = false
+  revisionCase.status = 'CLOSED'
+  missions.push({ ...reworkMission(), status: 'COMPLETED' })
+  assignments['rework-1'] = ['A', 'B']
+  const activeRequest = vi.spyOn(deliveryApi, 'managerGetRevisionCase').mockRejectedValue(new Error('No active request'))
+  render(<ReworkPlanningPage orderId="order" caseId="case" />)
+  const card = await screen.findByRole('article', { name: 'MS-REWORK' })
+  expect(deliveryApi.managerGetRevisionCaseById).toHaveBeenCalledWith('order', 'case', expect.any(AbortSignal))
+  expect(activeRequest).not.toHaveBeenCalled()
+  expect(deliveryApi.managerEnsureReworkDrafts).not.toHaveBeenCalled()
+  expect(within(card).queryByRole('button', { name: 'Thêm' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Chốt kế hoạch' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Mở nhiệm vụ · MS-REWORK' })).toHaveAttribute('href', '#portal/manager/missions/rework-1/detail?tab=plan')
 })

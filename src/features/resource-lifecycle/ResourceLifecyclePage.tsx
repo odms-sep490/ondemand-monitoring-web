@@ -86,29 +86,7 @@ export function ResourceLifecyclePage({
   useEffect(() => {
     const controller = new AbortController()
     void loadAll(controller.signal)
-    let refreshing = false
-    const timer = window.setInterval(async () => {
-      if (document.hidden || refreshing) return
-      refreshing = true
-      try {
-        const [ov, droneList, staffList] = await Promise.all([
-          resourceLifecycleApi.getOverview(controller.signal),
-          resourceLifecycleApi.listDrones(controller.signal),
-          resourceLifecycleApi.listStaff(controller.signal),
-        ])
-        if (!controller.signal.aborted) {
-          setOverview(ov)
-          setDrones(droneList)
-          setStaff(staffList)
-        }
-      } catch {
-        // Keep the last successful snapshot while the connection recovers.
-      } finally {
-        refreshing = false
-      }
-    }, 5000)
     return () => {
-      window.clearInterval(timer)
       controller.abort()
     }
   }, [loadAll])

@@ -28,7 +28,7 @@ function weatherSymbol(code?: number) {
   return '🌤️'
 }
 
-/** Current conditions for Ho Chi Minh City, refreshed every ten minutes. */
+/** Current conditions loaded when the dashboard opens. */
 export function DashboardWeather({ locale }: { locale: string }) {
   const [weather, setWeather] = useState<WeatherReading | null>(null)
   const isVietnamese = locale.toLowerCase().startsWith('vi')
@@ -56,9 +56,7 @@ export function DashboardWeather({ locale }: { locale: string }) {
     }
 
     void loadWeather()
-    const interval = window.setInterval(() => void loadWeather(), 10 * 60 * 1000)
     return () => {
-      window.clearInterval(interval)
       controller.abort()
     }
   }, [])

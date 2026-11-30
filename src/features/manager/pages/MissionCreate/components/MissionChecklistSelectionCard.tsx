@@ -30,7 +30,8 @@ export function MissionChecklistSelectionCard({
 }: MissionChecklistSelectionCardProps) {
   const { t, lang } = useI18n(missionChecklistSelectionMessages)
   const uncoveredItemIds = plan?.coverage.uncoveredItemIds ?? []
-  const hasUncovered = items.some((item) => uncoveredItemIds.includes(item.id))
+  const hasUncovered = items.some((item) => uncoveredItemIds.includes(item.id) ||
+    !plan?.missions.some(mission => mission.checklistItemIds?.includes(item.id)))
   const showRepeatHint = Boolean(
     plan && items.length > 0 && !hasUncovered && selectedIds.length === 0,
   )
@@ -97,10 +98,10 @@ export function MissionChecklistSelectionCard({
           <div className="odm-checklist-items-grid mgr-scroll-list">
             {items.map((item) => {
               const isChecked = selectedIds.includes(item.id)
-              const isUncovered = !plan || uncoveredItemIds.includes(item.id)
               const assignedMission = plan?.missions.find((m) =>
                 m.checklistItemIds?.includes(item.id),
               )
+              const isUncovered = !assignedMission || uncoveredItemIds.includes(item.id)
               const assignedScopeLabel = assignedMission?.scopeLabel
                 ? localizePlanningScopeLabel(assignedMission.scopeLabel, lang)
                 : t.otherMission

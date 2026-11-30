@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { subscribeControllerEvents } from '../../api/controllerEvents'
 import { useI18n } from '../../../../shared/i18n'
 import { runtimePreflightCheckMessages } from '../i18n/runtimePreflightCheck'
 import { humanizePreflightDisplayText } from '../../pages/Preflight/preflightHelpers'
@@ -91,6 +92,7 @@ export default function RuntimePreflightCheck({
 
   const [checkId, setCheckId] = useState<string | null>(null)
   const [status, setStatus] = useState<PreflightStatus | null>(null)
+  const [streamOnline, setStreamOnline] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [retrySeed, setRetrySeed] = useState(0)
   const [displayProgress, setDisplayProgress] = useState(0)
@@ -133,8 +135,8 @@ export default function RuntimePreflightCheck({
     : status?.progress ?? Math.round((finishedCount / checks.length) * 100)
   const ready = effectiveStatus === 'READY'
   const failed = effectiveStatus === 'FAILED'
-  const okEnabled = ready
-  const visibleReady = ready && displayProgress >= 100
+  const okEnabled = ready && streamOnline
+  const visibleReady = ready && streamOnline && displayProgress >= 100
   const visibleFailed = failed && displayProgress >= progress
   const criticalFailures = useMemo(
     () => checks.filter((item) => item.critical && item.status === 'FAIL'),
@@ -143,9 +145,9 @@ export default function RuntimePreflightCheck({
 
   useEffect(() => {
     let alive = true
-    let retryTimer: number | undefined
 
     async function startPreflight() {
+      setStreamOnline(false)
       setError(null)
       setStatus({
         checkId: 'connecting',
@@ -171,14 +173,12 @@ export default function RuntimePreflightCheck({
           progress: 0,
           checks: waitingForControllerChecks,
         })
-        retryTimer = window.setTimeout(startPreflight, 1500)
       }
     }
 
     void startPreflight()
     return () => {
       alive = false
-      if (retryTimer) window.clearTimeout(retryTimer)
     }
   }, [retrySeed])
 
@@ -186,31 +186,12 @@ export default function RuntimePreflightCheck({
     if (!checkId || checkId === 'offline') return
     let alive = true
 
-    async function poll() {
-      try {
-        const response = await fetch(
-          `${controlBaseUrl}/api/preflight/${checkId}`,
-          { cache: 'no-store' },
-        )
-        if (!response.ok)
-          throw new Error(t.preflightStatusError(response.status))
-        const payload = await response.json()
-        if (!alive) return
-        setStatus(payload)
-      } catch {
-        if (!alive) return
-        setError(t.statusUnavailable)
-        setCheckId(null)
-        setRetrySeed((value) => value + 1)
-      }
-    }
-
-    void poll()
-    const timer = window.setInterval(poll, 800)
-    return () => {
-      alive = false
-      window.clearInterval(timer)
-    }
+    const unsubscribe = subscribeControllerEvents(({ preflight: payload }) => {
+      if (!alive) return
+      if (!payload || payload.checkId !== checkId) { setStreamOnline(false); return }
+      setStatus(payload); setStreamOnline(true); setError(null)
+    }, () => { if (alive) { setStreamOnline(false); setError(t.statusUnavailable) } })
+    return () => { alive = false; unsubscribe() }
   }, [checkId])
 
   useEffect(() => {
@@ -449,7 +430,7 @@ export default function RuntimePreflightCheck({
         )}
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-          {failed && (
+          {(failed || error) && (
             <button
               onClick={() => setRetrySeed((value) => value + 1)}
               style={{

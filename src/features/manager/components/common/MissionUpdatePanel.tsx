@@ -1,3 +1,4 @@
+import { isExecutableOrderChecklist } from '../../lib/orderChecklistSnapshot'
 import { EditOutlined, RightOutlined } from '@ant-design/icons'
 import { Button, Collapse, Tag } from 'antd'
 import { useState, useEffect, useId, useMemo, useCallback } from 'react'
@@ -103,7 +104,7 @@ export function MissionUpdatePanel({
   const brief: OrderMissionBrief = useMemo(
     () => ({
       executionPlanRevision: plan?.revision ?? 0,
-      checklistItems: orderChecklistItems ?? [],
+      checklistItems: (orderChecklistItems ?? []).filter(isExecutableOrderChecklist),
       id: order?.id ?? '',
       code: order?.code ?? '',
       serviceName: order?.serviceName ?? '',

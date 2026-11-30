@@ -6,6 +6,7 @@ export const orderMissionPlanningSectionMessages = defineMessages({
     automaticDraftHint:
       'Nhiệm vụ nháp được tạo từ các mục cần thực hiện lại. Bổ sung lịch bay, phân công nhân sự và thiết bị trước khi chốt kế hoạch.',
     originalMissions: 'Nhiệm vụ gốc',
+    reworkMissions: 'Nhiệm vụ thực hiện lại',
     derivedMissions: 'Nhiệm vụ phát sinh',
     derivedHint:
       'Theo dõi lịch, công việc và nguồn lực của từng nhiệm vụ. Mở lập kế hoạch để điều chỉnh đúng phạm vi yêu cầu.',
@@ -63,6 +64,7 @@ export const orderMissionPlanningSectionMessages = defineMessages({
     automaticDraftHint:
       'Draft missions are created from the items requiring another flight. Set the flight schedule and assign staff and equipment before finalizing the plan.',
     originalMissions: 'Original missions',
+    reworkMissions: 'Rework missions',
     derivedMissions: 'Follow-up missions',
     derivedHint:
       'Review each mission schedule, scope and resources. Open planning to edit within its request scope.',

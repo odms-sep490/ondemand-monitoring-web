@@ -488,9 +488,9 @@ describe('ChecklistSnapshotCard', () => {
       />,
     )
 
-    expect(screen.getByText('Yêu cầu bị từ chối')).toBeInTheDocument()
+    expect(screen.getByText('Từ chối')).toBeInTheDocument()
     expect(
-      screen.getByText('Lý do từ chối: Không thuộc phạm vi dịch vụ hỗ trợ'),
+      screen.getByText('Không thuộc phạm vi dịch vụ hỗ trợ'),
     ).toBeInTheDocument()
     expect(screen.queryByText(/0\s?₫/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Dịch vụ bổ sung:/)).not.toBeInTheDocument()

@@ -296,7 +296,7 @@ export function CreateOrderPage() {
             if (checklist.status !== 'ready') return null
             let changed = 0
             checklist.rows.forEach((row) => {
-              const shouldSelect = row.required === true || row.packageItem === true
+              const shouldSelect = row.mandatory === true || row.packageItem === true
               if (row.selected !== shouldSelect) {
                 checklist.change(row.key, { selected: shouldSelect })
                 changed += 1
@@ -310,16 +310,16 @@ export function CreateOrderPage() {
             if (index !== undefined) {
               const row = rows[index]
               if (!row) return null
-              if (row.required && !selected) return 0
+              if (row.mandatory && !selected) return 0
               checklist.change(row.key, { selected })
               return 1
             }
             if (keyword) {
               const q = keyword.toLowerCase()
-              const matched = rows.filter((r) => r.name.toLowerCase().includes(q))
+              const matched = rows.filter((r) => r.content.toLowerCase().includes(q))
               if (!matched.length) return null
               matched.forEach((r) => {
-                if (!(r.required && !selected)) checklist.change(r.key, { selected })
+                if (!(r.mandatory && !selected)) checklist.change(r.key, { selected })
               })
               return matched.length
             }

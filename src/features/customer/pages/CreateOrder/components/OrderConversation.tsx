@@ -3,6 +3,7 @@ import { Alert, Button, Input, Modal, Space } from 'antd'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ApiError, apiRequest } from '../../../../../shared/api/httpClient'
 import { authSession } from '../../../../auth/api/authSession'
+import { userProfileApi, type CurrentUserProfile } from '../../../../user/api/userProfileApi'
 import type {
   ServiceDeliverableOption,
   ServiceOption,
@@ -273,6 +274,15 @@ type Props = {
 }
 
 export function OrderConversation(p: Props) {
+  const accountProfileRef = useRef<CurrentUserProfile | null>(null)
+  useEffect(() => {
+    if (!authSession.getUser()) return
+    let active = true
+    void userProfileApi.getCurrent().then(profile => {
+      if (active) accountProfileRef.current = profile
+    }).catch(() => undefined)
+    return () => { active = false }
+  }, [])
   const [manualStep, setManualStep] = useState<Step>()
   const onManualStepChange = p.onManualStepChange
   useEffect(() => {
@@ -474,7 +484,7 @@ export function OrderConversation(p: Props) {
 
     type PreparedChunk = { blob: Blob; buffer: AudioBuffer | null }
 
-    const fetchSeedOrLiveBlob = async (_chunkText: string): Promise<Blob> => {
+    const fetchSeedOrLiveBlob = async (): Promise<Blob> => {
       if (seedUrl) {
         const cached = speechBlobCache.get(seedUrl)
         if (cached) return cached
@@ -497,8 +507,8 @@ export function OrderConversation(p: Props) {
       throw new Error('Chưa phát được giọng nói. Bạn vẫn có thể đọc nội dung trên màn hình.')
     }
 
-    const fetchAndDecode = async (chunkText: string): Promise<PreparedChunk> => {
-      const blob = await fetchSeedOrLiveBlob(chunkText)
+    const fetchAndDecode = async (): Promise<PreparedChunk> => {
+      const blob = await fetchSeedOrLiveBlob()
       let buffer: AudioBuffer | null = null
       if (sharedContext && typeof blob.arrayBuffer === 'function' && typeof sharedContext.decodeAudioData === 'function') {
         try {
@@ -636,7 +646,7 @@ export function OrderConversation(p: Props) {
       const ensurePrefetched = (startIndex: number) => {
         for (let k = startIndex; k < Math.min(chunks.length, startIndex + PREFETCH_AHEAD + 1); k++) {
           if (!pending.has(k)) {
-            const prefetched = fetchAndDecode(chunks[k])
+            const prefetched = fetchAndDecode()
             void prefetched.catch(() => undefined)
             pending.set(k, prefetched)
           }
@@ -1438,13 +1448,14 @@ export function OrderConversation(p: Props) {
     // show_draft, and 7-day lead-time enforcement on relative dates.
     // Never hijack concrete V5 form-filling actions (e.g. mission description, contact, schedule, location).
     const authUser = authSession.getUser()
+    const accountProfile = accountProfileRef.current
     const v3Ctx = {
       services: activeServices,
       displayedServices: activeServices,
       preferredTimes: p.preferredTimes,
       pricingEstimate: p.pricingEstimate,
       checklistRows: p.checklistRows,
-      accountContact: authUser ? { fullName: authUser.fullName, phone: authUser.phone, email: authUser.email } : undefined,
+      accountContact: authUser ? { fullName: authUser.fullName, phone: accountProfile?.customerProfile?.phoneNumber ?? accountProfile?.phoneNumber, email: authUser.email } : undefined,
       checklistValid: live.current.checklistValid,
       purposeLabels: requestInfoPanelMessages.vi.flightPurposes,
       memory: {
@@ -1555,7 +1566,7 @@ export function OrderConversation(p: Props) {
               if (!user) return null
               return {
                 name: user.fullName,
-                phone: user.phone,
+                phone: accountProfile?.customerProfile?.phoneNumber ?? accountProfile?.phoneNumber,
                 email: user.email,
               }
             },

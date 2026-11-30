@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { subscribeControllerEvents } from '../../api/controllerEvents'
 import {
-  flightControlApi,
   type FlightControlStatus,
 } from '../../api/flightControlApi'
 import { useI18n } from '../../../../shared/i18n'
@@ -29,9 +29,9 @@ export default function ReturnToBase({ drone, missionId, onLanded }: Props) {
     let mounted = true
     stableLandingSamples.current = 0
     completed.current = false
-    async function poll() {
+    let landedSince: number | undefined
+    const unsubscribe = subscribeControllerEvents(({ status }) => {
       try {
-        const status = await flightControlApi.status()
         if (!mounted) return
         setTelemetry(status)
         setError(null)
@@ -39,6 +39,7 @@ export default function ReturnToBase({ drone, missionId, onLanded }: Props) {
           status.missionId === missionId && status.deviceId === drone.id
         const landed =
           sessionMatches &&
+          status.online === true &&
           status.connection?.px4Connected === true &&
           status.positionReady === true &&
           status.inAir === false &&
@@ -49,7 +50,8 @@ export default function ReturnToBase({ drone, missionId, onLanded }: Props) {
         stableLandingSamples.current = landed
           ? stableLandingSamples.current + 1
           : 0
-        if (stableLandingSamples.current >= 2 && !completed.current) {
+        landedSince = landed ? (landedSince ?? Date.now()) : undefined
+        if (stableLandingSamples.current >= 2 && landedSince !== undefined && Date.now() - landedSince >= 2000 && !completed.current) {
           completed.current = true
           setPhase('landed')
           onLandedRef.current()
@@ -74,13 +76,12 @@ export default function ReturnToBase({ drone, missionId, onLanded }: Props) {
           )
         }
       }
-    }
-    void poll()
-    const timer = window.setInterval(() => void poll(), 2000)
-    return () => {
-      mounted = false
-      window.clearInterval(timer)
-    }
+    }, () => {
+      stableLandingSamples.current = 0
+      landedSince = undefined
+      setError(msg.telemetryUnavailable)
+    })
+    return () => { mounted = false; unsubscribe() }
   }, [drone.id, missionId])
 
   const distM: number | null = null // Flight Controller does not expose distance-to-home.

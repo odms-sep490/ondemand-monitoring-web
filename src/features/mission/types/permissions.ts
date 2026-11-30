@@ -16,6 +16,8 @@ export type MissionPermissions = {
   canAccessMissionInspection?: boolean
   canAssessMonitoringChecklist?: boolean
   canReviewMissionMedia?: boolean
+  canViewMissionMedia?: boolean
+  canReviewImageQuality?: boolean
 }
 
 export type MissionAction =

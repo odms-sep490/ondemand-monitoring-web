@@ -75,6 +75,7 @@ function V5Harness() {
         stepValidity={stepValidity}
         serializeChecklist={() => []}
         checklistValid={true}
+        mediaTotals={{ images: 0, videos: 0 }}
         onApply={() => {}}
         onOpenStep={() => {}}
         serviceSelectionStep

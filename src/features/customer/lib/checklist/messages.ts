@@ -2,6 +2,10 @@ import { defineMessages } from '../../../../shared/i18n'
 
 export const checklistMessages = defineMessages({
   vi: {
+    duplicateOriginalLabel: 'Trùng lặp với',
+    reviewReasonLabel: 'Giải thích từ quản lý',
+    reviewNoCharge: 'Không tính phí',
+    reviewNoAssignment: 'Không phân công riêng',
     title: 'Nội dung giám sát',
     hint: 'Danh sách mặc định của dịch vụ được hiển thị bên dưới. Bạn có thể chỉnh sửa, bỏ mục không cần thiết hoặc thêm nội dung riêng; danh sách được chốt khi gửi yêu cầu.',
     compactHint: 'Chọn hạng mục cần làm; số ảnh/video có thể chỉnh khi sửa.',
@@ -172,6 +176,10 @@ export const checklistMessages = defineMessages({
     requiredMissing: 'Không thể bỏ nội dung giám sát bắt buộc của dịch vụ.',
   },
   en: {
+    duplicateOriginalLabel: 'Duplicate of',
+    reviewReasonLabel: 'Manager explanation',
+    reviewNoCharge: 'No charge',
+    reviewNoAssignment: 'No separate assignment',
     title: 'Monitoring requirements',
     hint: 'The service defaults are listed below. You can edit them, remove anything you do not need, or add your own; the list is locked when submitted.',
     compactHint:

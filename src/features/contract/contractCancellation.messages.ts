@@ -2,9 +2,11 @@ import { defineMessages } from '../../shared/i18n'
 export const contractCancellationMessages = defineMessages({
   vi: {
     title: 'Xử lý hủy hợp đồng',
+    cancelledTitle: 'Kết quả hủy hợp đồng',
+    cancelledAt: 'Thời điểm hủy',
     open: 'Hủy quy trình hợp đồng',
     intro:
-      'Chỉ dùng khi hai bên không tiếp tục được. Việc yêu cầu bổ sung bản ký không tự động hủy đơn hoặc giữ cọc.',
+      'Hủy khi hai bên không tiếp tục ký kết. Nếu chỉ cần sửa bản ký, hãy chọn Yêu cầu bổ sung.',
     reason: 'Nguyên nhân hủy',
     party: 'Bên chịu trách nhiệm',
     basis: 'Căn cứ và điều khoản áp dụng',
@@ -33,7 +35,7 @@ export const contractCancellationMessages = defineMessages({
       REVIEW_REQUIRED: 'Chờ xác định trách nhiệm',
       REFUND_REQUESTED: 'Đã tạo yêu cầu hoàn tiền',
       DEPOSIT_RETAINED: 'Đã quyết định giữ cọc',
-      NO_PAYMENT_DUE: 'Đã hủy · Không có khoản cọc cần xử lý',
+      NO_PAYMENT_DUE: 'Đã hủy đơn hàng',
     },
     refundHint:
       'Yêu cầu đã được chuyển sang quy trình hoàn tiền. Chỉ được xem là đã hoàn khi Admin xác nhận chuyển tiền thành công.',
@@ -58,9 +60,11 @@ export const contractCancellationMessages = defineMessages({
   },
   en: {
     title: 'Contract cancellation',
+    cancelledTitle: 'Contract cancellation result',
+    cancelledAt: 'Cancelled at',
     open: 'Cancel the contract process',
     intro:
-      'Use only when the parties cannot proceed. A request to correct a signed file does not automatically cancel the order or forfeit the deposit.',
+      'Cancel when the parties cannot proceed with signing. To correct the signed file, use Request changes.',
     reason: 'Cancellation reason',
     party: 'Responsible party',
     basis: 'Basis and applicable contract terms',
@@ -89,7 +93,7 @@ export const contractCancellationMessages = defineMessages({
       REVIEW_REQUIRED: 'Responsibility review pending',
       REFUND_REQUESTED: 'Refund requested',
       DEPOSIT_RETAINED: 'Deposit retention recorded',
-      NO_PAYMENT_DUE: 'Cancelled · No deposit to settle',
+      NO_PAYMENT_DUE: 'Order cancelled',
     },
     refundHint:
       'The existing refund workflow will process this request. It is refunded only after Admin confirms a successful transfer.',

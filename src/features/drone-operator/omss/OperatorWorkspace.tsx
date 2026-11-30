@@ -1,3 +1,4 @@
+import { subscribeNotificationRefresh as onScreenRefresh } from '../../notifications/notificationRealtime'
 import { useEffect, useRef, useState } from 'react'
 import { authSession } from '../../auth/api/authApi'
 import { getLanguage, useI18n } from '../../../shared/i18n'
@@ -373,13 +374,11 @@ export default function OperatorWorkspace() {
     }
 
     void loadAllMissions(true)
-    const refreshTimer = window.setInterval(() => {
-      void loadAllMissions(false)
-    }, 5_000)
+    const unsubscribe = onScreenRefresh((_, replay) => { if (!replay) void loadAllMissions(false) })
 
     return () => {
       cancelled = true
-      window.clearInterval(refreshTimer)
+      unsubscribe()
     }
   }, [screen])
 
