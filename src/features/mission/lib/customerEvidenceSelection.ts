@@ -40,6 +40,7 @@ export function customerSelectionProgress(
 export function checklistReadyForInspection(
   checklist: MissionChecklistResponse,
 ): boolean {
+  if (checklist.evidenceQuantity?.ready === false) return false
   if (checklist.deliveryQuantity?.ready === false) return false
   if (checklist.readyForFinalApproval !== undefined)
     return checklist.readyForFinalApproval

@@ -786,3 +786,16 @@ it('passes correction readiness to the checklist presentation despite a previous
   expect(view.container.querySelector('.mc-item')).not.toHaveClass('is-done')
   expect(view.container.querySelector('.mc-row')).not.toHaveTextContent('Hoàn thành')
 })
+
+it('shows distinct attached evidence shortage in the Pilot upload library', async () => {
+  active.status='IN_PROGRESS'
+  const base=await checklistExecutionApi.getMissionChecklistExecutions('m')
+  vi.mocked(checklistExecutionApi.getMissionChecklistExecutions).mockResolvedValue({...base, evidenceQuantity: {
+    requiredImages: 5, requiredVideos: 1, requiredFiles: 6, distinctImages: 4, distinctVideos: 1,
+    missingImages: 1, missingVideos: 0, missingFiles: 1,
+    checklists: [{checklistId: 'h',missingImages: 1,missingVideos: 0,missingFiles: 1}],ready: false,
+  }})
+  render(<UploadMediaPage missionId="m" mode="media" />)
+  expect(await screen.findByText(/Đã gắn 4\/5 ảnh/)).toBeInTheDocument()
+  expect(screen.getByText('Chưa đủ ảnh/video riêng biệt cho nhiệm vụ')).toBeInTheDocument()
+})

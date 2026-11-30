@@ -129,6 +129,7 @@ export default function InFlightControl({
     !completionMonitoring.loading &&
     !completionMonitoring.error &&
     hasAssignedChecklist &&
+    completionChecklist?.evidenceQuantity?.ready !== false &&
     completionChecklist?.readyForSubmission === true
   const finishFlightBlockedReason = missionFailureRequested
     ? t.status.failurePending
@@ -138,7 +139,7 @@ export default function InFlightControl({
       ? 'Đang kiểm tra trạng thái checklist và evidence.'
       : completionMonitoring.error
         ? 'Không thể xác minh checklist. Hãy tải lại và thử lại.'
-        : 'Phải hoàn thành từng mục và tải đủ ảnh evidence bắt buộc.'
+        : 'Phải hoàn thành checklist, tải lên và gắn đủ ảnh/video riêng biệt.'
 
   const thermalEnabled = controlStatus?.thermalEnabled === true
   const streamUrl = useMemo(

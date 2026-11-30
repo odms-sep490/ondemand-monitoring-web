@@ -1,3 +1,4 @@
+import { DeliveryQuantityNotice } from '../../../delivery/DeliveryQuantityNotice'
 import { Skeleton } from 'antd'
 import { EmptyState, LoadingState } from '../../../../shared/components/odm/StateView'
 import { hasInspectionWorkspaceAccess } from '../../../mission/types/permissions'
@@ -486,6 +487,9 @@ function UploadMediaContent({
           checklist
         ) : (
           <section className="upload-media-panel" aria-label={t.mediaTitle}>
+            {!addingCorrectionFiles && !['APPROVED', 'PENDING_MANAGER_APPROVAL'].includes(monitoring.data?.result?.approvalStatus ?? '') &&
+              <DeliveryQuantityNotice stage="evidence" summary={monitoring.data?.checklist.evidenceQuantity}
+                checklistTitles={Object.fromEntries((monitoring.data?.checklist.executions ?? []).map(row => [row.orderChecklistItemId, row.content]))} />}
             {!addingCorrectionFiles && <p className="upload-media-help">{t.autoAttachHint}</p>}
             {uploadContextPending ? (
               <section className="staff-media-import upload-media-import-placeholder" role="status" aria-label={t.loadingUploadContext}>

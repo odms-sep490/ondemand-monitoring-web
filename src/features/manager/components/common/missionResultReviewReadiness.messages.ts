@@ -3,6 +3,7 @@ import { defineMessages } from '../../../../shared/i18n'
 export const missionResultReviewReadinessMessages = defineMessages({
   vi: {
     reasons: {
+      EVIDENCE_MEDIA_QUANTITY_NOT_MET: 'Chưa đủ ảnh/video riêng biệt cho nhiệm vụ. Hãy chụp/quay và gắn bổ sung.',
       DELIVERY_MEDIA_QUANTITY_NOT_MET: 'Chưa đủ ảnh/video riêng biệt theo định mức bàn giao.',
       MEDIA_APPROVAL_REQUIRED:
         'Cần duyệt toàn bộ ảnh/video trước khi duyệt kết quả.',
@@ -45,6 +46,7 @@ export const missionResultReviewReadinessMessages = defineMessages({
   },
   en: {
     reasons: {
+      EVIDENCE_MEDIA_QUANTITY_NOT_MET: 'Not enough distinct evidence files for this mission. Capture and attach more files.',
       DELIVERY_MEDIA_QUANTITY_NOT_MET: 'Not enough distinct files for delivery quantities.',
       MEDIA_APPROVAL_REQUIRED:
         'All media must be approved before approving the result.',

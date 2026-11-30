@@ -145,6 +145,7 @@ export function monitoringErrorMessage(error: unknown) {
     if (error.code === 'CHECKLIST_EXECUTION_TRANSITION_INVALID')
       return t.transitionInvalid
     if (error.code === 'MISSION_STATUS_INVALID') return t.missionChanged
+    if (error.code === 'EVIDENCE_MEDIA_QUANTITY_NOT_MET') return getLanguage() === 'vi' ? 'Chưa đủ ảnh/video riêng biệt. Hãy chụp/quay và gắn bổ sung trước khi hoàn tất nhiệm vụ.' : 'Capture and attach enough distinct evidence files before finishing.'
     if (error.code === 'CHECKLIST_NOT_READY')
       return error.message.includes('EVIDENCE_TYPE_NOT_ELIGIBLE')
         ? t.typeMismatch
@@ -313,10 +314,16 @@ function MonitoringChecklistContent({
     (item.customerSelectionEditable ??
       (canAssess && canSelectForCustomer && !locked))
   const editable = canEditExecution || canEditAssessment
-  const rows = [...(data?.executions ?? [])].sort(
+  const evidenceShortfalls = new Set(data?.evidenceQuantity?.checklists.map(row => row.checklistId) ?? [])
+  const evidenceStage = hideAssessment || (canExecute || canAttach) && !canAssess && !canSelectForCustomer
+  const rows = [...(data?.executions ?? [])].map(row => evidenceStage && evidenceShortfalls.has(row.orderChecklistItemId) ? {
+    ...row, evidenceReady: false, evidenceRequirementSatisfied: false,
+    blockingReasons: [...(row.blockingReasons ?? []), 'EVIDENCE_MEDIA_QUANTITY_NOT_MET' as const],
+  } : row).sort(
     (a, b) => a.displayOrder - b.displayOrder || a.id.localeCompare(b.id),
   )
-  const displayStatus = (row: MissionChecklistExecution): ChecklistExecutionStatus => completionReadiness
+  const displayStatus = (row: MissionChecklistExecution): ChecklistExecutionStatus => evidenceStage && evidenceShortfalls.has(row.orderChecklistItemId)
+    ? 'IN_PROGRESS' : completionReadiness
     ? completionReadiness[row.id] === true && row.evidenceReady === true && row.executionStatus === 'COMPLETED'
       ? 'COMPLETED' : 'IN_PROGRESS'
     : row.executionStatus
@@ -337,6 +344,13 @@ function MonitoringChecklistContent({
       ? data.checklistEvidenceReady === false
       : !data.readyForSubmission
     : false
+  const showEvidenceQuantity = evidenceStage || data?.evidenceQuantity?.ready === false
+  const hasCustomerSelection = rows.some(row => row.customerSelectionEditable || row.evidence?.some(link => link.selectedForCustomer))
+  const quantityNotice = !locked && <DeliveryQuantityNotice
+    stage={showEvidenceQuantity ? 'evidence' : 'delivery'}
+    summary={showEvidenceQuantity ? data?.evidenceQuantity :
+      (canAssess || canSelectForCustomer || assessmentOnly) && hasCustomerSelection ? data?.deliveryQuantity : undefined}
+    checklistTitles={Object.fromEntries(rows.map(row => [row.orderChecklistItemId, row.content]))} />
   if (compact) {
     const progressCount = assessmentOnly && !completionReadiness ? assessed : done
     const activeId =
@@ -366,7 +380,7 @@ function MonitoringChecklistContent({
             </small>
           </span>
         </header>
-        {(canAssess || canSelectForCustomer || assessmentOnly) && !locked && <DeliveryQuantityNotice summary={data?.deliveryQuantity} checklistTitles={Object.fromEntries(rows.map(row => [row.orderChecklistItemId, row.content]))} />}
+        {quantityNotice}
         <div className="mc-progress" aria-hidden="true">
           <span
             style={{
@@ -442,7 +456,7 @@ function MonitoringChecklistContent({
                   : tone === 'is-unable'
                     ? { label: t.nonCompliant, className: 'is-danger' }
                     : null
-                : executionBadge(item.executionStatus)
+                : executionBadge(displayStatus(item))
               const evidenceSummary = item.fulfilledByMissionId ? null : checklistEvidenceSummary(item)
               return (
                 <li
@@ -625,7 +639,7 @@ function MonitoringChecklistContent({
           {t.reload}{' '}
         </button>
       </header>
-      {(canAssess || canSelectForCustomer || assessmentOnly) && !locked && <DeliveryQuantityNotice summary={data?.deliveryQuantity} checklistTitles={Object.fromEntries(rows.map(row => [row.orderChecklistItemId, row.content]))} />}
+      {quantityNotice}
       {loading && !data && <p role="status">{t.loadingResult}</p>}
       {error ? (
         <div role="alert">
@@ -735,7 +749,7 @@ function MonitoringChecklistContent({
                 : tone === 'is-unable'
                   ? { label: t.nonCompliant, className: 'is-danger' }
                   : null
-              : executionBadge(item.executionStatus)
+              : executionBadge(displayStatus(item))
             const evidenceSummary = item.fulfilledByMissionId ? null : checklistEvidenceSummary(item)
             return (
               <li

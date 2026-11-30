@@ -153,6 +153,7 @@ describe('InFlightControl', () => {
       readyForSubmission: true,
       executions: [{ id: 'e1' } as never],
     })
+    vi.spyOn(missionApi, 'getMissionById').mockResolvedValue({cockpitUsageStartedAt: '2026-11-30T00:00:00Z'} as never)
     vi.spyOn(missionApi, 'getMissionResult').mockResolvedValue(null)
     vi.spyOn(missionApi, 'getPermissions').mockResolvedValue({} as never)
     render(
@@ -166,7 +167,7 @@ describe('InFlightControl', () => {
         onAutoStartPlanConsumed={vi.fn()}
       />,
     )
-    expect(screen.getByRole('button', { name: 'Cất cánh' })).toBeEnabled()
+    await waitFor(()=>expect(screen.getByRole('button', { name: 'Cất cánh' })).toBeEnabled())
     await waitFor(() =>
       expect(
         screen.getByRole('button', { name: 'Hoàn thành bay' }),

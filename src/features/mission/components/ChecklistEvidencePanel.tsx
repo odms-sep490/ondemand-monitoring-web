@@ -394,7 +394,7 @@ function MissionEvidencePanel({
       {!showInspectionGallery &&
         !unableToVerify &&
         configuredRequired > 0 &&
-        have >= configuredRequired && <p className="ce-ok">{t.enough}</p>}
+        have >= configuredRequired && !item.blockingReasons?.includes('EVIDENCE_MEDIA_QUANTITY_NOT_MET') && <p className="ce-ok">{t.enough}</p>}
       {canAttach && (
         <button
           type="button"
@@ -458,7 +458,7 @@ function MissionEvidencePanel({
           {!showInspectionGallery &&
             !unableToVerify &&
             configuredRequired > 0 &&
-            have >= configuredRequired && (
+            have >= configuredRequired && !item.blockingReasons?.includes('EVIDENCE_MEDIA_QUANTITY_NOT_MET') && (
               <p className="ce-ok">{t.enoughValid}</p>
             )}
           {renderBlockingReasons()}

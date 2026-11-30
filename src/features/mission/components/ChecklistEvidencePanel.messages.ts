@@ -71,6 +71,7 @@ export const checklistEvidencePanelMessages = defineMessages({
     manualSource: 'Tải lên thủ công',
     view: 'Xem',
     reasons: {
+      EVIDENCE_MEDIA_QUANTITY_NOT_MET: 'Chưa đủ ảnh/video riêng biệt cho nhiệm vụ. Hãy chụp/quay và gắn bổ sung.',
       DELIVERY_MEDIA_QUANTITY_NOT_MET: 'Chưa đủ ảnh/video riêng biệt để bàn giao.',
       EVIDENCE_SOURCE_NOT_ELIGIBLE:
         'Nguồn ảnh/video không hợp lệ. Bằng chứng hỗ trợ máy ảnh trên drone và ảnh vệ tinh của hệ thống.',
@@ -171,6 +172,7 @@ export const checklistEvidencePanelMessages = defineMessages({
     manualSource: 'Manual upload',
     view: 'View',
     reasons: {
+      EVIDENCE_MEDIA_QUANTITY_NOT_MET: 'Not enough distinct evidence files for this mission. Capture and attach more files.',
       DELIVERY_MEDIA_QUANTITY_NOT_MET: 'Not enough distinct images/videos for delivery.',
       EVIDENCE_SOURCE_NOT_ELIGIBLE:
         'Unsupported evidence source. Use a drone camera file or a supported system satellite image.',

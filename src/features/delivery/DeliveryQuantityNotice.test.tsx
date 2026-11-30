@@ -36,3 +36,10 @@ it('hides the warning when quantities are met', () => {
   )
   expect(screen.queryByRole('alert')).toBeNull()
 })
+
+it('uses attached-evidence wording during flight and upload, independent of customer selection', () => {
+  render(<DeliveryQuantityNotice summary={missing} stage="evidence" />)
+  expect(screen.getByRole('alert')).toHaveTextContent('Đã gắn 4/5 ảnh · 1/1 video riêng biệt.')
+  expect(screen.getByRole('alert')).toHaveTextContent('Hãy chụp/quay thêm')
+  expect(screen.getByRole('alert')).not.toHaveTextContent('Đã chọn')
+})
