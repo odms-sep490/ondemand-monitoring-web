@@ -97,6 +97,8 @@ export type RevisionRequestResponse = {
 }
 
 export type ChecklistDeliveryAsset = {
+  contentKey?: string
+
   previewStatus?: ResultReviewEvidence['previewStatus']
   roundEvidenceId: string | null
   mediaAssetId: string
@@ -115,6 +117,8 @@ export type ChecklistDeliveryAsset = {
 }
 
 export type ManagerChecklistDelivery = {
+  quantityContext?: import('./deliveryQuantity').DeliveryQuantityContext
+
   orderId: string
   deliveryStatus: string
   deliveryVersion: number | null

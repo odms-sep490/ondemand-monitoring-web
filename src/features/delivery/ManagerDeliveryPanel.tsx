@@ -1,3 +1,5 @@
+import { deliveryQuantity, deliveryContentKey } from './deliveryQuantity'
+import { DeliveryQuantityNotice } from './DeliveryQuantityNotice'
 import { MediaInspectionAction } from '../media/components/MediaInspectionAction'
 import { VideoThumbnail } from '../../shared/components/media/VideoThumbnail'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -602,11 +604,17 @@ function ScopedManagerDeliveryPanel({
             ),
         )),
   )
+  const quantity = useMemo(
+    () => deliveryQuantity(selection, checklistDelivery?.quantityContext),
+    [selection, checklistDelivery?.quantityContext],
+  )
   const hasChanges = selection.some((item) => item.changed)
 
   async function publish(confirmSurplus: boolean, fingerprint: string | null) {
     if (
       !checklistDelivery ||
+      !quantity.ready ||
+      hasMissingMinimum ||
       draftDirty ||
       draftStatus === 'saving' ||
       draftStatus === 'stale'
@@ -670,6 +678,7 @@ function ScopedManagerDeliveryPanel({
         const failure = cause instanceof Error ? cause.message : t.actionFailed
         setError(failure)
         toast.error(failure)
+        if (cause instanceof ApiError && cause.code === 'ORDER_MEDIA_QUANTITY_NOT_MET') await load()
       }
     } finally {
       setBusy(false)
@@ -958,7 +967,7 @@ function ScopedManagerDeliveryPanel({
                 ? selectedAssets
                 : item.currentBundle
               const counts = countTypes(visibleAssets)
-              const valid = meetsMinimum(item, visibleAssets)
+              const valid = meetsMinimum(item, visibleAssets) && (!editable || !quantity.checklists.some(row => row.checklistId === item.orderChecklistItemId))
               return {
                 key: item.orderChecklistItemId,
                 label: (
@@ -1096,14 +1105,12 @@ function ScopedManagerDeliveryPanel({
                   setNotes(event.target.value)
                 }}
               />
+              <DeliveryQuantityNotice summary={quantity} checklistTitles={Object.fromEntries(selection.map(row => [row.item.orderChecklistItemId, row.item.title]))} />
               <div className="delivery-action-bar">
                 <div>
                   <b>
                     {t.filesCount(
-                      selection.reduce(
-                        (count, row) => count + row.selectedAssets.length,
-                        0,
-                      ),
+                      new Set(selection.flatMap(row => row.selectedAssets.map(deliveryContentKey))).size,
                     )}
                   </b>
                   <span>
@@ -1123,6 +1130,7 @@ function ScopedManagerDeliveryPanel({
                     draftStatus === 'stale' ||
                     draftStatus === 'conflict' ||
                     hasMissingMinimum ||
+                    !quantity.ready ||
                     !hasChanges
                   }
                   onClick={() => void publish(false, null)}
@@ -1512,11 +1520,12 @@ function ScopedManagerDeliveryPanel({
                 <span>{t.originalsReady}</span>
               </div>
             </div>
+            <DeliveryQuantityNotice summary={quantity} checklistTitles={Object.fromEntries(selection.map(row => [row.item.orderChecklistItemId, row.item.title]))} />
             <Button
               type="button"
               variant="primary"
               className="delivery-primary-action"
-              disabled={busy}
+              disabled={busy || !quantity.ready}
               onClick={async () => {
                 const ok = await confirm({
                   title: fb.releaseOriginalsTitle,
@@ -1783,6 +1792,7 @@ function makePublishBody(
 function countTypes(
   assets: ManagerChecklistDelivery['checklists'][number]['eligibleMedia'],
 ) {
+  assets = [...new Map(assets.map(a => [deliveryContentKey(a), a])).values()]
   return {
     images: assets.filter((asset) => asset.type.toUpperCase().includes('IMAGE'))
       .length,
@@ -1829,18 +1839,7 @@ function meetsMinimum(
   item: ManagerChecklistDelivery['checklists'][number],
   assets: ManagerChecklistDelivery['checklists'][number]['eligibleMedia'],
 ) {
-  const counts = countTypes(assets)
-  if (item.minimumImageCount > 0 || item.minimumVideoCount > 0)
-    return (
-      counts.images >= item.minimumImageCount &&
-      counts.videos >= item.minimumVideoCount
-    )
-  if (item.minimumEvidenceCount <= 0) return true
-  if (item.requiredEvidenceType === 'IMAGE')
-    return counts.images >= item.minimumEvidenceCount
-  if (item.requiredEvidenceType === 'VIDEO')
-    return counts.videos >= item.minimumEvidenceCount
-  return assets.length >= item.minimumEvidenceCount
+  return deliveryQuantity([{ item, selectedAssets: assets }]).ready
 }
 
 function toDeliveryAsset(

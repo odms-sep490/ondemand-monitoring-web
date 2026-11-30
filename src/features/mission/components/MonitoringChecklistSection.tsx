@@ -1,3 +1,4 @@
+import { DeliveryQuantityNotice } from '../../delivery/DeliveryQuantityNotice'
 import { InfoCircleOutlined } from '@ant-design/icons'
 import { monitoringChecklistMessages } from './MonitoringChecklistSection.messages'
 import type {
@@ -365,6 +366,7 @@ function MonitoringChecklistContent({
             </small>
           </span>
         </header>
+        {(canAssess || canSelectForCustomer || assessmentOnly) && !locked && <DeliveryQuantityNotice summary={data?.deliveryQuantity} checklistTitles={Object.fromEntries(rows.map(row => [row.orderChecklistItemId, row.content]))} />}
         <div className="mc-progress" aria-hidden="true">
           <span
             style={{
@@ -623,6 +625,7 @@ function MonitoringChecklistContent({
           {t.reload}{' '}
         </button>
       </header>
+      {(canAssess || canSelectForCustomer || assessmentOnly) && !locked && <DeliveryQuantityNotice summary={data?.deliveryQuantity} checklistTitles={Object.fromEntries(rows.map(row => [row.orderChecklistItemId, row.content]))} />}
       {loading && !data && <p role="status">{t.loadingResult}</p>}
       {error ? (
         <div role="alert">

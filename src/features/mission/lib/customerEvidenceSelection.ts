@@ -40,6 +40,7 @@ export function customerSelectionProgress(
 export function checklistReadyForInspection(
   checklist: MissionChecklistResponse,
 ): boolean {
+  if (checklist.deliveryQuantity?.ready === false) return false
   if (checklist.readyForFinalApproval !== undefined)
     return checklist.readyForFinalApproval
   // Fail closed when older responses lack the authoritative final readiness flag.

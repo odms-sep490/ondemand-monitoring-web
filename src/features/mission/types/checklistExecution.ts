@@ -53,6 +53,8 @@ export type MissionChecklistExecution = {
 }
 
 export type MissionChecklistResponse = {
+  deliveryQuantity?: import('../../delivery/deliveryQuantity').DeliveryQuantitySummary | null
+
   missionId: string
   legacySnapshot: boolean
   readyForSubmission: boolean
@@ -64,6 +66,7 @@ export type MissionChecklistResponse = {
 }
 
 export type EvidenceBlockingReason =
+  | 'DELIVERY_MEDIA_QUANTITY_NOT_MET'
   | 'EVIDENCE_SOURCE_NOT_ELIGIBLE'
   | 'EVIDENCE_TYPE_NOT_ELIGIBLE'
   | 'MEDIA_REJECTED'

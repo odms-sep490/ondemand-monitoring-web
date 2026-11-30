@@ -3,6 +3,7 @@ import { defineMessages } from '../../../../shared/i18n'
 export const missionResultReviewReadinessMessages = defineMessages({
   vi: {
     reasons: {
+      DELIVERY_MEDIA_QUANTITY_NOT_MET: 'Chưa đủ ảnh/video riêng biệt theo định mức bàn giao.',
       MEDIA_APPROVAL_REQUIRED:
         'Cần duyệt toàn bộ ảnh/video trước khi duyệt kết quả.',
       MEDIA_REJECTED: 'Ảnh/video bị từ chối. Cần bổ sung bằng chứng phù hợp.',
@@ -44,6 +45,7 @@ export const missionResultReviewReadinessMessages = defineMessages({
   },
   en: {
     reasons: {
+      DELIVERY_MEDIA_QUANTITY_NOT_MET: 'Not enough distinct files for delivery quantities.',
       MEDIA_APPROVAL_REQUIRED:
         'All media must be approved before approving the result.',
       MEDIA_REJECTED: 'Media was rejected. Add suitable evidence.',
