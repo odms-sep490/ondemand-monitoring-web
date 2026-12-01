@@ -276,7 +276,7 @@ it('directs accepted supplemental results to the original Mission instead of cla
   review.mission.inspectionSourceMissionId = 'original'
   vi.mocked(missionApi.getPermissions).mockResolvedValue({ canAccessMissionInspection: true } as never)
   render(<PostflightCompletedView inspectionOnly missionId="mission-1" missionLabel="MS-CHILD" completed={{ overallOk: true, ticketCreated: false, droneStatus: 'AVAILABLE' }} deviceId="d" inspectionResults={null} notes="" telemetrySnapshot={null} />)
-  expect(await screen.findByRole('link', { name: 'Trở về nghiệm thu Mission gốc' })).toHaveAttribute('href', '#portal/staff/inspection/original')
+  expect(await screen.findByRole('link', { name: 'Trở về Mission gốc' })).toHaveAttribute('href', '#portal/staff/inspection/original')
   expect(screen.queryByRole('button', { name: 'Nghiệm thu và công bố' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đạt và gửi kết quả về nhiệm vụ gốc' }))
   await waitFor(() => expect(testState.submitMissionResult).toHaveBeenCalledOnce())
