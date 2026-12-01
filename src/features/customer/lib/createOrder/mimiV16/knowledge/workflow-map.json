@@ -1,0 +1,118 @@
+{
+  "version": "16.0.0",
+  "extractedAt": "2026-11-30T15:30:31.690Z",
+  "workflows": [
+    {
+      "id": "create_order",
+      "name": "Tạo yêu cầu giám sát drone",
+      "route": "/#portal/customer/create-order",
+      "totalSteps": 6,
+      "steps": [
+        {
+          "step": 1,
+          "id": "service_and_request",
+          "titleVi": "Dịch vụ & Thông tin yêu cầu",
+          "sections": [
+            "service",
+            "purpose",
+            "description"
+          ],
+          "requiredFields": [
+            "serviceId",
+            "flightPurpose",
+            "description"
+          ],
+          "optionalFields": [
+            "title",
+            "attachments",
+            "otherFlightPurpose"
+          ],
+          "nextStep": 2
+        },
+        {
+          "step": 2,
+          "id": "location_and_area",
+          "titleVi": "Vị trí & Khu vực giám sát",
+          "sections": [
+            "location"
+          ],
+          "requiredFields": [
+            "address",
+            "locationStatus",
+            "coverageArea"
+          ],
+          "optionalFields": [
+            "areaFiles",
+            "estimatedLengthM"
+          ],
+          "nextStep": 3
+        },
+        {
+          "step": 3,
+          "id": "monitoring_content",
+          "titleVi": "Nội dung giám sát & Đầu ra",
+          "sections": [
+            "checklist"
+          ],
+          "requiredFields": [
+            "checklist",
+            "resultFormats"
+          ],
+          "optionalFields": [
+            "resolution"
+          ],
+          "nextStep": 4
+        },
+        {
+          "step": 4,
+          "id": "site_contact_and_auth",
+          "titleVi": "Liên hệ & Quyền giám sát",
+          "sections": [
+            "contact"
+          ],
+          "requiredFields": [
+            "siteContactName",
+            "siteContactPhone",
+            "monitoringRelationship"
+          ],
+          "optionalFields": [
+            "accessNotes",
+            "monitoringAuthorizationDocuments"
+          ],
+          "nextStep": 5
+        },
+        {
+          "step": 5,
+          "id": "schedule_and_time",
+          "titleVi": "Lịch bay & Khung giờ",
+          "sections": [
+            "schedule"
+          ],
+          "requiredFields": [
+            "preferredDateFrom",
+            "preferredTimeId"
+          ],
+          "optionalFields": [
+            "preferredDateTo",
+            "recurrenceType",
+            "resultDeadline"
+          ],
+          "nextStep": 6
+        },
+        {
+          "step": 6,
+          "id": "review_and_submit",
+          "titleVi": "Xem lại & Gửi yêu cầu",
+          "sections": [
+            "review"
+          ],
+          "requiredFields": [
+            "reviewConfirm"
+          ],
+          "optionalFields": [],
+          "requiresExplicitConfirmation": true
+        }
+      ]
+    }
+  ]
+}

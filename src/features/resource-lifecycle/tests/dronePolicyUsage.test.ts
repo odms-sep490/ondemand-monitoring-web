@@ -16,7 +16,7 @@ const policy = {
   id: 'p1',
   revision: 2,
   rules: { maxFlightHours: 5 },
-} as PolicyResponse
+} as unknown as PolicyResponse
 
 it('uses hours in the maintenance cycle and the applied policy rather than lifetime hours', () => {
   expect(dronePolicyUsage(drone, [policy])).toMatchObject({

@@ -1,0 +1,723 @@
+{
+  "version": "10.0.0",
+  "count": 16,
+  "entries": [
+    {
+      "canonical": "Giám sát công trình",
+      "businessId": "svc-build",
+      "category": "service",
+      "viAliases": [
+        "giám sát công trình",
+        "giám sát xây dựng",
+        "theo dõi tiến độ công trình",
+        "công trường"
+      ],
+      "enAliases": [
+        "construction monitoring",
+        "building monitoring",
+        "site progress"
+      ],
+      "abbreviations": [
+        "gsct",
+        "ct"
+      ],
+      "accentFreeVariants": [
+        "giam sat cong trinh",
+        "giam sat xay dung",
+        "tien do cong trinh",
+        "cong truong"
+      ],
+      "commonSttErrors": [
+        "giang sat cong trinh",
+        "giam xat cong trinh",
+        "dam sat cong trinh"
+      ],
+      "phoneticVariants": [
+        "cong trinh",
+        "xay dung",
+        "tien do thi cong"
+      ],
+      "applicableWorkflow": "both",
+      "applicableField": "serviceId",
+      "supportedActions": [
+        "select_service",
+        "ask_service",
+        "compare_options"
+      ],
+      "sourceFile": "ondemand-monitoring-web/ai-training/domain/drone-monitoring-domain.ts"
+    },
+    {
+      "canonical": "Kiểm tra nhà xưởng",
+      "businessId": "svc-factory",
+      "category": "service",
+      "viAliases": [
+        "kiểm tra nhà xưởng",
+        "giám sát nhà xưởng",
+        "kiểm tra nhà máy",
+        "mái nhà xưởng"
+      ],
+      "enAliases": [
+        "factory inspection",
+        "industrial inspection",
+        "warehouse inspection"
+      ],
+      "abbreviations": [
+        "ktnx",
+        "nx"
+      ],
+      "accentFreeVariants": [
+        "kiem tra nha xuong",
+        "giam sat nha xuong",
+        "nha may",
+        "nha xuong"
+      ],
+      "commonSttErrors": [
+        "kiem cha nha xuong",
+        "nha suong",
+        "nha truong"
+      ],
+      "phoneticVariants": [
+        "nha xuong",
+        "nha may",
+        "cong nghiep"
+      ],
+      "applicableWorkflow": "both",
+      "applicableField": "serviceId",
+      "supportedActions": [
+        "select_service",
+        "ask_service",
+        "compare_options"
+      ],
+      "sourceFile": "ondemand-monitoring-web/ai-training/domain/drone-monitoring-domain.ts"
+    },
+    {
+      "canonical": "Giám sát điện mặt trời",
+      "businessId": "svc-solar",
+      "category": "service",
+      "viAliases": [
+        "giám sát điện mặt trời",
+        "kiểm tra pin mặt trời",
+        "năng lượng mặt trời",
+        "tấm pin"
+      ],
+      "enAliases": [
+        "solar monitoring",
+        "solar panel inspection",
+        "pv inspection"
+      ],
+      "abbreviations": [
+        "dmt",
+        "solar",
+        "pv"
+      ],
+      "accentFreeVariants": [
+        "giam sat dien mat troi",
+        "dien mat troi",
+        "pin mat troi",
+        "nang luong mat troi"
+      ],
+      "commonSttErrors": [
+        "dien mat choi",
+        "pin mat choi",
+        "so la"
+      ],
+      "phoneticVariants": [
+        "dien mat troi",
+        "so la",
+        "tam pin"
+      ],
+      "applicableWorkflow": "both",
+      "applicableField": "serviceId",
+      "supportedActions": [
+        "select_service",
+        "ask_service",
+        "compare_options"
+      ],
+      "sourceFile": "ondemand-monitoring-web/ai-training/domain/drone-monitoring-domain.ts"
+    },
+    {
+      "canonical": "Giám sát rừng",
+      "businessId": "svc-forest",
+      "category": "service",
+      "viAliases": [
+        "giám sát rừng",
+        "kiểm tra rừng",
+        "lâm nghiệp",
+        "cây xanh",
+        "phòng cháy rừng"
+      ],
+      "enAliases": [
+        "forest monitoring",
+        "forestry survey",
+        "canopy inspection"
+      ],
+      "abbreviations": [
+        "gsr"
+      ],
+      "accentFreeVariants": [
+        "giam sat rung",
+        "kiem tra rung",
+        "lam nghiep",
+        "cay xanh"
+      ],
+      "commonSttErrors": [
+        "giam sat dung",
+        "giam xat rung"
+      ],
+      "phoneticVariants": [
+        "rung",
+        "lam nghiep"
+      ],
+      "applicableWorkflow": "both",
+      "applicableField": "serviceId",
+      "supportedActions": [
+        "select_service",
+        "ask_service",
+        "compare_options"
+      ],
+      "sourceFile": "ondemand-monitoring-web/ai-training/domain/drone-monitoring-domain.ts"
+    },
+    {
+      "canonical": "DJI Mavic 3 Enterprise",
+      "businessId": "drone-dji-m3e",
+      "category": "drone",
+      "viAliases": [
+        "dji mavic 3 enterprise",
+        "mavic 3 enterprise",
+        "dji",
+        "mavic 3",
+        "dji khảo sát"
+      ],
+      "enAliases": [
+        "dji mavic 3 enterprise",
+        "m3e",
+        "dji enterprise"
+      ],
+      "abbreviations": [
+        "dji",
+        "m3e"
+      ],
+      "accentFreeVariants": [
+        "dji mavic 3 enterprise",
+        "mavic 3 enterprise",
+        "dji"
+      ],
+      "commonSttErrors": [
+        "di giay ai",
+        "de giay ai",
+        "ma vic 3",
+        "ma vit 3"
+      ],
+      "phoneticVariants": [
+        "di giay ai",
+        "de giay ai",
+        "ma vic"
+      ],
+      "applicableWorkflow": "both",
+      "supportedActions": [
+        "ask_recommendation",
+        "compare_options",
+        "check_availability"
+      ],
+      "sourceFile": "ondemand-monitoring-web/src/features/resource-lifecycle/components/OverviewTab.tsx"
+    },
+    {
+      "canonical": "DJI Mavic 3 Thermal",
+      "businessId": "drone-dji-m3t",
+      "category": "drone",
+      "viAliases": [
+        "dji mavic 3 thermal",
+        "mavic 3 thermal",
+        "dji nhiệt",
+        "camera nhiệt dji"
+      ],
+      "enAliases": [
+        "dji mavic 3 thermal",
+        "m3t",
+        "thermal drone"
+      ],
+      "abbreviations": [
+        "m3t",
+        "dji thermal"
+      ],
+      "accentFreeVariants": [
+        "dji mavic 3 thermal",
+        "mavic 3 thermal",
+        "dji nhiet"
+      ],
+      "commonSttErrors": [
+        "di giay ai tho mo",
+        "ma vic 3 to mo"
+      ],
+      "phoneticVariants": [
+        "di giay ai nhiet",
+        "mavic thermal"
+      ],
+      "applicableWorkflow": "both",
+      "supportedActions": [
+        "ask_recommendation",
+        "compare_options",
+        "check_availability"
+      ],
+      "sourceFile": "ondemand-monitoring-web/src/features/resource-lifecycle/components/OverviewTab.tsx"
+    },
+    {
+      "canonical": "Autel EVO II Dual 640T",
+      "businessId": "drone-autel-640t",
+      "category": "drone",
+      "viAliases": [
+        "autel evo ii dual 640t",
+        "autel evo 2",
+        "autel",
+        "autel 640t",
+        "autel nhiệt"
+      ],
+      "enAliases": [
+        "autel evo ii dual 640t",
+        "autel evo 2",
+        "autel"
+      ],
+      "abbreviations": [
+        "autel",
+        "640t",
+        "evo2"
+      ],
+      "accentFreeVariants": [
+        "autel evo ii dual 640t",
+        "autel evo 2",
+        "autel",
+        "640t"
+      ],
+      "commonSttErrors": [
+        "ao teo",
+        "au tel",
+        "o teo",
+        "ao ten",
+        "i vo 2"
+      ],
+      "phoneticVariants": [
+        "ao teo",
+        "au tel",
+        "evo ii"
+      ],
+      "applicableWorkflow": "both",
+      "supportedActions": [
+        "ask_recommendation",
+        "compare_options",
+        "check_availability"
+      ],
+      "sourceFile": "ondemand-monitoring-web/src/features/resource-lifecycle/components/OverviewTab.tsx"
+    },
+    {
+      "canonical": "Mô tả nhiệm vụ",
+      "businessId": "field-description",
+      "category": "form_field",
+      "viAliases": [
+        "mô tả",
+        "mô tả nhiệm vụ",
+        "yêu cầu chi tiết",
+        "ghi chú nhiệm vụ"
+      ],
+      "enAliases": [
+        "description",
+        "mission description",
+        "notes"
+      ],
+      "abbreviations": [
+        "mt"
+      ],
+      "accentFreeVariants": [
+        "mo ta",
+        "mo ta nhiem vu",
+        "yeu cau chi tiet"
+      ],
+      "commonSttErrors": [
+        "mo ta la",
+        "mua ta"
+      ],
+      "phoneticVariants": [
+        "mo ta"
+      ],
+      "applicableWorkflow": "create_order",
+      "applicableField": "description",
+      "supportedActions": [
+        "set_description",
+        "append_description",
+        "clear_description"
+      ],
+      "sourceFile": "ondemand-monitoring-web/src/features/customer/lib/createOrder/orderActionAgent.ts"
+    },
+    {
+      "canonical": "Địa điểm khu vực",
+      "businessId": "field-location",
+      "category": "location",
+      "viAliases": [
+        "địa điểm",
+        "địa chỉ",
+        "vị trí",
+        "khu vực bay",
+        "bản đồ"
+      ],
+      "enAliases": [
+        "location",
+        "address",
+        "map",
+        "area"
+      ],
+      "abbreviations": [
+        "dc",
+        "kv"
+      ],
+      "accentFreeVariants": [
+        "dia diem",
+        "dia chi",
+        "vi tri",
+        "khu vuc",
+        "ban do"
+      ],
+      "commonSttErrors": [
+        "dia diem o",
+        "vi chi"
+      ],
+      "phoneticVariants": [
+        "dia chi",
+        "khu vuc"
+      ],
+      "applicableWorkflow": "create_order",
+      "applicableField": "address",
+      "supportedActions": [
+        "search_location",
+        "open_map",
+        "clear_monitoring_area"
+      ],
+      "sourceFile": "ondemand-monitoring-web/src/features/customer/lib/createOrder/orderActionAgent.ts"
+    },
+    {
+      "canonical": "Lịch bay",
+      "businessId": "field-schedule",
+      "category": "date_time",
+      "viAliases": [
+        "lịch bay",
+        "ngày bay",
+        "ngày mai",
+        "tuần sau",
+        "buổi sáng",
+        "buổi chiều",
+        "khung giờ"
+      ],
+      "enAliases": [
+        "schedule",
+        "flight date",
+        "tomorrow",
+        "next week",
+        "morning",
+        "afternoon"
+      ],
+      "abbreviations": [
+        "ngay",
+        "gio"
+      ],
+      "accentFreeVariants": [
+        "lich bay",
+        "ngay bay",
+        "ngay mai",
+        "tuan sau",
+        "buoi sang",
+        "buoi chieu"
+      ],
+      "commonSttErrors": [
+        "lich vay",
+        "buoi san"
+      ],
+      "phoneticVariants": [
+        "lich bay",
+        "ngay mai",
+        "tuan sau"
+      ],
+      "applicableWorkflow": "create_order",
+      "applicableField": "preferredDateFrom",
+      "supportedActions": [
+        "set_schedule",
+        "set_time_slot"
+      ],
+      "sourceFile": "ondemand-monitoring-web/src/features/customer/lib/createOrder/autonomousAgentV3.ts"
+    },
+    {
+      "canonical": "Checklist",
+      "businessId": "field-checklist",
+      "category": "technical",
+      "viAliases": [
+        "checklist",
+        "hạng mục kiểm tra",
+        "danh mục bay",
+        "ảnh",
+        "video"
+      ],
+      "enAliases": [
+        "checklist",
+        "deliverables",
+        "photos",
+        "video",
+        "report"
+      ],
+      "abbreviations": [
+        "cl"
+      ],
+      "accentFreeVariants": [
+        "checklist",
+        "hang muc kiem tra",
+        "anh",
+        "video",
+        "bao cao"
+      ],
+      "commonSttErrors": [
+        "chec lich",
+        "check list",
+        "vi de o",
+        "ri pot"
+      ],
+      "phoneticVariants": [
+        "checklist",
+        "video",
+        "bao cao"
+      ],
+      "applicableWorkflow": "create_order",
+      "applicableField": "checklistItems",
+      "supportedActions": [
+        "checklist_select_all",
+        "checklist_clear_all",
+        "checklist_toggle_item",
+        "checklist_set_images",
+        "checklist_set_videos"
+      ],
+      "sourceFile": "ondemand-monitoring-web/src/features/customer/lib/createOrder/orderActionAgent.ts"
+    },
+    {
+      "canonical": "Báo giá & Chi phí",
+      "businessId": "topic-pricing",
+      "category": "pricing",
+      "viAliases": [
+        "giá bao nhiêu",
+        "báo giá",
+        "chi phí",
+        "phí dịch vụ",
+        "đắt không",
+        "rẻ hơn"
+      ],
+      "enAliases": [
+        "price",
+        "pricing",
+        "cost",
+        "quote",
+        "budget"
+      ],
+      "abbreviations": [
+        "gia"
+      ],
+      "accentFreeVariants": [
+        "gia bao nhieu",
+        "bao gia",
+        "chi phi",
+        "phi dich vu",
+        "re hon"
+      ],
+      "commonSttErrors": [
+        "gia bao nhiu",
+        "bao da"
+      ],
+      "phoneticVariants": [
+        "gia",
+        "bao gia",
+        "chi phi"
+      ],
+      "applicableWorkflow": "both",
+      "supportedActions": [
+        "ask_price"
+      ],
+      "sourceFile": "ondemand-monitoring-web/src/features/customer/lib/createOrder/businessKnowledge.ts"
+    },
+    {
+      "canonical": "Thanh toán & Đặt đơn",
+      "businessId": "action-submit",
+      "category": "payment",
+      "viAliases": [
+        "đặt đơn",
+        "gửi đơn",
+        "xác nhận đặt",
+        "thanh toán",
+        "chốt đơn"
+      ],
+      "enAliases": [
+        "submit",
+        "confirm order",
+        "checkout",
+        "payment"
+      ],
+      "abbreviations": [
+        "tt"
+      ],
+      "accentFreeVariants": [
+        "dat don",
+        "gui don",
+        "xac nhan dat",
+        "thanh toan",
+        "chot don"
+      ],
+      "commonSttErrors": [
+        "dat don hang",
+        "gui yeu cau"
+      ],
+      "phoneticVariants": [
+        "dat don",
+        "thanh toan"
+      ],
+      "applicableWorkflow": "create_order",
+      "supportedActions": [
+        "submit",
+        "confirm_submit"
+      ],
+      "contextConstraints": [
+        "requires_explicit_confirmation"
+      ],
+      "sourceFile": "ondemand-monitoring-web/src/features/customer/pages/CreateOrder/components/OrderConversation.tsx"
+    },
+    {
+      "canonical": "Điều hướng bước",
+      "businessId": "action-navigate",
+      "category": "navigation",
+      "viAliases": [
+        "quay lại",
+        "bước trước",
+        "bước tiếp theo",
+        "tiếp tục",
+        "chuyển sang bước",
+        "bỏ qua bước này"
+      ],
+      "enAliases": [
+        "go back",
+        "previous step",
+        "next step",
+        "continue",
+        "skip step"
+      ],
+      "abbreviations": [
+        "back",
+        "next"
+      ],
+      "accentFreeVariants": [
+        "quay lai",
+        "buoc truoc",
+        "buoc tiep theo",
+        "tiep tuc",
+        "bo qua buoc nay"
+      ],
+      "commonSttErrors": [
+        "quay ve",
+        "buoc sau"
+      ],
+      "phoneticVariants": [
+        "quay lai",
+        "buoc truoc",
+        "tiep tuc"
+      ],
+      "applicableWorkflow": "create_order",
+      "supportedActions": [
+        "go_back",
+        "navigate_step",
+        "continue_workflow"
+      ],
+      "sourceFile": "ondemand-monitoring-web/src/features/customer/lib/createOrder/orderActionAgent.ts"
+    },
+    {
+      "canonical": "Hoàn tác & Chọn lại",
+      "businessId": "action-correction",
+      "category": "correction",
+      "viAliases": [
+        "chọn lại",
+        "đổi lại",
+        "đổi sang",
+        "hoàn tác",
+        "làm lại",
+        "chọn lại từ đầu",
+        "bỏ cái vừa chọn"
+      ],
+      "enAliases": [
+        "reselect",
+        "change",
+        "undo",
+        "redo",
+        "reset",
+        "start over"
+      ],
+      "abbreviations": [
+        "undo",
+        "redo"
+      ],
+      "accentFreeVariants": [
+        "chon lai",
+        "doi lai",
+        "doi sang",
+        "hoan tac",
+        "lam lai",
+        "chon lai tu dau",
+        "bo cai vua chon"
+      ],
+      "commonSttErrors": [
+        "chon lai dich vu",
+        "doi cai khac"
+      ],
+      "phoneticVariants": [
+        "chon lai",
+        "doi lai",
+        "hoan tac"
+      ],
+      "applicableWorkflow": "create_order",
+      "supportedActions": [
+        "reopen_selection",
+        "undo",
+        "redo",
+        "reset"
+      ],
+      "sourceFile": "ondemand-monitoring-web/src/features/customer/lib/createOrder/orderActionAgent.ts"
+    },
+    {
+      "canonical": "Nghiệm thu & Trạng thái",
+      "businessId": "topic-status",
+      "category": "order_status",
+      "viAliases": [
+        "nghiệm thu",
+        "trạng thái đơn",
+        "tiến độ nhiệm vụ",
+        "bàn giao"
+      ],
+      "enAliases": [
+        "acceptance",
+        "order status",
+        "mission progress",
+        "handover"
+      ],
+      "abbreviations": [
+        "nt"
+      ],
+      "accentFreeVariants": [
+        "nghiem thu",
+        "trang thai don",
+        "tien do nhiem vu",
+        "ban giao"
+      ],
+      "commonSttErrors": [
+        "nghiem tu",
+        "kiem tra ban giao"
+      ],
+      "phoneticVariants": [
+        "nghiem thu",
+        "ban giao"
+      ],
+      "applicableWorkflow": "both",
+      "supportedActions": [
+        "ask_business_rule"
+      ],
+      "sourceFile": "on-demand-monitoring-system/Python/voice-order/consultation_engine/drone_knowledge_base.py"
+    }
+  ]
+}

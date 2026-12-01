@@ -1,0 +1,76 @@
+{
+  "version": "16.0.0",
+  "extractedAt": "2026-11-30T15:30:31.690Z",
+  "note": "Seeded services extracted from ServiceCatalogSeedDataInitializer.java; live UUIDs and prices are always synchronized from GET /api/services at runtime.",
+  "services": [
+    {
+      "code": "CONSTRUCTION_MONITORING",
+      "name": "Giám sát công trình",
+      "description": "Ghi nhận hiện trạng và tiến độ thi công bằng hình ảnh, video từ drone.",
+      "imageUrl": "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1200&auto=format&fit=crop&q=80",
+      "sourceFile": "on-demand-monitoring-system/ondemandmonitoring/src/main/java/com/ondemandmonitoring/service/config/ServiceCatalogSeedDataInitializer.java",
+      "pricingSource": "runtime:/api/services + /api/services/{id}/pricing-estimate"
+    },
+    {
+      "code": "FACTORY_INSPECTION",
+      "name": "Kiểm tra nhà xưởng",
+      "description": "Kiểm tra mái, kết cấu bên ngoài và các vị trí khó tiếp cận bằng drone.",
+      "imageUrl": "https://images.unsplash.com/photo-1565793298595-6a879b1d9492?w=1200&auto=format&fit=crop&q=80",
+      "sourceFile": "on-demand-monitoring-system/ondemandmonitoring/src/main/java/com/ondemandmonitoring/service/config/ServiceCatalogSeedDataInitializer.java",
+      "pricingSource": "runtime:/api/services + /api/services/{id}/pricing-estimate"
+    },
+    {
+      "code": "AREA_MONITORING",
+      "name": "Giám sát khu vực",
+      "description": "Quan sát tổng thể, ghi nhận hiện trạng và các vị trí cần theo dõi trong khu vực.",
+      "imageUrl": "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1200&auto=format&fit=crop&q=80",
+      "sourceFile": "on-demand-monitoring-system/ondemandmonitoring/src/main/java/com/ondemandmonitoring/service/config/ServiceCatalogSeedDataInitializer.java",
+      "pricingSource": "runtime:/api/services + /api/services/{id}/pricing-estimate"
+    },
+    {
+      "code": "FOREST_MONITORING",
+      "name": "Giám sát rừng",
+      "description": "Quan sát hiện trạng rừng, theo dõi thảm thực vật và ghi nhận khu vực bất thường.",
+      "imageUrl": "https://images.unsplash.com/photo-1448375240586-882707db888b?w=1200&auto=format&fit=crop&q=80",
+      "sourceFile": "on-demand-monitoring-system/ondemandmonitoring/src/main/java/com/ondemandmonitoring/service/config/ServiceCatalogSeedDataInitializer.java",
+      "pricingSource": "runtime:/api/services + /api/services/{id}/pricing-estimate"
+    }
+  ],
+  "flightPurposes": [
+    {
+      "index": 1,
+      "code": "SURVEY_MONITORING",
+      "labelVi": "Đo đạc, khảo sát, giám sát từ trên cao"
+    },
+    {
+      "index": 2,
+      "code": "AGRICULTURE",
+      "labelVi": "Nông nghiệp"
+    },
+    {
+      "index": 3,
+      "code": "CONSTRUCTION_MONITORING",
+      "labelVi": "Giám sát tiến độ công trình"
+    },
+    {
+      "index": 4,
+      "code": "INDUSTRIAL_INSPECTION",
+      "labelVi": "Kiểm tra nhà xưởng và cơ sở sản xuất"
+    },
+    {
+      "index": 5,
+      "code": "AREA_MONITORING",
+      "labelVi": "Giám sát khu vực"
+    },
+    {
+      "index": 6,
+      "code": "FOREST_MONITORING",
+      "labelVi": "Giám sát tài nguyên rừng"
+    },
+    {
+      "index": 7,
+      "code": "OTHER",
+      "labelVi": "Mục đích khác"
+    }
+  ]
+}

@@ -40,11 +40,27 @@ function toHours(seconds: number | null | undefined): number {
   return Math.round((seconds / 3600) * 100) / 100
 }
 
+function formatHMS(seconds: number | null | undefined): string {
+  const total = Math.max(0, Math.round(seconds ?? 0))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  return `${h} giờ ${m} phút ${s} giây`
+}
+
+function shortDroneLabel(name: string | null | undefined, idx: number): string {
+  const raw = (name || `Drone ${idx + 1}`).trim()
+  if (raw.length <= 16) return raw
+  return `${raw.slice(0, 11)}…${raw.slice(-4)}`
+}
+
 type DronePoint = {
   name: string
   fullName: string
   lifetimeHours: number
+  lifetimeSeconds: number
   sinceMaintenanceHours: number
+  sinceMaintenanceSeconds: number
   cycles: number
 }
 
@@ -65,12 +81,14 @@ function DroneHoursTooltip({
         <strong>{d.lifetimeHours} giờ</strong>
       </div>
       <div className="rl-tooltip-row">
-        <span>Từ lần bảo trì gần nhất</span>
-        <strong>{d.sinceMaintenanceHours} giờ</strong>
+        <span>Thời gian đã hoạt động</span>
+        <strong>{formatHMS(d.lifetimeSeconds)}</strong>
       </div>
       <div className="rl-tooltip-row">
-        <span>Số chu kỳ bay</span>
-        <strong>{d.cycles} chu kỳ</strong>
+        <span>Từ lần bảo trì gần nhất</span>
+        <strong>
+          {d.sinceMaintenanceHours} giờ ({formatHMS(d.sinceMaintenanceSeconds)})
+        </strong>
       </div>
     </div>
   )
@@ -118,13 +136,12 @@ export function OverviewTab({
   const nonZeroHealth = healthSlices.filter((s) => s.value > 0)
 
   const droneHoursData: DronePoint[] = drones.slice(0, 10).map((d, idx) => ({
-    name:
-      d.deviceName.length > 13
-        ? `${d.deviceName.slice(0, 12)}…`
-        : d.deviceName || `Drone ${idx + 1}`,
-    fullName: d.deviceName,
+    name: shortDroneLabel(d.deviceName, idx),
+    fullName: d.deviceName || `Drone ${idx + 1}`,
     lifetimeHours: toHours(d.lifetimeActualSeconds),
+    lifetimeSeconds: d.lifetimeActualSeconds ?? 0,
     sinceMaintenanceHours: toHours(d.sinceMaintenanceSeconds),
+    sinceMaintenanceSeconds: d.sinceMaintenanceSeconds ?? 0,
     cycles: d.sinceMaintenanceCycles,
   }))
 

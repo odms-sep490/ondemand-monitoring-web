@@ -11,6 +11,7 @@ import {
 import { apiRequest } from '../../../shared/api/httpClient'
 import { useI18n } from '../../../shared/i18n'
 import { createAssistantVoiceUtterance } from '../../../shared/lib/assistantVoice'
+import { analyzeUtteranceV10 } from '../../customer/lib/createOrder/v10VoiceIntelligence'
 import {
   AIAnimatedMascot,
   type AIMascotState,
@@ -52,9 +53,11 @@ type BrowserSpeechRecognition = {
   abort: () => void
 }
 
+import { sanitizeMiMiSpeech } from '../../../shared/lib/mimiVoiceV14'
+
 type SpeechRecognitionCtor = new () => BrowserSpeechRecognition
 
-const PUBLIC_SPEECH_ENDPOINT = '/api/public/assistant/speech'
+const PUBLIC_SPEECH_ENDPOINT = '/api/public/assistant/speech/stream'
 const PUBLIC_CHAT_ENDPOINT = '/api/public/assistant/chat'
 const MAX_SPEECH_CACHE = 40
 const publicSpeechCache = new Map<string, Blob>()
@@ -67,9 +70,9 @@ function rememberSpeechBlob(key: string, blob: Blob) {
   publicSpeechCache.set(key, blob)
 }
 
-/** Split text into natural sentence chunks so ZeroTTS starts fast and streams gaplessly. */
+/** Split sanitized text into natural sentence chunks so ElevenLabs streams fast and gaplessly. */
 function splitSpeechChunks(text: string): string[] {
-  const cleaned = text.replace(/\s+/g, ' ').trim()
+  const cleaned = sanitizeMiMiSpeech(text)
   if (!cleaned) return []
   const raw = cleaned
     .split(/(?<=[.!?…;])\s+/)
@@ -325,20 +328,19 @@ export function ChatbotWidget() {
       setWaitingUnlock(false)
       const token = speechTokenRef.current
 
-      // For English, use native browser English voice; for Vietnamese, use Order's ZeroTTS (Mai Chi) voice.
+      // Primary TTS for Vietnamese: ElevenLabs MiMi Streaming TTS via /api/public/assistant/speech (with LRU cache).
       if (lang !== 'vi') {
         await speakWithBrowserFallback(text, msgId, token)
         return
       }
 
-      const chunks = seedAudioUrl ? [text] : splitSpeechChunks(text)
+      const chunks = splitSpeechChunks(text)
       if (chunks.length === 0) return
 
       const controller = new AbortController()
       speechAbortRef.current = controller
       setSpeakingMsgId(msgId)
-      const isSeedCached = Boolean(seedAudioUrl && publicSpeechCache.has(seedAudioUrl))
-      setLoadingVoice(!isSeedCached && !publicSpeechCache.has(chunks[0]))
+      setLoadingVoice(!publicSpeechCache.has(chunks[0].trim()))
 
       let sharedContext: AudioContext | null = null
       let sharedAnalyser: AnalyserNode | null = null
@@ -796,27 +798,50 @@ export function ChatbotWidget() {
     recognition.maxAlternatives = 1
 
     let finalTranscript = ''
+    let silenceTimer: number | undefined
+    const clearSilence = () => {
+      if (silenceTimer !== undefined) {
+        window.clearTimeout(silenceTimer)
+        silenceTimer = undefined
+      }
+    }
     recognition.onstart = () => setListening(true)
     recognition.onresult = (event) => {
+      stopSpeech()
       let combined = ''
       for (let i = 0; i < event.results.length; i++) {
         const res = event.results[i]
         combined += res[0].transcript
         if (res.isFinal) finalTranscript = combined.trim()
       }
+      if (combined.trim()) {
+        finalTranscript = combined.trim()
+        clearSilence()
+        silenceTimer = window.setTimeout(() => {
+          try {
+            recognition.stop()
+          } catch {
+            // ignore
+          }
+        }, 850)
+      }
       setInput(combined)
     }
     recognition.onerror = () => {
+      clearSilence()
       recognitionRef.current = null
       setListening(false)
     }
     recognition.onend = () => {
+      clearSilence()
       recognitionRef.current = null
       setListening(false)
       const spoken = finalTranscript.trim()
       if (spoken) {
         setInput('')
         setActiveChapterId(null)
+        const v10 = analyzeUtteranceV10(spoken, { workflow: 'landing' })
+        if (v10.isInterruptOrWait) return
         answer(spoken)
       }
     }

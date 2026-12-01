@@ -31,6 +31,8 @@ export type ApiRequestOptions = {
   signal?: AbortSignal
   headers?: Record<string, string>
   responseType?: 'json' | 'blob'
+  /** Abort and fail with code `TIMEOUT` when no response arrives in time. */
+  timeoutMs?: number
 }
 
 // Backend envelope shape, matches `ApiResponse` in
@@ -149,6 +151,7 @@ export async function apiRequest<T>(
     signal,
     headers: customHeaders,
     responseType = 'json',
+    timeoutMs,
   } = options
   const url = buildUrl(path, query)
   const headers = new Headers()
@@ -164,6 +167,13 @@ export async function apiRequest<T>(
 
   const transport = transportOverride ?? defaultTransport
 
+  const timeoutSignal =
+    timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs)
+  const requestSignal =
+    signal && timeoutSignal
+      ? AbortSignal.any([signal, timeoutSignal])
+      : (signal ?? timeoutSignal)
+
   let response: Response
   try {
     response = await transport(url, {
@@ -178,9 +188,16 @@ export async function apiRequest<T>(
               typeof body === 'string'
               ? body
               : JSON.stringify(body),
-      signal,
+      signal: requestSignal,
     })
   } catch (error) {
+    if (timeoutSignal?.aborted && !signal?.aborted) {
+      throw new ApiError(errorText[getLanguage()].unreachable, {
+        code: 'TIMEOUT',
+        method,
+        path,
+      })
+    }
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw error
     }

@@ -31,7 +31,7 @@ import {
   type ExecutionContext,
   type ParseContext,
 } from './orderActionAgent'
-import type { FlightPurpose, FormState, Step } from './types'
+import type { FlightPurpose, FormState } from './types'
 
 export type AutonomousV3Action =
   | AgentAction

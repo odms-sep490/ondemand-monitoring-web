@@ -32,7 +32,17 @@ export function warmUpBrowserVoices() {
   window.speechSynthesis.addEventListener?.('voiceschanged', () => void getVietnameseBrowserVoice(), { once: true })
 }
 
-export type BrowserSpeakHandlers = { onStart: () => void; onEnd: () => void; onError: () => void }
+export type BrowserSpeakHandlers = { onStart?: () => void; onEnd: () => void; onError: () => void }
+
+/** Immediately stops any ongoing browser speech synthesis utterance. */
+export function stopBrowserSpeech() {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return
+  try {
+    window.speechSynthesis.cancel()
+  } catch {
+    // ignore
+  }
+}
 
 /** Speaks `text`; returns false when no Vietnamese voice is available (use server TTS then). */
 export function speakWithBrowser(text: string, handlers: BrowserSpeakHandlers): boolean {
@@ -47,7 +57,7 @@ export function speakWithBrowser(text: string, handlers: BrowserSpeakHandlers): 
   let started = false
   utterance.onstart = () => {
     started = true
-    handlers.onStart()
+    handlers.onStart?.()
   }
   utterance.onend = () => handlers.onEnd()
   utterance.onerror = (event) => {

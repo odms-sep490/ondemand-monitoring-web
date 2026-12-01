@@ -1,0 +1,65 @@
+MiMi
+Drone
+Flycam
+Giám sát
+Giám sát khu vực
+Giám sát công trình
+Giám sát rừng
+Kiểm tra nhà xưởng
+Mục đích chuyến bay
+Mục đích bay
+Nội dung giám sát
+Mô tả yêu cầu
+Tệp đính kèm
+Vị trí giám sát
+Chi phí dự kiến
+Tiến độ thi công
+Chụp ảnh
+Quay video
+Chọn lại
+Quay lại
+Tiếp tục
+Xác nhận
+Thay đổi lựa chọn
+Đo đạc, khảo sát, giám sát từ trên cao
+Nông nghiệp
+Giám sát tiến độ công trình
+Kiểm tra nhà xưởng và cơ sở sản xuất
+Giám sát tài nguyên rừng
+Mục đích khác
+Báo cáo PDF
+Ảnh độ phân giải cao
+Video 4K
+Bản đồ khu vực
+Checklist
+Người liên hệ hiện trường
+Khung giờ bay
+Buổi sáng
+Buổi chiều
+Cái đầu tiên
+Cái thứ hai
+Cái thứ ba
+Bỏ qua
+Xóa mô tả
+Ghi thêm
+Gửi yêu cầu
+Chủ sở hữu
+Nhà thầu
+Giấy phép bay
+DJI Mavic 3 Enterprise
+DJI Mavic 3 Thermal
+Autel EVO II Dual 640T
+Dịch vụ giám sát
+Mô tả mục đích chuyến bay khác
+Mô tả yêu cầu giám sát
+Định dạng kết quả
+Người liên hệ tại hiện trường
+Số điện thoại liên hệ
+Vai trò với khu vực giám sát
+Ngày bắt đầu mong muốn
+Khung giờ bay ưu tiên
+Xác nhận gửi yêu cầu
+Xác nhận dịch vụ
+Xác nhận mục đích
+Xác nhận mô tả
+Hủy

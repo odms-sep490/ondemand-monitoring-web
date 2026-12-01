@@ -556,6 +556,14 @@ function wordMatches(word: string, words: string[]) {
 
 export type CatalogService = { id: string; name: string; isActive?: boolean }
 
+/** Catalog service as the voice agents see it; `defaultPrice` is the live catalog price. */
+export type AgentServiceOption = CatalogService & { description?: string; defaultPrice?: number | null }
+
+/** Customer-facing name of a time slot; the catalog may supply a name, a label or only hours. */
+export function preferredTimeLabel(slot: PreferredTimeCatalogItem) {
+  return slot.label ?? slot.name ?? [slot.startTime, slot.endTime].filter(Boolean).join(' - ')
+}
+
 const GENERIC_SERVICE_WORDS = new Set(['giam', 'sat', 'kiem', 'tra', 'dich', 'vu', 'goi'])
 
 export function matchServices(text: string, services: CatalogService[], threshold = 0.75) {
@@ -681,7 +689,7 @@ function parseRelativeDateVi(text: string, today: string): string | undefined {
   if (/\bthu\s*(?:nam|5)\b/.test(text)) return nextWeekday(today, 4)
   if (/\bthu\s*(?:sau|6)\b/.test(text)) return nextWeekday(today, 5)
   if (/\bthu\s*(?:bay|7)\b/.test(text)) return nextWeekday(today, 6)
-  if (/\bchu nhat\b/.test(text)) return nextWeekday(today, 0)
+  if (/\bchu nhat\b/.test(text) && !/\bhinh\s+chu\s+nhat\b/.test(text) && !/\b(khoan|khoanh|ve|vung)\b/.test(text)) return nextWeekday(today, 0)
   return undefined
 }
 
@@ -1342,6 +1350,17 @@ export type ExecutorHandlers = {
   getAccountContact?: () => { name?: string; phone?: string; email?: string } | null
   preferredTimes?: PreferredTimeCatalogItem[]
 }
+
+/** Checklist operations the page exposes to the agents. */
+export type AgentChecklistActions = Pick<
+  ExecutorHandlers,
+  | 'checklistSelectAll'
+  | 'checklistClearAll'
+  | 'checklistSelectMandatoryOnly'
+  | 'checklistToggleItem'
+  | 'checklistSetImages'
+  | 'checklistSetVideos'
+>
 
 export type ExecutionContext = {
   services: CatalogService[]
