@@ -377,14 +377,15 @@ export function CustomerResultReview({
                     component="div"
                     className="delivery-review-feedback"
                   >
-                    <Row gutter={[16, 12]}>
-                      <Col xs={24} md={8}>
+                    <Row gutter={[24, 16]} align="top">
+                      <Col xs={24} lg={8}>
                         <Form.Item
                           label={t.reasonLabel}
                           htmlFor={`reason-${item.roundItemId}`}
                         >
                           <Select
                             id={`reason-${item.roundItemId}`}
+                            size="large"
                             disabled={revisionLocked}
                             value={value.reasonCode}
                             onChange={(reasonCode: RevisionReasonCode) =>
@@ -397,7 +398,7 @@ export function CustomerResultReview({
                           />
                         </Form.Item>
                       </Col>
-                      <Col xs={24} md={16}>
+                      <Col xs={24} lg={16}>
                         <Form.Item
                           label={t.itemNote}
                           htmlFor={`note-${item.roundItemId}`}
@@ -406,7 +407,9 @@ export function CustomerResultReview({
                           <Input.TextArea
                             id={`note-${item.roundItemId}`}
                             disabled={revisionLocked}
-                            autoSize={{ minRows: 2, maxRows: 5 }}
+                            autoSize={{ minRows: 3, maxRows: 7 }}
+                            placeholder={t.itemNotePlaceholder}
+                            showCount
                             maxLength={2000}
                             value={value.note}
                             onChange={(event) =>

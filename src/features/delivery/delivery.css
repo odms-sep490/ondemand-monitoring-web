@@ -681,8 +681,36 @@
 .delivery-review-collapse .ant-collapse-content-box {
   padding: 16px;
 }
+.delivery-review-feedback {
+  padding: 18px;
+  border: 1px solid var(--d-border, #dce4ef);
+  border-radius: 12px;
+  background: var(--d-muted-surface, #f8faff);
+}
 .delivery-review-feedback .ant-form-item {
   margin-bottom: 0;
+}
+.delivery-review-feedback .ant-form-item-label { padding-bottom: 8px; }
+.delivery-review-feedback .ant-form-item-label > label {
+  height: auto;
+  color: var(--d-text, #172b4d);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.delivery-review-feedback .ant-select { width: 100%; }
+.delivery-review-feedback .ant-input {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.delivery-review-feedback .ant-input-data-count {
+  color: var(--d-muted, #64748b);
+  font-size: 11px;
+}
+@media (max-width: 600px) {
+  .delivery-review-feedback { padding: 14px 12px; }
 }
 .delivery-review-evidence-card .ant-checkbox-wrapper {
   min-width: 0;
