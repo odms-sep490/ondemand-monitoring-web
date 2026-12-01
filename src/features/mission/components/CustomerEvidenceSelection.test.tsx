@@ -364,7 +364,8 @@ describe('inspector delivery suggestions', () => {
     pending.resolve(assessment)
     expect(await screen.findByText('Content assessment')).toBeVisible()
     expect(screen.getByText('Uncertain')).toBeVisible()
-    expect(screen.getByText('Viewing angle · Mismatch')).toBeVisible()
+    expect(screen.getByText('Viewing angle')).toBeVisible()
+    expect(screen.getByText('Mismatch')).toBeVisible()
     expect(
       screen
         .getByText(assessment.criteria[0].observation)
