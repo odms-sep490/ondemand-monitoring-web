@@ -374,12 +374,12 @@ export interface MimiV20TurnResult {
 }
 
 export interface ChecklistActionsV20 {
-  checklistSelectAll?: () => void
-  checklistClearAll?: () => void
-  checklistSelectMandatoryOnly?: () => void
-  checklistToggleItem?: (index: number) => void
-  checklistSetImages?: (count: number) => void
-  checklistSetVideos?: (count: number) => void
+  checklistSelectAll?: () => unknown
+  checklistClearAll?: () => unknown
+  checklistSelectMandatoryOnly?: () => unknown
+  checklistToggleItem?: (index: number | undefined, keyword: string | undefined, selected: boolean) => unknown
+  checklistSetImages?: (count: number) => unknown
+  checklistSetVideos?: (count: number) => unknown
 }
 
 export function runMimiV20Turn(params: {
@@ -387,7 +387,7 @@ export function runMimiV20Turn(params: {
   form: FormState
   step: Step
   services: Array<{ id: string; name: string; defaultPrice?: number | null }>
-  preferredTimes?: Array<{ id: string; name: string }>
+  preferredTimes?: Array<{ id: string; name?: string; label?: string }>
   checklistValid: boolean
   checklistActions?: ChecklistActionsV20
   session: MimiV20SessionState
@@ -910,7 +910,7 @@ export function runMimiV20Turn(params: {
     if (itemMatch && /(bo|chon|tat|bat|toggle)/.test(norm)) {
       const num = Number(itemMatch[1])
       if (num >= 1) {
-        actions?.checklistToggleItem?.(num - 1)
+        actions?.checklistToggleItem?.(num - 1, undefined, !/(bo|tat)/.test(norm))
         toolName = 'update_checklist'
         toolResultMsg = `CHECKLIST_TOGGLE_ITEM=${num - 1}`
         return finalize(
@@ -1255,7 +1255,8 @@ export function runMimiV20Turn(params: {
         (/\bsang\b/.test(norm) && !/\b(doi sang|chuyen sang|qua sang)\b/.test(norm)))
 
     const matchedTime = preferredTimes.find((t) => {
-      const tn = normalizeVi(t.name)
+      const tn = normalizeVi(t.name ?? t.label ?? '')
+      if (!tn) return false
       if (norm.includes(tn)) return true
       if (wantsAfternoon && tn.includes('chieu')) return true
       if (wantsEvening && tn.includes('toi')) return true
@@ -1266,7 +1267,7 @@ export function runMimiV20Turn(params: {
       currentForm = { ...currentForm, preferredTimeId: matchedTime.id }
       mutated = true
       toolName = 'update_field'
-      updatedParts.push(`khung giờ ${matchedTime.name}`)
+      updatedParts.push(`khung giờ ${matchedTime.name ?? matchedTime.label ?? matchedTime.id}`)
     }
 
     if (updatedParts.length > 0) {
