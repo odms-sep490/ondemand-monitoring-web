@@ -1026,8 +1026,6 @@ export function MiMiFloatingVoiceAgent({
     checklistValid,
     v19UndoEngineRef.current.getSkippedOptionals(),
   )
-  const completedRequired = dynamicProgress.completedRequired
-  const totalRequired = dynamicProgress.totalRequired
   const progressPercent = dynamicProgress.percent
 
   return (
