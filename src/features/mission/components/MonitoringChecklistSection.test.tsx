@@ -716,7 +716,7 @@ describe('MonitoringChecklistSection', () => {
     expect(save).toHaveBeenCalledTimes(1)
     expect(refresh).toHaveBeenCalledOnce()
     fireEvent.click(
-      screen.getByText('Dùng dữ liệu mới (bỏ chỉnh sửa chưa lưu)'),
+      screen.getByText('Tải dữ liệu mới'),
     )
     expect(screen.getByLabelText('Ghi nhận thực hiện')).toHaveValue(
       'Mới từ server',
@@ -885,4 +885,16 @@ describe('distinct evidence in Pilot flight and upload workspaces', () => {
       ready: true, distinctImages: 5, missingImages: 0, missingFiles: 0, checklists: []}}} />)
     expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()
   })
+})
+
+
+it.each([true, false])('hides terminal Pilot status editing while keeping unfinished items editable (compact=%s)', compact => {
+  const common = { ...props, compact, completionOnly: true, hideAssessment: true, canAssess: false, canExecute: true }
+  const view = render(<MonitoringChecklistSection {...common}
+    data={{ ...data, executions: [{ ...item, executionStatus: 'COMPLETED' }] }} />)
+  expect(screen.queryByRole('button', { name: /Cập nhật trạng thái|Cập nhật mục/ })).toBeNull()
+  expect(screen.queryByRole('combobox')).toBeNull()
+  view.rerender(<MonitoringChecklistSection {...common}
+    data={{ ...data, executions: [{ ...item, executionStatus: 'IN_PROGRESS' }] }} />)
+  expect(view.container.querySelector(compact ? '.mc-edit' : '.odm-btn')).not.toBeNull()
 })

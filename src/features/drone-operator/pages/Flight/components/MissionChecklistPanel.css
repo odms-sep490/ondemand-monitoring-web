@@ -213,7 +213,7 @@
 
 .mission-checklist-surface .mc-form label {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 58%);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   margin: 0 0 8px;
@@ -648,3 +648,29 @@
 
 .mission-checklist-surface .ce-remaining strong { font-size: 11px; line-height: 1.4; }
 .mission-checklist-surface .ce-remaining span { color: #cbd5e1; font-size: 11px; font-weight: 400; line-height: 1.45; }
+
+.mission-checklist-surface .monitoring-item .mc-feedback {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-color: #674925;
+  background: #281e12;
+  color: #fcd7a1;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.mission-checklist-surface .mc-conflict {
+  margin: 4px 0 12px;
+  border-color: #33465e;
+  background: #0b1422;
+}
+.mission-checklist-surface .mc-conflict span { color: #aebed1; }
+.mission-checklist-surface .mc-conflict .mc-reload {
+  padding: 7px 12px;
+  border: 1px solid #3a5778;
+  border-radius: 7px;
+  background: #142a42;
+  color: #bfdbfe;
+}
+.mission-checklist-surface .mc-conflict .mc-reload:hover { background: #1b3654; }
+.mission-checklist-surface .mc-form-actions { gap: 8px; padding-top: 8px; }
+.mission-checklist-surface .mc-form-actions > button { flex: 1; }

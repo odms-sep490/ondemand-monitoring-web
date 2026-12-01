@@ -860,7 +860,10 @@ function ChecklistExecutionItem({
   assessmentOnly?: boolean
   completeOnAssessment?: boolean
 }) {
-  const editable = canExecute || canAssess
+  const canChangeStatus = allowedExecutionStatuses(item.executionStatus, rejected).some(
+    next => next !== item.executionStatus && (!completionOnly || next === 'COMPLETED'),
+  )
+  const editable = canAssess || (canExecute && (!completionOnly || canChangeStatus))
   const [editing, setEditing] = useState(false)
   const [base, setBase] = useState(item)
   const [status, setStatus] = useState(item.executionStatus)
@@ -1009,7 +1012,7 @@ function ChecklistExecutionItem({
           </header>
         )}
         {error && error !== 'assessmentReasonRequired' && (
-          <p role="alert">
+          <p className="mc-feedback" role="alert">
             {typeof error === 'string'
               ? t[error]
               : monitoringErrorMessage(error.cause)}
@@ -1150,9 +1153,12 @@ function ChecklistExecutionItem({
                   </label>
                 )}
               {conflict && (
-                <button type="button" className="odm-btn" onClick={reset}>
-                  {t.loadLatest}{' '}
-                </button>
+                <div className="mc-conflict">
+                  <span>{t.loadLatestHint}</span>
+                  <button type="button" className="odm-btn mc-reload" onClick={reset}>
+                    {t.loadLatest}
+                  </button>
+                </div>
               )}
               <div className="mc-form-actions">
                 <button
@@ -1214,7 +1220,7 @@ function ChecklistExecutionItem({
         </small>
       )}
       {error && error !== 'assessmentReasonRequired' && (
-        <p role="alert">
+        <p className="mc-feedback" role="alert">
           {typeof error === 'string'
             ? t[error]
             : monitoringErrorMessage(error.cause)}
@@ -1306,9 +1312,12 @@ function ChecklistExecutionItem({
               </label>
             )}
             {conflict && (
-              <button type="button" className="odm-btn" onClick={reset}>
-                  {t.loadLatest}{' '}
-                </button>
+              <div className="mc-conflict">
+                  <span>{t.loadLatestHint}</span>
+                  <button type="button" className="odm-btn mc-reload" onClick={reset}>
+                    {t.loadLatest}
+                  </button>
+                </div>
             )}
             <div className="monitoring-actions">
               <button
