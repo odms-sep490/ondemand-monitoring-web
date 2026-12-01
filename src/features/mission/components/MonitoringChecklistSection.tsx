@@ -1,4 +1,3 @@
-import { DeliveryQuantityNotice } from '../../delivery/DeliveryQuantityNotice'
 import { InfoCircleOutlined } from '@ant-design/icons'
 import { monitoringChecklistMessages } from './MonitoringChecklistSection.messages'
 import type {
@@ -344,13 +343,6 @@ function MonitoringChecklistContent({
       ? data.checklistEvidenceReady === false
       : !data.readyForSubmission
     : false
-  const showEvidenceQuantity = evidenceStage || data?.evidenceQuantity?.ready === false
-  const hasCustomerSelection = rows.some(row => row.customerSelectionEditable || row.evidence?.some(link => link.selectedForCustomer))
-  const quantityNotice = !locked && <DeliveryQuantityNotice
-    stage={showEvidenceQuantity ? 'evidence' : 'delivery'}
-    summary={showEvidenceQuantity ? data?.evidenceQuantity :
-      (canAssess || canSelectForCustomer || assessmentOnly) && hasCustomerSelection ? data?.deliveryQuantity : undefined}
-    checklistTitles={Object.fromEntries(rows.map(row => [row.orderChecklistItemId, row.content]))} />
   if (compact) {
     const progressCount = assessmentOnly && !completionReadiness ? assessed : done
     const activeId =
@@ -380,7 +372,6 @@ function MonitoringChecklistContent({
             </small>
           </span>
         </header>
-        {quantityNotice}
         <div className="mc-progress" aria-hidden="true">
           <span
             style={{
@@ -535,6 +526,7 @@ function MonitoringChecklistContent({
                       />
                       <ChecklistEvidencePanel
                         rejection={evidenceRejections?.[item.id]}
+                      selectionRows={rows}
                       inspectionView={assessmentOnly || canAssess || canSelectForCustomer}
                       canSelectForCustomer={canEditCustomerSelection(item)}
                       refreshing={loading || Boolean(error)}
@@ -639,7 +631,6 @@ function MonitoringChecklistContent({
           {t.reload}{' '}
         </button>
       </header>
-      {quantityNotice}
       {loading && !data && <p role="status">{t.loadingResult}</p>}
       {error ? (
         <div role="alert">
@@ -807,6 +798,7 @@ function MonitoringChecklistContent({
                     />
                     <ChecklistEvidencePanel
                       rejection={evidenceRejections?.[item.id]}
+                      selectionRows={rows}
                       inspectionView={assessmentOnly || canAssess || canSelectForCustomer}
                         canSelectForCustomer={canEditCustomerSelection(item)}
                         refreshing={loading || Boolean(error)}
@@ -1315,8 +1307,8 @@ function ChecklistExecutionItem({
             )}
             {conflict && (
               <button type="button" className="odm-btn" onClick={reset}>
-                {t.loadLatest}{' '}
-              </button>
+                  {t.loadLatest}{' '}
+                </button>
             )}
             <div className="monitoring-actions">
               <button

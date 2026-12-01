@@ -863,24 +863,24 @@ describe('distinct evidence in Pilot flight and upload workspaces', () => {
     distinctImages: 4, distinctVideos: 1, missingImages: 1, missingVideos: 0, missingFiles: 1,
     checklists: [{ checklistId: item.orderChecklistItemId, missingImages: 1, missingVideos: 0, missingFiles: 1 }], ready: false,
   }
-  it.each([true, false])('shows attached counts and removes the misleading enough-evidence mark (compact=%s)', compact => {
+  it.each([true, false])('keeps shortages at checklist level without the mission banner (compact=%s)', compact => {
     render(<MonitoringChecklistSection {...props} compact={compact} hideAssessment canAttach
       data={{...data, evidenceQuantity: shortfall, executions: [{...item, executionStatus: 'COMPLETED',
         minimumEvidenceCount: 1, eligibleEvidenceCount: 1, evidenceReady: true, evidenceRequirementSatisfied: true}]}} />)
-    expect(screen.getByText(/Đã gắn 4\/5 ảnh/)).toBeInTheDocument()
-    expect(screen.getByText('Chưa đủ ảnh/video riêng biệt cho nhiệm vụ', { exact: true })).toBeInTheDocument()
+    expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()
+    expect(document.querySelector('.delivery-quantity-notice')).toBeNull()
     expect(screen.queryByText('✓ Đã đủ bằng chứng')).toBeNull()
     expect(screen.queryByText('✓ Đã đủ bằng chứng hợp lệ')).toBeNull()
   })
-  it('shows attached evidence shortages to Inspector before a customer selection exists', () => {
+  it('omits mission quantity banners before Inspector customer selection', () => {
     render(<MonitoringChecklistSection {...props} canExecute={false} canAssess data={{...data, evidenceQuantity: shortfall,
       deliveryQuantity: {...shortfall, distinctImages: 0, distinctVideos: 0}}} />)
-    expect(screen.getByText(/Đã gắn 4\/5 ảnh/)).toBeInTheDocument()
+    expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()
     expect(screen.queryByText(/Đã chọn 0\/5 ảnh/)).toBeNull()
   })
-  it('clears the Pilot shortage after validated distinct media arrives', () => {
+  it('keeps mission quantity banners hidden as evidence changes', () => {
     const view=render(<MonitoringChecklistSection {...props} hideAssessment data={{...data, evidenceQuantity: shortfall}} />)
-    expect(screen.getByText(/Đã gắn 4\/5 ảnh/)).toBeInTheDocument()
+    expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()
     view.rerender(<MonitoringChecklistSection {...props} hideAssessment data={{...data, evidenceQuantity: {...shortfall,
       ready: true, distinctImages: 5, missingImages: 0, missingFiles: 0, checklists: []}}} />)
     expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()

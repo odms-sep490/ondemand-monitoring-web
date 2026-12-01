@@ -1,3 +1,4 @@
+import { mediaIdentity } from './evidenceIdentity'
 import type {
   MissionChecklistExecution,
   MissionChecklistResponse,
@@ -11,6 +12,7 @@ export function customerSelectionProgress(
   const evidence = (item.evidence ?? []).filter(
     (link) => ids.includes(link.evidenceId) && link.eligibleForFinalApproval,
   )
+  const unique = new Set(evidence.map(mediaIdentity)).size === evidence.length
   const images = evidence.filter((link) => link.mediaType === 'IMAGE').length
   const videos = evidence.filter((link) => link.mediaType === 'VIDEO').length
   const total = images + videos
@@ -20,7 +22,7 @@ export function customerSelectionProgress(
     const minVideos = item.minimumVideoCount ?? 0
     return {
       valid:
-        evidence.length === ids.length &&
+        unique && evidence.length === ids.length &&
         images >= minImages &&
         videos >= minVideos,
       surplus: images > minImages || videos > minVideos,
@@ -30,7 +32,7 @@ export function customerSelectionProgress(
   const matching = type === 'IMAGE' ? images : type === 'VIDEO' ? videos : total
   return {
     valid:
-      evidence.length === ids.length &&
+      unique && evidence.length === ids.length &&
       matching >= minimum &&
       (type !== 'IMAGE_AND_VIDEO' || (images > 0 && videos > 0)),
     surplus: total > Math.max(minimum, type === 'IMAGE_AND_VIDEO' ? 2 : 0),

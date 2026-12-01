@@ -5,6 +5,7 @@ import { evidenceCandidatePage } from '../lib/evidenceCandidatePage'
 import { VideoThumbnail } from '../../../shared/components/media/VideoThumbnail'
 import { getUploadMediaStatusLabel } from '../../drone-operator/pages/UploadMedia/uploadMediaHelpers'
 import { CustomerEvidenceSelection } from './CustomerEvidenceSelection'
+import { EvidenceTransferControl } from './EvidenceTransferControl'
 import { ChecklistEvidencePicker } from './ChecklistEvidencePicker'
 import { getLanguage, useI18n } from '../../../shared/i18n'
 import { checklistEvidencePanelMessages } from './ChecklistEvidencePanel.messages'
@@ -90,6 +91,7 @@ function MissionEvidencePanel({
   hideAssessmentRequirement = false,
   canSelectForCustomer = false,
   inspectionView = false,
+  selectionRows,
   refreshing = false,
   rejection,
   refresh,
@@ -106,6 +108,7 @@ function MissionEvidencePanel({
   hideAssessmentRequirement?: boolean
   canSelectForCustomer?: boolean
   inspectionView?: boolean
+  selectionRows?: MissionChecklistExecution[]
   rejection?: ChecklistEvidenceRejections[string]
   /** Keep the mounted review state while background data is being revalidated. */
   refreshing?: boolean
@@ -234,7 +237,7 @@ function MissionEvidencePanel({
     .filter((media) => !needle || media.fileName.toLowerCase().includes(needle))
     .sort((a, b) => Number(b.attachable) - Number(a.attachable))
   const attached = (media: EvidenceCandidate) =>
-    media.alreadyAttachedExecutionIds.includes(item.id) ||
+    Boolean(media.alreadyAttachedExecutionIds.length) ||
     Boolean(item.evidence?.some((link) => link.mediaId === media.mediaId))
   const allAttached = eligible.length > 0 && eligible.every(attached)
   const hasNext = hasMoreCandidates
@@ -256,7 +259,7 @@ function MissionEvidencePanel({
       ?.filter(
         (reason) =>
           (!hideAssessmentRequirement || reason !== 'ASSESSMENT_REQUIRED') &&
-          !(compact && remaining > 0 && reason === 'INSUFFICIENT_EVIDENCE') &&
+          !(compact && remaining > 0 && ['INSUFFICIENT_EVIDENCE', 'EVIDENCE_MEDIA_QUANTITY_NOT_MET', 'EXECUTION_NOT_COMPLETED'].includes(reason)) &&
           !(
             compact && links.some((link) => link.ineligibilityReason === reason)
           ),
@@ -281,6 +284,12 @@ function MissionEvidencePanel({
           </p>
         )
       })
+  const transferAction = (link: NonNullable<MissionChecklistExecution['evidence']>[number]) =>
+    canAttach && canDetach && attachCandidates && selectionRows ? (
+      <EvidenceTransferControl missionId={missionId} mediaId={link.mediaId}
+        mediaType={link.mediaType} fileName={link.fileName} source={item} rows={selectionRows}
+        disabled={busy || refreshing} forget={evidenceDetached} refresh={refresh} />
+    ) : null
   const compactBody = (
     <>
       {!showInspectionGallery && (
@@ -297,8 +306,9 @@ function MissionEvidencePanel({
       {unableToVerify ? (
         <p className="ce-unable-note">{unableExplanation}</p>
       ) : remaining > 0 ? (
-        <p className="ce-remaining">
-          {t.remaining(remaining)}
+        <p className="ce-remaining" role="status">
+          <strong>{t.remaining(remaining)}</strong>
+          <span>{t.addEvidenceHint}</span>
         </p>
       ) : null}
       {renderBlockingReasons()}
@@ -373,6 +383,7 @@ function MissionEvidencePanel({
                     <details className="ce-more">
                       <summary aria-label={t.moreActions}>⋮</summary>
                       <div className="ce-menu">
+                        {transferAction(link)}
                         {canDetach && (
                           <button
                             type="button"
@@ -532,14 +543,16 @@ function MissionEvidencePanel({
                     </p>
                     <div className="checklist-evidence-actions">
                       {canDetach && (
-                        <button
-                          type="button"
-                          className="odm-btn"
-                          disabled={busy || refreshing}
-                          onClick={() => void detachEvidence(link)}
-                        >
-                          {isRejected(link) ? t.detachRejected : t.detach}{' '}
-                        </button>
+                        <details className="ce-more">
+                          <summary aria-label={t.moreActions}>⋮</summary>
+                          <div className="ce-menu">
+                            {transferAction(link)}
+                            <button type="button" disabled={busy || refreshing}
+                              onClick={() => void detachEvidence(link)}>
+                              {isRejected(link) ? t.detachRejected : t.detach}
+                            </button>
+                          </div>
+                        </details>
                       )}
                     </div>
                   </div>
@@ -569,6 +582,7 @@ function MissionEvidencePanel({
           disabled={refreshing}
           requiredType={item.requiredEvidenceType}
           executionId={item.id}
+          executions={selectionRows}
           alreadyAttached={(item.evidence ?? []).map((link) => link.mediaId)}
           loadCandidates={loadCandidates}
           onClose={closePicker}
@@ -658,7 +672,8 @@ function MissionEvidencePanel({
                   allAttached &&
                   shown.length > 0 && (
                     <p className="checklist-candidates-empty">
-                      {hasNext || page > 0 ? t.pageAttached : t.allAttached}
+                      {shown.some(media => media.alreadyAttachedExecutionIds.some(id => id !== item.id))
+                        ? t.ownedPage : hasNext || page > 0 ? t.pageAttached : t.allAttached}
                     </p>
                   )}
                 <ul className="checklist-candidate-list">
@@ -759,7 +774,7 @@ function MissionEvidencePanel({
                           })
                         }
                       >
-                        {attached(media) ? t.attached : t.attach}
+                        {media.alreadyAttachedExecutionIds.some(id => id !== item.id) ? t.otherOwner : attached(media) ? t.attached : t.attach}
                       </button>
                     </li>
                   ))}

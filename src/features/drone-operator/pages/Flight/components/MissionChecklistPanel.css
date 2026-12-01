@@ -552,7 +552,9 @@
 }
 
 .mission-checklist-surface .checklist-evidence.is-compact .ce-remaining {
-  padding: 4px 7px;
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
   border: 1px solid #60491a;
   border-radius: 7px;
   background: #2b220f;
@@ -643,3 +645,6 @@
   background: #17344e;
   color: #e0f2fe;
 }
+
+.mission-checklist-surface .ce-remaining strong { font-size: 11px; line-height: 1.4; }
+.mission-checklist-surface .ce-remaining span { color: #cbd5e1; font-size: 11px; font-weight: 400; line-height: 1.45; }

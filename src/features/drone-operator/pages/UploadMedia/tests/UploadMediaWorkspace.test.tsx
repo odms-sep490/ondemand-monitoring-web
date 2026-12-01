@@ -8,6 +8,7 @@ import {
   render as renderComponent,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import { ConfigProvider } from 'antd'
 import type { ReactNode } from 'react'
@@ -347,7 +348,36 @@ describe('Upload media and monitoring workspace', () => {
       screen.queryByRole('progressbar', { name: 'ảnh/video đã tải lên' }),
     ).not.toBeInTheDocument()
   })
-  it('allows one capture to target multiple historical checklist executions', async () => {
+  it('moves an uploaded media card directly without uploading or attaching again', async () => {
+    vi.mocked(missionApi.getPermissions).mockResolvedValue({
+      ...permissions, canAttachChecklistEvidence: true, canDetachChecklistEvidence: true,
+    })
+    vi.mocked(operatorMediaApi.reviewItems).mockResolvedValue([{ ...media, backendMediaId: 'owned', status: 'AVAILABLE' }])
+    const snapshot = await checklistExecutionApi.getMissionChecklistExecutions('m')
+    const source = snapshot.executions[0]
+    vi.mocked(checklistExecutionApi.getMissionChecklistExecutions).mockResolvedValue({
+      ...snapshot, executions: [
+        { ...source, evidence: [{ mediaId: 'owned', evidenceId: 'link' }] as typeof source.evidence },
+        { ...source, id: 'target', content: 'North fence', version: 2 },
+      ],
+    })
+    const transfer = vi.spyOn(checklistEvidenceApi, 'transfer').mockResolvedValue(undefined)
+    const upload = vi.spyOn(operatorMediaApi, 'upload')
+    const attach = vi.spyOn(checklistEvidenceApi, 'batch')
+    render(<UploadMediaPage missionId="m" />)
+    fireEvent.click(await screen.findByLabelText('Thêm thao tác'))
+    fireEvent.click(screen.getByRole('button', { name: 'Chuyển bằng chứng' }))
+    fireEvent.change(await screen.findByLabelText('Chọn mục nhận bằng chứng'), { target: { value: 'target' } })
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Chuyển bằng chứng' }))
+    await waitFor(() => expect(transfer).toHaveBeenCalledExactlyOnceWith('m', {
+      mediaId: 'owned', sourceExecutionId: source.id, targetExecutionId: 'target',
+      sourceExpectedVersion: source.version, targetExpectedVersion: 2,
+    }))
+    expect(upload).not.toHaveBeenCalled()
+    expect(attach).not.toHaveBeenCalled()
+  })
+
+  it('queues one capture for the final selected checklist execution', async () => {
     vi.mocked(missionApi.getPermissions).mockResolvedValue({
       ...permissions,
       canUploadMedia: true,
@@ -385,10 +415,9 @@ describe('Upload media and monitoring workspace', () => {
       await screen.findByRole('checkbox', { name: /Quan sát hàng rào/ }),
     )
     fireEvent.click(screen.getByRole('checkbox', { name: /Khu vực phía Bắc/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Gắn vào 2 mục' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Gắn vào 1 mục' }))
     await waitFor(() =>
       expect(attach.mock.calls.flatMap((call) => call[2])).toEqual([
-        { executionId: 'e', expectedVersion: 4 },
         { executionId: 'e2', expectedVersion: 2 },
       ]),
     )
@@ -787,7 +816,7 @@ it('passes correction readiness to the checklist presentation despite a previous
   expect(view.container.querySelector('.mc-row')).not.toHaveTextContent('Hoàn thành')
 })
 
-it('shows distinct attached evidence shortage in the Pilot upload library', async () => {
+it('keeps the Pilot upload library free of the redundant mission quantity banner', async () => {
   active.status='IN_PROGRESS'
   const base=await checklistExecutionApi.getMissionChecklistExecutions('m')
   vi.mocked(checklistExecutionApi.getMissionChecklistExecutions).mockResolvedValue({...base, evidenceQuantity: {
@@ -796,6 +825,6 @@ it('shows distinct attached evidence shortage in the Pilot upload library', asyn
     checklists: [{checklistId: 'h',missingImages: 1,missingVideos: 0,missingFiles: 1}],ready: false,
   }})
   render(<UploadMediaPage missionId="m" mode="media" />)
-  expect(await screen.findByText(/Đã gắn 4\/5 ảnh/)).toBeInTheDocument()
-  expect(screen.getByText('Chưa đủ ảnh/video riêng biệt cho nhiệm vụ')).toBeInTheDocument()
+  await waitFor(() => expect(checklistExecutionApi.getMissionChecklistExecutions).toHaveBeenCalled())
+  expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()
 })

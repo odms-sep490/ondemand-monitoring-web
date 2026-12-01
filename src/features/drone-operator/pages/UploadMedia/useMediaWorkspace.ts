@@ -30,6 +30,8 @@ import type { BackendMission } from '../../api/liveMission'
 const mediaWorkspaceMessages = defineMessages({
   vi: {
     checklistItemNotInMission: 'Mục checklist không còn thuộc Mission này.',
+    chooseOne: 'Chọn một mục để gắn bằng chứng.',
+    owned: 'Tệp đã gắn vào mục khác. Mở mục đó để chuyển bằng chứng.',
     attachFailed: 'Không gắn được bằng chứng.',
     pcBackupUploadFailed: 'Không upload được bản sao PC',
     filesQueuedForValidation: (count: number) =>
@@ -42,6 +44,8 @@ const mediaWorkspaceMessages = defineMessages({
   en: {
     checklistItemNotInMission:
       'The checklist item no longer belongs to this Mission.',
+    chooseOne: 'Choose one checklist item for this file.',
+    owned: 'This file is attached to another item. Open that item to move the evidence.',
     attachFailed: 'Unable to attach evidence.',
     pcBackupUploadFailed: 'Unable to upload PC backup copy',
     filesQueuedForValidation: (count: number) =>
@@ -175,15 +179,16 @@ export function useMediaWorkspace({
       // Fetch fresh package/versions for an explicit attach retry, never re-transfer the file.
       const latest =
         await checklistExecutionApi.getMissionChecklistExecutions(missionId)
-      const targets = ids.map((id) => {
-        const row = latest.executions.find((execution) => execution.id === id)
-        if (!row)
-          throw new Error(
-            mediaWorkspaceMessages[getLanguage()].checklistItemNotInMission,
-          )
-        return { executionId: id, expectedVersion: row.version }
-      })
-      await checklistEvidenceApi.batch(missionId, mediaId, targets)
+      if (ids.length !== 1) throw new Error(mediaWorkspaceMessages[getLanguage()].chooseOne)
+      const owners = latest.executions.filter(row => row.evidence?.some(link => link.mediaId === mediaId))
+      if (owners.some(row => row.id !== ids[0])) throw new Error(mediaWorkspaceMessages[getLanguage()].owned)
+      const row = latest.executions.find(execution => execution.id === ids[0])
+      if (!row || row.fulfilledByMissionId)
+        throw new Error(mediaWorkspaceMessages[getLanguage()].checklistItemNotInMission)
+      if (!owners.length)
+        await checklistEvidenceApi.batch(missionId, mediaId, [
+          { executionId: row.id, expectedVersion: row.version },
+        ])
       setAttachFailures((previous) => {
         const next = { ...previous }
         delete next[item.localMediaId]

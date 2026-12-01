@@ -6,6 +6,7 @@ export const checklistEvidencePanelMessages = defineMessages({
     inspectorReason: 'Lý do',
     detachRejected: 'Gỡ tệp chưa đạt',
     remaining: (count: number) => `Còn thiếu ${count} bằng chứng hợp lệ`,
+    addEvidenceHint: 'Thêm ảnh/video phù hợp để hoàn tất mục này.',
     imageOnly: 'Chỉ ảnh',
     videoOnly: 'Chỉ video',
     imageAndVideo: 'Ảnh và video',
@@ -13,7 +14,7 @@ export const checklistEvidencePanelMessages = defineMessages({
     evidenceVideo: 'Video bằng chứng',
     evidenceImage: 'Ảnh bằng chứng',
     detachConfirm:
-      'Gỡ tệp này khỏi checklist? Bạn cần gắn tệp thay thế nếu chưa đủ bằng chứng yêu cầu.',
+      'Gỡ tệp này khỏi checklist? Nếu không còn được sử dụng, tệp sẽ tự xóa sau thời gian chờ. Gắn lại trước khi dọn để giữ tệp. Tệp đã bàn giao được giữ nguyên.',
     ineligible:
       'Ảnh/video không phù hợp. Chọn đúng loại ảnh/video và nguồn bằng chứng được hỗ trợ.',
     updateFailed:
@@ -60,6 +61,8 @@ export const checklistEvidencePanelMessages = defineMessages({
     typeMismatchPrefix: 'Loại ảnh/video không phù hợp yêu cầu (',
     cannotAttach: 'Không thể gắn',
     attached: 'Đã gắn',
+    otherOwner: 'Đã gắn ở mục khác',
+    ownedPage: 'Các tệp phù hợp trên trang này đã được gắn. Mở mục đang giữ tệp để chuyển.',
     attach: 'Gắn ảnh/video',
     previous: 'Trang trước',
     next: 'Trang sau',
@@ -72,6 +75,7 @@ export const checklistEvidencePanelMessages = defineMessages({
     view: 'Xem',
     reasons: {
       EVIDENCE_MEDIA_QUANTITY_NOT_MET: 'Chưa đủ ảnh/video riêng biệt cho nhiệm vụ. Hãy chụp/quay và gắn bổ sung.',
+      CUSTOMER_MEDIA_ALREADY_SELECTED: 'Lựa chọn bàn giao đã thay đổi. Hãy tải lại checklist và chọn tệp thuộc mục này.',
       DELIVERY_MEDIA_QUANTITY_NOT_MET: 'Chưa đủ ảnh/video riêng biệt để bàn giao.',
       EVIDENCE_SOURCE_NOT_ELIGIBLE:
         'Nguồn ảnh/video không hợp lệ. Bằng chứng hỗ trợ máy ảnh trên drone và ảnh vệ tinh của hệ thống.',
@@ -107,6 +111,7 @@ export const checklistEvidencePanelMessages = defineMessages({
     inspectorReason: 'Reason',
     detachRejected: 'Remove failed file',
     remaining: (count: number) => `Missing ${count} valid evidence files`,
+    addEvidenceHint: 'Add matching images or videos to complete this item.',
     imageOnly: 'Images only',
     videoOnly: 'Videos only',
     imageAndVideo: 'Images and videos',
@@ -114,7 +119,7 @@ export const checklistEvidencePanelMessages = defineMessages({
     evidenceVideo: 'Evidence video',
     evidenceImage: 'Evidence image',
     detachConfirm:
-      'Remove this file from the checklist? Attach a replacement if the evidence requirements are not met.',
+      'Remove this file from the checklist? If no longer in use, the file will be automatically deleted after a waiting period. Reattach it before cleanup to keep it. Delivered files are protected.',
     ineligible:
       'This file is not eligible. Select the required image/video type and a supported evidence source.',
     updateFailed:
@@ -161,6 +166,8 @@ export const checklistEvidencePanelMessages = defineMessages({
     typeMismatchPrefix: 'The file type does not meet the requirement (',
     cannotAttach: 'Cannot attach',
     attached: 'Attached',
+    otherOwner: 'Attached to another item',
+    ownedPage: 'Eligible files on this page are already attached. Open the current item to move a file.',
     attach: 'Attach media',
     previous: 'Previous page',
     next: 'Next page',
@@ -173,6 +180,7 @@ export const checklistEvidencePanelMessages = defineMessages({
     view: 'View',
     reasons: {
       EVIDENCE_MEDIA_QUANTITY_NOT_MET: 'Not enough distinct evidence files for this mission. Capture and attach more files.',
+      CUSTOMER_MEDIA_ALREADY_SELECTED: 'The delivery selection changed. Reload the checklist and select files attached to this item.',
       DELIVERY_MEDIA_QUANTITY_NOT_MET: 'Not enough distinct images/videos for delivery.',
       EVIDENCE_SOURCE_NOT_ELIGIBLE:
         'Unsupported evidence source. Use a drone camera file or a supported system satellite image.',

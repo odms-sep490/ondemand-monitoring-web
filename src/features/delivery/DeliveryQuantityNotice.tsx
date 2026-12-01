@@ -4,16 +4,13 @@ import type { DeliveryQuantitySummary } from './deliveryQuantity'
 export function DeliveryQuantityNotice({
   summary,
   checklistTitles,
-  stage = 'delivery',
 }: {
   summary?: DeliveryQuantitySummary | null
   checklistTitles?: Record<string, string>
-  stage?: 'evidence' | 'delivery'
 }) {
   const { lang } = useLanguage()
   if (!summary || summary.ready) return null
   const vi = lang === 'vi'
-  const evidence = stage === 'evidence'
   return (
     <div
       role="alert"
@@ -29,13 +26,13 @@ export function DeliveryQuantityNotice({
     >
       <strong>
         {vi
-          ? evidence ? 'Chưa đủ ảnh/video riêng biệt cho nhiệm vụ' : 'Chưa đủ ảnh/video riêng biệt để gửi khách hàng'
-          : evidence ? 'Not enough distinct evidence files for this mission' : 'Not enough distinct files for customer delivery'}
+          ? 'Chưa đủ ảnh/video riêng biệt để gửi khách hàng'
+          : 'Not enough distinct files for customer delivery'}
       </strong>
       <p style={{ margin: '4px 0' }}>
         {vi
-          ? `${evidence ? 'Đã gắn' : 'Đã chọn'} ${summary.distinctImages}/${summary.requiredImages} ảnh · ${summary.distinctVideos}/${summary.requiredVideos} video riêng biệt.`
-          : `${evidence ? 'Attached' : 'Selected'} ${summary.distinctImages}/${summary.requiredImages} distinct images · ${summary.distinctVideos}/${summary.requiredVideos} distinct videos.`}
+          ? `Đã chọn ${summary.distinctImages}/${summary.requiredImages} ảnh · ${summary.distinctVideos}/${summary.requiredVideos} video riêng biệt.`
+          : `Selected ${summary.distinctImages}/${summary.requiredImages} distinct images · ${summary.distinctVideos}/${summary.requiredVideos} distinct videos.`}
       </p>
       <p style={{ margin: '4px 0' }}>
         {vi
@@ -59,8 +56,8 @@ export function DeliveryQuantityNotice({
         )}
       <small>
         {vi
-          ? evidence ? 'Có thể gắn chung media, nhưng mỗi tệp chỉ tính một lần vào định mức nhiệm vụ. Hãy chụp/quay thêm và gắn vào mục còn thiếu trước khi hoàn tất. Chỉ tính tệp đã tải lên và xác thực.' : 'Có thể dùng chung media làm bằng chứng, nhưng mỗi tệp chỉ tính một lần vào định mức bàn giao. Tệp dư ở mục khác không bù cho checklist còn thiếu.'
-          : evidence ? 'Shared evidence counts once toward mission quantities. Capture and attach more files before finishing. Only uploaded, validated files count.' : 'Evidence can be shared, but each file counts once toward delivery quantities. Surplus in another checklist cannot cover a shortfall.'}
+          ? 'Mỗi mục cần đủ số ảnh/video riêng biệt đã chọn để bàn giao.'
+          : 'Select enough distinct images and videos for each checklist.'}
       </small>
     </div>
   )

@@ -42,9 +42,9 @@ export function MediaChecklistAttachment({
       .map((row) => row.id),
   )
   const compatible = (row: MissionChecklistExecution) =>
-    !mediaType ||
-    (!(row.requiredEvidenceType === 'IMAGE' && mediaType !== 'IMAGE') &&
-      !(row.requiredEvidenceType === 'VIDEO' && mediaType !== 'VIDEO'))
+    !row.fulfilledByMissionId && (!mediaType ||
+      (!(row.requiredEvidenceType === 'IMAGE' && mediaType !== 'IMAGE') &&
+      !(row.requiredEvidenceType === 'VIDEO' && mediaType !== 'VIDEO')))
   const selected = new Set(
     draft.filter(
       (id) =>
@@ -83,9 +83,9 @@ export function MediaChecklistAttachment({
       <Button
         block
         icon={<LinkOutlined aria-hidden="true" />}
-        disabled={disabled || executions.length === 0}
+        disabled={disabled || executions.length === 0 || attachedIds.size > 0}
         onClick={() => {
-          setDraft(selectedIds.filter((id) => !attachedIds.has(id)))
+          setDraft(selectedIds.slice(0, 1))
           setSearch('')
           setFailed(false)
           setNotice(null)
@@ -159,9 +159,7 @@ export function MediaChecklistAttachment({
                 loading={saving}
                 disabled={
                   disabled ||
-                  (mediaId
-                    ? selected.size === 0
-                    : selected.size === 0 && selectedIds.length === 0)
+                  selected.size !== 1 || attachedIds.size > 0
                 }
                 onClick={() => void save()}
               >
@@ -186,30 +184,6 @@ export function MediaChecklistAttachment({
             onChange={(event) => setSearch(event.target.value)}
           />
           <div className="media-checklist-picker__tools">
-            <Button
-              type="link"
-              disabled={
-                saving ||
-                disabled ||
-                !visible.some(
-                  (row) => !attachedIds.has(row.id) && compatible(row),
-                )
-              }
-              onClick={() =>
-                setDraft([
-                  ...new Set([
-                    ...draft,
-                    ...visible
-                      .filter(
-                        (row) => !attachedIds.has(row.id) && compatible(row),
-                      )
-                      .map((row) => row.id),
-                  ]),
-                ])
-              }
-            >
-              {t.selectVisible}
-            </Button>
             <Button
               type="text"
               disabled={saving || selected.size === 0}
@@ -240,7 +214,7 @@ export function MediaChecklistAttachment({
                   onChange={(event) =>
                     setDraft((previous) =>
                       event.target.checked
-                        ? [...new Set([...previous, row.id])]
+                        ? [row.id]
                         : previous.filter((id) => id !== row.id),
                     )
                   }

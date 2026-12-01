@@ -15,7 +15,7 @@ export function ChecklistEvidencePicker({
   missionId,
   open,
   requiredType,
-  executionId,
+  executions,
   alreadyAttached = [],
   loadCandidates,
   onClose,
@@ -27,6 +27,7 @@ export function ChecklistEvidencePicker({
   open: boolean
   requiredType?: string
   executionId?: string
+  executions?: ReadonlyArray<{ id: string; content: string }>
   alreadyAttached?: string[]
   loadCandidates?: EvidenceCandidateLoader
   onClose: () => void
@@ -100,7 +101,7 @@ export function ChecklistEvidencePicker({
       ) ||
       (allowManualBackup && item.status === 'MANUAL_UPLOAD_REQUIRED')) &&
     !alreadyAttached.includes(item.mediaId) &&
-    !(executionId && item.alreadyAttachedExecutionIds?.includes(executionId)) &&
+    !item.alreadyAttachedExecutionIds?.length &&
     (requiredType === 'IMAGE'
       ? item.mediaType === 'IMAGE'
       : requiredType === 'VIDEO'
@@ -230,6 +231,16 @@ export function ChecklistEvidencePicker({
               </div>
               <span className="checklist-evidence-picker-info">
                 <span title={item.fileName}>{item.fileName}</span>
+                {Boolean(item.alreadyAttachedExecutionIds?.length) && (
+                  <small className="checklist-picker-ownership">
+                    <span className="checklist-picker-attached">{t.owned}</span>
+                    {executions?.filter(row => item.alreadyAttachedExecutionIds.includes(row.id)).map(row => (
+                      <span key={row.id} className="checklist-picker-owner" title={row.content}>
+                        {row.content}
+                      </span>
+                    ))}
+                  </small>
+                )}
                 <small>{item.mediaType === 'VIDEO' ? t.video : t.image}</small>
               </span>
               <MediaInspectionAction missionId={missionId}
