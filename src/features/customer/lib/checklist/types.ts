@@ -64,6 +64,9 @@ export type ChecklistUpdatePayload = {
 }
 
 export type ChecklistSnapshot = {
+  managerNote?: string | null
+  duplicateOfItemId?: string | null
+  duplicateOfItemContent?: string | null
   guidanceVersion?: number
   guidanceConfirmedVersion?: number | null
   guidanceReady?: boolean

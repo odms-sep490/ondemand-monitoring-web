@@ -2,7 +2,7 @@ import { getLanguage } from '../../../shared/i18n'
 import { guidanceMessages } from '../ManagerPricing/guidance.messages'
 import { ApiError } from '../../../shared/api/httpClient'
 import { customerFinancePanelMessages } from './CustomerFinancePanel.messages'
-import type { CustomerQuote } from '../types'
+import type { CustomerQuote, Invoice } from '../types'
 import { pricingDescription } from '../../../shared/lib/pricingPresentation'
 
 export function isNotFound(error: unknown) {
@@ -47,4 +47,10 @@ export function lineText(
   const text = pricingDescription(row.description)
   const prefix = checklistName ? `${checklistName} · ` : ''
   return prefix && text.startsWith(prefix) ? text.slice(prefix.length) : text
+}
+
+/** Terminal order state takes precedence over the historical quote acceptance. */
+export function isFinanceCancelled(invoice?: Invoice | null, quote?: CustomerQuote | null) {
+  return invoice?.status === 'CANCELLED' || invoice?.status === 'REFUNDED' ||
+    Boolean(invoice?.orderCancellationReason || quote?.orderCancellationReason)
 }

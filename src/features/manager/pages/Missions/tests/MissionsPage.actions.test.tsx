@@ -67,11 +67,14 @@ it('refreshes after a realtime event without replacing the existing table while 
   expect(screen.getByText('MS-SOURCE')).toBeInTheDocument()
 })
 
-it('reconciles on focus when no websocket event arrives', async () => {
+it('keeps data on focus and reconciles only when Refresh is clicked without websocket events', async () => {
   render(<MissionsPage />)
   await screen.findByText('Khách yêu cầu chỉnh sửa')
   vi.mocked(missionActionsApi.list).mockResolvedValue([])
-  fireEvent.focus(window)
+  const calls = vi.mocked(missionActionsApi.list).mock.calls.length
+  await act(async () => { fireEvent.focus(window) })
+  expect(missionActionsApi.list).toHaveBeenCalledTimes(calls)
+  fireEvent.click(screen.getByRole('button', { name: /Làm mới/ }))
   await waitFor(() => expect(screen.queryByText('Khách yêu cầu chỉnh sửa')).not.toBeInTheDocument())
   expect(screen.getByText('MS-SOURCE')).toBeInTheDocument()
 })

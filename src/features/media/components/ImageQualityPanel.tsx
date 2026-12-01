@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { subscribeMissionWorkspace } from '../../mission/realtime/missionWorkspaceUpdates'
+import { subscribeImageQualityEvents } from '../../notifications/notificationRealtime'
 import { Alert, Button, Image, Input, Modal, Select, Tag } from 'antd'
 import {
   AimOutlined,
@@ -30,6 +32,7 @@ type Result = {
 export type QualityJob = {
   id: string
   media_id: string
+  mission_id?: string
   status: string
   created_at: string
   decision?: string
@@ -96,46 +99,56 @@ const pending = (job?: QualityJob) => job && ['PENDING', 'PROCESSING'].includes(
 
 export function ImageQualityPanel({
   mediaId,
+  missionId,
   customer = false,
   onChanged,
   thumbnailUrl,
   previewUrl,
   fileName,
+  readOnly = false,
 }: {
   mediaId: string
+  missionId?: string
   customer?: boolean
   onChanged?: () => void
   thumbnailUrl?: string | null
   previewUrl?: string | null
   fileName?: string
+  readOnly?: boolean
 }) {
   return (
     <Panel
-      key={`${mediaId}:${customer}`}
+      key={`${mediaId}:${customer}:${readOnly}`}
       mediaId={mediaId}
+      missionId={missionId}
       customer={customer}
       onChanged={onChanged}
       thumbnailUrl={thumbnailUrl}
       previewUrl={previewUrl}
       fileName={fileName}
+      readOnly={readOnly}
     />
   )
 }
 
 function Panel({
   mediaId,
+  missionId,
   customer,
   onChanged,
   thumbnailUrl,
   previewUrl,
   fileName,
+  readOnly = false,
 }: {
   mediaId: string
+  missionId?: string
   customer: boolean
   onChanged?: () => void
   thumbnailUrl?: string | null
   previewUrl?: string | null
   fileName?: string
+  readOnly?: boolean
 }) {
   const base = `/api/${customer ? 'customer/media' : 'mission-media'}/${encodeURIComponent(mediaId)}/quality-checks`
   const [history, setHistory] = useState<QualityJob[]>([])
@@ -154,57 +167,54 @@ function Panel({
       ? 'Chọn Kiểm tra lại và chờ kết quả để lưu quyết định.'
       : 'Chọn Kiểm tra chất lượng AI và chờ kết quả để lưu quyết định.'
 
+  const refreshSequence = useRef(0)
+  const savedReviewDecision = job?.reviews?.[0]?.decision
   useEffect(() => {
-    setDecision(job?.reviews?.[0]?.decision ?? 'REVIEW_REQUIRED')
-  }, [job?.id, job?.reviews])
+    setDecision(savedReviewDecision ?? 'REVIEW_REQUIRED')
+  }, [job?.id, savedReviewDecision])
 
-  useEffect(() => {
-    const abort = new AbortController()
-    apiRequest<QualityJob[]>(base, { signal: abort.signal })
-      .then(rows => {
-        setHistory(rows)
-        setJob(rows[0])
-        if (!customer && rows[0]) {
-          void apiRequest<QualityJob>(`/api/image-quality/checks/${rows[0].id}`, {
-            signal: abort.signal,
-          })
-            .then(setJob)
-            .catch(() => {
-              if (!abort.signal.aborted) setError('Chưa tải được lịch sử xác nhận của nhân viên.')
-            })
-        }
-      })
-      .catch(() => {
-        if (!abort.signal.aborted)
-          setError('Chưa tải được lịch sử. Hãy kiểm tra quyền truy cập hoặc cấu hình dịch vụ.')
-      })
-    return () => abort.abort()
+  const refresh = useCallback(async (signal?: AbortSignal) => {
+    const sequence = ++refreshSequence.current
+    try {
+      const rows = await apiRequest<QualityJob[]>(base, { signal })
+      const latest = !customer && rows[0]
+        ? await apiRequest<QualityJob>(`/api/image-quality/checks/${rows[0].id}`, { signal })
+        : rows[0]
+      if (signal?.aborted || sequence !== refreshSequence.current) return
+      setHistory(rows)
+      setJob(latest)
+      setError('')
+    } catch {
+      if (!signal?.aborted && sequence === refreshSequence.current)
+        setError('Chưa cập nhật được kết quả kiểm tra ảnh. Vui lòng tải lại.')
+    }
   }, [base, customer])
 
   useEffect(() => {
-    if (!pending(job)) return
     const abort = new AbortController()
-    const timer = setTimeout(() => {
-      apiRequest<QualityJob>(`/api/image-quality/checks/${job!.id}`, { signal: abort.signal })
-        .then(next => {
-          setJob(next)
-          if (!pending(next)) {
-            onChanged?.()
-            setHistory(rows => [next, ...rows.filter(row => row.id !== next.id)])
-          }
+    void refresh(abort.signal)
+    return () => { abort.abort(); refreshSequence.current++ }
+  }, [refresh])
+
+  const workspaceMissionId = missionId ?? job?.mission_id
+  useEffect(() => {
+    const abort = new AbortController()
+    // Customers receive only hints for jobs they requested, not internal mission updates.
+    const unsubscribe = customer
+      ? subscribeImageQualityEvents(event => {
+          if (!event || event.mediaId === mediaId) void refresh(abort.signal)
         })
-        .catch(() => {
-          if (!abort.signal.aborted) setError('Chưa cập nhật được kết quả. Nhấn Tải lại để kiểm tra trạng thái.')
-        })
-    }, 2000)
-    return () => {
-      clearTimeout(timer)
-      abort.abort()
-    }
-  }, [job, onChanged])
+      : workspaceMissionId
+        ? subscribeMissionWorkspace(workspaceMissionId, changed => {
+            if (changed.some(area => ['checklist', 'media', 'permissions', 'result'].includes(area)))
+              void refresh(abort.signal)
+          })
+        : undefined
+    return () => { unsubscribe?.(); abort.abort() }
+  }, [customer, mediaId, workspaceMissionId, refresh])
 
   async function start() {
-    if (busy || pending(job)) return
+    if (readOnly || busy || pending(job)) return
     setBusy(true)
     setError('')
     requestKey.current ??= crypto.randomUUID()
@@ -214,7 +224,10 @@ function Panel({
         body: { requestKey: requestKey.current, profile },
       })
       setJob(next)
+      setHistory(rows => [next, ...rows.filter(row => row.id !== next.id)])
       requestKey.current = null
+      onChanged?.()
+      void refresh()
     } catch {
       setError(
         'Chưa bắt đầu được. Ảnh cần còn hạn, đã bàn giao bản gốc hoặc thuộc quyền kiểm duyệt của bạn. Dịch vụ cũng cần được bật.'
@@ -225,7 +238,7 @@ function Panel({
   }
 
   async function review() {
-    if (job?.status !== 'COMPLETED' || busy) return
+    if (readOnly || job?.status !== 'COMPLETED' || busy) return
     setBusy(true)
     setError('')
     try {
@@ -265,7 +278,7 @@ function Panel({
   const conclusionMessage =
     blurCriterion?.status === 'REVIEW_REQUIRED'
       ? blurCriterion.message
-      : result ? 'Xem các mục cần lưu ý trước khi xác nhận ảnh.' : 'Chạy kiểm tra để xem kết quả.'
+      : readOnly ? 'Kết quả được lưu trong hồ sơ nghiệm thu.' : result ? 'Xem các mục cần lưu ý trước khi xác nhận ảnh.' : 'Chạy kiểm tra để xem kết quả.'
 
   const displayImageSrc = previewUrl ?? thumbnailUrl ?? ''
 
@@ -281,7 +294,7 @@ function Panel({
             </div>
             <div>
               <h3 className="iq-title">Kiểm tra ảnh</h3>
-              <p className="iq-subtitle">Xem kết quả và xác nhận chất lượng ảnh.</p>
+              <p className="iq-subtitle">{readOnly ? "Xem kết quả kiểm tra chất lượng ảnh đã lưu." : "Xem kết quả và xác nhận chất lượng ảnh."}</p>
             </div>
           </div>
           {job && (
@@ -292,7 +305,7 @@ function Panel({
           )}
         </div>
 
-        {error && <Alert type="error" message={error} style={{ marginBottom: 16 }} />}
+        {error && <Alert type="error" message={error} action={<Button size="small" icon={<ReloadOutlined />} onClick={() => void refresh()}>Tải lại</Button>} style={{ marginBottom: 16 }} />}
 
         <div role="status" aria-live="polite" className="iq-live-status">
           {job ? labels[job.status] ?? job.status : 'Chưa kiểm tra ảnh này.'}
@@ -323,7 +336,7 @@ function Panel({
             {metaLine && <div className="iq-meta-metrics">{metaLine}</div>}
 
             <div className="iq-action-buttons">
-              <Button
+              {!readOnly && <Button
                 type="primary"
                 aria-label={job ? 'Kiểm tra lại' : 'Kiểm tra chất lượng AI'}
                 loading={busy || pending(job)}
@@ -332,7 +345,7 @@ function Panel({
               >
                 <ReloadOutlined aria-hidden="true" spin={busy || pending(job)} style={{ marginRight: 6 }} />
                 {job ? 'Kiểm tra lại' : 'Kiểm tra chất lượng AI'}
-              </Button>
+              </Button>}
               {displayImageSrc && (
                 <Button
                   onClick={() => window.open(displayImageSrc, '_blank')}
@@ -425,7 +438,7 @@ function Panel({
             </div>
           </div>
 
-          {result && (
+          {result && !readOnly && (
             <Alert
               type="info"
               showIcon
@@ -480,9 +493,10 @@ function Panel({
         <div className="iq-card iq-review-card">
           <div className="iq-review-header">
             <TeamOutlined className="iq-review-icon" />
-            <h3 className="iq-review-title">Xác nhận ảnh</h3>
+            <h3 className="iq-review-title">{readOnly ? "Kết quả xác nhận" : "Xác nhận ảnh"}</h3>
           </div>
 
+          {!readOnly && <>
           {/* Custom Radio Options */}
           <div className="iq-decision-options" role="radiogroup">
             <div
@@ -551,6 +565,8 @@ function Panel({
             Lưu quyết định
           </Button>
 
+          </>}
+          {readOnly && !job?.reviews?.length && <p>Chưa có xác nhận riêng cho ảnh này.</p>}
           {/* Lịch sử xác nhận cũ nếu có */}
           {job?.reviews && job.reviews.length > 0 && (
             <div className="iq-previous-reviews">

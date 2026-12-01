@@ -1,10 +1,18 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { beforeEach, afterEach, expect, it, vi } from 'vitest'
+import { financeApi } from '../../api'
+import { setLanguage } from '../../../../shared/i18n'
 import { MissionPaymentMilestonesSection } from '../components/MissionPaymentMilestonesSection'
 import type {
   MissionPaymentAllocation,
   MissionPaymentMilestone,
 } from '../../types'
+beforeEach(() => {
+  setLanguage('vi')
+  vi.spyOn(financeApi, 'getInvoicePayments').mockResolvedValue([])
+})
+afterEach(() => vi.restoreAllMocks())
+
 const planned: MissionPaymentMilestone = {
   id: 'planned',
   missionId: 'm2',
@@ -68,8 +76,9 @@ it('shows only handed-over Missions without exposing allocation warnings or futu
   expect(
     screen.getByLabelText('Đã thanh toán / Tổng tiền các nhiệm vụ đã bàn giao'),
   ).toHaveTextContent('0 ₫ / 1.000.000 ₫')
-  fireEvent.click(screen.getByRole('button', { name: 'Thanh toán' }))
-  expect(pay).toHaveBeenCalledWith('delivered')
+  // Checkout belongs to InvoiceSection; this card only presents payment history.
+  expect(screen.queryByRole('button', { name: 'Thanh toán' })).toBeNull()
+  expect(pay).not.toHaveBeenCalled()
 })
 it('retains paid Mission history after payment', () => {
   panel([{ ...delivered, status: 'PAID' }])

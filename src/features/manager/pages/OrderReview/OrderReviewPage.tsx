@@ -161,7 +161,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
         setAssigningMissionId={setAssigningMissionId}
       />
     )
-  if (orderQuery.loading) return <ReviewSkeleton orderId={orderId} t={t} />
+  if (orderQuery.loading && !orderQuery.data) return <ReviewSkeleton orderId={orderId} t={t} />
 
   if (orderQuery.error) {
     const is409 =

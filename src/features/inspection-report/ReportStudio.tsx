@@ -466,18 +466,6 @@ export function ReportStudio({
     }
   }, [missionId, customer, reviewOnly, active])
   useEffect(() => {
-    if (!report || report.status !== 'GENERATING') return
-    const id = window.setInterval(() => {
-      void reportApi
-        .get(report.id)
-        .then((next) => {
-          if (next.revision >= revisionRef.current) install(next)
-        })
-        .catch((e) => setError(e.message))
-    }, 3000)
-    return () => window.clearInterval(id)
-  }, [report?.id, report?.status])
-  useEffect(() => {
     onDirtyChange?.(dirty)
   }, [dirty, onDirtyChange])
   useEffect(() => {
@@ -603,6 +591,10 @@ export function ReportStudio({
               }}
             />
           )}
+          {!reviewOnly && report && <Button disabled={dirty} loading={busy} onClick={() => void run(async () => {
+            const next = await reportApi.get(report.id)
+            if (next.revision >= revisionRef.current) install(next)
+          })}>Tải lại báo cáo</Button>}
           {reviewOnly && <Button loading={busy} onClick={() => void run(async () => {
             const available = (await reportApi.list(missionId)).filter(row => row.document !== null)
             setReports(available)

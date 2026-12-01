@@ -10,6 +10,7 @@ import { ApiError } from '../../shared/api/httpClient'
 import { useApiQuery } from '../../shared/hooks/useApiQuery'
 import { useI18n } from '../../shared/i18n'
 import { subscribeNotificationRefresh } from '../notifications/notificationRealtime'
+import { shouldRefreshOrder } from '../notifications/orderNotificationRefresh'
 import { contractApi } from './contractApi'
 import { contractMessages } from './contract.messages'
 import type { OrderContract } from './types'
@@ -53,9 +54,9 @@ function ContractContent({
     (signal) => contractApi.get(orderId, signal, quoteId),
     [orderId, quoteId, refreshKey],
   )
-  useEffect(() => subscribeNotificationRefresh((_notification, replay) => {
-    if (!replay) query.reload()
-  }), [query.reload])
+  useEffect(() => subscribeNotificationRefresh((notification, replay) => {
+    if (!replay && shouldRefreshOrder(notification, orderId)) query.reload()
+  }), [orderId, query.reload])
   const data = query.data
   const manager = mode === 'manager'
   const [file, setFile] = useState<File | null>(null)
@@ -93,18 +94,6 @@ function ContractContent({
       onConfirmed?.()
     }
   }, [data?.id, data?.status, onConfirmed])
-  useEffect(() => {
-    if (!data?.required || data.status === 'CONFIRMED') return
-    const refresh = () => {
-      if (!document.hidden) query.reload()
-    }
-    const timer = setInterval(refresh, 15000)
-    window.addEventListener('focus', refresh)
-    return () => {
-      clearInterval(timer)
-      window.removeEventListener('focus', refresh)
-    }
-  }, [data?.required, data?.status, query.reload])
   useEffect(() => {
     setCheckedVersion(null)
     setReplaceOpen(false)
@@ -433,17 +422,6 @@ function ContractContent({
             />
           </label>}
           <div className="order-contract-panel__actions">
-            {data.invoiceId && (
-              <ContractCancellationPanel
-                orderId={orderId}
-                contract={data}
-                manager={manager}
-                onChanged={() => {
-                  query.reload()
-                  onUpdated?.()
-                }}
-              />
-            )}
             <Button
               danger
               disabled={disabled || (reasonOpen && !reason.trim())}
@@ -493,7 +471,7 @@ function ContractContent({
         />
       )}
       {error && <Alert type="error" showIcon message={errorText(error)} />}
-      {!canReview && data.invoiceId && (
+      {data.invoiceId && (
         <ContractCancellationPanel
           orderId={orderId}
           contract={data}

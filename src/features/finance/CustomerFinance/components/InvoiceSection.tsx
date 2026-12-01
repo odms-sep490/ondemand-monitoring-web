@@ -1,5 +1,6 @@
 import { isContractDepositReady } from '../../contractPaymentEligibility'
 import { useState } from 'react'
+import { isFinanceCancelled } from '../customerFinanceHelpers'
 import { Button } from 'antd'
 import { useI18n } from '../../../../shared/i18n'
 import { customerFinanceSectionsMessages } from '../CustomerFinanceSections.messages'
@@ -26,6 +27,7 @@ const INVOICE_TONE: Record<
 
 export function InvoiceSummary({ invoice }: { invoice: Invoice }) {
   const { t } = useI18n(customerFinanceSectionsMessages)
+  const cancelled = isFinanceCancelled(invoice)
   const depositStatus =
     invoice.depositStatus ??
     (invoice.paidAmount >= invoice.depositAmount
@@ -45,7 +47,7 @@ export function InvoiceSummary({ invoice }: { invoice: Invoice }) {
               ? t.paymentCompleted
               : t.invoiceStatus[invoice.status] ?? pricingLabel(invoice.status)}
           </StatusTag>
-          {!['PAID', 'CANCELLED', 'REFUNDED'].includes(invoice.status) ? (
+          {!cancelled && invoice.status !== 'PAID' ? (
             <StatusTag
               tone={depositStatus === 'DEPOSIT_PAID' ? 'success' : 'warning'}
             >
@@ -55,13 +57,13 @@ export function InvoiceSummary({ invoice }: { invoice: Invoice }) {
         </div>
       </div>
       <div className="customer-payment-stats">
-        <PaymentStat label={t.remaining} value={invoice.remainingAmount} />
+        <PaymentStat label={cancelled ? t.noPaymentDue : t.remaining} value={cancelled ? 0 : invoice.remainingAmount} />
         <PaymentStat label={t.total} value={invoice.totalAmount} />
         <PaymentStat
           label={t.paid}
           value={invoice.paidAmount}
           detail={
-            depositStatus === 'DEPOSIT_PAID'
+            cancelled ? undefined : depositStatus === 'DEPOSIT_PAID'
               ? t.paidIncludesDeposit(formatVnd(invoice.depositAmount))
               : t.depositAwaitingPayment(formatVnd(invoice.depositAmount))
           }
@@ -115,12 +117,7 @@ export function InvoiceSection({
     invoice.status === 'OVERDUE' ||
     depositReachedDeadline ||
     expiredDeadlineKey === deadlineKey
-  if (
-    invoice.status === 'CANCELLED' ||
-    invoice.status === 'REFUNDED' ||
-    invoice.orderCancellationReason?.startsWith('CONTRACT_')
-  )
-    return null
+  if (isFinanceCancelled(invoice)) return null
  if (!isContractDepositReady(invoice)) return null
   if (invoice.status === 'PAID') {
     return (

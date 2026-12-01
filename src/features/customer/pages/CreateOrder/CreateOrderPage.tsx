@@ -286,7 +286,7 @@ export function CreateOrderPage() {
             if (checklist.status !== 'ready') return null
             let changed = 0
             checklist.rows.forEach((row) => {
-              const shouldSelect = row.mandatory || row.packageItem === true
+              const shouldSelect = row.mandatory === true || row.packageItem === true
               if (row.selected !== shouldSelect) {
                 checklist.change(row.key, { selected: shouldSelect })
                 changed += 1

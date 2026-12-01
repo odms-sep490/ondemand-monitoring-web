@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ApiError } from '../../shared/api/httpClient'
 import { setLanguage } from '../../shared/i18n'
 import { contractApi } from './contractApi'
+import * as notificationRealtime from '../notifications/notificationRealtime'
 import { OrderContractPanel } from './OrderContractPanel'
 import type { OrderContract } from './types'
 const base: OrderContract = {
@@ -355,6 +356,11 @@ it('keeps replacement disabled after confirmation and hides download for superse
 })
 
 it('requires Manager to acknowledge the new file again after a Customer replacement', async () => {
+  let listener: Parameters<typeof notificationRealtime.subscribeNotificationRefresh>[0] | undefined
+  vi.spyOn(notificationRealtime, 'subscribeNotificationRefresh').mockImplementation(callback => {
+    listener = callback
+    return () => undefined
+  })
   const get = vi.spyOn(contractApi, 'get').mockResolvedValue({
     ...base,
     status: 'PENDING_VERIFICATION',
@@ -372,7 +378,7 @@ it('requires Manager to acknowledge the new file again after a Customer replacem
     status: 'PENDING_VERIFICATION',
     submissions: [{ ...submission, id: 'replacement', submissionNumber: 2 }],
   })
-  fireEvent(window, new Event('focus'))
+  act(() => listener?.({ id: 'replacement', type: 'ORDER_CONTRACT_SUBMITTED', entityId: 'order', reference: 'order', createdAt: '' }, false))
   await waitFor(() => expect(screen.getByText('Lần gửi 2')).toBeInTheDocument())
   expect(
     screen.getByRole('button', { name: 'Xác nhận hợp đồng' }),
@@ -422,4 +428,34 @@ it.each(['vi', 'en'] as const)('confirmed contracts show archival guidance witho
   expect(screen.queryByText(/Khi đã đủ cọc|Planning can proceed once the deposit is paid/)).not.toBeInTheDocument()
   expect(screen.queryByText('Ký bên ngoài hệ thống · Gửi bản PDF đã ký để quản lý xác nhận.')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Gửi hợp đồng đã ký' })).not.toBeInTheDocument()
+})
+
+
+it('does not poll or refresh on focus and ignores unrelated notifications while preserving acknowledgement', async () => {
+  let listener: Parameters<typeof notificationRealtime.subscribeNotificationRefresh>[0] | undefined
+  vi.spyOn(notificationRealtime, 'subscribeNotificationRefresh').mockImplementation(callback => {
+    listener = callback
+    return () => undefined
+  })
+  const intervals = vi.spyOn(window, 'setInterval')
+  const get = vi.spyOn(contractApi, 'get').mockResolvedValue({ ...base, status: 'PENDING_VERIFICATION', submissions: [submission] })
+  render(<OrderContractPanel orderId="order" mode="manager" />)
+  const checkbox = await screen.findByRole('checkbox', { name: /Tôi đã đối chiếu/ })
+  fireEvent.click(checkbox)
+  expect(checkbox).toBeChecked()
+  fireEvent(window, new Event('focus'))
+  await act(async () => {
+    listener?.({ id: 'unrelated', type: 'ORDER_CONTRACT_SUBMITTED', entityId: 'other-order', reference: '', createdAt: '' }, false)
+    listener?.({ id: 'mission', type: 'MISSION_ASSIGNED', entityId: 'order', reference: '', createdAt: '' }, false)
+  })
+  expect(get).toHaveBeenCalledTimes(1)
+  expect(intervals.mock.calls.filter(([, delay]) => Number(delay) >= 1000)).toHaveLength(0)
+  let finish!: (data: OrderContract) => void
+  get.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  act(() => listener?.({ id: 'same-order', type: 'ORDER_CONTRACT_SUBMITTED', entityId: 'order', reference: '', createdAt: '' }, false))
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2))
+  expect(screen.getByRole('checkbox', { name: /Tôi đã đối chiếu/ })).toBe(checkbox)
+  expect(checkbox).toBeChecked()
+  await act(async () => finish({ ...base, status: 'PENDING_VERIFICATION', submissions: [submission] }))
+  expect(checkbox).toBeChecked()
 })

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { CreditCardOutlined, GlobalOutlined } from '@ant-design/icons'
 import { PortalUserMenu } from '../../../shared/components/portal/PortalUserMenu'
 import { financeApi } from '../api'
@@ -16,7 +16,6 @@ export function PaymentResultPage({
   const [payment, setPayment] = useState<Payment | null>(null)
   const [checking, setChecking] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const attempts = useRef(0)
 
   const check = useCallback(async () => {
     if (!transactionReference) {
@@ -32,13 +31,6 @@ export function PaymentResultPage({
       const current =
         await financeApi.refreshPaymentByReference(transactionReference)
       setPayment(current)
-      const stillProcessing =
-        current.status === 'PENDING' || current.status === 'PROCESSING'
-      if (stillProcessing && !cancelled && attempts.current < 10) {
-        attempts.current += 1
-        window.setTimeout(() => void check(), 3000)
-        return
-      }
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -47,7 +39,7 @@ export function PaymentResultPage({
       )
     }
     setChecking(false)
-  }, [cancelled, transactionReference])
+  }, [transactionReference])
 
   useEffect(() => {
     void check()

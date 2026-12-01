@@ -1,3 +1,6 @@
+import { subscribeNotificationRefresh } from '../../../../notifications/notificationRealtime'
+import { shouldRefreshOrder } from '../../../../notifications/orderNotificationRefresh'
+import { isExecutableOrderChecklist } from '../../../lib/orderChecklistSnapshot'
 import { missionPlanningReturnHref } from '../../../lib/missionPlanningReturn'
 import { managerHref } from '../../../routes'
 import {
@@ -116,7 +119,7 @@ function OrderPlanningWorkspace({
       const [
         initialPlan,
         initialMissions,
-        order,
+        rawOrder,
         invoice,
         initialRevisionCase,
         paymentAllocation,
@@ -126,7 +129,7 @@ function OrderPlanningWorkspace({
         initialOrderRef.current ?? ordersApi.getOrder(orderId, signal),
         financeApi.getManagerInvoice(orderId, signal).catch(() => null),
         reworkCaseId
-          ? deliveryApi.managerGetRevisionCase(orderId, signal)
+          ? deliveryApi.managerGetRevisionCaseById(orderId, reworkCaseId, signal)
           : Promise.resolve(null),
         reworkCaseId || inspectionContext
           ? Promise.resolve(null)
@@ -134,6 +137,7 @@ function OrderPlanningWorkspace({
             .getManagerMissionPaymentAllocations(orderId, signal)
             .catch(() => null),
       ])
+      const order = { ...rawOrder, checklistItems: (rawOrder.checklistItems ?? []).filter(isExecutableOrderChecklist) }
       let plan = initialPlan
       let missions = initialMissions
       let revisionCase = initialRevisionCase
@@ -222,11 +226,13 @@ function OrderPlanningWorkspace({
           revisionCase.orderId !== orderId
         )
           throw new Error(reworkT.reworkUnavailable)
-        await deliveryApi.managerEnsureReworkDrafts(reworkCaseId, signal)
+        if (revisionCase.active && revisionCase.status === 'OPEN') {
+          await deliveryApi.managerEnsureReworkDrafts(reworkCaseId, signal)
+        }
           ;[plan, missions, revisionCase] = await Promise.all([
             planningApi.getExecutionPlan(orderId, signal),
             planningApi.getOrderMissions(orderId, signal),
-            deliveryApi.managerGetRevisionCase(orderId, signal),
+            deliveryApi.managerGetRevisionCaseById(orderId, reworkCaseId, signal),
           ])
         if (
           !revisionCase ||
@@ -384,26 +390,9 @@ function OrderPlanningWorkspace({
     })
   }, [data, depositPaid, isFinalized])
 
-  // Keep the separate contract/deposit stage in sync with customer payments.
-  useEffect(() => {
-    if (reworkCaseId || inspectionContext || depositPaid || !data?.invoice)
-      return
-    const refresh = () => {
-      if (document.visibilityState === 'visible') query.reload()
-    }
-    const interval = window.setInterval(refresh, 15_000)
-    window.addEventListener('focus', refresh)
-    return () => {
-      window.clearInterval(interval)
-      window.removeEventListener('focus', refresh)
-    }
-  }, [
-    reworkCaseId,
-    inspectionContext,
-    depositPaid,
-    data?.invoice?.id,
-    query.reload,
-  ])
+  useEffect(() => subscribeNotificationRefresh((notification, replay) => {
+    if (!replay && shouldRefreshOrder(notification, orderId)) query.reload()
+  }), [orderId, query.reload])
 
   // Automatically collapse sidebar when plan is finalized/ready
   useEffect(() => {
@@ -642,7 +631,7 @@ function OrderPlanningWorkspace({
         onConfirm={reasonModalState.onConfirm}
       />
 
-      {query.loading && <p role="status">{ts.loadingPlan}</p>}
+      {query.loading && !data && <p role="status">{ts.loadingPlan}</p>}
       {query.error ? <p role="alert">{planningError(query.error)}</p> : null}
       {message && (
         <p role="status" className="odm-planning-notice">
@@ -804,21 +793,12 @@ function OrderPlanningWorkspace({
                     onOpenSidebar={() => setSidebarCollapsed(false)}
                     uncovered={data.plan.coverage.uncovered}
                     canEdit={writable && data.plan.planStatus === 'DRAFT'}
-                    canAddMission={canCreateMission}
-                    addMissionLabel={
-                      inspectionContext || reworkCaseId
-                        ? ts.restoreDraft
-                        : undefined
-                    }
+                    canAddMission={canCreateMission && originalWorkspace}
                     creating={creating}
                     busy={busy}
                     canConfirmPlan={canConfirmPlan}
                     reloading={query.loading}
-                    onAddMission={() =>
-                      inspectionContext || reworkCaseId
-                        ? void restoreDrafts()
-                        : setCreating(true)
-                    }
+                    onAddMission={() => setCreating(true)}
                     onReload={query.reload}
                     onFinalize={() => void handleFinalizePlan()}
                     extraActions={
@@ -842,13 +822,21 @@ function OrderPlanningWorkspace({
                     }
                   />
 
-                  {originalWorkspace && workspaceMissions.length > 0 && (
-                    <h3>{ts.originalMissions}</h3>
+                  {workspaceMissions.length > 0 && (
+                    <h3>{originalWorkspace ? ts.originalMissions : ts.reworkMissions}</h3>
+                  )}
+                  {!originalWorkspace && canCreateMission && effective.length === 0 && (
+                    <div className="odm-plan-empty">
+                      <p>{ts.automaticDraftHint}</p>
+                      <button type="button" className="odm-btn" disabled={busy} onClick={() => void restoreDrafts()}>
+                        {ts.restoreDraft}
+                      </button>
+                    </div>
                   )}
                   {workspaceMissions.length === 0 ? (
                     <div className="odm-plan-empty">
                       <h3>{ts.noMissions}</h3>
-                      <p>{ts.planEmptyHint}</p>
+                      <p>{originalWorkspace ? ts.planEmptyHint : ts.automaticDraftHint}</p>
                     </div>
                   ) : (
                     <div className="odm-workspace-grid odm-unified-mission-list">

@@ -80,7 +80,10 @@ export function ChangeAnalysisDialog({ onClose }: { onClose: () => void }) {
   const [opacity, setOpacity] = useState(48)
   const [overlay, setOverlay] = useState(true)
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID())
-  const refresh = () => apiRequest<Job[]>(path).then(setJobs)
+  const refresh = () => apiRequest<Job[]>(path).then(rows => {
+    setJobs(rows)
+    setSelected(current => current ? rows.find(row => row.id === current.id) : current)
+  })
   useEffect(() => {
     const controller = new AbortController()
     void customerMediaApi.listAvailable(controller.signal).then(items =>
@@ -100,16 +103,7 @@ export function ChangeAnalysisDialog({ onClose }: { onClose: () => void }) {
       void apiRequest<Result>(path + '/' + id + '/result', { signal: controller.signal }).then(setResult)
         .catch(() => { if (!controller.signal.aborted) setMessage('Không tải được kết quả phân tích.') })
     }
-    const timer = status === 'PENDING' || status === 'PROCESSING' ? window.setInterval(() => {
-      void apiRequest<Job>(path + '/' + id, { signal: controller.signal }).then(job => {
-        setSelected(job)
-        setJobs(current => current.map(item => item.id === job.id ? job : item))
-      }).catch(() => { if (!controller.signal.aborted) setMessage('Chưa cập nhật được trạng thái. Hệ thống sẽ thử lại.') })
-    }, 3000) : undefined
-    return () => {
-      controller.abort()
-      window.clearInterval(timer)
-    }
+    return () => controller.abort()
   }, [id, status])
 
   async function submit() {
@@ -167,6 +161,7 @@ export function ChangeAnalysisDialog({ onClose }: { onClose: () => void }) {
       <div className="change-history"><label htmlFor="change-history">Lịch sử phân tích</label><Select id="change-history" aria-label="Lịch sử phân tích" placeholder="Lịch sử phân tích" value={id} style={{ width: '100%' }}
         options={jobs.map(job => ({ value: job.id, label: new Date(job.created_at).toLocaleString('vi-VN') + ' · ' + statuses[job.status] }))}
         onChange={value => { setResult(undefined); setMessage(''); setSelected(jobs.find(job => job.id === value)) }} /></div>
+      <Button onClick={() => void refresh().catch(() => setMessage('Không tải được trạng thái phân tích.'))}>Cập nhật kết quả</Button>
       {selected && <Space wrap>
         {(status === 'PENDING' || status === 'PROCESSING') && <Spin size="small" />}
         <strong>{statuses[selected.status]}</strong>

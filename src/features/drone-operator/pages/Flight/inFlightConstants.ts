@@ -3,12 +3,6 @@ export const GPS_TARGET_CRUISE_SPEED_MPS = 8
 
 export const MAX_GPS_ROUTE_WAYPOINTS = 5
 
-export const STATUS_POLL_MS = 400
-
-export const STATUS_RETRY_MS = 1200
-
-export const STATUS_MAX_FAILURES = 3
-
 export const controlBaseUrl =
   import.meta.env.VITE_FLIGHT_CONTROL_API_URL ?? 'http://localhost:8090'
 

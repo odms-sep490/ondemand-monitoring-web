@@ -1,246 +1,83 @@
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { setLanguage } from '../../../../shared/i18n'
 import RuntimePreflightCheck from './RuntimePreflightCheck'
+import type { ControllerEvent } from '../../api/controllerEvents'
+import type { RuntimePreflightStatus } from '../../pages/Preflight/preflightTypes'
 
-// This suite asserts on the screen's original (English) copy, so switch the
-// i18n store to English before each test; setup.ts resets it back to 'vi'
-// afterEach.
-beforeEach(() => {
-  setLanguage('en')
+const stream = vi.hoisted(() => ({ next: undefined as ((event: ControllerEvent) => void) | undefined, error: undefined as (() => void) | undefined, stopped: vi.fn() }))
+vi.mock('../../api/controllerEvents', () => ({ subscribeControllerEvents: (next: typeof stream.next, error: typeof stream.error) => {
+  stream.next = next; stream.error = error
+  return stream.stopped
+} }))
+const ready: RuntimePreflightStatus = { checkId: 'PF-1', status: 'READY' as const, progress: 100, checks: [
+  { key: 'PX4', name: 'PX4 Flight Controller', status: 'PASS' as const, message: 'Ready for takeoff', critical: true },
+] }
+const response = (checkId: string) => Promise.resolve({ ok: true, json: async () => ({ checkId, status: 'CHECKING' }) } as Response)
+async function emit(payload = ready) {
+  await waitFor(() => expect(stream.next).toBeDefined())
+  act(() => stream.next?.({ status: { online: true }, preflight: payload }))
+}
+beforeEach(() => { setLanguage('en'); stream.next = undefined; stream.error = undefined; stream.stopped.mockClear() })
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
+it('does not repeatedly POST when the controller is offline; retries only on the explicit action', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('offline')).mockImplementation(() => response('PF-1'))
+  render(<RuntimePreflightCheck onReady={vi.fn()} />)
+  await screen.findByText(/Waiting for flight controller preflight API/i)
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole('button', { name: /ok - go to drone operator/i })).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: /retry failed checks/i }))
+  await emit()
+  await waitFor(() => expect(screen.getByRole('button', { name: /ok - go to drone operator/i })).toBeEnabled())
+  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(fetch.mock.calls.every(([, init]) => init?.method === 'POST')).toBe(true)
+})
+it('enables continuation only for a matching READY event, without status polling', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => response('PF-1'))
+  const onReady = vi.fn()
+  render(<RuntimePreflightCheck onReady={onReady} />)
+  await emit({ ...ready, checkId: 'another-check' })
+  expect(screen.getByRole('button', { name: /ok - go to drone operator/i })).toBeDisabled()
+  await emit()
+  const button = screen.getByRole('button', { name: /ok - go to drone operator/i })
+  await waitFor(() => expect(button).toBeEnabled())
+  fireEvent.click(button)
+  await waitFor(() => expect(onReady).toHaveBeenCalledOnce())
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+it('shows backend refusal without leaving the preflight screen', async () => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(() => response('PF-1'))
+  const onReady = vi.fn().mockRejectedValue(new Error('Waiting for fresh drone telemetry'))
+  render(<RuntimePreflightCheck onReady={onReady} />)
+  await emit()
+  const button = screen.getByRole('button', { name: /ok - go to drone operator/i })
+  await waitFor(() => expect(button).toBeEnabled())
+  fireEvent.click(button)
+  await screen.findByText('Waiting for fresh drone telemetry')
+  expect(onReady).toHaveBeenCalledOnce()
+})
+it('keeps critical failures blocked and starts a fresh check only after Retry', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementationOnce(() => response('PF-1')).mockImplementation(() => response('PF-2'))
+  render(<RuntimePreflightCheck onReady={vi.fn()} />)
+  await emit({ ...ready, status: 'FAILED', checks: [{ ...ready.checks[0], status: 'FAIL', message: 'PX4 heartbeat not available' }] })
+  expect(screen.getByRole('button', { name: /ok - go to drone operator/i })).toBeDisabled()
+  const previous = stream.next
+  fireEvent.click(screen.getByRole('button', { name: /retry failed checks/i }))
+  await waitFor(() => expect(stream.next).not.toBe(previous))
+  await emit({ ...ready, checkId: 'PF-2' })
+  await waitFor(() => expect(screen.getByRole('button', { name: /ok - go to drone operator/i })).toBeEnabled())
+  expect(fetch).toHaveBeenCalledTimes(2)
 })
 
-const readyPayload = {
-  checkId: 'PF-1',
-  status: 'READY',
-  progress: 100,
-  checks: [
-    {
-      key: 'PX4',
-      name: 'PX4 Flight Controller',
-      status: 'PASS',
-      message: 'Ready for takeoff',
-      critical: true,
-    },
-    {
-      key: 'BATTERY',
-      name: 'Battery',
-      status: 'PASS',
-      message: '87.4% sufficient for operation',
-      critical: true,
-    },
-    {
-      key: 'MEDIA',
-      name: 'Media Upload',
-      status: 'PASS',
-      message: 'Media capture pipeline ready',
-      critical: false,
-    },
-  ],
-}
 
-const failedPayload = {
-  checkId: 'PF-2',
-  status: 'FAILED',
-  progress: 100,
-  checks: [
-    {
-      key: 'PX4',
-      name: 'PX4 Flight Controller',
-      status: 'FAIL',
-      message: 'PX4 heartbeat not available',
-      critical: true,
-    },
-    {
-      key: 'BATTERY',
-      name: 'Battery',
-      status: 'FAIL',
-      message: '18.6% too low for safe mission start',
-      critical: true,
-    },
-  ],
-}
-
-function mockJson(payload: unknown, ok = true) {
-  return Promise.resolve({
-    ok,
-    status: ok ? 200 : 500,
-    json: () => Promise.resolve(payload),
-  } as Response)
-}
-
-afterEach(() => {
-  vi.useRealTimers()
-  cleanup()
-  vi.restoreAllMocks()
-})
-
-describe('RuntimePreflightCheck', () => {
-  it('keeps retrying automatically when the controller API starts late', async () => {
-    let startAttempts = 0
-    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
-      const url = String(input)
-      if (url.endsWith('/api/preflight/check')) {
-        startAttempts += 1
-        if (startAttempts === 1) return Promise.reject(new Error('offline'))
-        return mockJson({ checkId: 'PF-LATE', status: 'CHECKING' })
-      }
-      return mockJson(readyPayload)
-    })
-
-    render(<RuntimePreflightCheck onReady={vi.fn()} />)
-
-    await waitFor(() =>
-      expect(
-        screen.getByText(/Waiting for flight controller preflight API/i),
-      ).toBeTruthy(),
-    )
-    expect(
-      (
-        screen.getByRole('button', {
-          name: /ok - go to drone operator/i,
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true)
-
-    await waitFor(
-      () =>
-        expect(
-          (
-            screen.getByRole('button', {
-              name: /ok - go to drone operator/i,
-            }) as HTMLButtonElement
-          ).disabled,
-        ).toBe(false),
-      { timeout: 6500 },
-    )
-  }, 7500)
-
-  it('starts preflight automatically and enables OK only when READY', async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementationOnce(() =>
-        mockJson({ checkId: 'PF-1', status: 'CHECKING' }),
-      )
-      .mockImplementation(() => mockJson(readyPayload))
-    const onReady = vi.fn()
-
-    render(<RuntimePreflightCheck onReady={onReady} />)
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:8090/api/preflight/check',
-      { method: 'POST' },
-    )
-    expect(
-      (
-        screen.getByRole('button', {
-          name: /ok - go to drone operator/i,
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true)
-
-    await waitFor(
-      () =>
-        expect(
-          (
-            screen.getByRole('button', {
-              name: /ok - go to drone operator/i,
-            }) as HTMLButtonElement
-          ).disabled,
-        ).toBe(false),
-      { timeout: 5000 },
-    )
-
-    fireEvent.click(
-      screen.getByRole('button', { name: /ok - go to drone operator/i }),
-    )
-    expect(onReady).toHaveBeenCalledTimes(1)
-  })
-
-  it('keeps the preflight screen open when backend telemetry is not ready', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
-      String(input).endsWith('/api/preflight/check')
-        ? mockJson({ checkId: 'PF-READY', status: 'CHECKING' })
-        : mockJson(readyPayload),
-    )
-    const onReady = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('Waiting for fresh drone telemetry'))
-    render(<RuntimePreflightCheck onReady={onReady} />)
-
-    const continueButton = await screen.findByRole('button', {
-      name: /ok - go to drone operator/i,
-    })
-    await waitFor(
-      () => expect((continueButton as HTMLButtonElement).disabled).toBe(false),
-      {
-        timeout: 5000,
-      },
-    )
-    fireEvent.click(continueButton)
-
-    await waitFor(() =>
-      expect(
-        screen.getByText('Waiting for fresh drone telemetry'),
-      ).toBeTruthy(),
-    )
-    expect(onReady).toHaveBeenCalledTimes(1)
-    expect((continueButton as HTMLButtonElement).disabled).toBe(false)
-  }, 6500)
-
-  it('keeps OK disabled on critical failure and retries with a new check', async () => {
-    let attempt = 0
-    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
-      const url = String(input)
-      if (url.endsWith('/api/preflight/check')) {
-        attempt += 1
-        return mockJson({
-          checkId: attempt === 1 ? 'PF-2' : 'PF-3',
-          status: 'CHECKING',
-        })
-      }
-      if (url.endsWith('/api/preflight/PF-2')) return mockJson(failedPayload)
-      return mockJson(readyPayload)
-    })
-
-    render(<RuntimePreflightCheck onReady={vi.fn()} />)
-
-    await waitFor(() =>
-      expect(
-        screen.getAllByText(/PX4 heartbeat not available/i).length,
-      ).toBeGreaterThan(0),
-    )
-    expect(
-      (
-        screen.getByRole('button', {
-          name: /ok - go to drone operator/i,
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true)
-
-    await act(async () => {
-      fireEvent.click(
-        screen.getByRole('button', { name: /retry failed checks/i }),
-      )
-    })
-
-    await waitFor(
-      () =>
-        expect(
-          (
-            screen.getByRole('button', {
-              name: /ok - go to drone operator/i,
-            }) as HTMLButtonElement
-          ).disabled,
-        ).toBe(false),
-      { timeout: 5000 },
-    )
-  }, 6500)
+it('blocks continuation on a lost telemetry stream and recovers from a fresh matching event', async () => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(() => response('PF-1'))
+  render(<RuntimePreflightCheck onReady={vi.fn()} />)
+  await emit()
+  const button = screen.getByRole('button', { name: /ok - go to drone operator/i })
+  await waitFor(() => expect(button).toBeEnabled())
+  act(() => stream.error?.())
+  expect(button).toBeDisabled()
+  await emit()
+  await waitFor(() => expect(button).toBeEnabled())
 })

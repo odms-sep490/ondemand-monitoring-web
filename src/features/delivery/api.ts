@@ -369,6 +369,11 @@ export const deliveryApi = {
       `/api/manager/orders/${enc(orderId)}/result-revision-case`,
       { signal },
     ),
+  managerGetRevisionCaseById: (orderId: string, caseId: string, signal?: AbortSignal) =>
+    apiRequest<ResultRevisionCase>(
+      `/api/manager/orders/${enc(orderId)}/result-revision-cases/${enc(caseId)}`,
+      { signal },
+    ),
   managerDecideRevisionCaseItem: (
     caseId: string,
     caseItemId: string,

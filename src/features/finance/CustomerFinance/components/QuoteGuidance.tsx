@@ -4,6 +4,8 @@ import {
   hasChecklistGuidance,
 } from '../../../../shared/components/ChecklistGuidance'
 import { useI18n } from '../../../../shared/i18n'
+import { checklistMessages } from '../../../customer/lib/checklist/messages'
+import { pricingMessages } from '../../ManagerPricing/pricing.messages'
 import { guidanceMessages } from '../../ManagerPricing/guidance.messages'
 import { DownOutlined, FileTextOutlined, UpOutlined } from '@ant-design/icons'
 import './QuoteGuidance.css'
@@ -13,10 +15,14 @@ import type { CustomerQuote } from '../../types'
 export function QuoteGuidance({ quote }: { quote: CustomerQuote }) {
   const { t, lang } = useI18n(guidanceMessages)
   const [expanded, setExpanded] = useState(false)
+  const { t: r } = useI18n(pricingMessages)
+  const { t: c } = useI18n(checklistMessages)
   const snapshot = quote.checklistGuidanceSnapshot
   const items = snapshot?.schemaVersion === 1 ? snapshot.items : []
+  const reviews = snapshot?.schemaVersion === 1 ? (snapshot.reviews ?? []) : []
   if (
     !items.length &&
+    !reviews.length &&
     (snapshot?.schemaVersion === 1 || quote.status !== 'ACCEPTED_BY_CUSTOMER')
   )
     return null
@@ -38,6 +44,39 @@ export function QuoteGuidance({ quote }: { quote: CustomerQuote }) {
       className={`finance-quote-guidance${expanded ? ' is-expanded' : ''}`}
       aria-label={t.quoteTitle}
     >
+      {reviews.length > 0 ? (
+        <section className="finance-quote-reviews" aria-label={r.reviewDecisions}>
+          <header className="finance-quote-reviews__header">
+            <h3>{r.reviewDecisions}</h3>
+            <span>{c.itemCount(reviews.length)}</span>
+          </header>
+          {reviews.map((review, index) => (
+            <article key={review.itemId} className="finance-quote-review">
+              <header className="finance-quote-review__heading">
+                <span className="finance-quote-review__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                <strong>{review.content}</strong>
+                <span className={`finance-quote-review__status is-${review.status.toLowerCase()}`}>
+                  {review.status === 'DUPLICATE' ? r.statusDuplicate : r.statusRejected}
+                </span>
+              </header>
+              <div className="finance-quote-review__details">
+                {review.status === 'DUPLICATE' ? <div className="finance-quote-review__original">
+                  <span>{c.duplicateOriginalLabel}</span>
+                  <strong>{review.duplicateOfItemContent ?? r.reviewOriginalUnknown}</strong>
+                </div> : null}
+                {review.managerNote ? <div className="finance-quote-review__reason">
+                  <span>{c.reviewReasonLabel}</span>
+                  <p>{review.managerNote}</p>
+                </div> : null}
+              </div>
+              <footer className="finance-quote-review__treatment">
+                <span className="is-free">{c.reviewNoCharge}</span>
+                <span>{c.reviewNoAssignment}</span>
+              </footer>
+            </article>
+          ))}
+        </section>
+      ) : null}
       {items.length > 0 ? (
         <button
           type="button"
@@ -60,7 +99,7 @@ export function QuoteGuidance({ quote }: { quote: CustomerQuote }) {
             </span>
           </span>
         </button>
-      ) : (
+      ) : !reviews.length ? (
         <header className="finance-quote-guidance__header">
           <span className="finance-quote-guidance__icon" aria-hidden="true">
             <FileTextOutlined />
@@ -70,9 +109,9 @@ export function QuoteGuidance({ quote }: { quote: CustomerQuote }) {
             <p>{t.quoteIntro}</p>
           </div>
         </header>
-      )}
+      ) : null}
 
-      {!items.length ? (
+      {!items.length && !reviews.length ? (
         <p className="finance-quote-guidance__empty">{t.empty}</p>
       ) : expanded ? (
         <div className="finance-quote-guidance__list">

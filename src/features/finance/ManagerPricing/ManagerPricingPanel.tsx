@@ -222,12 +222,13 @@ export function ManagerPricingPanel({
     item: PricingChecklistItem,
     status: ChecklistReviewStatus,
     managerNote = item.managerNote ?? '',
+    duplicateOfItemId = status === 'DUPLICATE' ? item.duplicateOfItemId ?? null : null,
     force = false,
   ) {
     const note = managerNote.trim() || null
     if (
       accepted ||
-      (!force &&
+      (!force && duplicateOfItemId === (item.duplicateOfItemId ?? null) &&
         status === item.reviewStatus &&
         note === (item.managerNote?.trim() || null))
     )
@@ -237,14 +238,17 @@ export function ManagerPricingPanel({
       await financeApi.reviewChecklist(orderId, item.id, {
         status,
         managerNote: note,
+        ...(status === 'DUPLICATE' ? { duplicateOfItemId } : {}),
         expectedChecklistRevision: query.data?.checklistRevision ?? null,
       })
       toast.success(fb.reviewSaved)
       query.reload()
       onChecklistReviewChanged?.()
+      return true
     } catch (cause) {
       setError(errorMessage(cause))
       toast.error(errorMessage(cause))
+      return false
     }
   }
 

@@ -14,9 +14,12 @@ const drone = {
 } as DroneHealthResponse
 const policy = {
   id: 'p1',
+  family: 'MAINTENANCE', targetId: 'd1', name: 'Maintenance', active: true,
+  effectiveAt: '2026-11-30T00:00:00Z', reason: 'Test',
+  createdBy: 'manager', updatedAt: '2026-11-30T00:00:00Z',
   revision: 2,
   rules: { maxFlightHours: 5 },
-} as unknown as PolicyResponse
+} satisfies PolicyResponse
 
 it('uses hours in the maintenance cycle and the applied policy rather than lifetime hours', () => {
   expect(dronePolicyUsage(drone, [policy])).toMatchObject({

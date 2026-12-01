@@ -1,3 +1,4 @@
+import { isExecutableOrderChecklist } from '../../../lib/orderChecklistSnapshot'
 import type { InternalCorrectionCreation } from '../../../../mission/inspection/inspectionCorrectionApi'
 import type { OrderMissionBrief } from '../../../types/orders'
 import { useI18n } from '../../../../../shared/i18n'
@@ -90,7 +91,7 @@ export function CreateMissionForm({
 
   const checklistItems = useMemo(
     () =>
-      (brief.checklistItems ?? []).filter(
+      (brief.checklistItems ?? []).filter(isExecutableOrderChecklist).filter(
         (item) =>
           (!internalCorrection ||
             internalCorrection.correction.items.some(
@@ -119,7 +120,7 @@ export function CreateMissionForm({
   useEffect(() => {
     if (hasInitializedChecklist || checklistItems.length === 0) return
     if (planQuery.data) {
-      setSelectedChecklistIds(uncoveredIds)
+      setSelectedChecklistIds(uncoveredIds.filter(id => checklistItems.some(item => item.id === id)))
       setHasInitializedChecklist(true)
     }
   }, [hasInitializedChecklist, checklistItems, uncoveredIds, planQuery.data])

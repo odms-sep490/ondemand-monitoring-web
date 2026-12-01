@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { controlBaseUrl, NO_MISSION_SENTINEL } from './preflightConstants'
+import { subscribeControllerEvents } from '../../api/controllerEvents'
+import { NO_MISSION_SENTINEL } from './preflightConstants'
 import {
   clearStoredPreflightState,
   writeStoredPreflightState,
@@ -79,13 +80,9 @@ export function usePreflightRuntimeEffects({
     if (!enabled) return
     let alive = true
 
-    async function checkControllerOnline() {
+    function checkControllerOnline(payload: Parameters<Parameters<typeof subscribeControllerEvents>[0]>[0]['status']) {
       try {
-        const response = await fetch(`${controlBaseUrl}/api/control/status`, {
-          cache: 'no-store',
-        })
-        if (!response.ok) throw new Error(`Controller ${response.status}`)
-        const payload = await response.json().catch(() => null)
+        if (!payload.online) throw new Error('Controller offline')
         const boundToCurrentMission =
           !payload?.missionId ||
           payload.missionId === missionId ||
@@ -143,12 +140,10 @@ export function usePreflightRuntimeEffects({
       }
     }
 
-    void checkControllerOnline()
-    const timer = window.setInterval(checkControllerOnline, 2500)
-    return () => {
-      alive = false
-      window.clearInterval(timer)
-    }
+    const unsubscribe = subscribeControllerEvents(({ status }) => checkControllerOnline(status), () => {
+      if (alive) { setControllerOnline(false); setConnectedDeviceId(null) }
+    })
+    return () => { alive = false; unsubscribe() }
   }, [deviceId, enabled, missionId, missionLabel, storageKey])
 
   useEffect(() => {
@@ -200,33 +195,13 @@ export function usePreflightRuntimeEffects({
     if (!checkId) return
     let alive = true
 
-    async function poll() {
-      try {
-        const response = await fetch(
-          `${controlBaseUrl}/api/preflight/${checkId}`,
-          { cache: 'no-store' },
-        )
-        if (!response.ok) throw new Error(`Preflight status ${response.status}`)
-        const payload = await response.json()
-        if (!alive) return
-        setRuntimeStatus(payload)
-        writeStoredPreflightState(storageKey, payload, runtimeSessionId)
-        void syncRuntimeStatusToBackend(payload, persistedPreflightId)
-        if (payload.status === 'READY' || payload.status === 'FAILED') {
-          setCheckId(null)
-        }
-      } catch {
-        if (!alive) return
-        setError(t.precheckConnectionLost)
-        setCheckId(null)
-      }
-    }
-
-    void poll()
-    const timer = window.setInterval(poll, 800)
-    return () => {
-      alive = false
-      window.clearInterval(timer)
-    }
+    const unsubscribe = subscribeControllerEvents(({ preflight: payload }) => {
+      if (!alive || !payload || payload.checkId !== checkId) return
+      setRuntimeStatus(payload)
+      writeStoredPreflightState(storageKey, payload, runtimeSessionId)
+      void syncRuntimeStatusToBackend(payload, persistedPreflightId)
+      if (payload.status === 'READY' || payload.status === 'FAILED') setCheckId(null)
+    }, () => { if (alive) setError(t.precheckConnectionLost) })
+    return () => { alive = false; unsubscribe() }
   }, [checkId, enabled, persistedPreflightId, runtimeSessionId, storageKey])
 }

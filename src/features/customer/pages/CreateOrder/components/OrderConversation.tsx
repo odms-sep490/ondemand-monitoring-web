@@ -3,6 +3,7 @@ import { Alert, Button, Input, Modal, Space } from 'antd'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ApiError, apiRequest } from '../../../../../shared/api/httpClient'
 import { authSession } from '../../../../auth/api/authSession'
+import { userProfileApi, type CurrentUserProfile } from '../../../../user/api/userProfileApi'
 import type {
   ServiceDeliverableOption,
   ServiceOption,
@@ -279,6 +280,15 @@ type Props = {
 }
 
 export function OrderConversation(p: Props) {
+  const accountProfileRef = useRef<CurrentUserProfile | null>(null)
+  useEffect(() => {
+    if (!authSession.getUser()) return
+    let active = true
+    void userProfileApi.getCurrent().then(profile => {
+      if (active) accountProfileRef.current = profile
+    }).catch(() => undefined)
+    return () => { active = false }
+  }, [])
   const [manualStep, setManualStep] = useState<Step>()
   const onManualStepChange = p.onManualStepChange
   useEffect(() => {
@@ -1496,13 +1506,14 @@ export function OrderConversation(p: Props) {
     // show_draft, and 7-day lead-time enforcement on relative dates.
     // Never hijack concrete V5 form-filling actions (e.g. mission description, contact, schedule, location).
     const authUser = authSession.getUser()
+    const accountProfile = accountProfileRef.current
     const v3Ctx = {
       services: activeServices,
       displayedServices: activeServices,
       preferredTimes: p.preferredTimes,
       pricingEstimate: p.pricingEstimate,
       checklistRows: p.checklistRows,
-      accountContact: authUser ? { fullName: authUser.fullName, email: authUser.email } : undefined,
+      accountContact: authUser ? { fullName: authUser.fullName, phone: accountProfile?.customerProfile?.phoneNumber ?? accountProfile?.phoneNumber, email: authUser.email } : undefined,
       checklistValid: live.current.checklistValid,
       purposeLabels: requestInfoPanelMessages.vi.flightPurposes,
       memory: {
@@ -1613,6 +1624,7 @@ export function OrderConversation(p: Props) {
               if (!user) return null
               return {
                 name: user.fullName,
+                phone: accountProfile?.customerProfile?.phoneNumber ?? accountProfile?.phoneNumber,
                 email: user.email,
               }
             },
