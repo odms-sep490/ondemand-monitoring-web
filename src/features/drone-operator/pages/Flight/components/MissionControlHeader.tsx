@@ -1,5 +1,4 @@
 import { Icon } from './Icon'
-import { MissionProgress } from './MissionProgress'
 import { fmt } from '../inFlightFormat'
 import { inFlightControlMessages } from './InFlightControl.messages'
 import { useI18n } from '../../../../../shared/i18n'
@@ -8,13 +7,12 @@ import type { Drone } from '../../../types/omss'
 export function MissionControlHeader({
   drone,
   isOnline,
-  progress,
   elapsed,
   remaining,
 }: {
   drone: Drone
   isOnline: boolean
-  progress: number
+  progress?: number
   elapsed: number
   remaining: number
 }) {
@@ -22,8 +20,8 @@ export function MissionControlHeader({
   return (
     <header
       style={{
-        display: 'grid',
-        gridTemplateColumns: '330px minmax(320px,1fr) 280px',
+        display: 'flex',
+        justifyContent: 'space-between',
         alignItems: 'center',
         gap: 22,
         padding: '12px 22px',
@@ -82,11 +80,8 @@ export function MissionControlHeader({
         </div>
       </div>
 
-      <MissionProgress progress={progress} />
-
       <div
         style={{
-          justifySelf: 'end',
           display: 'flex',
           alignItems: 'center',
           gap: 14,

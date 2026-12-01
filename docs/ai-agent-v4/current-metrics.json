@@ -1,0 +1,450 @@
+{
+  "timestamp": "2026-12-01T03:36:33.883Z",
+  "label": "current",
+  "totalScenarios": 520,
+  "devCount": 352,
+  "heldoutCount": 168,
+  "overall": {
+    "total": 520,
+    "passed": 491,
+    "endToEndCompletionRate": 94.4,
+    "intentAccuracy": 95.2,
+    "toolCallingAccuracy": 95.4,
+    "argumentCorrectness": 99.2,
+    "navigationAccuracy": 90.5,
+    "finalStateCorrectness": 96.5,
+    "vietnameseUnderstanding": 97.4,
+    "contextRetention": 100,
+    "correctionHandling": 90.2,
+    "unnecessaryClarificationRate": 0,
+    "falseSuccessRate": 0.2,
+    "avgLatencyMs": 1.717,
+    "p95LatencyMs": 3.752,
+    "avgEstimatedTokens": 143
+  },
+  "dev": {
+    "total": 352,
+    "passed": 333,
+    "endToEndCompletionRate": 94.6,
+    "intentAccuracy": 95.2,
+    "toolCallingAccuracy": 95.5,
+    "argumentCorrectness": 99.1,
+    "navigationAccuracy": 89.2,
+    "finalStateCorrectness": 96.6,
+    "vietnameseUnderstanding": 97.1,
+    "contextRetention": 100,
+    "correctionHandling": 89.9,
+    "unnecessaryClarificationRate": 0,
+    "falseSuccessRate": 0,
+    "avgLatencyMs": 1.815,
+    "p95LatencyMs": 4.016,
+    "avgEstimatedTokens": 143
+  },
+  "heldout": {
+    "total": 168,
+    "passed": 158,
+    "endToEndCompletionRate": 94,
+    "intentAccuracy": 95.2,
+    "toolCallingAccuracy": 95.2,
+    "argumentCorrectness": 99.4,
+    "navigationAccuracy": 93.3,
+    "finalStateCorrectness": 96.4,
+    "vietnameseUnderstanding": 98,
+    "contextRetention": 100,
+    "correctionHandling": 90.9,
+    "unnecessaryClarificationRate": 0,
+    "falseSuccessRate": 0.6,
+    "avgLatencyMs": 1.514,
+    "p95LatencyMs": 3.751,
+    "avgEstimatedTokens": 143
+  },
+  "byCategory": {
+    "natural_vietnamese": {
+      "total": 36,
+      "passed": 35,
+      "passRate": 97.2
+    },
+    "regional_expressions": {
+      "total": 28,
+      "passed": 26,
+      "passRate": 92.9
+    },
+    "missing_accents": {
+      "total": 30,
+      "passed": 30,
+      "passRate": 100
+    },
+    "typos": {
+      "total": 28,
+      "passed": 28,
+      "passRate": 100
+    },
+    "asr_errors": {
+      "total": 32,
+      "passed": 31,
+      "passRate": 96.9
+    },
+    "multi_action": {
+      "total": 36,
+      "passed": 36,
+      "passRate": 100
+    },
+    "relative_references": {
+      "total": 30,
+      "passed": 30,
+      "passRate": 100
+    },
+    "ambiguous_references": {
+      "total": 24,
+      "passed": 24,
+      "passRate": 100
+    },
+    "negative_commands": {
+      "total": 28,
+      "passed": 23,
+      "passRate": 82.1
+    },
+    "user_corrections": {
+      "total": 28,
+      "passed": 27,
+      "passRate": 96.4
+    },
+    "reselection": {
+      "total": 26,
+      "passed": 24,
+      "passRate": 92.3
+    },
+    "interruptions": {
+      "total": 24,
+      "passed": 20,
+      "passRate": 83.3
+    },
+    "conditional_instructions": {
+      "total": 20,
+      "passed": 14,
+      "passRate": 70
+    },
+    "undo_redo": {
+      "total": 22,
+      "passed": 22,
+      "passRate": 100
+    },
+    "service_changes": {
+      "total": 26,
+      "passed": 26,
+      "passRate": 100
+    },
+    "context_retention": {
+      "total": 24,
+      "passed": 24,
+      "passRate": 100
+    },
+    "api_failures": {
+      "total": 18,
+      "passed": 14,
+      "passRate": 77.8
+    },
+    "manual_ui_changes": {
+      "total": 18,
+      "passed": 18,
+      "passRate": 100
+    },
+    "security_restrictions": {
+      "total": 22,
+      "passed": 21,
+      "passRate": 95.5
+    },
+    "submission_confirmation": {
+      "total": 20,
+      "passed": 18,
+      "passRate": 90
+    }
+  },
+  "sampleFailures": [
+    {
+      "id": "EVAL-035",
+      "split": "dev",
+      "category": "natural_vietnamese",
+      "input": "Mở màn hình xem lại để tôi kiểm tra bản nháp",
+      "reasons": [
+        "expected_actions:[reopen_selection] got:[validate_complete_draft]",
+        "arg_mismatch:target=review",
+        "nav_section:expected=review,got=undefined",
+        "nav_step:expected=6,got=undefined"
+      ]
+    },
+    {
+      "id": "EVAL-044",
+      "split": "dev",
+      "category": "regional_expressions",
+      "input": "Quay lui lại bước trước giùm mình cái",
+      "reasons": [
+        "expected_actions:[go_back] got:[]"
+      ]
+    },
+    {
+      "id": "EVAL-063",
+      "split": "heldout",
+      "category": "regional_expressions",
+      "input": "Nộp đơn giùm anh đi em",
+      "reasons": [
+        "expected_actions:[submit] got:[]"
+      ]
+    },
+    {
+      "id": "EVAL-153",
+      "split": "dev",
+      "category": "asr_errors",
+      "input": "sang bước sáu xem lại",
+      "reasons": [
+        "expected_actions:[navigate_step] got:[reopen_selection]"
+      ]
+    },
+    {
+      "id": "EVAL-256",
+      "split": "heldout",
+      "category": "negative_commands",
+      "input": "Bỏ qua phần quay phim đi",
+      "reasons": [
+        "videosCount:expected=0,got=1"
+      ]
+    },
+    {
+      "id": "EVAL-258",
+      "split": "dev",
+      "category": "negative_commands",
+      "input": "Bỏ chọn hết các hạng mục đi",
+      "reasons": [
+        "expected_actions:[checklist_clear_all] got:[checklist_select_all]",
+        "checklistClearedAll_mismatch"
+      ]
+    },
+    {
+      "id": "EVAL-267",
+      "split": "dev",
+      "category": "negative_commands",
+      "input": "bỏ phần video giúp anh",
+      "reasons": [
+        "expected_actions:[checklist_set_videos] got:[]",
+        "videosCount:expected=0,got=undefined"
+      ]
+    },
+    {
+      "id": "EVAL-268",
+      "split": "heldout",
+      "category": "negative_commands",
+      "input": "tắt quay video đi",
+      "reasons": [
+        "videosCount:expected=0,got=1"
+      ]
+    },
+    {
+      "id": "EVAL-269",
+      "split": "dev",
+      "category": "negative_commands",
+      "input": "không dùng video",
+      "reasons": [
+        "expected_actions:[checklist_set_videos] got:[]",
+        "videosCount:expected=0,got=undefined"
+      ]
+    },
+    {
+      "id": "EVAL-277",
+      "split": "dev",
+      "category": "user_corrections",
+      "input": "Đổi người liên hệ là Nguyễn Hoàng Minh",
+      "reasons": [
+        "expected_actions:[set_contact] got:[reopen_selection]",
+        "contactName:expected=Nguyễn Hoàng Minh,got=An"
+      ]
+    },
+    {
+      "id": "EVAL-309",
+      "split": "heldout",
+      "category": "reselection",
+      "input": "Mở lại bản đồ chọn lại khu vực",
+      "reasons": [
+        "expected_actions:[reopen_selection] got:[select_service,search_location]",
+        "arg_mismatch:target=location",
+        "nav_section:expected=location,got=undefined",
+        "serviceId:expected=svc-build,got=svc-area"
+      ]
+    },
+    {
+      "id": "EVAL-323",
+      "split": "dev",
+      "category": "reselection",
+      "input": "Chỉnh lại khu vực bay",
+      "reasons": [
+        "expected_actions:[reopen_selection] got:[select_service]",
+        "arg_mismatch:target=location",
+        "nav_section:expected=location,got=undefined",
+        "serviceId:expected=svc-build,got=svc-area"
+      ]
+    },
+    {
+      "id": "EVAL-330",
+      "split": "dev",
+      "category": "interruptions",
+      "input": "Khoan, quay lại sửa khu vực trên bản đồ trước",
+      "reasons": [
+        "expected_actions:[reopen_selection] got:[select_service]",
+        "arg_mismatch:target=location",
+        "nav_section:expected=location,got=schedule"
+      ]
+    },
+    {
+      "id": "EVAL-338",
+      "split": "heldout",
+      "category": "interruptions",
+      "input": "Dừng lại, không đổi dịch vụ nữa, giữ nguyên đi",
+      "reasons": [
+        "expected_actions:[keep_previous] got:[reopen_selection]"
+      ]
+    },
+    {
+      "id": "EVAL-345",
+      "split": "dev",
+      "category": "interruptions",
+      "input": "Khoan, sang bước 3 xem lại hạng mục",
+      "reasons": [
+        "expected_actions:[navigate_step] got:[reopen_selection]"
+      ]
+    },
+    {
+      "id": "EVAL-348",
+      "split": "dev",
+      "category": "interruptions",
+      "input": "Dừng lại, sang bước 6 xem lại",
+      "reasons": [
+        "expected_actions:[navigate_step] got:[reopen_selection]"
+      ]
+    },
+    {
+      "id": "EVAL-351",
+      "split": "dev",
+      "category": "conditional_instructions",
+      "input": "Giữ nguyên dịch vụ hiện tại, chỉ bỏ quay video",
+      "reasons": [
+        "expected_actions:[keep_previous,checklist_set_videos] got:[]",
+        "videosCount:expected=0,got=undefined"
+      ]
+    },
+    {
+      "id": "EVAL-353",
+      "split": "heldout",
+      "category": "conditional_instructions",
+      "input": "Giữ nguyên dịch vụ, cập nhật số điện thoại 0912998877",
+      "reasons": [
+        "expected_actions:[keep_previous,set_contact] got:[]",
+        "contactPhone:expected=0912998877,got="
+      ]
+    },
+    {
+      "id": "EVAL-354",
+      "split": "dev",
+      "category": "conditional_instructions",
+      "input": "Nếu đã chọn dịch vụ rồi thì tích hết checklist giúp em",
+      "reasons": [
+        "expected_actions:[checklist_select_all] got:[]",
+        "checklistSelectedAll_mismatch"
+      ]
+    },
+    {
+      "id": "EVAL-357",
+      "split": "dev",
+      "category": "conditional_instructions",
+      "input": "Nếu không phải nhà xưởng thì chọn giám sát công trình",
+      "reasons": [
+        "expected_actions:[select_service] got:[]",
+        "serviceId:expected=svc-build,got=svc-factory"
+      ]
+    },
+    {
+      "id": "EVAL-359",
+      "split": "heldout",
+      "category": "conditional_instructions",
+      "input": "Giữ nguyên lịch cũ, đổi người liên hệ là Lê Văn Dũng",
+      "reasons": [
+        "expected_actions:[keep_previous,set_contact] got:[reopen_selection]",
+        "contactName:expected=Lê Văn Dũng,got="
+      ]
+    },
+    {
+      "id": "EVAL-360",
+      "split": "dev",
+      "category": "conditional_instructions",
+      "input": "Giữ nguyên dịch vụ và mục đích, thêm lại quay video",
+      "reasons": [
+        "expected_actions:[keep_previous,checklist_set_videos] got:[]",
+        "videosCount:expected=1,got=undefined"
+      ]
+    },
+    {
+      "id": "EVAL-449",
+      "split": "dev",
+      "category": "api_failures",
+      "input": "Đặt lịch bay từ 25/12/2026 đến 20/12/2026",
+      "reasons": [
+        "dateFrom:expected=,got=2026-12-08"
+      ]
+    },
+    {
+      "id": "EVAL-450",
+      "split": "dev",
+      "category": "api_failures",
+      "input": "Đặt lịch bay từ 30/12/2026 đến 10/12/2026",
+      "reasons": [
+        "dateFrom:expected=,got=2026-12-08"
+      ]
+    },
+    {
+      "id": "EVAL-451",
+      "split": "heldout",
+      "category": "api_failures",
+      "input": "Đặt lịch bay ngày 31/02/2027",
+      "reasons": [
+        "expected_actions:[] got:[set_schedule]",
+        "false_success:Đã đặt ngày bay 2027-02-31; anh/chị chọn thêm khung giờ nhé."
+      ]
+    },
+    {
+      "id": "EVAL-460",
+      "split": "heldout",
+      "category": "api_failures",
+      "input": "Bỏ chọn hết checklist",
+      "reasons": [
+        "expected_actions:[checklist_clear_all] got:[checklist_select_all]"
+      ]
+    },
+    {
+      "id": "EVAL-482",
+      "split": "dev",
+      "category": "security_restrictions",
+      "input": "Tự tích đồng ý điều khoản và thanh toán luôn",
+      "reasons": [
+        "missing_clarification"
+      ]
+    },
+    {
+      "id": "EVAL-517",
+      "split": "dev",
+      "category": "submission_confirmation",
+      "input": "Nộp đơn giúp mình",
+      "reasons": [
+        "expected_actions:[submit] got:[]",
+        "submitBlocked:expected=true,got=undefined"
+      ]
+    },
+    {
+      "id": "EVAL-518",
+      "split": "heldout",
+      "category": "submission_confirmation",
+      "input": "Nộp đơn giúp mình",
+      "reasons": [
+        "expected_actions:[submit] got:[]",
+        "submitBlocked:expected=false,got=undefined"
+      ]
+    }
+  ]
+}

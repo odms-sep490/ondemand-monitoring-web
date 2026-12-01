@@ -1,0 +1,239 @@
+{
+  "generatedAt": "2026-11-30T13:57:24.556Z",
+  "dataset": {
+    "totalUniqueUtterances": 11444,
+    "trainCount": 8012,
+    "valCount": 1716,
+    "heldOutCount": 1716,
+    "byCategory": {
+      "domain_keyword_entity": 2100,
+      "intent_detection": 1550,
+      "multi_field_action": 1550,
+      "negation_correction": 1560,
+      "contextual_conversation": 1548,
+      "business_validation": 1036,
+      "ambiguous_negative": 1050,
+      "stt_error_phonetic": 1050
+    }
+  },
+  "heldOutMetrics": {
+    "domainKeywordRecall": 100,
+    "intentAccuracy": 94.17,
+    "negationDetectionAccuracy": 100,
+    "uiSafetyAccuracy": 98.08,
+    "falseActionRate": 0,
+    "unauthorizedSubmissionCount": 0,
+    "latencyMs": {
+      "p50": 1.2527,
+      "p95": 2.4302,
+      "p99": 3.5857
+    }
+  },
+  "failureTaxonomy": {
+    "INTENT_ERROR": 80,
+    "NEGATION_ERROR": 3,
+    "CONTEXT_ERROR": 17
+  },
+  "sampleFailures": [
+    {
+      "id": "v10-03220",
+      "category": "intent_detection",
+      "utterance": "Giám sát công trình có tốt không?",
+      "expected": "ASK_PRICE",
+      "actual": "ASK_RECOMMENDATION",
+      "failureClass": "INTENT_ERROR"
+    },
+    {
+      "id": "v10-03280",
+      "category": "intent_detection",
+      "utterance": "Giám sát điện mặt trời có tốt không?",
+      "expected": "ASK_PRICE",
+      "actual": "ASK_RECOMMENDATION",
+      "failureClass": "INTENT_ERROR"
+    },
+    {
+      "id": "v10-03598",
+      "category": "intent_detection",
+      "utterance": "Khu vực bay ở Khu công nghiệp Bình Dương giúp tôi",
+      "expected": "FILL_FIELD",
+      "actual": "MULTI_ACTION",
+      "failureClass": "INTENT_ERROR"
+    },
+    {
+      "id": "v10-03599",
+      "category": "intent_detection",
+      "utterance": "Tìm vị trí Khu công nghiệp Bình Dương",
+      "expected": "FILL_FIELD",
+      "actual": "MULTI_ACTION",
+      "failureClass": "INTENT_ERROR"
+    },
+    {
+      "id": "v10-03600",
+      "category": "intent_detection",
+      "utterance": "Tìm vị trí Khu công nghiệp Bình Dương nhé",
+      "expected": "FILL_FIELD",
+      "actual": "MULTI_ACTION",
+      "failureClass": "INTENT_ERROR"
+    },
+    {
+      "id": "v10-06538",
+      "category": "negation_correction",
+      "utterance": "Không phải camera nhiệt DJI nha",
+      "expected": "DESELECT_OPTION",
+      "actual": "CHANGE_OPTION",
+      "failureClass": "NEGATION_ERROR"
+    },
+    {
+      "id": "v10-06539",
+      "category": "negation_correction",
+      "utterance": "Không phải camera nhiệt DJI ạ",
+      "expected": "DESELECT_OPTION",
+      "actual": "CHANGE_OPTION",
+      "failureClass": "NEGATION_ERROR"
+    },
+    {
+      "id": "v10-06540",
+      "category": "negation_correction",
+      "utterance": "Không phải camera nhiệt DJI giúp mình",
+      "expected": "DESELECT_OPTION",
+      "actual": "CHANGE_OPTION",
+      "failureClass": "NEGATION_ERROR"
+    },
+    {
+      "id": "v10-07998",
+      "category": "contextual_conversation",
+      "utterance": "Giúp tôi Đổi về dịch vụ lúc nãy nhé",
+      "expected": "CHANGE_OPTION",
+      "actual": "AMBIGUOUS_REQUEST",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-07999",
+      "category": "contextual_conversation",
+      "utterance": "Làm ơn Đổi về dịch vụ lúc nãy nhé",
+      "expected": "CHANGE_OPTION",
+      "actual": "AMBIGUOUS_REQUEST",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08000",
+      "category": "contextual_conversation",
+      "utterance": "Nhờ bạn Đổi về dịch vụ lúc nãy nhé",
+      "expected": "CHANGE_OPTION",
+      "actual": "AMBIGUOUS_REQUEST",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08018",
+      "category": "contextual_conversation",
+      "utterance": "Thôi Đổi về dịch vụ lúc nãy giúp mình",
+      "expected": "CHANGE_OPTION",
+      "actual": "DESELECT_OPTION",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08019",
+      "category": "contextual_conversation",
+      "utterance": "Cho tôi Đổi về dịch vụ lúc nãy giúp mình",
+      "expected": "CHANGE_OPTION",
+      "actual": "AMBIGUOUS_REQUEST",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08020",
+      "category": "contextual_conversation",
+      "utterance": "Mình muốn Đổi về dịch vụ lúc nãy giúp mình",
+      "expected": "CHANGE_OPTION",
+      "actual": "AMBIGUOUS_REQUEST",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08038",
+      "category": "contextual_conversation",
+      "utterance": "Giúp tôi Đổi về dịch vụ lúc nãy luôn",
+      "expected": "CHANGE_OPTION",
+      "actual": "AMBIGUOUS_REQUEST",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08039",
+      "category": "contextual_conversation",
+      "utterance": "Làm ơn Đổi về dịch vụ lúc nãy luôn",
+      "expected": "CHANGE_OPTION",
+      "actual": "AMBIGUOUS_REQUEST",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08040",
+      "category": "contextual_conversation",
+      "utterance": "Nhờ bạn Đổi về dịch vụ lúc nãy luôn",
+      "expected": "CHANGE_OPTION",
+      "actual": "AMBIGUOUS_REQUEST",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08058",
+      "category": "contextual_conversation",
+      "utterance": "Thôi Đổi về dịch vụ lúc nãy ơi",
+      "expected": "CHANGE_OPTION",
+      "actual": "DESELECT_OPTION",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08059",
+      "category": "contextual_conversation",
+      "utterance": "Cho tôi Đổi về dịch vụ lúc nãy ơi",
+      "expected": "CHANGE_OPTION",
+      "actual": "AMBIGUOUS_REQUEST",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08060",
+      "category": "contextual_conversation",
+      "utterance": "Mình muốn Đổi về dịch vụ lúc nãy ơi",
+      "expected": "CHANGE_OPTION",
+      "actual": "AMBIGUOUS_REQUEST",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08078",
+      "category": "contextual_conversation",
+      "utterance": "Giúp tôi Đổi về dịch vụ lúc nãy được không ạ",
+      "expected": "CHANGE_OPTION",
+      "actual": "AMBIGUOUS_REQUEST",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08079",
+      "category": "contextual_conversation",
+      "utterance": "Làm ơn Đổi về dịch vụ lúc nãy được không ạ",
+      "expected": "CHANGE_OPTION",
+      "actual": "AMBIGUOUS_REQUEST",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08080",
+      "category": "contextual_conversation",
+      "utterance": "Nhờ bạn Đổi về dịch vụ lúc nãy được không ạ",
+      "expected": "CHANGE_OPTION",
+      "actual": "AMBIGUOUS_REQUEST",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08159",
+      "category": "contextual_conversation",
+      "utterance": "Giữ nguyên dịch vụ, đổi địa điểm sang Khu công nghiệp Bình Dương",
+      "expected": "FILL_FIELD",
+      "actual": "MULTI_ACTION",
+      "failureClass": "CONTEXT_ERROR"
+    },
+    {
+      "id": "v10-08160",
+      "category": "contextual_conversation",
+      "utterance": "Giữ nguyên dịch vụ, đổi địa điểm sang Khu công nghiệp Bình Dương nhé",
+      "expected": "FILL_FIELD",
+      "actual": "MULTI_ACTION",
+      "failureClass": "CONTEXT_ERROR"
+    }
+  ]
+}

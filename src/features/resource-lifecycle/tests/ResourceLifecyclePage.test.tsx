@@ -66,9 +66,10 @@ describe('ResourceLifecyclePage', () => {
     await waitFor(() => {
       expect(screen.getByText('Quản lý nguồn lực & bảo trì')).toBeTruthy()
     })
-    expect(screen.getByText('Vòng đời Drone')).toBeTruthy()
+    expect(screen.queryByText('Vòng đời Drone')).toBeNull()
+    expect(screen.queryByText('Khối lượng nhân sự')).toBeNull()
     expect(screen.getByText('Chính sách bảo trì')).toBeTruthy()
-    expect(screen.getByText('Cảnh báo & Dự báo')).toBeTruthy()
+    expect(screen.queryByText('Cảnh báo & Dự báo')).toBeNull()
     expect(
       await screen.findByText('Phân bố sức khỏe đội Drone'),
     ).toBeTruthy()

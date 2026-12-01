@@ -64,13 +64,19 @@ import {
   ServiceMicroWorld,
   resolveServiceMicroWorldTheme,
 } from './ServiceMicroWorld'
-import { resolveSeedAudioUrl } from './aiSeedAudio'
+import { analyzeUtteranceV10 } from '../../../lib/createOrder/v10VoiceIntelligence'
+import {
+  createInitialActiveFieldContext,
+  type ActiveFieldContextV16,
+} from '../../../lib/createOrder/mimiV16/activeFieldContextV16'
+import { runMimiV16Turn } from '../../../lib/createOrder/mimiV16/mimiOrchestratorV16'
+import { buildContextualHotwords } from '../../../lib/createOrder/mimiV16/contextualHotwords'
 import {
   FALLBACK_ERRORS,
   startBrowserRecognition,
   type BrowserRecognitionSession,
 } from '../../../../../shared/lib/browserSpeechRecognition'
-import { speakWithBrowser, warmUpBrowserVoices } from '../../../../../shared/lib/browserSpeechSynthesis'
+import { warmUpBrowserVoices } from '../../../../../shared/lib/browserSpeechSynthesis'
 
 warmUpBrowserVoices()
 
@@ -405,49 +411,12 @@ export function OrderConversation(p: Props) {
       return
     }
 
-    const seedUrl = resolveSeedAudioUrl(text)
-    const chunks = seedUrl ? [text.trim()] : splitSpeechChunks(text)
+    const chunks = splitSpeechChunks(text)
     if (!chunks.length) return
 
     const controller = new AbortController()
     voiceRequest.current = controller
-    // Never show "Đang chuẩn bị giọng nói..." for pre-seeded or cached audio!
-    const firstCached = Boolean(seedUrl) || speechBlobCache.has(chunks[0].trim())
-    // Server TTS can take minutes on this GPU; speak instantly with the browser's Vietnamese voice
-    // when there is no recorded/cached audio. Server TTS stays the fallback.
-    if (!seedUrl) {
-      const isCurrent = () => voiceRequest.current === controller && !controller.signal.aborted
-      const started = speakWithBrowser(text, {
-        onStart: () => {
-          if (!isCurrent()) return
-          setVoiceLoading(false)
-          speakingRef.current = true
-          setSpeaking(true)
-          setAssistantState('RESPONDING')
-        },
-        onEnd: () => {
-          if (!isCurrent()) return
-          voiceRequest.current = null
-          speakingRef.current = false
-          setSpeaking(false)
-          setVoiceLoading(false)
-          setAssistantState((current) => (current === 'ERROR' ? current : 'IDLE'))
-        },
-        onError: () => {
-          if (!isCurrent()) return
-          voiceRequest.current = null
-          speakingRef.current = false
-          setSpeaking(false)
-          setVoiceLoading(false)
-          setVoiceError('Trình duyệt chưa đọc được câu này. Bạn vẫn có thể đọc nội dung trên màn hình.')
-        },
-      })
-      if (!started) {
-        if (voiceRequest.current === controller) voiceRequest.current = null
-        setVoiceError('Trình duyệt chưa có giọng tiếng Việt. Bạn vẫn có thể đọc nội dung trên màn hình.')
-      }
-      return // server TTS removed: too slow on this GPU
-    }
+    const firstCached = speechBlobCache.has(chunks[0].trim())
     if (!firstCached) setVoiceLoading(true)
 
     // Reuse ONE AudioContext + AnalyserNode across all chunks to eliminate inter-sentence gaps.
@@ -484,31 +453,31 @@ export function OrderConversation(p: Props) {
 
     type PreparedChunk = { blob: Blob; buffer: AudioBuffer | null }
 
-    const fetchSeedOrLiveBlob = async (): Promise<Blob> => {
-      if (seedUrl) {
-        const cached = speechBlobCache.get(seedUrl)
-        if (cached) return cached
-        try {
-          const res = await fetch(seedUrl, { signal: controller.signal })
-          if (res.ok) {
-            const contentType = res.headers.get('content-type') ?? ''
-            if (contentType.includes('audio') || contentType.includes('octet-stream')) {
-              const blob = await res.blob()
-              if (blob.size > 1000) {
-                rememberSpeechBlob(seedUrl, blob)
-                return blob
-              }
-            }
-          }
-        } catch {
-          // Fall back cleanly to live TTS if static file isn't available
-        }
+    const fetchSeedOrLiveBlob = async (chunkText: string): Promise<Blob> => {
+      const normalizedKey = chunkText.trim()
+      const cached = speechBlobCache.get(normalizedKey)
+      if (cached) return cached
+      // Primary TTS: ElevenLabs MiMi Streaming TTS via backend proxy (never exposes API key).
+      // Does NOT silently fall back to browser TTS on failure — surfaces actual provider error.
+      const blob = await apiRequest<Blob>(
+        `/api/customer/order-conversations/${activeSessionId}/speech`,
+        {
+          method: 'POST',
+          body: { text: normalizedKey },
+          responseType: 'blob',
+          signal: controller.signal,
+          timeoutMs: 25_000,
+        },
+      )
+      if (!blob || blob.size < 128) {
+        throw new Error('ElevenLabs: Không nhận được dữ liệu âm thanh hợp lệ.')
       }
-      throw new Error('Chưa phát được giọng nói. Bạn vẫn có thể đọc nội dung trên màn hình.')
+      rememberSpeechBlob(normalizedKey, blob)
+      return blob
     }
 
-    const fetchAndDecode = async (): Promise<PreparedChunk> => {
-      const blob = await fetchSeedOrLiveBlob()
+    const fetchAndDecode = async (chunkText: string): Promise<PreparedChunk> => {
+      const blob = await fetchSeedOrLiveBlob(chunkText)
       let buffer: AudioBuffer | null = null
       if (sharedContext && typeof blob.arrayBuffer === 'function' && typeof sharedContext.decodeAudioData === 'function') {
         try {
@@ -646,7 +615,7 @@ export function OrderConversation(p: Props) {
       const ensurePrefetched = (startIndex: number) => {
         for (let k = startIndex; k < Math.min(chunks.length, startIndex + PREFETCH_AHEAD + 1); k++) {
           if (!pending.has(k)) {
-            const prefetched = fetchAndDecode()
+            const prefetched = fetchAndDecode(chunks[k])
             void prefetched.catch(() => undefined)
             pending.set(k, prefetched)
           }
@@ -722,6 +691,7 @@ export function OrderConversation(p: Props) {
   const latestTurnId = useRef(0)
   const memoryStore = useRef(new SessionMemoryStore('customer', 'active'))
   const topicStateRef = useRef(createTopicState())
+  const mimiV16ContextRef = useRef<ActiveFieldContextV16 | null>(null)
   const [canUndo, setCanUndo] = useState(false)
   const [canRedo, setCanRedo] = useState(false)
   // Manual edits bump the draft version so stale AI results cannot overwrite them.
@@ -1372,10 +1342,98 @@ export function OrderConversation(p: Props) {
     memoryStore.current.observeForm(live.current.form, currentStep, currentSection)
     const memSnap = memoryStore.current.snapshot
 
+    // V10 Multi-Layer Phonetic, Negation, Reference & Wait/Interrupt Pre-Analysis
+    const selectedSvc = activeServices.find((s) => s.id === live.current.form.serviceId)
+    const v10 = analyzeUtteranceV10(spoken, {
+      workflow: 'create_order',
+      currentStep,
+      activeSection: currentSection,
+      availableServices: activeServices.map((s) => ({ id: s.id, name: s.name })),
+      selectedServiceId: live.current.form.serviceId,
+      selectedServiceName: selectedSvc?.name,
+    })
+    if (v10.isInterruptOrWait) {
+      const waitReply = 'Vâng, mình đang lắng nghe — bạn cứ nói tiếp nhé.'
+      appendLocalTurn(spoken, waitReply)
+      setText('')
+      return true
+    }
+    const effectiveSpoken = v10.normalizedCommandForAgent || spoken
+
+    // V16 Domain-Aware Skills, Active Field Context, Structured Tool Routing & Cross-Field Protection.
+    // Runs BEFORE V9/V5 legacy heuristics so statements ("Tôi mới chọn một mục đích bay"),
+    // negations, questions, and field-scoped ordinals NEVER mutate unrelated fields like serviceId.
+    const activeFieldForV16 =
+      currentSection === 'service'
+        ? 'serviceId'
+        : currentSection === 'purpose'
+          ? 'flightPurpose'
+          : currentSection === 'description'
+            ? 'description'
+            : currentSection === 'location'
+              ? 'address'
+              : currentSection === 'checklist'
+                ? 'checklist'
+                : currentSection === 'contact'
+                  ? 'siteContactName'
+                  : currentSection === 'schedule'
+                    ? 'preferredDateFrom'
+                    : 'reviewConfirm'
+    if (!mimiV16ContextRef.current) {
+      mimiV16ContextRef.current = createInitialActiveFieldContext(
+        live.current.form,
+        currentStep,
+        activeServices.map((s) => ({ id: s.id, name: s.name })),
+      )
+    }
+    const v16Turn = runMimiV16Turn(
+      spoken,
+      { ...mimiV16ContextRef.current, activeField: activeFieldForV16 },
+      {
+        form: live.current.form,
+        currentStep,
+        services: activeServices.map((s) => ({
+          id: s.id,
+          name: s.name,
+          basePrice: s.defaultPrice,
+        })),
+        preferredTimes: p.preferredTimes,
+        checklistValid: live.current.checklistValid,
+        onNavigateStep: (step) => {
+          setGuidedStage(step)
+          openStep(step)
+        },
+        onSubmitOrder: () => {
+          void p.onSubmitFinal?.()
+        },
+      },
+    )
+    mimiV16ContextRef.current = v16Turn.nextContext
+    if (v16Turn.handled) {
+      latestTurnId.current += 1
+      if (v16Turn.mutated && v16Turn.nextForm !== live.current.form) {
+        const beforeV16 = live.current.form
+        p.setForm(() => v16Turn.nextForm)
+        draftHistory.current.record(beforeV16, v16Turn.nextForm)
+        setCanUndo(draftHistory.current.canUndo)
+        setCanRedo(draftHistory.current.canRedo)
+      }
+      if (v16Turn.nextContext.activeField === 'flightPurpose') {
+        setEditingPurpose(true)
+      } else if (v16Turn.nextContext.activeField === 'description') {
+        setEditingPurpose(false)
+        setEditingDescription(true)
+      }
+      appendLocalTurn(spoken, v16Turn.reply)
+      reactMascot('idle')
+      setText('')
+      if (v16Turn.reply) void speak(v16Turn.reply, session?.id)
+      return true
+    }
+
     // V9 Deep Conversational Intelligence: Question Understanding, Multi-Turn Topic Tracking,
     // Follow-Up Resolution, Conversational Repair & Verified Domain Knowledge (Answer First, Workflow Second).
-    const selectedSvc = activeServices.find((s) => s.id === live.current.form.serviceId)
-    const v9 = handleConversationalTurnV9(spoken, {
+    const v9 = handleConversationalTurnV9(effectiveSpoken, {
       form: live.current.form,
       services: activeServices,
       selectedService: selectedSvc,
@@ -1927,9 +1985,11 @@ export function OrderConversation(p: Props) {
     })
   }
   async function microphone() {
+    // Immediate barge-in: cancel any active AI speech as soon as the user taps the mic.
+    stopVoice()
     if (recording) {
       if (browserRecognition.current) {
-        browserRecognition.current.stop() // onEnd keeps the final transcript in the input
+        browserRecognition.current.stop()
       } else {
         recorder.current?.stop()
       }
@@ -1942,31 +2002,54 @@ export function OrderConversation(p: Props) {
   }
 
   /**
-   * Live recognition in the browser: words appear in the input while the customer speaks, and the
-   * customer still sends the editable text. Returns false when the browser has no Web Speech support.
+   * Live hands-free recognition in the browser with barge-in and adaptive silence auto-endpointing.
+   * Returns false when the browser has no Web Speech support.
    */
   function startBrowserSpeech(): boolean {
-    // Each dictation replaces the input so an earlier sentence is never carried into the new one.
     const withPrefix = (spoken: string) => spoken.trim()
     setText('')
     let heard = false
+    let latestSpoken = ''
+    let silenceTimer: number | undefined
+    const clearSilenceTimer = () => {
+      if (silenceTimer !== undefined) {
+        window.clearTimeout(silenceTimer)
+        silenceTimer = undefined
+      }
+    }
     const session = startBrowserRecognition({
       onTranscript: (spoken) => {
-        heard = heard || spoken.length > 0
-        if (dialogOpen.current) setText(withPrefix(spoken))
+        const cleaned = withPrefix(spoken)
+        if (cleaned) {
+          heard = true
+          latestSpoken = cleaned
+          stopVoice()
+          if (dialogOpen.current) setText(cleaned)
+          clearSilenceTimer()
+          // Adaptive silence endpointing: auto-finalize after 950ms pause without manual Send press
+          silenceTimer = window.setTimeout(() => {
+            browserRecognition.current?.stop()
+          }, 950)
+        }
       },
       onEnd: (finalText) => {
+        clearSilenceTimer()
         window.clearTimeout(recordingTimer.current)
         browserRecognition.current = null
         setRecording(false)
         if (!dialogOpen.current) return
-        if (finalText) setText(withPrefix(finalText))
-        else if (!heard) {
+        const resolved = withPrefix(finalText || latestSpoken)
+        if (resolved) {
+          setText(resolved)
+          // Same path as typing then pressing Send: local actions first, then the consultant.
+          if (!runActionAgent(resolved)) void send(false, resolved)
+        } else if (!heard) {
           setErrorKind('speech')
           setError('Chưa nghe rõ nội dung. Hãy nói lại hoặc nhập bằng bàn phím.')
         }
       },
       onError: (error) => {
+        clearSilenceTimer()
         if (error === 'aborted' || error === 'no-speech') return
         if (error === 'not-allowed' || error === 'audio-capture') {
           browserRecognition.current = null
@@ -1976,7 +2059,6 @@ export function OrderConversation(p: Props) {
           return
         }
         if (FALLBACK_ERRORS.has(error)) {
-          // Browser speech service unusable here: switch to the server recognizer for this and later turns.
           browserSpeechUnavailable.current = true
           browserRecognition.current?.abort()
           browserRecognition.current = null
@@ -1993,12 +2075,19 @@ export function OrderConversation(p: Props) {
     return true
   }
 
-  /** Fallback: record audio and transcribe it on the server (Qwen3-ASR). */
+  /** Fallback: record echo-cancelled audio and transcribe it on the persistent server STT worker. */
   async function startServerRecording() {
     if (microphonePending.current) return
     microphonePending.current = true
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: 1,
+        },
+      })
       if (!dialogOpen.current) {
         stream.getTracks().forEach((track) => track.stop())
         return
@@ -2019,6 +2108,14 @@ export function OrderConversation(p: Props) {
             new Blob(chunks, { type: media.mimeType }),
             'recording.webm',
           )
+          const hotwords = buildContextualHotwords({
+            currentPage: 'CreateOrderPage',
+            currentStep: manualStep ?? nextStep,
+            activeField: mimiV16ContextRef.current?.activeField ?? 'serviceId',
+            allowedOptions: mimiV16ContextRef.current?.allowedOptions.map((o) => o.label) ?? [],
+            recentUtterances: mimiV16ContextRef.current?.recentUtterances ?? [],
+          })
+          data.append('hotwords', hotwords.join(', '))
           const controller = new AbortController()
           abort.current = controller
           const timeout = window.setTimeout(() => controller.abort(), 230_000)

@@ -1976,6 +1976,8 @@
   > .co-stack:first-child
   > .co-service-card {
   height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .co-page.is-service-selection .co-service-card .ant-card-head,
@@ -1991,31 +1993,37 @@
 }
 
 .co-page.is-service-selection .co-service-card .ant-card-body {
-  padding: 9px 12px 11px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px 14px;
 }
 
 .co-page.is-service-selection .co-service-lead {
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.4;
 }
 
 .co-page.is-service-selection .co-row-between.co-mt,
 .co-page.is-service-selection .co-service-grid.co-mt {
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
 .co-page.is-service-selection .co-service-grid {
+  flex: 1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-auto-rows: 1fr;
+  gap: 14px;
   align-items: stretch;
 }
 
 .co-page.is-service-selection .co-service-grid .co-service,
 .co-page.is-service-selection .co-service-grid .co-service.is-active {
-  min-height: 0;
-  gap: 5px;
-  padding: 8px;
-  border-radius: 11px;
+  height: 100%;
+  min-height: 230px;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 13px;
   box-shadow: none;
 }
 
@@ -2027,37 +2035,37 @@
 
 .co-page.is-service-selection .co-service-illustration,
 .co-page.is-service-selection .co-service-grid .co-service-illustration {
-  height: clamp(84px, 11vh, 108px);
+  height: clamp(124px, 16vh, 164px);
   flex: none;
-  border-radius: 9px;
+  border-radius: 10px;
 }
 
 .co-page.is-service-selection .co-service-grid .co-service-name {
-  margin-top: 0;
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 1.25;
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .co-page.is-service-selection .co-service-grid .co-service-desc {
   display: -webkit-box;
-  min-height: 2.7em;
+  min-height: 2.8em;
   margin-top: 0;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: 12px;
-  line-height: 1.35;
+  -webkit-line-clamp: 3;
+  font-size: 12.5px;
+  line-height: 1.42;
   text-overflow: ellipsis;
 }
 
 .co-page.is-service-selection .co-service-grid .co-service > strong {
-  min-height: 34px;
+  min-height: 38px;
   gap: 6px;
   margin-top: auto;
-  padding: 5px 9px;
-  border-radius: 8px;
-  font-size: 13px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  font-size: 14px;
 }
 
 .co-page.is-service-selection .co-service-grid .co-service > strong .anticon {

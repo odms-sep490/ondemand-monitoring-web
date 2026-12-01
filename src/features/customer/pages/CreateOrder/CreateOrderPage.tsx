@@ -13,7 +13,7 @@ import { LocationStep } from './components/LocationStep'
 import { ReviewStep } from './components/ReviewStep'
 import { ScheduleStep } from './components/ScheduleStep'
 import { ServiceStep } from './components/ServiceStep'
-import { OrderConversation } from './components/OrderConversation'
+import { MiMiFloatingVoiceAgent } from './components/MiMiFloatingVoiceAgent'
 import { validateStep } from '../../lib/createOrder/validators'
 import { SiteDetailsStep } from './components/SiteDetailsStep'
 import { WizardFooter } from './components/WizardFooter'
@@ -36,10 +36,9 @@ export function CreateOrderPage() {
   const confirmTriggerRef = useRef<HTMLElement | null>(null)
   const leaveTriggerRef = useRef<HTMLButtonElement | null>(null)
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false)
-  const [assistantStep, setAssistantStep] = useState<Step | undefined>(undefined)
   const { t } = useI18n(createOrderPageMessages)
-  const { f, meta, wizard, submit, service, time, checklist, applyValidatedAgentDraft } =
-    useCreateOrderWizard(assistantStep)
+  const { f, meta, wizard, submit, service, time, checklist } =
+    useCreateOrderWizard()
   const { form, step } = f
   const estimate = selectionEstimate(
     meta.pricingEstimate,
@@ -240,19 +239,6 @@ export function CreateOrderPage() {
       )}
 
 </> }
-  function renderAssistantStep(step: Step) {
-    if (step !== 5) return renderOrderStep(step)
-    return (
-      <ScheduleStep
-        form={form}
-        errors={f.errors}
-        update={f.update}
-        preferredTimes={meta.preferredTimes}
-        assistantMode
-      />
-    )
-  }
-
   return (
     <div
       ref={pageRef}
@@ -271,14 +257,18 @@ export function CreateOrderPage() {
         />
       )}
 
-      <OrderConversation form={form} setForm={f.setForm} services={meta.services} deliverables={meta.deliverables}
+      <MiMiFloatingVoiceAgent
+        form={form}
+        setForm={f.setForm}
+        step={step}
+        onOpenStep={f.setStep}
+        services={meta.services}
         preferredTimes={meta.preferredTimes}
-        onValidateStep={(target) => wizard.validate(target) && (target < 3 || checklist.valid)}
         stepValidity={Object.fromEntries(([1, 2, 3, 4, 5, 6] as Step[]).map((target) => [target,
           Object.keys(validateStep(target, form, { monitoringValid: form.locationStatus === 'confirmed', blockedZoneNames: [] }, t.validation)).length === 0 && (target < 3 || checklist.valid),
         ]))}
-        serializeChecklist={checklist.serialize} checklistValid={checklist.valid} mediaTotals={checklist.mediaTotals} onApply={applyValidatedAgentDraft}
-        onSubmitFinal={() => submit.submit()}
+        checklistValid={checklist.valid}
+        onRequestFinalConfirm={openSubmitConfirmation}
         checklistActions={{
           checklistSelectAll: () => {
             if (checklist.status !== 'ready') return null
@@ -288,7 +278,7 @@ export function CreateOrderPage() {
           },
           checklistClearAll: () => {
             if (checklist.status !== 'ready') return null
-            const rows = checklist.rows.filter((row) => row.selected)
+            const rows = checklist.rows.filter((row) => row.selected && !row.mandatory)
             rows.forEach((row) => checklist.change(row.key, { selected: false }))
             return rows.length
           },
@@ -304,7 +294,7 @@ export function CreateOrderPage() {
             })
             return changed
           },
-          checklistToggleItem: (index, keyword, selected) => {
+          checklistToggleItem: (index: number | undefined, keyword: string | undefined, selected: boolean) => {
             if (checklist.status !== 'ready') return null
             const rows = checklist.rows
             if (index !== undefined) {
@@ -325,7 +315,7 @@ export function CreateOrderPage() {
             }
             return null
           },
-          checklistSetImages: (count) => {
+          checklistSetImages: (count: number) => {
             if (checklist.status !== 'ready') return null
             const rows = checklist.rows.filter(
               (row) => row.selected && row.requestedImageCount !== count,
@@ -337,7 +327,7 @@ export function CreateOrderPage() {
             )
             return rows.length
           },
-          checklistSetVideos: (count) => {
+          checklistSetVideos: (count: number) => {
             if (checklist.status !== 'ready') return null
             const rows = checklist.rows.filter((row) => row.selected && row.requiredEvidenceType !== 'IMAGE_AND_VIDEO' && row.requestedVideoCount !== count)
             rows.forEach((row) => checklist.change(row.key, {
@@ -349,7 +339,7 @@ export function CreateOrderPage() {
             return rows.length
           },
         }}
-        onOpenStep={f.setStep} onManualStepChange={setAssistantStep} renderStep={renderAssistantStep} serviceSelectionStep={step === 1} />
+      />
       {renderOrderStep(step)}
       {f.submitError && !submit.confirmOpen && (
         <div className="co-notice is-danger" role="alert">

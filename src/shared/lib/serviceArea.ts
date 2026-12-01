@@ -4,8 +4,8 @@ export type GpsPoint = {
 }
 
 export const HCMC_SERVICE_CENTER: GpsPoint = {
-  latitude: Number(import.meta.env.VITE_HCMC_HOME_LAT ?? 10.7769),
-  longitude: Number(import.meta.env.VITE_HCMC_HOME_LON ?? 106.7009),
+  latitude: Number(import.meta.env?.VITE_HCMC_HOME_LAT ?? 10.7769),
+  longitude: Number(import.meta.env?.VITE_HCMC_HOME_LON ?? 106.7009),
 }
 
 export const HCMC_SERVICE_POLYGON: GpsPoint[] = [

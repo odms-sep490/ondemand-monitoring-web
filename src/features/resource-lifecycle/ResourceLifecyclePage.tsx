@@ -4,22 +4,15 @@ import { resourceLifecycleApi } from './api'
 import { resourceLifecycleMessages } from './messages'
 import { useI18n } from '../../shared/i18n'
 import { OverviewTab } from './components/OverviewTab'
-import { DroneLifecycleTab } from './components/DroneLifecycleTab'
-import { StaffWorkloadTab } from './components/StaffWorkloadTab'
 import { PoliciesTab } from './components/PoliciesTab'
-import { AlertsAndForecastTab } from './components/AlertsAndForecastTab'
 import { AuditTab } from './components/AuditTab'
 import './resource-lifecycle.scss'
 import type {
-  AlertResponse,
   AuditLogResponse,
   DroneHealthResponse,
-  MaintenanceCycleResponse,
   OverviewResponse,
   PolicyResponse,
-  ScheduleForecastItem,
   StaffWorkloadResponse,
-  UsageResponse,
 } from './types'
 
 export function ResourceLifecyclePage({
@@ -33,11 +26,7 @@ export function ResourceLifecyclePage({
   const [overview, setOverview] = useState<OverviewResponse | null>(null)
   const [drones, setDrones] = useState<DroneHealthResponse[]>([])
   const [staff, setStaff] = useState<StaffWorkloadResponse[]>([])
-  const [pendingUsage, setPendingUsage] = useState<UsageResponse[]>([])
   const [policies, setPolicies] = useState<PolicyResponse[]>([])
-  const [cycles, setCycles] = useState<MaintenanceCycleResponse[]>([])
-  const [alerts, setAlerts] = useState<AlertResponse[]>([])
-  const [forecasts, setForecasts] = useState<ScheduleForecastItem[]>([])
   const [audits, setAudits] = useState<AuditLogResponse[]>([])
 
   const loadAll = useCallback(async (signal?: AbortSignal) => {
@@ -48,32 +37,20 @@ export function ResourceLifecyclePage({
         ov,
         droneList,
         staffList,
-        pendingList,
         policyList,
-        cycleList,
-        alertList,
-        forecastList,
         auditList,
       ] = await Promise.all([
         resourceLifecycleApi.getOverview(signal),
         resourceLifecycleApi.listDrones(signal),
         resourceLifecycleApi.listStaff(signal),
-        resourceLifecycleApi.listUsage({ status: 'PENDING' }, signal),
         resourceLifecycleApi.listPolicies(undefined, signal),
-        resourceLifecycleApi.listMaintenanceCycles(false, signal),
-        resourceLifecycleApi.listAlerts(undefined, signal),
-        resourceLifecycleApi.getScheduleForecasts(signal),
         resourceLifecycleApi.listAudits(signal),
       ])
       if (signal?.aborted) return
       setOverview(ov)
       setDrones(droneList)
       setStaff(staffList)
-      setPendingUsage(pendingList)
       setPolicies(policyList)
-      setCycles(cycleList)
-      setAlerts(alertList)
-      setForecasts(forecastList)
       setAudits(auditList)
     } catch (err) {
       if (signal?.aborted) return
@@ -152,24 +129,6 @@ export function ResourceLifecyclePage({
             ),
           },
           {
-            key: 'drones',
-            label: t.tabs.drones,
-            children: (
-              <DroneLifecycleTab
-                drones={drones}
-                pendingUsage={pendingUsage}
-                cycles={cycles}
-                loading={loading}
-                onRefresh={() => void loadAll()}
-              />
-            ),
-          },
-          {
-            key: 'staff',
-            label: t.tabs.staff,
-            children: <StaffWorkloadTab staff={staff} loading={loading} />,
-          },
-          {
             key: 'maintenancePolicies',
             label: t.tabs.maintenancePolicies,
             children: (
@@ -192,18 +151,6 @@ export function ResourceLifecyclePage({
                 policies={policies}
                 drones={drones}
                 staff={staff}
-                loading={loading}
-                onRefresh={() => void loadAll()}
-              />
-            ),
-          },
-          {
-            key: 'alerts',
-            label: t.tabs.alerts,
-            children: (
-              <AlertsAndForecastTab
-                alerts={alerts}
-                forecasts={forecasts}
                 loading={loading}
                 onRefresh={() => void loadAll()}
               />

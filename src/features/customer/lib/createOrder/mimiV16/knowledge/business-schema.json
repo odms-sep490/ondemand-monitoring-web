@@ -1,0 +1,509 @@
+{
+  "version": "16.0.0",
+  "extractedAt": "2026-11-30T15:30:31.690Z",
+  "sources": [
+    "ondemand-monitoring-web/src/features/customer/lib/createOrder/types.ts",
+    "ondemand-monitoring-web/src/features/customer/pages/CreateOrder/components/RequestInfoPanel.messages.ts",
+    "on-demand-monitoring-system/ondemandmonitoring/src/main/java/com/ondemandmonitoring/order/enums/OrderStatus.java",
+    "on-demand-monitoring-system/ondemandmonitoring/src/main/java/com/ondemandmonitoring/order/enums/OrderFlightPurpose.java",
+    "on-demand-monitoring-system/ondemandmonitoring/src/main/java/com/ondemandmonitoring/role/enumeration/RoleCode.java"
+  ],
+  "modules": {
+    "frontend": [
+      "admin",
+      "auth",
+      "busy-schedule",
+      "contract",
+      "customer",
+      "delivery",
+      "device",
+      "drone-operator",
+      "finance",
+      "inspection-report",
+      "landing",
+      "maintenance-workflow",
+      "manager",
+      "media",
+      "mission",
+      "monitoring",
+      "notifications",
+      "portal",
+      "resource-lifecycle",
+      "staff",
+      "support",
+      "system-operator",
+      "user"
+    ],
+    "backend": [
+      "ai",
+      "aiops",
+      "audit",
+      "auth",
+      "changeanalysis",
+      "chat",
+      "checklist",
+      "common",
+      "config",
+      "contract",
+      "conversation",
+      "dashboard",
+      "delivery",
+      "depot",
+      "description",
+      "device",
+      "devicecheck",
+      "feedback",
+      "finance",
+      "flightarea",
+      "flightpermit",
+      "geocoding",
+      "imagequality",
+      "inspectionreport",
+      "media",
+      "mission",
+      "missiontemplate",
+      "notification",
+      "order",
+      "pricing",
+      "prompt",
+      "recommendation",
+      "refund",
+      "resourcelifecycle",
+      "review",
+      "role",
+      "service",
+      "stafflicense",
+      "support",
+      "user",
+      "userschedule",
+      "utils",
+      "voiceorder",
+      "warehouse",
+      "weather",
+      "zone"
+    ]
+  },
+  "pages": [
+    {
+      "feature": "admin",
+      "page": "AccountDetail",
+      "path": "src/features/admin/pages/AccountDetail"
+    },
+    {
+      "feature": "admin",
+      "page": "Accounts",
+      "path": "src/features/admin/pages/Accounts"
+    },
+    {
+      "feature": "admin",
+      "page": "AiOperations",
+      "path": "src/features/admin/pages/AiOperations"
+    },
+    {
+      "feature": "admin",
+      "page": "AuditLog",
+      "path": "src/features/admin/pages/AuditLog"
+    },
+    {
+      "feature": "admin",
+      "page": "Catalog",
+      "path": "src/features/admin/pages/Catalog"
+    },
+    {
+      "feature": "admin",
+      "page": "Checklists",
+      "path": "src/features/admin/pages/Checklists"
+    },
+    {
+      "feature": "admin",
+      "page": "Dashboard",
+      "path": "src/features/admin/pages/Dashboard"
+    },
+    {
+      "feature": "admin",
+      "page": "DeviceCheckCriteria",
+      "path": "src/features/admin/pages/DeviceCheckCriteria"
+    },
+    {
+      "feature": "admin",
+      "page": "OperatingConfig",
+      "path": "src/features/admin/pages/OperatingConfig"
+    },
+    {
+      "feature": "admin",
+      "page": "Refunds",
+      "path": "src/features/admin/pages/Refunds"
+    },
+    {
+      "feature": "admin",
+      "page": "Roles",
+      "path": "src/features/admin/pages/Roles"
+    },
+    {
+      "feature": "auth",
+      "page": "AuthPage",
+      "path": "src/features/auth/pages/AuthPage.tsx"
+    },
+    {
+      "feature": "auth",
+      "page": "SocialCallbackPage",
+      "path": "src/features/auth/pages/SocialCallbackPage.tsx"
+    },
+    {
+      "feature": "customer",
+      "page": "CreateOrder",
+      "path": "src/features/customer/pages/CreateOrder"
+    },
+    {
+      "feature": "customer",
+      "page": "CustomerCreateRequest",
+      "path": "src/features/customer/pages/CustomerCreateRequest"
+    },
+    {
+      "feature": "customer",
+      "page": "Dashboard",
+      "path": "src/features/customer/pages/Dashboard"
+    },
+    {
+      "feature": "customer",
+      "page": "Live",
+      "path": "src/features/customer/pages/Live"
+    },
+    {
+      "feature": "customer",
+      "page": "LiveHub",
+      "path": "src/features/customer/pages/LiveHub"
+    },
+    {
+      "feature": "customer",
+      "page": "Media",
+      "path": "src/features/customer/pages/Media"
+    },
+    {
+      "feature": "customer",
+      "page": "MediaDetail",
+      "path": "src/features/customer/pages/MediaDetail"
+    },
+    {
+      "feature": "customer",
+      "page": "MediaLibrary",
+      "path": "src/features/customer/pages/MediaLibrary"
+    },
+    {
+      "feature": "customer",
+      "page": "MissionHistory",
+      "path": "src/features/customer/pages/MissionHistory"
+    },
+    {
+      "feature": "customer",
+      "page": "MissionHistoryDetail",
+      "path": "src/features/customer/pages/MissionHistoryDetail"
+    },
+    {
+      "feature": "customer",
+      "page": "Notifications",
+      "path": "src/features/customer/pages/Notifications"
+    },
+    {
+      "feature": "customer",
+      "page": "OrderDetail",
+      "path": "src/features/customer/pages/OrderDetail"
+    },
+    {
+      "feature": "customer",
+      "page": "Orders",
+      "path": "src/features/customer/pages/Orders"
+    },
+    {
+      "feature": "drone-operator",
+      "page": "Availability",
+      "path": "src/features/drone-operator/pages/Availability"
+    },
+    {
+      "feature": "drone-operator",
+      "page": "ConnectDrone",
+      "path": "src/features/drone-operator/pages/ConnectDrone"
+    },
+    {
+      "feature": "drone-operator",
+      "page": "DroneOperatorHomePage",
+      "path": "src/features/drone-operator/pages/DroneOperatorHomePage.tsx"
+    },
+    {
+      "feature": "drone-operator",
+      "page": "Flight",
+      "path": "src/features/drone-operator/pages/Flight"
+    },
+    {
+      "feature": "drone-operator",
+      "page": "Handover",
+      "path": "src/features/drone-operator/pages/Handover"
+    },
+    {
+      "feature": "drone-operator",
+      "page": "Maintenance",
+      "path": "src/features/drone-operator/pages/Maintenance"
+    },
+    {
+      "feature": "drone-operator",
+      "page": "MissionDetail",
+      "path": "src/features/drone-operator/pages/MissionDetail"
+    },
+    {
+      "feature": "drone-operator",
+      "page": "MissionList",
+      "path": "src/features/drone-operator/pages/MissionList"
+    },
+    {
+      "feature": "drone-operator",
+      "page": "Postflight",
+      "path": "src/features/drone-operator/pages/Postflight"
+    },
+    {
+      "feature": "drone-operator",
+      "page": "Preflight",
+      "path": "src/features/drone-operator/pages/Preflight"
+    },
+    {
+      "feature": "drone-operator",
+      "page": "SimulationZones",
+      "path": "src/features/drone-operator/pages/SimulationZones"
+    },
+    {
+      "feature": "drone-operator",
+      "page": "UploadMedia",
+      "path": "src/features/drone-operator/pages/UploadMedia"
+    },
+    {
+      "feature": "landing",
+      "page": "LandingPage",
+      "path": "src/features/landing/pages/LandingPage.tsx"
+    },
+    {
+      "feature": "manager",
+      "page": "Dashboard",
+      "path": "src/features/manager/pages/Dashboard"
+    },
+    {
+      "feature": "manager",
+      "page": "Drones",
+      "path": "src/features/manager/pages/Drones"
+    },
+    {
+      "feature": "manager",
+      "page": "Maintenance",
+      "path": "src/features/manager/pages/Maintenance"
+    },
+    {
+      "feature": "manager",
+      "page": "MissionCreate",
+      "path": "src/features/manager/pages/MissionCreate"
+    },
+    {
+      "feature": "manager",
+      "page": "MissionDetail",
+      "path": "src/features/manager/pages/MissionDetail"
+    },
+    {
+      "feature": "manager",
+      "page": "MissionDispatch",
+      "path": "src/features/manager/pages/MissionDispatch"
+    },
+    {
+      "feature": "manager",
+      "page": "Missions",
+      "path": "src/features/manager/pages/Missions"
+    },
+    {
+      "feature": "manager",
+      "page": "OrderQueue",
+      "path": "src/features/manager/pages/OrderQueue"
+    },
+    {
+      "feature": "manager",
+      "page": "OrderResults",
+      "path": "src/features/manager/pages/OrderResults"
+    },
+    {
+      "feature": "manager",
+      "page": "OrderReview",
+      "path": "src/features/manager/pages/OrderReview"
+    },
+    {
+      "feature": "manager",
+      "page": "Schedule",
+      "path": "src/features/manager/pages/Schedule"
+    },
+    {
+      "feature": "mission",
+      "page": "OperatorDashboardPage",
+      "path": "src/features/mission/pages/OperatorDashboardPage.tsx"
+    },
+    {
+      "feature": "portal",
+      "page": "RolePortalPage",
+      "path": "src/features/portal/pages/RolePortalPage.tsx"
+    },
+    {
+      "feature": "staff",
+      "page": "StaffAssignmentPage",
+      "path": "src/features/staff/pages/StaffAssignmentPage.tsx"
+    },
+    {
+      "feature": "staff",
+      "page": "StaffRequestQueuePage",
+      "path": "src/features/staff/pages/StaffRequestQueuePage.tsx"
+    },
+    {
+      "feature": "support",
+      "page": "CustomerTicketDetail",
+      "path": "src/features/support/pages/CustomerTicketDetail"
+    },
+    {
+      "feature": "support",
+      "page": "CustomerTicketsList",
+      "path": "src/features/support/pages/CustomerTicketsList"
+    },
+    {
+      "feature": "support",
+      "page": "HelpCenterHome",
+      "path": "src/features/support/pages/HelpCenterHome"
+    },
+    {
+      "feature": "support",
+      "page": "StaffSupportDashboard",
+      "path": "src/features/support/pages/StaffSupportDashboard"
+    },
+    {
+      "feature": "support",
+      "page": "StaffSupportDashboardPage",
+      "path": "src/features/support/pages/StaffSupportDashboardPage.tsx"
+    },
+    {
+      "feature": "system-operator",
+      "page": "SystemOperatorHomePage",
+      "path": "src/features/system-operator/pages/SystemOperatorHomePage.tsx"
+    },
+    {
+      "feature": "user",
+      "page": "UserProfilePage",
+      "path": "src/features/user/pages/UserProfilePage.tsx"
+    }
+  ],
+  "enums": {
+    "orderStatuses": [
+      "PENDING",
+      "UNDER_REVIEW",
+      "NEEDS_INFO",
+      "APPROVED",
+      "REJECTED",
+      "IN_PROGRESS",
+      "COMPLETED",
+      "CANCELLED"
+    ],
+    "roles": [
+      "CUSTOMER",
+      "STAFF",
+      "MANAGER",
+      "ADMIN"
+    ],
+    "flightPurposes": [
+      {
+        "index": 1,
+        "code": "SURVEY_MONITORING",
+        "labelVi": "Đo đạc, khảo sát, giám sát từ trên cao",
+        "syncedWithBackend": false
+      },
+      {
+        "index": 2,
+        "code": "AGRICULTURE",
+        "labelVi": "Nông nghiệp",
+        "syncedWithBackend": true
+      },
+      {
+        "index": 3,
+        "code": "CONSTRUCTION_MONITORING",
+        "labelVi": "Giám sát tiến độ công trình",
+        "syncedWithBackend": true
+      },
+      {
+        "index": 4,
+        "code": "INDUSTRIAL_INSPECTION",
+        "labelVi": "Kiểm tra nhà xưởng và cơ sở sản xuất",
+        "syncedWithBackend": false
+      },
+      {
+        "index": 5,
+        "code": "AREA_MONITORING",
+        "labelVi": "Giám sát khu vực",
+        "syncedWithBackend": true
+      },
+      {
+        "index": 6,
+        "code": "FOREST_MONITORING",
+        "labelVi": "Giám sát tài nguyên rừng",
+        "syncedWithBackend": true
+      },
+      {
+        "index": 7,
+        "code": "OTHER",
+        "labelVi": "Mục đích khác",
+        "syncedWithBackend": true
+      }
+    ],
+    "monitoringRelationships": [
+      "OWNER",
+      "AUTHORIZED_PERSON",
+      "CONTRACTOR",
+      "MANAGER_OR_SUPERVISOR",
+      "OTHER"
+    ],
+    "resultFormats": [
+      "PHOTO",
+      "VIDEO",
+      "PDF_REPORT"
+    ],
+    "deliveryMethods": [
+      "DOWNLOAD",
+      "EMAIL"
+    ]
+  },
+  "rolePermissions": {
+    "CUSTOMER": [
+      "create_order",
+      "edit_draft_order",
+      "view_own_orders",
+      "approve_or_reject_quote",
+      "pay_deposit_and_final",
+      "view_mission_results",
+      "use_mimi_voice_assistant"
+    ],
+    "STAFF": [
+      "view_assigned_missions",
+      "execute_preflight_and_postflight_checks",
+      "control_drone_flight",
+      "capture_media_and_report_issues",
+      "submit_maintenance_tickets"
+    ],
+    "MANAGER": [
+      "review_customer_orders",
+      "approve_or_reject_checklist_items",
+      "update_and_approve_quotes",
+      "plan_and_dispatch_missions",
+      "manage_drone_fleet_and_lifecycle_policies"
+    ],
+    "ADMIN": [
+      "manage_users_and_roles",
+      "manage_service_catalog_and_pricing_policies",
+      "view_system_audit_logs"
+    ]
+  },
+  "businessRules": {
+    "minScheduleLeadDays": 7,
+    "altitudeMinM": 10,
+    "altitudeMaxM": 120,
+    "serviceAreaDefault": "TP. Hồ Chí Minh",
+    "confirmBeforeSubmitRequired": true,
+    "crossFieldIsolationStrict": true
+  }
+}
