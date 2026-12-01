@@ -68,6 +68,7 @@ export function missionResultReviewErrorMessage(error: unknown): string {
       return msgs().notPending
     if (error.code === 'CHECKLIST_NOT_READY')
       return msgs().checklistNotReadyError
+    if (error.code === 'CUSTOMER_MEDIA_ALREADY_SELECTED') return msgs().reasons.CUSTOMER_MEDIA_ALREADY_SELECTED
     if (error.code === 'ORDER_MEDIA_QUANTITY_NOT_MET') return error.message
     if (error.code === 'MISSION_STATUS_INVALID')
       return msgs().missionStatusChanged

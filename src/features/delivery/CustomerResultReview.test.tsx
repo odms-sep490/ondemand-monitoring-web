@@ -137,7 +137,7 @@ describe('CustomerResultReview', () => {
     )
     fireEvent.click(await screen.findByRole('checkbox', { name: /roof.jpg/ }))
     fireEvent.change(
-      screen.getByLabelText('Note for this checklist item (required)'),
+      screen.getByLabelText('Requested changes'),
       { target: { value: 'Please capture the north edge again.' } },
     )
     fireEvent.click(
@@ -199,7 +199,7 @@ describe('CustomerResultReview', () => {
     const roof = await screen.findByRole('tab', { name: /Roof inspection/ })
     expect(roof).toHaveAttribute('aria-expanded', 'false')
     expect(
-      screen.queryByRole('textbox', { name: /Note for this checklist/ }),
+      screen.queryByRole('textbox', { name: /Requested changes/ }),
     ).not.toBeInTheDocument()
     fireEvent.click(roof)
     fireEvent.click(
@@ -208,14 +208,14 @@ describe('CustomerResultReview', () => {
       }),
     )
     fireEvent.change(
-      screen.getByLabelText('Note for this checklist item (required)'),
+      screen.getByLabelText('Requested changes'),
       { target: { value: 'Please capture again.' } },
     )
     fireEvent.click(screen.getByRole('tab', { name: /Facade inspection/ }))
     expect(roof).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(roof)
     expect(
-      screen.getByLabelText('Note for this checklist item (required)'),
+      screen.getByLabelText('Requested changes'),
     ).toHaveValue('Please capture again.')
   })
 

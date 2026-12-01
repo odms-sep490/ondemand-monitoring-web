@@ -1,3 +1,5 @@
+import * as notificationRealtime from '../../../../notifications/notificationRealtime'
+import { act } from '@testing-library/react'
 import { InternalCorrectionPlanningPage } from '../InternalCorrectionPlanningPage'
 import {
   inspectionCorrectionApi,
@@ -659,11 +661,7 @@ it('allows a replacement plan after an internal supplemental Mission failed', as
     name: 'Tạo lại bản nháp',
   })
   expect(recreate).toBeEnabled()
-  expect(inspectionCorrectionApi.ensureDraft).toHaveBeenCalledWith(
-    'original',
-    'correction',
-    expect.any(AbortSignal),
-  )
+  expect(inspectionCorrectionApi.ensureDraft).not.toHaveBeenCalled()
   fireEvent.click(recreate)
   await waitFor(() =>
     expect(inspectionCorrectionApi.ensureDraft).toHaveBeenCalledWith(
@@ -928,4 +926,78 @@ it('reopens a completed Customer rework by exact case ID without preparing draft
   expect(within(card).queryByRole('button', { name: 'Thêm' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Chốt kế hoạch' })).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Mở nhiệm vụ · MS-REWORK' })).toHaveAttribute('href', '#portal/manager/missions/rework-1/detail?tab=plan')
+})
+
+it('loads an existing Inspector draft without mutations and keeps realtime reloads read-only', async () => {
+  let listener: Parameters<typeof notificationRealtime.subscribeNotificationRefresh>[0] | undefined
+  vi.spyOn(notificationRealtime, 'subscribeNotificationRefresh').mockImplementation(callback => {
+    listener = callback
+    return () => { listener = undefined }
+  })
+  const child = {
+    ...reworkMission(), id: 'internal-1', missionCode: 'MS-INTERNAL',
+    resultRevisionCaseId: null, inspectionCorrectionId: 'correction',
+    inspectionSourceMissionId: 'original',
+  }
+  missions.push(child)
+  assignments[child.id] = ['A']
+  vi.spyOn(inspectionCorrectionApi, 'list').mockResolvedValue([{
+    ...internalRequest(), supplementalMissionId: child.id, supplementalMissionStatus: 'PLANNING',
+  }])
+  render(<InternalCorrectionPlanningPage orderId="order" sourceMissionId="original" correctionId="correction" />)
+  const card = await screen.findByRole('article', { name: 'MS-INTERNAL' })
+  expect(inspectionCorrectionApi.ensureDraft).not.toHaveBeenCalled()
+  const reads = vi.mocked(planningApi.getExecutionPlan).mock.calls.length
+  act(() => listener?.())
+  await waitFor(() => expect(planningApi.getExecutionPlan).toHaveBeenCalledTimes(reads + 1))
+  await waitFor(() => expect(screen.queryByText('Đang tải kế hoạch…')).not.toBeInTheDocument())
+  expect(screen.getByRole('article', { name: 'MS-INTERNAL' })).toBe(card)
+  expect(inspectionCorrectionApi.ensureDraft).not.toHaveBeenCalled()
+})
+
+it('keeps an existing Customer rework plan read-only during initial load and realtime reload', async () => {
+  let listener: Parameters<typeof notificationRealtime.subscribeNotificationRefresh>[0] | undefined
+  vi.spyOn(notificationRealtime, 'subscribeNotificationRefresh').mockImplementation(callback => {
+    listener = callback
+    return () => { listener = undefined }
+  })
+  missions.push(reworkMission())
+  assignments['rework-1'] = ['A', 'B']
+  revisionCase.items.filter(item => item.strategy === 'REWORK').forEach(item => {
+    item.assignedReworkMissionId = 'rework-1'
+    item.assignedReworkMissionStatus = 'PLANNING'
+  })
+  render(<ReworkPlanningPage orderId="order" caseId="case" />)
+  const card = await screen.findByRole('article', { name: 'MS-REWORK' })
+  expect(deliveryApi.managerEnsureReworkDrafts).not.toHaveBeenCalled()
+  const reads = vi.mocked(planningApi.getExecutionPlan).mock.calls.length
+  act(() => listener?.())
+  await waitFor(() => expect(planningApi.getExecutionPlan).toHaveBeenCalledTimes(reads + 1))
+  await waitFor(() => expect(screen.queryByText('Đang tải kế hoạch…')).toBeNull())
+  expect(screen.getByRole('article', { name: 'MS-REWORK' })).toBe(card)
+  expect(deliveryApi.managerEnsureReworkDrafts).not.toHaveBeenCalled()
+})
+
+it('fills missing Customer rework scope once and never repeats creation after a realtime reload', async () => {
+  let listener: Parameters<typeof notificationRealtime.subscribeNotificationRefresh>[0] | undefined
+  vi.spyOn(notificationRealtime, 'subscribeNotificationRefresh').mockImplementation(callback => {
+    listener = callback
+    return () => { listener = undefined }
+  })
+  missions.push(reworkMission())
+  assignments['rework-1'] = ['A']
+  revisionCase.items[0].assignedReworkMissionId = 'rework-1'
+  const ensure = vi.mocked(deliveryApi.managerEnsureReworkDrafts).mockImplementation(async () => {
+    assignments['rework-1'] = ['A', 'B']
+    revisionCase.items[1].assignedReworkMissionId = 'rework-1'
+  })
+  render(<ReworkPlanningPage orderId="order" caseId="case" />)
+  await screen.findByRole('article', { name: 'MS-REWORK' })
+  expect(ensure).toHaveBeenCalledTimes(1)
+  const reads = vi.mocked(planningApi.getExecutionPlan).mock.calls.length
+  act(() => listener?.())
+  await waitFor(() => expect(planningApi.getExecutionPlan).toHaveBeenCalledTimes(reads + 1))
+  await waitFor(() => expect(screen.queryByText('Đang tải kế hoạch…')).toBeNull())
+  expect(ensure).toHaveBeenCalledTimes(1)
+  expect(assignments['rework-1']).toEqual(['A', 'B'])
 })

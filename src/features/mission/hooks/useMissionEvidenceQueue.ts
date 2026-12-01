@@ -91,6 +91,8 @@ export function useMissionEvidenceQueue(
               .find((row) => row.id === payload.executionId)
               ?.evidence?.some((file) => file.mediaId === id)
             if (!alreadyLinked) {
+              if (currentChecklist.executions.some(row => row.evidence?.some(link => link.mediaId === id)))
+                throw Object.assign(new Error('EVIDENCE_ALREADY_ATTACHED'), { code: 'EVIDENCE_ALREADY_ATTACHED' })
               await checklistEvidenceApi.batch(missionId, id, [
                 {
                   executionId: payload.executionId,

@@ -65,6 +65,17 @@ export const checklistEvidenceApi = {
       `${root(missionId)}/checklist-evidence/batch`,
       { method: 'POST', body: { mediaId, targets } },
     ),
+  transfer: (missionId: string, body: {
+    mediaId: string
+    sourceExecutionId: string
+    targetExecutionId: string
+    sourceExpectedVersion: number
+    targetExpectedVersion: number
+  }) =>
+    missionWorkspaceMutation<void>(
+      missionId, ['checklist'], `${root(missionId)}/checklist-evidence/transfer`,
+      { method: 'POST', body },
+    ),
   detach: (
     missionId: string,
     executionId: string,

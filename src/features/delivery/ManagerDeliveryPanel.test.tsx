@@ -655,3 +655,15 @@ describe('manager publication boundaries', () => {
     ).not.toBeNull()
   })
 })
+
+it('blocks publication when two complete checklists select the same content', async () => {
+  const asset = { roundEvidenceId:null,mediaAssetId:'shared',contentKey:'sha:same',type:'IMAGE',fileName:'shared.jpg',size:1,capturedAt:null,missionId:'m',missionCode:'MS',url:null,urlExpiresAt:null,accessReason:null,changeType:null } as const
+  const rows = ['a','b'].map(id => ({ ...checklists.checklists[0], orderChecklistItemId:id,title:id,eligibleMedia:[asset],currentBundle:[] }))
+  vi.mocked(deliveryApi.managerGetChecklists).mockResolvedValue({ ...checklists,checklists:rows })
+  vi.mocked(deliveryApi.managerGetChecklistDraft).mockResolvedValue({ ...draft, checklists:rows.map(item=>({orderChecklistItemId:item.orderChecklistItemId,addMediaAssetIds:['shared'],removeRoundEvidenceIds:[],replacements:[]})) })
+  const publish=vi.spyOn(deliveryApi,'managerPublishChecklists')
+  render(<ManagerDeliveryPanel orderId="o" allowLegacyPublication />)
+  expect(await screen.findByText('Not enough distinct files for customer delivery')).toBeVisible()
+  expect(screen.getByRole('button',{name:'Send results to customer'})).toBeDisabled()
+  expect(publish).not.toHaveBeenCalled()
+})

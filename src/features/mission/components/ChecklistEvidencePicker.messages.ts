@@ -1,6 +1,7 @@
 import { defineMessages } from '../../../shared/i18n'
 export const checklistEvidencePickerMessages = defineMessages({
   vi: {
+    owned: 'Đã gắn',
     pick: 'Chọn ảnh/video làm bằng chứng',
     cancel: 'Hủy',
     selected: (n: number) => `Gắn ${n} tệp`,
@@ -25,6 +26,7 @@ export const checklistEvidencePickerMessages = defineMessages({
       'Chọn ảnh/video rồi xác nhận. Tệp mới sẽ tự tải lên; cửa sổ giữ mở đến khi gắn xong.',
   },
   en: {
+    owned: 'Attached',
     pick: 'Select evidence files',
     cancel: 'Cancel',
     selected: (n: number) => `Attach ${n} files`,

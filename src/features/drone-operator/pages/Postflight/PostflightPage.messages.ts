@@ -37,7 +37,7 @@ export const postflightPageMessages = defineMessages({
     reviewPermissionsFailedTitle: 'Chưa tải được quyền truy cập',
     reviewPermissionsFailedDescription: 'Không thể kiểm tra quyền của bạn. Hãy tải lại trước khi tiếp tục.',
 
-    backToInspectionSource: 'Trở về nghiệm thu Mission gốc',
+    backToInspectionSource: 'Trở về Mission gốc',
     otherCategory: 'Hạng mục khác',
     categories: {
       structure: {
@@ -278,7 +278,7 @@ export const postflightPageMessages = defineMessages({
     reviewPermissionsFailedTitle: 'Unable to load access permissions',
     reviewPermissionsFailedDescription: 'Your permissions could not be verified. Retry before continuing.',
 
-    backToInspectionSource: 'Return to the original mission inspection',
+    backToInspectionSource: 'Return to the original Mission',
     otherCategory: 'Other items',
     categories: {
       structure: {

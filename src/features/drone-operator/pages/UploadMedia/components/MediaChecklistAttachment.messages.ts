@@ -4,7 +4,7 @@ export const mediaChecklistAttachmentMessages = defineMessages({
   vi: {
     wrongType: 'Không phù hợp loại bằng chứng',
     autoPending:
-      'Xác nhận để tự tải tệp lên và gắn vào các mục đã chọn. Tệp đã tải sẽ không được tải lại.',
+      'Xác nhận để tự tải tệp lên và gắn vào mục đã chọn. Tệp đã tải sẽ không được tải lại.',
     queued: 'Đã thêm vào hàng đợi gắn bằng chứng.',
     remove: 'Gỡ khỏi mục này',
     removeConfirm:
@@ -14,7 +14,7 @@ export const mediaChecklistAttachmentMessages = defineMessages({
     edit: 'Chọn mục danh sách kiểm tra',
     title: 'Gắn ảnh/video vào danh sách kiểm tra',
     description:
-      'Một ảnh hoặc video có thể làm bằng chứng cho nhiều mục. Chọn những mục phù hợp với nội dung tệp.',
+      'Chọn một mục danh sách kiểm tra cho tệp này.',
     search: 'Tìm theo tên hoặc nội dung danh sách kiểm tra…',
     selected: (n: number) => `Đã chọn ${n} mục`,
     attached: (n: number) => `Đã gắn ${n} mục`,
@@ -34,7 +34,7 @@ export const mediaChecklistAttachmentMessages = defineMessages({
     pending:
       'Tệp chưa tải lên. Các mục bạn chọn sẽ được gắn khi tải tệp lên thành công.',
     existing:
-      'Các mục đã gắn được giữ nguyên. Việc chọn thêm ở đây không gỡ hoặc xóa bằng chứng hiện có.',
+      'Xác nhận để gắn tệp đã tải lên.',
     failed:
       'Chưa gắn được bằng chứng. Lựa chọn của bạn được giữ lại; hãy thử lại.',
     saved: 'Đã lưu lựa chọn danh sách kiểm tra.',
@@ -44,7 +44,7 @@ export const mediaChecklistAttachmentMessages = defineMessages({
   en: {
     wrongType: 'Evidence type does not match',
     autoPending:
-      'Confirm to upload this file and attach it to the selected items. Files already uploaded are reused.',
+      'Confirm to upload this file and attach it to the selected item. Files already uploaded are reused.',
     queued: 'Evidence attachment queued.',
     remove: 'Remove from this item',
     removeConfirm:
@@ -55,7 +55,7 @@ export const mediaChecklistAttachmentMessages = defineMessages({
     edit: 'Choose checklist items',
     title: 'Attach media to checklist',
     description:
-      'One image or video can support several items. Choose the items that match this file.',
+      'Choose one checklist item for this file.',
     search: 'Search checklist names or content…',
     selected: (n: number) => `${n} items selected`,
     attached: (n: number) => `Attached to ${n} items`,
@@ -75,7 +75,7 @@ export const mediaChecklistAttachmentMessages = defineMessages({
     pending:
       'This file has not been uploaded. Selected items will be linked after the upload succeeds.',
     existing:
-      'Existing attachments are kept. Selecting additional items here does not remove or delete existing evidence.',
+      'Confirm to attach this uploaded file.',
     failed:
       'Could not attach evidence. Your selection is preserved; please try again.',
     saved: 'Checklist selection saved.',

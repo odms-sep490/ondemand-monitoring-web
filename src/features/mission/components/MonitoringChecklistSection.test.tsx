@@ -716,7 +716,7 @@ describe('MonitoringChecklistSection', () => {
     expect(save).toHaveBeenCalledTimes(1)
     expect(refresh).toHaveBeenCalledOnce()
     fireEvent.click(
-      screen.getByText('Dùng dữ liệu mới (bỏ chỉnh sửa chưa lưu)'),
+      screen.getByText('Tải dữ liệu mới'),
     )
     expect(screen.getByLabelText('Ghi nhận thực hiện')).toHaveValue(
       'Mới từ server',
@@ -855,4 +855,46 @@ it.each([false, true])('separates accepted supplemental results from the histori
   expect(within(historical).queryByRole('button', { name: 'Đánh giá' })).not.toBeInTheDocument()
   expect(within(historical).queryByRole('button', { name: /Thêm (ảnh|bằng chứng)/ })).not.toBeInTheDocument()
   expect(fulfilled.assessmentStatus).toBe('NON_COMPLIANT')
+})
+
+describe('distinct evidence in Pilot flight and upload workspaces', () => {
+  const shortfall = {
+    requiredImages: 5, requiredVideos: 1, requiredFiles: 6,
+    distinctImages: 4, distinctVideos: 1, missingImages: 1, missingVideos: 0, missingFiles: 1,
+    checklists: [{ checklistId: item.orderChecklistItemId, missingImages: 1, missingVideos: 0, missingFiles: 1 }], ready: false,
+  }
+  it.each([true, false])('keeps shortages at checklist level without the mission banner (compact=%s)', compact => {
+    render(<MonitoringChecklistSection {...props} compact={compact} hideAssessment canAttach
+      data={{...data, evidenceQuantity: shortfall, executions: [{...item, executionStatus: 'COMPLETED',
+        minimumEvidenceCount: 1, eligibleEvidenceCount: 1, evidenceReady: true, evidenceRequirementSatisfied: true}]}} />)
+    expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()
+    expect(document.querySelector('.delivery-quantity-notice')).toBeNull()
+    expect(screen.queryByText('✓ Đã đủ bằng chứng')).toBeNull()
+    expect(screen.queryByText('✓ Đã đủ bằng chứng hợp lệ')).toBeNull()
+  })
+  it('omits mission quantity banners before Inspector customer selection', () => {
+    render(<MonitoringChecklistSection {...props} canExecute={false} canAssess data={{...data, evidenceQuantity: shortfall,
+      deliveryQuantity: {...shortfall, distinctImages: 0, distinctVideos: 0}}} />)
+    expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()
+    expect(screen.queryByText(/Đã chọn 0\/5 ảnh/)).toBeNull()
+  })
+  it('keeps mission quantity banners hidden as evidence changes', () => {
+    const view=render(<MonitoringChecklistSection {...props} hideAssessment data={{...data, evidenceQuantity: shortfall}} />)
+    expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()
+    view.rerender(<MonitoringChecklistSection {...props} hideAssessment data={{...data, evidenceQuantity: {...shortfall,
+      ready: true, distinctImages: 5, missingImages: 0, missingFiles: 0, checklists: []}}} />)
+    expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()
+  })
+})
+
+
+it.each([true, false])('hides terminal Pilot status editing while keeping unfinished items editable (compact=%s)', compact => {
+  const common = { ...props, compact, completionOnly: true, hideAssessment: true, canAssess: false, canExecute: true }
+  const view = render(<MonitoringChecklistSection {...common}
+    data={{ ...data, executions: [{ ...item, executionStatus: 'COMPLETED' }] }} />)
+  expect(screen.queryByRole('button', { name: /Cập nhật trạng thái|Cập nhật mục/ })).toBeNull()
+  expect(screen.queryByRole('combobox')).toBeNull()
+  view.rerender(<MonitoringChecklistSection {...common}
+    data={{ ...data, executions: [{ ...item, executionStatus: 'IN_PROGRESS' }] }} />)
+  expect(view.container.querySelector(compact ? '.mc-edit' : '.odm-btn')).not.toBeNull()
 })

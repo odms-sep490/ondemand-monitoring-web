@@ -36,6 +36,7 @@ const messages = {
     verdict: 'Content assessment',
     noDetails: 'No criterion details provided.',
     noObservation: 'No observation provided.',
+    observation: 'Observation',
     verdicts: { MATCH: 'Match', MISMATCH: 'Mismatch', UNCERTAIN: 'Uncertain' },
   },
   vi: {
@@ -61,6 +62,7 @@ const messages = {
     verdict: 'Kết quả đánh giá nội dung',
     noDetails: 'Không có thông tin chi tiết về tiêu chí.',
     noObservation: 'Không có nhận xét.',
+    observation: 'Nhận xét',
     verdicts: {
       MATCH: 'Phù hợp',
       MISMATCH: 'Không phù hợp',
@@ -285,14 +287,20 @@ function AssessmentForm({
               </Tag>
             </div>
             {result.criteria.length ? (
-              <ul>
+              <ul className="image-content-assessment__criteria">
                 {result.criteria.map(
                   ({ code, label, verdict, observation }) => (
-                    <li key={code}>
-                      <strong>
-                        {label.trim() || code} · {t.verdicts[verdict]}
-                      </strong>
-                      <div>{observation.trim() || t.noObservation}</div>
+                    <li key={code} className={`image-content-assessment__criterion is-${verdict.toLowerCase()}`}>
+                      <div className="image-content-assessment__criterion-heading">
+                        <p className="image-content-assessment__criterion-label">{label.trim() || code}</p>
+                        <Tag color={verdict === 'MATCH' ? 'success' : verdict === 'MISMATCH' ? 'error' : 'warning'}>
+                          {t.verdicts[verdict]}
+                        </Tag>
+                      </div>
+                      <div className="image-content-assessment__observation">
+                        <span>{t.observation}</span>
+                        <p>{observation.trim() || t.noObservation}</p>
+                      </div>
                     </li>
                   ),
                 )}

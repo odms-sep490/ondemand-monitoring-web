@@ -221,6 +221,13 @@ function MissionChecklistContent({
           canAttach={
             monitoring.data?.permissions.canAttachChecklistEvidence === true
           }
+          canDetach={
+            monitoring.data?.permissions.canDetachChecklistEvidence === true &&
+            !evidenceQueue.busy
+          }
+          evidenceDetached={(executionId, mediaId) =>
+            evidenceQueue.forget(executionId, mediaId)
+          }
           resultStatus={monitoring.data?.result?.approvalStatus ?? null}
           resultNote={monitoring.data?.result?.reviewNote}
           resultKnown={Boolean(monitoring.data)}

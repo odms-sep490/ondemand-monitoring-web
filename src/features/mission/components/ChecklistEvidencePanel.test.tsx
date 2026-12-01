@@ -107,6 +107,34 @@ describe('Checklist evidence', () => {
     expect(add).not.toBeInTheDocument()
   })
 
+  it.each([true, false])('moves an attached file with both displayed versions (compact=%s)', async compact => {
+    const target = { ...item, id: 'target', content: 'North fence', evidence: [], version: 8 }
+    const transfer = vi.spyOn(checklistEvidenceApi, 'transfer').mockRejectedValueOnce(new Error('conflict')).mockResolvedValue(undefined)
+    const forget = vi.fn()
+    const refresh = vi.fn()
+    const common = { ...props, compact, selectionRows: [item, target], attachCandidates: vi.fn(), evidenceDetached: forget, refresh }
+    const view = render(<ChecklistEvidencePanel {...common} canDetach={false} />)
+    expect(screen.queryByRole('button', { name: 'Chuyển bằng chứng' })).toBeNull()
+    view.rerender(<ChecklistEvidencePanel {...common} />)
+    expect(document.querySelector('.ce-transfer')).toBeNull()
+    fireEvent.click(screen.getByLabelText('Thêm thao tác'))
+    fireEvent.click(screen.getByRole('button', { name: 'Chuyển bằng chứng' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('capture.jpg')
+    fireEvent.change(screen.getByLabelText('Chọn mục nhận bằng chứng'), { target: { value: 'target' } })
+    expect(screen.getByText(/Sau khi chuyển, bằng chứng còn lại/)).toHaveTextContent('0/1')
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Chuyển bằng chứng' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Chuyển bằng chứng thất bại')
+    expect(forget).not.toHaveBeenCalled()
+    view.rerender(<ChecklistEvidencePanel {...common} selectionRows={[item, { ...target, version: 9 }]} />)
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Chuyển bằng chứng' }))
+    await waitFor(() => expect(forget).toHaveBeenCalledExactlyOnceWith(item.id, link.mediaId))
+    expect(transfer).toHaveBeenLastCalledWith('m', {
+      mediaId: link.mediaId, sourceExecutionId: item.id, targetExecutionId: target.id,
+      sourceExpectedVersion: item.version, targetExpectedVersion: 9,
+    })
+    expect(refresh).toHaveBeenCalledTimes(2)
+  })
+
   it('shows per-item preview, source, status and backend readiness', () => {
     render(<ChecklistEvidencePanel {...props} />)
     expect(screen.getByAltText('capture.jpg')).toBeInTheDocument()
@@ -172,6 +200,20 @@ describe('Checklist evidence', () => {
       dialog.getByRole('link', { name: 'mở ảnh/video nghiệm thu' }),
     ).toHaveAttribute('href', expect.stringContaining('upload'))
   })
+  it('groups the compact evidence shortfall without duplicate completion warnings', () => {
+    render(<ChecklistEvidencePanel {...props} compact item={{
+      ...item, evidence: [], evidencePolicyVersion: 3,
+      minimumImageCount: 4, minimumVideoCount: 0,
+      eligibleImageCount: 0, eligibleVideoCount: 0, eligibleEvidenceCount: 0,
+      blockingReasons: ['INSUFFICIENT_EVIDENCE', 'EXECUTION_NOT_COMPLETED', 'EVIDENCE_MEDIA_QUANTITY_NOT_MET'],
+    }} />)
+    expect(screen.getByText('Ảnh 0/4')).toBeInTheDocument()
+    expect(screen.getByText('Còn thiếu 4 bằng chứng hợp lệ')).toBeInTheDocument()
+    expect(screen.getByText('Thêm ảnh/video phù hợp để hoàn tất mục này.')).toBeInTheDocument()
+    expect(screen.queryByText('Cần hoàn tất mục danh sách kiểm tra trước khi gửi kết quả.')).toBeNull()
+    expect(screen.queryByText(/Chưa đủ ảnh\/video riêng biệt cho nhiệm vụ/)).toBeNull()
+  })
+
   it('shows backend eligible count, type, and remaining count; UNABLE_TO_VERIFY remains exempt', () => {
     render(
       <ChecklistEvidencePanel
@@ -379,13 +421,13 @@ describe('Evidence picker Mission-scoped loading', () => {
       screen.queryByText('Không có media nào để gắn.'),
     ).not.toBeInTheDocument()
   })
-  it('does not mistake attachment to another execution for attachment to this item', async () => {
+  it('identifies and blocks attachment of a file owned by another execution', async () => {
     vi.spyOn(checklistEvidenceApi, 'candidates').mockResolvedValue([
       { ...candidate, alreadyAttachedExecutionIds: ['sibling-execution'] },
     ])
     render(<ChecklistEvidencePanel {...props} item={emptyItem} />)
     open()
-    expect(await screen.findByText('Gắn ảnh/video')).toBeEnabled()
+    expect(await screen.findByRole('button', { name: 'Đã gắn ở mục khác' })).toBeDisabled()
   })
   it('opens loading immediately without showing an empty result', async () => {
     let resolve!: (value: EvidenceCandidate[]) => void

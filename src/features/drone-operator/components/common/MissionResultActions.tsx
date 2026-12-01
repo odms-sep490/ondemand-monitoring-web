@@ -36,7 +36,7 @@ export function missionResultActions(
     data.permissions.canAssessMonitoringChecklist === true &&
     !submitted
   const completeReady =
-    canComplete && data.checklist.readyForMissionCompletion === true
+    canComplete && data.checklist.evidenceQuantity?.ready !== false && data.checklist.readyForMissionCompletion === true
   const submitReady =
     canSubmit &&
     checklistReadyForInspection(data.checklist) &&
@@ -47,6 +47,8 @@ export function missionResultActions(
     ).length ?? 0
   const readinessReason = !known
     ? t.verifying
+    : data.checklist.evidenceQuantity?.ready === false
+      ? t.distinctEvidence
     : remaining > 0
       ? t.remaining(remaining)
       : data.checklist.executions.some(
@@ -83,6 +85,7 @@ export function staffResultError(error: unknown) {
     if (error.status === 403) return t.error403
     if (error.code === 'MISSION_STATUS_INVALID') return t.errorStatusInvalid
     if (error.code === 'CHECKLIST_EXECUTION_LOCKED') return t.errorLocked
+    if (error.code === 'EVIDENCE_MEDIA_QUANTITY_NOT_MET') return t.distinctEvidence
     if (error.code === 'CHECKLIST_NOT_READY')
       return error.message.includes('EVIDENCE_TYPE_NOT_ELIGIBLE')
         ? t.errorWrongType

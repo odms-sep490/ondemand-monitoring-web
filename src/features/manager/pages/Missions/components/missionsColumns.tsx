@@ -135,7 +135,9 @@ export function missionsColumns({
           >
             {t.view}
           </Button>
-          {assignmentReadiness(m).needsSetup ? (
+          {assignmentReadiness(m).needsSetup && !actions.some(action =>
+            action.missionId === m.id && ['INSPECTION_FLIGHT_PLANNING', 'REWORK_PLANNING'].includes(action.kind),
+          ) ? (
             <Button
               size="small"
               type="primary"

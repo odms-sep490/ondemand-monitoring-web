@@ -225,3 +225,13 @@ describe('Exact Mission result actions', () => {
     ).toContain('Dữ liệu mới đang được cập nhật')
   })
 })
+
+it('blocks completion despite stale ready flags when distinct Pilot evidence is insufficient', () => {
+  const monitoring=query(true,true)
+  monitoring.data!.checklist.evidenceQuantity={requiredImages: 5,requiredVideos: 1,requiredFiles: 6,
+    distinctImages: 4,distinctVideos: 1,missingImages: 1,missingVideos: 0,missingFiles: 1,checklists: [],ready: false}
+  const state=missionResultActions('m1','IN_PROGRESS',monitoring)
+  expect(state.completeReady).toBe(false)
+  expect(state.submitReady).toBe(false)
+  expect(state.readinessReason).toContain('riêng biệt')
+})

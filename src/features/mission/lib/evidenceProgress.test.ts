@@ -24,7 +24,7 @@ describe('evidenceProgress', () => {
     }
     // five images exist, but the required video is still missing
     expect(evidenceShortfall(item)).toBe(1)
-    expect(evidenceCountLabel(item)).toBe('ảnh 5/3 · video 0/1')
+    expect(evidenceCountLabel(item)).toBe('Ảnh 5/3 · video 0/1')
   })
 
   it('V3 is complete only when both thresholds are met', () => {

@@ -1,3 +1,4 @@
+import { mediaIdentity } from '../lib/evidenceIdentity'
 import { useEffect, useId, useState } from 'react'
 import { Alert, Button, Checkbox, Empty, Tag } from 'antd'
 import { CheckOutlined, SendOutlined } from '@ant-design/icons'
@@ -75,7 +76,8 @@ export function CustomerEvidenceSelection({
       conflict ||
       saved ||
       !changed ||
-      !progress.valid
+      !progress.valid ||
+      duplicateSelection
     )
       return
     if (
@@ -100,7 +102,11 @@ export function CustomerEvidenceSelection({
       setSuggestionError(false)
       refresh()
     } catch (cause) {
-      setConflict(cause instanceof ApiError && cause.status === 409)
+      setConflict(
+        cause instanceof ApiError &&
+          cause.status === 409 &&
+          (!cause.code || cause.code === 'CONCURRENT_UPDATE'),
+      )
       setError(true)
       refresh()
     } finally {
@@ -118,6 +124,10 @@ export function CustomerEvidenceSelection({
     (link) => link.mediaType === 'VIDEO',
   ).length
   const locked = readOnly || busy || mutationBusy || conflict || saved
+  const duplicateSelection = new Set(selected.map(mediaIdentity)).size !== selected.length
+  const failureText = vi
+    ? 'Không thể lưu lựa chọn. Tải lại checklist và kiểm tra điều kiện bằng chứng trước khi thử lại.'
+    : 'Unable to save the selection. Reload the checklist and review the evidence requirements before retrying.'
   const suggestionText = deliverySuggestionMessages[lang]
   const needsImageSuggestions =
     item.evidencePolicyVersion === 3
@@ -444,19 +454,26 @@ export function CustomerEvidenceSelection({
               ? suggestionById.get(link.evidenceId)
               : undefined
           const checked = !readOnly && ids.includes(link.evidenceId)
+          const aliasSelected = selected.some(
+            (other) =>
+              other.evidenceId !== link.evidenceId &&
+              mediaIdentity(other) === mediaIdentity(link),
+          )
           const disabled =
-            locked || (!link.eligibleForFinalApproval && !checked)
+            locked ||
+            (!checked && aliasSelected) ||
+            (!link.eligibleForFinalApproval && !checked)
           const state = checked
             ? vi
               ? 'Gửi khách hàng'
               : 'Customer'
             : !link.eligibleForFinalApproval
-              ? vi
-                ? 'Chưa đủ điều kiện'
-                : 'Not eligible'
-              : vi
-                ? 'Dự phòng'
-                : 'Reserve'
+                ? vi
+                  ? 'Chưa đủ điều kiện'
+                  : 'Not eligible'
+                : vi
+                  ? 'Dự phòng'
+                  : 'Reserve'
           return (
             <li
               key={link.evidenceId}
@@ -597,6 +614,17 @@ export function CustomerEvidenceSelection({
           )
         })}
       </ul>
+      {!readOnly && duplicateSelection && (
+        <Alert
+          type="warning"
+          showIcon
+          message={
+            vi
+              ? 'Có tệp trùng nội dung trong lựa chọn. Mỗi tệp chỉ được tính một lần.'
+              : 'The selection contains duplicate content. Each file is counted once.'
+          }
+        />
+      )}
       {links.length === 0 && (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -607,17 +635,7 @@ export function CustomerEvidenceSelection({
           }
         />
       )}
-      {error && (
-        <Alert
-          type="error"
-          showIcon
-          message={
-            vi
-              ? 'Không thể lưu lựa chọn. Tải lại danh sách kiểm tra và kiểm tra dữ liệu mới trước khi thử lại.'
-              : 'Unable to save the selection. Reload the checklist and review the latest data before retrying.'
-          }
-        />
-      )}
+      {error && <Alert type="error" showIcon message={failureText} />}
       {!readOnly && (
         <footer className="customer-evidence-selection__footer">
           <div className="customer-evidence-selection__feedback">
@@ -652,7 +670,9 @@ export function CustomerEvidenceSelection({
               size="small"
               icon={<CheckOutlined aria-hidden="true" />}
               loading={busy}
-              disabled={locked || !changed || !progress.valid}
+              disabled={
+                locked || !changed || !progress.valid || duplicateSelection
+              }
               onClick={() => void save()}
             >
               {vi ? 'Lưu lựa chọn gửi khách hàng' : 'Save customer selection'}

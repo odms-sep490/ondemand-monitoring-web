@@ -8,6 +8,9 @@ import type { MissionChecklistResponse } from '../../../../mission/types/checkli
 const state = vi.hoisted(() => ({
   reload: vi.fn(),
   loading: false,
+  canDetach: false,
+  queueBusy: false,
+  forget: vi.fn().mockResolvedValue(undefined),
   local: undefined as MissionChecklistResponse | undefined,
   jobs: [] as Array<{ id: string; stage: string }>,
 }))
@@ -15,18 +18,19 @@ vi.mock('./MissionCapturedMediaPanel', () => ({ notifyFlightLocalMediaChanged: v
 vi.mock('../../../../mission/hooks/useMissionMonitoring', () => ({
   useMissionMonitoring: () => ({
     reload: state.reload, loading: state.loading, error: undefined,
-    data: { checklist: { missionId: 'm1', executions: [] }, permissions: {}, result: null },
+    data: { checklist: { missionId: 'm1', executions: [] }, permissions: { canDetachChecklistEvidence: state.canDetach }, result: null },
   }),
 }))
 vi.mock('../../../../media/upload/useStaffLocalEvidence', () => ({
   useStaffLocalEvidence: () => ({ data: state.local, loading: !state.local }),
 }))
 vi.mock('../../../../mission/hooks/useMissionEvidenceQueue', () => ({
-  useMissionEvidenceQueue: () => ({ jobs: state.jobs }),
+  useMissionEvidenceQueue: () => ({ jobs: state.jobs, busy: state.queueBusy, forget: state.forget }),
 }))
 vi.mock('../../../../mission/components/MonitoringChecklistSection', () => ({
-  MonitoringChecklistSection: ({ data, refresh, loading, resultKnown }: { data?: MissionChecklistResponse; refresh: () => void; loading: boolean; resultKnown: boolean }) => (
+  MonitoringChecklistSection: ({ data, refresh, loading, resultKnown, canDetach, evidenceDetached }: { data?: MissionChecklistResponse; refresh: () => void; loading: boolean; resultKnown: boolean; canDetach: boolean; evidenceDetached: (executionId: string, mediaId: string) => Promise<void> }) => (
     <div>
+      {canDetach && <button onClick={() => void evidenceDetached("execution-1", "media-1")}>Detach evidence</button>}
       <button onClick={refresh}>Refresh checklist</button>
       <output aria-label="Result known">{String(resultKnown)}</output>
       {data && <input aria-label="Row draft" disabled={loading} />}
@@ -37,6 +41,8 @@ const mission = { id: 'MS-1', backendId: 'm1', maxAltitudeM: 10, estimatedMinute
 const checklist = { missionId: 'm1', executions: [], readyForSubmission: false, legacySnapshot: false }
 beforeEach(() => {
   vi.clearAllMocks()
+  state.canDetach = false
+  state.queueBusy = false
   state.loading = false
   state.local = checklist
   state.jobs = []
@@ -86,4 +92,21 @@ it('retains the known result during background workspace refresh', () => {
   rerender(<MissionChecklistPanel mission={mission} progress={1} />)
   expect(screen.getByLabelText('Result known')).toHaveTextContent('true')
   expect(screen.getByRole('textbox')).toBeDisabled()
+})
+
+it('enables authorized flight detach and forgets the completed attach job for reattachment', async () => {
+  state.canDetach = true
+  render(<MissionChecklistPanel mission={mission} progress={0} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Detach evidence' }))
+  await waitFor(() => expect(state.forget).toHaveBeenCalledExactlyOnceWith('execution-1', 'media-1'))
+})
+
+it('does not enable flight detach without server permission or during an active transfer', () => {
+  const { rerender } = render(<MissionChecklistPanel mission={mission} progress={0} />)
+  expect(screen.queryByRole('button', { name: 'Detach evidence' })).not.toBeInTheDocument()
+  state.canDetach = true
+  state.queueBusy = true
+  rerender(<MissionChecklistPanel mission={mission} progress={1} />)
+  expect(screen.queryByRole('button', { name: 'Detach evidence' })).not.toBeInTheDocument()
+  expect(state.forget).not.toHaveBeenCalled()
 })

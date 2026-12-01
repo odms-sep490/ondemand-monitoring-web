@@ -53,6 +53,9 @@ export type MissionChecklistExecution = {
 }
 
 export type MissionChecklistResponse = {
+  evidenceQuantity?: import('../../delivery/deliveryQuantity').DeliveryQuantitySummary | null
+  deliveryQuantity?: import('../../delivery/deliveryQuantity').DeliveryQuantitySummary | null
+
   missionId: string
   legacySnapshot: boolean
   readyForSubmission: boolean
@@ -64,6 +67,9 @@ export type MissionChecklistResponse = {
 }
 
 export type EvidenceBlockingReason =
+  | 'CUSTOMER_MEDIA_ALREADY_SELECTED'
+  | 'DELIVERY_MEDIA_QUANTITY_NOT_MET'
+  | 'EVIDENCE_MEDIA_QUANTITY_NOT_MET'
   | 'EVIDENCE_SOURCE_NOT_ELIGIBLE'
   | 'EVIDENCE_TYPE_NOT_ELIGIBLE'
   | 'MEDIA_REJECTED'
@@ -93,6 +99,7 @@ export type MissionChecklistEvidence = EvidenceEligibility & {
   /** Staff presentation only; not persisted or used to determine eligibility. */
   localPreviewUrl?: string | null
   localThumbnailUrl?: string | null
+  deliveryIdentity?: string
   selectedForCustomer?: boolean
   selectedBy?: string | null
   selectedAt?: string | null
