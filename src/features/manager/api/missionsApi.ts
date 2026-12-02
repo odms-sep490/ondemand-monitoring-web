@@ -3,6 +3,7 @@ import { env } from '../../../config/env'
 import { toISODate } from '../lib/calendarWeek'
 import type {
   CancelMissionRequest,
+  AiResourceEstimateResponse,
   CreateMissionRequest,
   FlightPermitUpdateRequest,
   MediaAssetResponse,
@@ -10,6 +11,7 @@ import type {
   Mission,
   MissionCalendarItem,
   MissionResponse,
+  MissionRecommendationsResponse,
   MissionResultResponse,
   PatchScheduleRequest,
   PreferredTimeOption,
@@ -25,11 +27,15 @@ export function toMissionCalendarItem(
   return {
     id: source.id,
     purpose: source.purpose,
+    inspectionCorrectionId: source.inspectionCorrectionId,
+    inspectionSourceMissionId: source.inspectionSourceMissionId,
     resultRevisionCaseId: source.resultRevisionCaseId,
     orderId: source.orderId,
     orderCode: source.orderCode ?? null,
     missionCode: source.missionCode,
     status: source.status,
+    flightPermitReusedFromMissionId: source.flightPermitReusedFromMissionId ?? null,
+    flightPermitReplacementRequired: source.flightPermitReplacementRequired ?? false,
     flightPermitStatus: source.flightPermitStatus ?? 'NOT_REQUESTED',
     flightPermitNote: source.flightPermitNote ?? null,
     flightPermitFileName: source.flightPermitFileName ?? null,
@@ -39,6 +45,7 @@ export function toMissionCalendarItem(
     operatorId: source.operatorId,
     droneAssignmentId: null,
     operatorAssignmentId: null,
+    planningFinalizedAt: source.planningFinalizedAt,
     scheduledStartAt: source.scheduledStartAt,
     scheduledEndAt: source.scheduledEndAt ?? null,
     orderPreferredDateFrom: source.orderPreferredDateFrom ?? null,
@@ -138,6 +145,23 @@ export const missionsApi = {
   confirmMissionPlanning(missionId: string): Promise<MissionResponse> {
     return apiRequest<MissionResponse>(
       `/api/missions/${encodeURIComponent(missionId)}/confirm-planning`,
+      { method: 'POST' },
+    )
+  },
+
+  /** `POST /api/manager/missions/{missionId}/ai/resource-estimate`. */
+  estimateResources(missionId: string): Promise<AiResourceEstimateResponse> {
+    return apiRequest<AiResourceEstimateResponse>(
+      `/api/manager/missions/${encodeURIComponent(missionId)}/ai/resource-estimate`,
+      { method: 'POST' },
+    )
+  },
+
+  generateRecommendations(
+    missionId: string,
+  ): Promise<MissionRecommendationsResponse> {
+    return apiRequest<MissionRecommendationsResponse>(
+      `/api/missions/${encodeURIComponent(missionId)}/recommendations`,
       { method: 'POST' },
     )
   },

@@ -1,3 +1,5 @@
+import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
+import { SafetyCertificateOutlined, ArrowLeftOutlined, FileTextOutlined } from '@ant-design/icons'
 import { ImagePreview } from '../../../../../shared/components/media/ImagePreview'
 import { VideoThumbnail } from '../../../../../shared/components/media/VideoThumbnail'
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -13,7 +15,10 @@ import { postflightPageMessages } from '../PostflightPage.messages'
 import { usePostflightReviewData } from '../usePostflightReviewData'
 import type { PostflightCheckStatus } from '../../MissionDetail/types'
 import { formatMetric } from '../postflightHelpers'
+import { postflightResultLabel, postflightResultMessage } from '../postflightResultPresentation'
+import { getUploadMediaTypeLabel, getUploadMediaStatusLabel } from '../../UploadMedia/uploadMediaHelpers'
 import './PostflightCompletedView.css'
+import { MissionQualityPanel } from '../../../../media/components/MissionQualityPanel'
 
 export type DevicePostflightResult = {
   id: string
@@ -23,6 +28,7 @@ export type DevicePostflightResult = {
 
 export function PostflightCompletedView({
   missionId,
+  inspectionOnly = false,
   missionLabel,
   completed,
   deviceChecks = [],
@@ -32,6 +38,7 @@ export function PostflightCompletedView({
   telemetrySnapshot,
 }: {
   missionId: string
+  inspectionOnly?: boolean
   missionLabel: string
   completed: { overallOk: boolean; ticketCreated: boolean; droneStatus: string }
   deviceChecks?: DevicePostflightResult[]
@@ -42,9 +49,7 @@ export function PostflightCompletedView({
 }) {
   const { t, lang } = useI18n(postflightPageMessages)
   const review = usePostflightReviewData(missionId)
-  const monitoring = useMissionMonitoring(missionId, undefined, {
-    autoRefresh: false,
-  })
+  const monitoring = useMissionMonitoring(missionId)
   const [busyAction, setBusyAction] = useState<'complete' | 'send' | 'restore' | 'fail' | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [missionCompletedLocally, setMissionCompletedLocally] = useState(false)
@@ -54,6 +59,13 @@ export function PostflightCompletedView({
   const reviewTabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   const mission = review.data?.mission
+  const sourceMissionId = mission?.inspectionSourceMissionId
+  const sourceAccess = useApiQuery(async () => sourceMissionId ? {
+    missionId: sourceMissionId,
+    permissions: await missionApi.getPermissions(sourceMissionId),
+  } : null, [sourceMissionId])
+  const canReturnToSource = !sourceAccess.loading && !sourceAccess.error &&
+    sourceAccess.data?.missionId === sourceMissionId && sourceAccess.data?.permissions.canAccessMissionInspection === true
   const missionStatus = mission?.status
   const failureConfirmed = failureConfirmedLocally || missionStatus === 'FAILED'
   const awaitingFailureAcceptance =
@@ -138,8 +150,8 @@ export function PostflightCompletedView({
   async function handleCompleteMission() {
     if (
       !resultState.completeReady ||
-      monitoring.data?.checklist.readyForSubmission !== true ||
       !checklistAssessmentsComplete ||
+      monitoring.data?.checklist.readyForFinalApproval !== true ||
       !reviewDataReady ||
       busyAction
     )
@@ -311,16 +323,35 @@ export function PostflightCompletedView({
     monitoring.reload()
   }
 
+  const inspectionHeading = <header className="inspection-workspace__header">
+    <div className="inspection-workspace__identity">
+      <span className="inspection-workspace__icon" aria-hidden="true"><SafetyCertificateOutlined /></span>
+      <div><p className="inspection-workspace__eyebrow">{t.inspectionRole}</p><h1>{t.inspectionPageTitle}</h1><span className="inspection-workspace__code">{missionLabel}</span></div>
+    </div>
+    <a className="odm-btn" href={operatorHref({ screen: 'missionDetail', missionId })}><FileTextOutlined aria-hidden="true" /> {t.reviewMissionInfo}</a>
+  </header>
+
+  if (!inspectionOnly && isMissionCompleted && !failureConfirmed && !awaitingFailureAcceptance) {
+    const permissions = monitoring.data?.permissions
+    return <section className="odm-card postflight-review-state" style={{ padding: 32 }}>
+      <h1>{t.postflightFinishedTitle}</h1><p>{missionLabel}</p><p>{t.postflightFinishedHint}</p>
+      <div className="postflight-review-actions">
+        {permissions?.canAccessMissionInspection && <a className="odm-btn" href={operatorHref({ screen: 'inspection', missionId })}>{t.postflightOpenInspection}</a>}
+        <a className="postflight-review-secondary" href={operatorHref({ screen: 'missionDetail', missionId })}>{t.reviewMissionInfo}</a>
+      </div>
+    </section>
+  }
+
   if (reviewLoading && !review.data && !monitoring.data) {
     return (
-      <div className="odm-card postflight-page postflight-acceptance">
-        {mission?.inspectionSourceMissionId && <a className="postflight-review-secondary" href={operatorHref({screen:'postflight',missionId:mission.inspectionSourceMissionId})}>{t.backToInspectionSource}</a>}
-      <FlightStepHeader
+      <div className={`odm-card postflight-page postflight-acceptance${inspectionOnly ? ' inspection-workspace' : ''}`}>
+        {canReturnToSource && sourceMissionId && <a className="postflight-review-secondary" href={operatorHref({screen:'inspection',missionId:sourceMissionId})}>{t.backToInspectionSource}</a>}
+      {inspectionOnly ? inspectionHeading : <FlightStepHeader
           title={t.completedStepTitle}
           missionId={missionLabel}
           active={6}
           failed={failureConfirmed}
-        />
+        />}
         <div className="postflight-review-state" role="status" aria-live="polite">
           <span className="postflight-review-spinner" aria-hidden="true" />
           <span>{t.reviewLoading}</span>
@@ -333,8 +364,8 @@ export function PostflightCompletedView({
     resultState.canComplete && !isMissionCompleted && !awaitingFailureAcceptance
   const completionReady =
     resultState.completeReady &&
-    monitoring.data?.checklist.readyForSubmission === true &&
     checklistAssessmentsComplete &&
+    monitoring.data?.checklist.readyForFinalApproval === true &&
     reviewDataReady &&
     !reviewError
   const canSend =
@@ -353,7 +384,7 @@ export function PostflightCompletedView({
     {
       id: 'checklist',
       label: t.reviewTabChecklist,
-      summary: monitoring.loading
+      summary: monitoring.loading && !monitoring.data
         ? t.reviewTabLoading
         : monitoring.error
           ? t.reviewTabNoData
@@ -364,7 +395,7 @@ export function PostflightCompletedView({
     {
       id: 'preflight',
       label: t.reviewTabPreflight,
-      summary: review.loading
+      summary: review.loading && !review.data
         ? t.reviewTabLoading
         : preflight
           ? preflight.items.length
@@ -375,7 +406,7 @@ export function PostflightCompletedView({
     {
       id: 'weather',
       label: t.reviewWeather,
-      summary: review.loading
+      summary: review.loading && !review.data
         ? t.reviewTabLoading
         : currentWeather
           ? currentWeather.safeToFly ? t.reviewPass : t.reviewWarn
@@ -386,7 +417,7 @@ export function PostflightCompletedView({
       label: t.reviewTabPostflight,
       summary: deviceChecks.length > 0
         ? (lang === 'vi' ? `${deviceChecks.length} thiết bị` : `${deviceChecks.length} devices`)
-        : review.loading
+        : review.loading && !review.data
         ? t.reviewTabLoading
         : postflight
           ? postflightItems.length
@@ -397,7 +428,7 @@ export function PostflightCompletedView({
     {
       id: 'media',
       label: t.reviewMedia,
-      summary: review.loading
+      summary: review.loading && !review.data
         ? t.reviewTabLoading
         : t.reviewTabMediaCount(media.length),
     },
@@ -421,16 +452,20 @@ export function PostflightCompletedView({
   }
 
   return (
-    <div className="odm-card postflight-page postflight-acceptance">
-      <FlightStepHeader
+    <div className={`odm-card postflight-page postflight-acceptance${inspectionOnly ? ' inspection-workspace' : ''}`}>
+      {inspectionOnly ? inspectionHeading : <FlightStepHeader
         title={t.completedStepTitle}
         missionId={missionLabel}
         active={6}
         failed={failureConfirmed}
         completed={acceptanceConfirmed}
         completedLabel={acceptanceProgressLabel}
-      />
+      />}
 
+      {canReturnToSource && sourceMissionId && <aside className="inspection-workspace__context" role="status">
+        <div><strong>{t.supplementContextTitle}</strong><p>{t.supplementDeliveryHint}</p></div>
+        {canReturnToSource && <a className="odm-btn odm-btn-p" href={operatorHref({ screen: 'inspection', missionId: sourceMissionId })}><ArrowLeftOutlined aria-hidden="true" /> {t.backToInspectionSource}</a>}
+      </aside>}
       <div className="postflight-content postflight-review-content">
         <section className="postflight-review-hero">
           <div className="postflight-review-hero-copy">
@@ -467,6 +502,7 @@ export function PostflightCompletedView({
         {actionError && <div className="postflight-error" role="alert">{actionError}</div>}
 
         <div className="postflight-review-workspace">
+          <MissionQualityPanel missionId={missionId} />
           <div className="postflight-review-tabs" role="tablist" aria-label={t.reviewTabsLabel}>
             {reviewTabs.map((tab, index) => (
               <button
@@ -496,6 +532,8 @@ export function PostflightCompletedView({
             hidden={activeReviewTab !== 'checklist'}
           >
             <MonitoringChecklistSection
+              canReviewCorrections={monitoring.data?.permissions.canAccessMissionInspection}
+              showInspectionCorrections
               missionId={missionId}
               data={monitoring.data?.checklist}
               loading={monitoring.loading}
@@ -625,8 +663,8 @@ export function PostflightCompletedView({
                         <ResultList>
                           {(check.items ?? []).map((item, index) => (
                             <ResultLine key={item.checkType ?? index}
-                              title={item.checkName ?? item.checkType ?? `${index + 1}`}
-                              detail={item.message ?? undefined}
+                              title={postflightResultLabel(item, lang) ?? `${index + 1}`}
+                              detail={postflightResultMessage(item.message, lang)}
                               label={resultStatusLabel(item.status, t)}
                               tone={resultTone(item.status)} />
                           ))}
@@ -666,8 +704,8 @@ export function PostflightCompletedView({
                     {postflightItems.map((item, index) => (
                       <ResultLine
                         key={item.checkType ?? index}
-                        title={item.checkName ?? item.checkType ?? `${t.reviewPostflight} ${index + 1}`}
-                        detail={item.message ?? undefined}
+                        title={postflightResultLabel(item, lang) ?? `${t.reviewPostflight} ${index + 1}`}
+                        detail={postflightResultMessage(item.message, lang)}
                         label={resultStatusLabel(item.status, t)}
                         tone={resultTone(item.status)}
                       />
@@ -713,7 +751,8 @@ export function PostflightCompletedView({
                     const isVideo =
                       item.contentType?.startsWith('video/') ||
                       item.type?.toUpperCase() === 'VIDEO'
-                    const mediaLabel = item.type ?? item.contentType ?? t.reviewMedia
+                    const mediaType = isVideo ? 'VIDEO' : item.contentType?.startsWith('image/') ? 'IMAGE' : item.type?.toUpperCase() ?? ''
+                    const mediaLabel = getUploadMediaTypeLabel(mediaType, lang)
                     const previewUrl = item.previewUrl ?? null
                     const mediaPreview = isVideo ? previewUrl ? (
                       <VideoThumbnail src={previewUrl} poster={item.thumbnailUrl} fileName={mediaLabel} />
@@ -733,7 +772,7 @@ export function PostflightCompletedView({
                         {mediaPreview}
                         <div className="postflight-review-media-caption">
                           <strong>{mediaLabel}</strong>
-                          <span>{t.reviewMediaStatus}: {item.status ?? t.reviewPending}</span>
+                          <span>{t.reviewMediaStatus}: {item.status ? getUploadMediaStatusLabel(item.status, lang) : t.reviewPending}</span>
                           {item.capturedAt && <time>{formatDate(item.capturedAt, lang)}</time>}
                         </div>
                       </article>
@@ -771,15 +810,15 @@ export function PostflightCompletedView({
                         ? !checklistAssessmentsComplete
                           ? t.reviewWaitingAssessment
                           : !reviewDataReady || reviewError
-                            ? t.reviewAllDataRequired
-                            : resultState.readinessReason || t.reviewWaitingChecklist
+                          ? t.reviewAllDataRequired
+                          : resultState.readinessReason || t.reviewWaitingChecklist
                         : t.reviewWaitingPermission}
                     </span>
                   )}
                 </>
               ) : (
                 <>
-                  <strong>{t.reviewConfirmInspection}</strong>
+                  <strong>{mission?.inspectionSourceMissionId ? t.confirmSupplement : t.reviewConfirmInspection}</strong>
                   {!sendReady && (
                     <span>
                       {resultState.submitReady
@@ -822,7 +861,7 @@ export function PostflightCompletedView({
               disabled={!sendReady || busyAction !== null || reviewLoading}
               onClick={handleConfirmInspection}
             >
-              {busyAction === 'send' ? t.reviewSending : t.reviewConfirmInspection}
+              {busyAction === 'send' ? t.reviewSending : mission?.inspectionSourceMissionId ? t.confirmSupplement : t.reviewConfirmInspection}
             </button>
           )}
           <a className="postflight-review-secondary" href={operatorHref({ screen: 'missions' })}>

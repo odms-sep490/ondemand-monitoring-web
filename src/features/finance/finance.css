@@ -132,6 +132,9 @@
 .finance-workspace .finance-requirement > * {
   min-width: 0;
 }
+.finance-workspace .finance-requirement > .finance-chevron {
+  grid-column: 6;
+}
 .finance-workspace .finance-requirement:hover {
   background: #f8faff;
 }
@@ -201,12 +204,34 @@
   min-width: 0;
   font-size: 11px;
 }
+.finance-item-price .finance-rounding-hint {
+  color: var(--or-tx2, #667085);
+  font-size: 10px;
+  font-weight: 400;
+}
 .finance-item-price input {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
   height: 36px;
   padding: 4px 7px;
+}
+.finance-item-price .finance-price-range-reason textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  padding: 7px 8px;
+  border: 1px solid #d7a25f;
+  border-radius: 7px;
+  resize: vertical;
+  font: inherit;
+}
+.finance-item-price .finance-price-range-reason textarea[aria-invalid='true'] {
+  border-color: #d92d20;
+}
+.finance-item-price .finance-price-range-reason small {
+  text-align: end;
 }
 .finance-review-badge {
   display: inline-flex;
@@ -1113,78 +1138,6 @@
     flex-direction: column;
   }
 }
-.payment-result-page {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: var(--ui-bg);
-  color: var(--ui-text);
-}
-.payment-result-card {
-  width: min(520px, 100%);
-  box-sizing: border-box;
-  padding: 28px;
-  border: 1px solid var(--ui-border);
-  border-radius: 8px;
-  background: var(--ui-surface);
-  box-shadow: 0 10px 30px rgb(15 23 42 / 8%);
-  text-align: center;
-}
-.payment-result-icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  margin: 0 auto 16px;
-  border-radius: 50%;
-  background: var(--ui-primary-soft);
-  color: var(--ui-primary);
-  font-size: 24px;
-  font-weight: 800;
-}
-.payment-result-icon.is-success {
-  background: var(--ui-success-soft);
-  color: var(--ui-success-text);
-}
-.payment-result-icon.is-cancelled {
-  background: var(--ui-warning-soft);
-  color: var(--ui-danger-text);
-}
-.payment-result-card h1 {
-  margin: 0;
-  font-size: 24px;
-  letter-spacing: 0;
-}
-.payment-result-card > p {
-  color: var(--ui-text-3);
-  line-height: 1.6;
-}
-.payment-result-detail {
-  margin: 20px 0;
-  text-align: left;
-}
-.payment-result-detail > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--ui-border);
-}
-.payment-result-detail dt,
-.payment-result-detail dd {
-  margin: 0;
-}
-.payment-result-detail dd {
-  font-weight: 650;
-}
-.payment-result-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-}
-
 /* Manager pricing lives inside a shell with its own navigation width, so
    viewport breakpoints alone are not enough to prevent the quote/invoice
    workspace from overflowing its actual content column. */
@@ -2877,97 +2830,6 @@
   margin-bottom: 8px;
 }
 
-/* VNPAY result page */
-.payment-result-page {
-  background: var(--ui-bg);
-  font-family: 'Be Vietnam Pro', 'Inter', system-ui, sans-serif;
-}
-.payment-result-card {
-  width: min(480px, 100%);
-  padding: 32px 28px 28px;
-  border-radius: 16px;
-  box-shadow: var(--ui-shadow-2, 0 10px 30px rgb(15 23 42 / 8%));
-}
-.payment-result-icon {
-  width: 72px;
-  height: 72px;
-  margin-bottom: 18px;
-  font-size: 34px;
-  background: var(--ui-primary-soft);
-  color: var(--ui-primary);
-}
-.payment-result-icon.is-success {
-  background: var(--ui-success-soft);
-  color: var(--ui-success);
-}
-.payment-result-icon.is-cancelled {
-  background: var(--ui-danger-soft);
-  color: var(--ui-danger, #dc2626);
-}
-.payment-result-icon.is-pending {
-  background: var(--ui-warning-soft);
-  color: var(--ui-warning);
-}
-.payment-result-card h1 {
-  font-size: 22px;
-  font-weight: 800;
-}
-.payment-result-card > p {
-  margin: 8px 0 0;
-}
-.payment-result-detail {
-  margin: 22px 0 8px;
-  padding: 4px 16px;
-  border: 1px solid var(--ui-border);
-  border-radius: 12px;
-  background: var(--ui-surface-2);
-}
-.payment-result-detail > div:last-child {
-  border-bottom: 0;
-}
-.payment-result-detail dt {
-  color: var(--ui-text-3);
-  font-size: 13px;
-}
-.payment-result-detail dd.is-ref {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  text-align: right;
-  font-size: 13px;
-}
-.payment-result-detail dd.is-amount {
-  color: var(--ui-primary-text);
-  font-size: 20px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-.payment-result-card .finance-alert {
-  margin: 12px 0 0;
-  text-align: left;
-}
-.payment-result-actions {
-  margin-top: 20px;
-}
-.payment-result-actions .ant-btn {
-  min-height: 44px;
-  font-weight: 700;
-}
-@media (max-width: 480px) {
-  .payment-result-page {
-    padding: 16px;
-    align-items: start;
-  }
-  .payment-result-card {
-    padding: 24px 18px 20px;
-  }
-  .payment-result-actions {
-    flex-direction: column-reverse;
-  }
-  .payment-result-actions .ant-btn {
-    width: 100%;
-  }
-}
-
 /* mobile: full-width money actions, scrollable wide content stays in-card */
 @media (max-width: 560px) {
   .mgr-layout .mission-payment-item__actions {
@@ -3011,13 +2873,6 @@
   }
   .mgr-layout .customer-summary .is-total dd {
     font-size: 22px;
-  }
-  .payment-result-detail > div {
-    flex-wrap: wrap;
-  }
-  .payment-result-detail dd.is-ref {
-    flex: 1 1 100%;
-    text-align: left;
   }
 }
 
@@ -3550,4 +3405,918 @@
   :root .od-page .customer-invoice-summary,
   :root .od-page .mission-payment-card,
   :root .od-page .mission-payment-item { padding: 16px; }
+}
+
+.finance-workspace .finance-requirement-guidance {
+  grid-column: 2 / -1;
+  min-width: 0;
+}
+
+.finance-workspace .finance-requirement-guidance .odm-cg {
+  margin-top: 0;
+}
+
+.finance-workspace .finance-requirement-guidance .odm-cg-section {
+  padding: 10px 12px;
+}
+
+.finance-workspace .finance-requirement-guidance .odm-cg-section h4 {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.finance-workspace .finance-requirement-guidance .odm-cg:not([open]) {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.finance-workspace .finance-requirement-guidance .odm-cg > summary {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.finance-workspace .finance-requirement > .finance-zero {
+  width: fit-content;
+  justify-self: start;
+}
+
+@container (max-width: 680px) {
+  .finance-workspace .finance-requirement-guidance {
+    grid-column: 1 / -1;
+  }
+}
+
+
+/* Unified Quote & Payment layout polish (Customer Order Detail) */
+:root .od-page .customer-quote-body {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+:root .od-page .customer-quote-layout {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  width: 100%;
+  box-sizing: border-box;
+}
+:root .od-page .customer-quote-actions {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #d8e5f7;
+  border-radius: 16px;
+  background: #fbfdff;
+  box-shadow: 0 10px 28px rgb(15 23 42 / 5%);
+}
+:root .od-page .customer-quote-payment-content {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+:root .od-page .customer-quote-payment-content .customer-invoice {
+  padding: 0;
+  border-top: 0;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+:root .od-page .customer-quote-payment-content .customer-deadline-countdown {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: 12px 14px;
+  gap: 8px;
+}
+:root .od-page .customer-quote-payment-content .customer-deadline-clock {
+  width: 104px;
+}
+:root .od-page .customer-quote-payment-content .customer-deadline-unit {
+  padding: 5px 4px;
+}
+:root .od-page .customer-quote-payment-content .customer-deadline-unit strong {
+  font-size: 18px;
+}
+:root .od-page .customer-quote-payment-content .customer-deposit-notice {
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+:root .od-page .customer-quote-payment-content .customer-payment-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  padding: 2px 0 0;
+}
+:root .od-page .customer-quote-payment-content .customer-payment-actions .ant-btn {
+  width: 100%;
+  min-height: 42px;
+  font-weight: 700;
+  border-radius: 10px;
+}
+:root .od-page .customer-contract-gate-box {
+  display: grid;
+  gap: 10px;
+}
+:root .od-page .customer-contract-gate-box .ant-btn {
+  min-height: 40px;
+  font-weight: 600;
+  border-radius: 10px;
+}
+.customer-deposit-checkout-box {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #c7dcff;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f3f8ff 0%, #ffffff 100%);
+}
+.customer-deposit-checkout-eyebrow {
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.customer-deposit-checkout-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.customer-deposit-checkout-head strong {
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.customer-deposit-checkout-amount {
+  color: #1158c7;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.customer-deposit-checkout-breakdown {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px dashed #cddff9;
+}
+.customer-deposit-checkout-breakdown > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 12.5px;
+  min-width: 0;
+}
+.customer-deposit-checkout-breakdown dt {
+  margin: 0;
+  color: #475569;
+  min-width: 0;
+}
+.customer-deposit-checkout-breakdown dd {
+  margin: 0;
+  color: #0f172a;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.customer-deposit-checkout-note {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+@media (max-width: 1024px) {
+  :root .od-page .customer-quote-layout {
+    grid-template-columns: 1fr;
+  }
+  :root .od-page .customer-quote-actions {
+    order: 0;
+    position: static;
+  }
+}
+
+
+/* ============================================================================
+   Manager Pricing Checklist Review — Modern Card & Custom Add-on Polish
+   ============================================================================ */
+:root .mgr-layout .finance-workspace .finance-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 18px 18px;
+}
+
+:root .mgr-layout .finance-workspace .finance-table-head {
+  display: grid;
+  grid-template-columns:
+    38px minmax(180px, 1.4fr) 156px 156px 104px 34px;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement {
+  display: grid;
+  grid-template-columns:
+    38px minmax(180px, 1.4fr) 156px 156px 104px 34px;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  margin: 0;
+  border: 1px solid #e2e8f0;
+  border-left: 3.5px solid #2563eb;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+/* Explicit grid placement prevents any legacy rule from stacking cells */
+:root .mgr-layout .finance-workspace .finance-requirement > .finance-index {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement > .finance-requirement-main {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement > .finance-zero,
+:root .mgr-layout .finance-workspace .finance-requirement > .finance-status-select {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: stretch;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement > .finance-system-price-col {
+  grid-column: 4;
+  grid-row: 1;
+  justify-self: start;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement > .finance-review-badge {
+  grid-column: 5;
+  grid-row: 1;
+  justify-self: start;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement > .finance-chevron {
+  grid-column: 6;
+  grid-row: 1;
+  justify-self: end;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement > .finance-custom-dock,
+:root .mgr-layout .finance-workspace .finance-requirement > .finance-requirement-guidance,
+:root .mgr-layout .finance-workspace .finance-requirement > .finance-note {
+  grid-column: 2 / -1;
+  grid-row: auto;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement:hover {
+  border-color: #cbd5e1;
+  border-left-color: #2563eb;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+/* Distinct visual treatment for Customer Custom Add-on items */
+:root .mgr-layout .finance-workspace .finance-requirement.is-customer-custom {
+  border-color: #fde68a;
+  border-left: 4px solid #f59e0b;
+  background: linear-gradient(180deg, #fffdf7 0%, #ffffff 100%);
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement.is-customer-custom:hover {
+  border-color: #fcd34d;
+  border-left-color: #d97706;
+  box-shadow: 0 6px 18px rgba(217, 119, 6, 0.08);
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement.is-customer-custom.is-included,
+:root .mgr-layout .finance-workspace .finance-requirement.is-customer-custom.is-additional_charge {
+  border-color: #bbf7d0;
+  border-left-color: #10b981;
+  background: linear-gradient(180deg, #f8fffb 0%, #ffffff 100%);
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement.is-customer-custom.is-rejected {
+  border-color: #fecaca;
+  border-left-color: #ef4444;
+  background: linear-gradient(180deg, #fffafa 0%, #ffffff 100%);
+}
+
+:root .mgr-layout .finance-workspace .finance-index {
+  width: 32px;
+  height: 32px;
+  margin-top: 1px;
+  border-radius: 9px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement.is-customer-custom .finance-index {
+  background: #fef3c7;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement-main {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.finance-req-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement-main strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+:root .mgr-layout .finance-workspace .finance-source-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  margin-top: 0;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  color: #b45309;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+:root .mgr-layout .finance-workspace .finance-req-media-meta {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Guidance strip for custom add-ons */
+:root .mgr-layout .finance-workspace .finance-guidance-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  margin-top: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+:root .mgr-layout .finance-workspace .finance-guidance-status.is-missing {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+:root .mgr-layout .finance-workspace .finance-guidance-status.is-draft {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+:root .mgr-layout .finance-workspace .finance-guidance-status.is-ready {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+
+:root .mgr-layout .finance-workspace .finance-guidance-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+:root .mgr-layout .finance-workspace .finance-guidance-status.is-missing .finance-guidance-pill {
+  color: #b45309;
+}
+
+:root .mgr-layout .finance-workspace .finance-guidance-status.is-draft .finance-guidance-pill {
+  color: #1d4ed8;
+}
+
+:root .mgr-layout .finance-workspace .finance-guidance-status.is-ready .finance-guidance-pill {
+  color: #047857;
+}
+
+.finance-guidance-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+:root .mgr-layout .finance-workspace .finance-guidance-status .ant-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 12.5px;
+  font-weight: 650;
+  box-shadow: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+:root .mgr-layout .finance-workspace .finance-guidance-status .ant-btn:hover {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+}
+
+:root .mgr-layout .finance-workspace .finance-guidance-status .ant-btn:active {
+  transform: translateY(1px);
+}
+
+/* Included-in-package pill & Classification select */
+:root .mgr-layout .finance-workspace .finance-requirement > .finance-zero {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+:root .mgr-layout .finance-workspace .finance-status-select {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+:root .mgr-layout .finance-workspace .finance-classify-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:root .mgr-layout .finance-workspace .finance-status-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 36px;
+  padding: 0 32px 0 12px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  color: #0f172a;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement.is-pending .finance-status-select select {
+  border-color: #fcd34d;
+  background-color: #fffbeb;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2392400e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  color: #92400e;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement.is-additional .finance-status-select select {
+  border-color: #93c5fd;
+  background-color: #eff6ff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  color: #1d4ed8;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement.is-included .finance-status-select select,
+:root .mgr-layout .finance-workspace .finance-requirement.is-additional_charge .finance-status-select select {
+  border-color: #a7f3d0;
+  background-color: #ecfdf5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23047857' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  color: #065f46;
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement.is-rejected .finance-status-select select {
+  border-color: #fecaca;
+  background-color: #fef2f2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23b91c1c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  color: #991b1b;
+}
+
+:root .mgr-layout .finance-workspace .finance-status-select select:hover:not(:disabled) {
+  border-color: #94a3b8;
+}
+
+:root .mgr-layout .finance-workspace .finance-status-select select:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+/* Balanced equal-height bottom dock for custom guidance & pricing */
+:root .mgr-layout .finance-workspace .finance-system-price-col {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+:root .mgr-layout .finance-workspace .finance-custom-dock {
+  grid-column: 2 / -1;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #e2e8f0;
+  min-width: 0;
+}
+
+:root .mgr-layout .finance-workspace .finance-custom-dock:not(:has(> :nth-child(2))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:root .mgr-layout .finance-workspace .finance-requirement.is-customer-custom .finance-custom-dock {
+  border-top-color: #fde68a;
+}
+
+:root .mgr-layout .finance-workspace .finance-custom-dock .finance-guidance-status {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 0;
+  padding: 10px 12px;
+  border-radius: 11px;
+}
+
+:root .mgr-layout .finance-workspace .finance-custom-dock .finance-guidance-status .ant-btn {
+  width: 100%;
+}
+
+:root .mgr-layout .finance-workspace .finance-item-price {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+:root .mgr-layout .finance-workspace .is-customer-custom .finance-item-price {
+  padding: 10px 14px;
+  border-radius: 11px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  gap: 6px;
+}
+
+:root .mgr-layout .finance-workspace .finance-item-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+:root .mgr-layout .finance-workspace .finance-item-price-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+:root .mgr-layout .finance-workspace .finance-system-price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+:root .mgr-layout .finance-workspace .finance-system-price strong {
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+:root .mgr-layout .finance-workspace .is-customer-custom .finance-item-price label:not(.finance-price-range-reason) {
+  display: grid;
+  grid-template-columns: auto 136px;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+:root .mgr-layout .finance-workspace .is-customer-custom .finance-item-price .finance-price-range-reason {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 12px;
+  font-weight: 650;
+  color: #334155;
+}
+
+:root .mgr-layout .finance-workspace .is-customer-custom .finance-item-price .finance-price-range-reason textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  resize: vertical;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+:root .mgr-layout .finance-workspace .is-customer-custom .finance-item-price .finance-price-range-reason textarea[aria-invalid='true'] {
+  border-color: #fca5a5;
+  background: #fffafa;
+}
+
+:root .mgr-layout .finance-workspace .is-customer-custom .finance-item-price .finance-price-range-reason textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+:root .mgr-layout .finance-workspace .is-customer-custom .finance-item-price .finance-price-range-reason > small {
+  align-self: flex-end;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+:root .mgr-layout .finance-workspace .is-customer-custom .finance-item-price input {
+  width: 136px;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+:root .mgr-layout .finance-workspace .is-customer-custom .finance-item-price input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+:root .mgr-layout .finance-workspace .is-customer-custom .finance-rounding-hint {
+  grid-column: 1 / -1;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: #64748b;
+  font-weight: 400;
+}
+
+:root .mgr-layout .finance-workspace .finance-item-price-meta > small {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+:root .mgr-layout .finance-workspace .finance-item-price-meta .finance-range {
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #334155;
+}
+
+:root .mgr-layout .finance-workspace .finance-item-price-meta .finance-range.is-out {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+/* Status badge & Chevron */
+:root .mgr-layout .finance-workspace .finance-review-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  margin-top: 2px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+:root .mgr-layout .finance-workspace .finance-review-badge.is-pending {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+:root .mgr-layout .finance-workspace .finance-review-badge.is-included,
+:root .mgr-layout .finance-workspace .finance-review-badge.is-additional,
+:root .mgr-layout .finance-workspace .finance-review-badge.is-additional_charge {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+:root .mgr-layout .finance-workspace .finance-review-badge.is-rejected {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+:root .mgr-layout .finance-workspace .finance-chevron {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #64748b;
+  justify-self: end;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+:root .mgr-layout .finance-workspace .finance-chevron:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+@container (max-width: 719px) {
+  :root .mgr-layout .finance-workspace .finance-table-head {
+    display: none;
+  }
+
+  :root .mgr-layout .finance-workspace .finance-requirement {
+    grid-template-columns: 36px minmax(0, 1fr) 34px;
+    align-items: start;
+  }
+
+  :root .mgr-layout .finance-workspace .finance-requirement > .finance-index {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  :root .mgr-layout .finance-workspace .finance-requirement > .finance-requirement-main {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  :root .mgr-layout .finance-workspace .finance-requirement > .finance-chevron {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  :root .mgr-layout .finance-workspace .finance-requirement > .finance-status-select,
+  :root .mgr-layout .finance-workspace .finance-requirement > .finance-zero,
+  :root .mgr-layout .finance-workspace .finance-requirement > .finance-system-price-col,
+  :root .mgr-layout .finance-workspace .finance-requirement > .finance-review-badge {
+    grid-column: 2 / -1;
+    grid-row: auto;
+    justify-self: start;
+  }
+
+  :root .mgr-layout .finance-workspace .finance-custom-dock {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* Rejected custom checklist action card & inline save button */
+.finance-note-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.finance-note-input-row > input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.finance-rejected-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid #fecaca;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffafa 0%, #ffffff 100%);
+}
+
+.finance-rejected-actions strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #b91c1c;
+}
+
+.finance-rejected-actions p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.finance-rejected-actions-btns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.finance-rejected-actions-btns .ant-btn {
+  width: 100%;
+  border-radius: 9px;
+  font-weight: 600;
 }

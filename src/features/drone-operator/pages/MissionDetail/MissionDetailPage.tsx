@@ -1,3 +1,4 @@
+import { subscribeMissionWorkspace } from '../../../mission/realtime/missionWorkspaceUpdates'
 import { useEffect, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
 import {
@@ -92,21 +93,10 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
       query.reload()
       monitoring.reload()
     }
-    const refreshSupportingData = () => {
-      if (document.hidden) return
-      monitoring.reload()
+    return subscribeMissionWorkspace(missionId, () => {
+      refreshMission()
       if (awaitingResponse) responsePermissions.reload()
-    }
-    const missionTimer = window.setInterval(refreshMission, 15_000)
-    const supportingTimer = window.setInterval(refreshSupportingData, 30_000)
-    window.addEventListener('focus', refreshMission)
-    document.addEventListener('visibilitychange', refreshMission)
-    return () => {
-      window.clearInterval(missionTimer)
-      window.clearInterval(supportingTimer)
-      window.removeEventListener('focus', refreshMission)
-      document.removeEventListener('visibilitychange', refreshMission)
-    }
+    })
   }, [
     missionId,
     monitoring.reload,
@@ -138,6 +128,7 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
   const {
     refreshWorkspace,
     handleAccept,
+    handleCheckWeather,
     handleStartWorkflow,
     handleAcceptWeather,
     handleCancelMission,
@@ -189,6 +180,8 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
         }
         monitoringSection={
           <MonitoringChecklistSection
+              canReviewCorrections={monitoring.data?.permissions.canAccessMissionInspection}
+      showInspectionCorrections
             missionId={mission.id}
             data={monitoring.data?.checklist}
             loading={monitoring.loading && !monitoring.data}
@@ -209,7 +202,9 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
             resultKnown={monitoringKnown}
             refresh={refreshWorkspace}
             compact={!checklistPreview}
-            compactTitle={checklistPreview ? undefined : 'Đánh giá checklist'}
+            compactTitle={
+              checklistPreview ? undefined : t.checklistAssessmentTitle
+            }
             assessmentOnly={!checklistPreview}
             preview={checklistPreview}
           />
@@ -218,6 +213,7 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
         refreshWorkspace={refreshWorkspace}
         mediaRevision={mediaRevision}
         onAccept={handleAccept}
+        onCheckWeather={handleCheckWeather}
         onStartWorkflow={handleStartWorkflow}
         onAcceptWeather={handleAcceptWeather}
         onCancelMission={() => setShowCancelMission(true)}

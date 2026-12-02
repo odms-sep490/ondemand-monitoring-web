@@ -2,6 +2,18 @@ import { defineMessages } from '../../../../shared/i18n'
 
 export const missionCreatePageMessages = defineMessages({
   vi: {
+    permitLeadTimeHint: 'Lịch bay bổ sung hoặc thực hiện lại phải cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép. Mốc sớm nhất được kiểm tra lại khi chốt.',
+    permitLeadTimeRequired: 'Vui lòng chọn giờ cất cánh cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép bay.',
+    internalReadOnly: 'Yêu cầu bổ sung hoặc đơn hàng không còn cho phép lập kế hoạch. Nội dung được hiển thị để tra cứu.',
+    internalTitle: 'Kế hoạch bổ sung kết quả',
+    internalCreate: 'Tạo nhiệm vụ bổ sung',
+    internalDescription:
+      'Lập lịch, phân công và chốt kế hoạch. Sau đó mở nhiệm vụ để cập nhật ghi chú và giấy phép bay trong mục Hợp đồng & giấy phép bay.',
+    internalScope: 'Bổ sung theo yêu cầu nghiệm thu',
+    internalUnavailable:
+      'Yêu cầu bổ sung không còn hợp lệ. Hãy tải lại nhiệm vụ gốc.',
+    backToSource: 'Về nhiệm vụ gốc',
+
     reworkTitle: 'Tạo nhiệm vụ thực hiện lại',
     reworkWorkspaceTitle: 'Kế hoạch thực hiện lại',
     reworkPaymentRequired: 'Cần xác nhận đã thanh toán tiền cọc của đơn hàng gốc để lập kế hoạch thực hiện lại. Không phát sinh khoản thanh toán mới.',
@@ -41,6 +53,8 @@ export const missionCreatePageMessages = defineMessages({
     manualWaypointEntry: 'Nhập điểm bay thủ công',
     validationRequired: 'Thời gian bắt đầu/kết thúc là bắt buộc.',
     validationInvalidRange: 'Giờ kết thúc phải sau giờ cất cánh.',
+    validationChecklistRequired:
+      'Vui lòng chọn ít nhất một hạng mục checklist cho Mission.',
     planGenerationFailed:
       'Dịch vụ tạo đường bay báo lỗi cho khu vực này. Vui lòng thử lại hoặc liên hệ quản trị hệ thống.',
     createFailed: 'Tạo nhiệm vụ thất bại, vui lòng thử lại.',
@@ -67,7 +81,7 @@ export const missionCreatePageMessages = defineMessages({
     weatherHumidity: (value: string) => `Độ ẩm ${value}`,
     weatherTemperatureLabel: 'Nhiệt độ',
     weatherHumidityLabel: 'Độ ẩm',
-    fillFromCustomer: 'Điền theo khung giờ khách chọn',
+    fillFromCustomer: 'Điền theo lịch khách',
     scheduleSummary: (from: string, to: string) =>
       `Lịch đã chọn: ${from} → ${to}`,
     weatherChecking: 'Đang kiểm tra',
@@ -77,10 +91,10 @@ export const missionCreatePageMessages = defineMessages({
       CAUTION: 'Cân nhắc',
       POOR: 'Không thuận lợi',
     } as Record<string, string>,
-    flightSchedule: 'Lịch bay thực tế do nhân sự chọn',
+    flightSchedule: 'Lịch bay',
     wholeOrderScope: 'Toàn bộ phạm vi đơn hàng',
     flightScheduleHint:
-      'Chọn giờ bay cụ thể cho nhiệm vụ. Hệ thống không tự lấy thời gian từ đơn hàng.',
+      'Chọn giờ cất cánh và giờ kết thúc dự kiến.',
     start: 'Giờ cất cánh',
     end: 'Giờ kết thúc dự kiến',
     flightPlan: 'Kế hoạch bay',
@@ -95,13 +109,24 @@ export const missionCreatePageMessages = defineMessages({
     addWaypoint: 'Thêm điểm bay',
     removeWaypointAria: (seq: number) => `Xoá điểm bay ${seq}`,
     createMission: 'Tạo nhiệm vụ',
-    weatherCheckTitle: 'Kiểm tra thời tiết theo lịch bay',
-    weatherCheckHint:
-      'Chọn một ngày và giờ bất kỳ để kiểm tra trước khi quyết định lịch bay.',
+    weatherCheckTitle: 'Thời tiết dự kiến',
+    weatherCheckHint: 'Kiểm tra thời tiết trước khi chốt lịch bay.',
     weatherCheckDate: 'Ngày muốn kiểm tra',
     weatherCheckTime: 'Giờ muốn kiểm tra',
   },
   en: {
+    permitLeadTimeHint: 'Supplemental and rework flights require at least 7 days after plan finalization for a flight permit. The earliest start is checked again when finalizing.',
+    permitLeadTimeRequired: 'Choose a flight start at least 7 days after plan finalization to allow time for a flight permit.',
+    internalReadOnly: 'This correction request or Order no longer allows planning. The plan is available for reference.',
+    internalTitle: 'Result correction planning',
+    internalCreate: 'Create supplemental Mission',
+    internalDescription:
+      'Schedule, assign resources and finalize the plan. Then open the mission to update notes and the permit under Contract & flight permit.',
+    internalScope: 'Inspector correction scope',
+    internalUnavailable:
+      'The correction request is no longer available. Reload the original Mission.',
+    backToSource: 'Back to original Mission',
+
     reworkTitle: 'Create rework mission',
     reworkWorkspaceTitle: 'Rework planning',
     reworkPaymentRequired: 'The original order Deposit must be confirmed before rework planning. No new payment is required.',
@@ -141,6 +166,8 @@ export const missionCreatePageMessages = defineMessages({
     manualWaypointEntry: 'Enter waypoints manually',
     validationRequired: 'Start/end time is required.',
     validationInvalidRange: 'Finish time must be after takeoff time.',
+    validationChecklistRequired:
+      'Please select at least one checklist item for the Mission.',
     planGenerationFailed:
       'The flight-path service returned an error for this area. You can enter waypoints manually.',
     createFailed: 'Could not create the mission, try again.',
@@ -178,13 +205,12 @@ export const missionCreatePageMessages = defineMessages({
       CAUTION: 'Caution',
       POOR: 'Poor',
     } as Record<string, string>,
-    flightSchedule: 'Actual flight schedule selected by staff',
+    flightSchedule: 'Flight schedule',
     wholeOrderScope: 'Entire order scope',
-    flightScheduleHint:
-      'Choose the concrete mission flight time. The system does not copy the order time automatically.',
+    flightScheduleHint: 'Pick the takeoff and estimated finish times.',
     start: 'Takeoff time',
     end: 'Estimated finish time',
-    flightPlan: 'Kế hoạch bay',
+    flightPlan: 'Flight plan',
     planTypeLabel: 'Flight pattern',
     radius: 'Radius (m)',
     altitude: 'Altitude (m)',
@@ -196,9 +222,8 @@ export const missionCreatePageMessages = defineMessages({
     addWaypoint: 'Add waypoint',
     removeWaypointAria: (seq: number) => `Remove waypoint ${seq}`,
     createMission: 'Create mission',
-    weatherCheckTitle: 'Check weather for the flight schedule',
-    weatherCheckHint:
-      'Pick any date and time to check before deciding the flight schedule.',
+    weatherCheckTitle: 'Weather forecast',
+    weatherCheckHint: 'Check conditions before setting the flight time.',
     weatherCheckDate: 'Date to check',
     weatherCheckTime: 'Time to check',
   },

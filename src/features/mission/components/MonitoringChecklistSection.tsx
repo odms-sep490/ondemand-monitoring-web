@@ -1,7 +1,9 @@
+import { InfoCircleOutlined } from '@ant-design/icons'
 import { monitoringChecklistMessages } from './MonitoringChecklistSection.messages'
-import type { EvidenceCandidateLoader } from '../types/checklistExecution'
+import type {
+  ChecklistEvidenceRejections, EvidenceCandidateLoader } from '../types/checklistExecution'
 import { checklistReadyForInspection } from '../lib/customerEvidenceSelection'
-import { useState, type ComponentProps } from 'react'
+import { useEffect, useId, useState, type ReactNode, type ComponentProps } from 'react'
 import { InspectionCorrectionPanel } from '../inspection/InspectionCorrectionPanel'
 import { getLanguage, useI18n } from '../../../shared/i18n'
 import {
@@ -142,6 +144,7 @@ export function monitoringErrorMessage(error: unknown) {
     if (error.code === 'CHECKLIST_EXECUTION_TRANSITION_INVALID')
       return t.transitionInvalid
     if (error.code === 'MISSION_STATUS_INVALID') return t.missionChanged
+    if (error.code === 'EVIDENCE_MEDIA_QUANTITY_NOT_MET') return getLanguage() === 'vi' ? 'Chưa đủ ảnh/video riêng biệt. Hãy chụp/quay và gắn bổ sung trước khi hoàn tất nhiệm vụ.' : 'Capture and attach enough distinct evidence files before finishing.'
     if (error.code === 'CHECKLIST_NOT_READY')
       return error.message.includes('EVIDENCE_TYPE_NOT_ELIGIBLE')
         ? t.typeMismatch
@@ -154,7 +157,40 @@ export function monitoringErrorMessage(error: unknown) {
 }
 
 export function MonitoringChecklistSection(props: ComponentProps<typeof MonitoringChecklistContent>) {
- return <>{!props.preview && props.resultKnown!==false && props.data && (props.canAssess || props.canAttach || props.canExecute) && <InspectionCorrectionPanel missionId={props.missionId} rows={props.data.executions} canRequest={props.canAssess && props.resultStatus!=='APPROVED'} canRespond={props.canAttach || props.canExecute} refresh={props.refresh}/>}<MonitoringChecklistContent {...props}/></>
+  const known = !props.preview && props.resultKnown !== false
+  const [focusRequest, setFocusRequest] = useState<{
+    executionId?: string
+    nonce: number
+  } | null>(null)
+  const hasCorrectionPanel =
+    known &&
+    !props.hideWorkflowPanels &&
+    Boolean(props.data) &&
+    Boolean(
+      props.showInspectionCorrections ||
+        props.canAssess ||
+        props.canAttach ||
+        props.canExecute,
+    )
+  return (
+    <div className="monitoring-inspection-stack">
+      {hasCorrectionPanel && <InspectionCorrectionPanel
+        key="corrections"
+        missionId={props.missionId}
+        rows={props.data!.executions}
+        canRequest={(props.canReviewCorrections ?? props.canAssess) && props.resultStatus !== 'APPROVED'}
+        canRespond={props.canAttach || props.canExecute}
+        refresh={props.refresh}
+        onReviewChecklist={(executionId) =>
+          setFocusRequest((prev) => ({
+            executionId,
+            nonce: (prev?.nonce ?? 0) + 1,
+          }))
+        }
+      />}
+      <MonitoringChecklistContent key="checklist" {...props} focusRequest={focusRequest} />
+    </div>
+  )
 }
 function MonitoringChecklistContent({
   missionId,
@@ -180,10 +216,16 @@ function MonitoringChecklistContent({
   hideImplementationHints = false,
   hideAssessment = false,
   completionOnly = false,
+  completionReadiness,
+  evidenceRejections,
   assessmentOnly = false,
   preview = false,
+  focusRequest = null,
 }: {
   missionId: string
+  hideWorkflowPanels?: boolean
+  canReviewCorrections?: boolean
+  showInspectionCorrections?: boolean
   hideImplementationHints?: boolean
   data?: MissionChecklistResponse
   loading: boolean
@@ -217,15 +259,39 @@ function MonitoringChecklistContent({
   hideAssessment?: boolean
   /** Restrict execution edits to the current status or marking the item complete. */
   completionOnly?: boolean
+  /** Additional completion gate for correction workflows; never changes execution data. */
+  completionReadiness?: Readonly<Record<string, boolean>>
+  evidenceRejections?: ChecklistEvidenceRejections
   /** Acceptance view that reviews evidence and edits only the assessment. */
   assessmentOnly?: boolean
   /** Read-only preview shown before the pilot accepts the mission. */
   preview?: boolean
+  /** Triggered by correction workflows to scroll to and open a checklist row. */
+  focusRequest?: { executionId?: string; nonce: number } | null
 }) {
   const { lang, t } = useI18n(monitoringChecklistMessages)
   const assessments = assessmentLabels[lang]
   const finalReady = data ? checklistReadyForInspection(data) : false
   const [openId, setOpenId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!focusRequest || !data?.executions?.length) return
+    const target =
+      (focusRequest.executionId &&
+        data.executions.find((row) => row.id === focusRequest.executionId)) ??
+      data.executions.find((row) => row.assessmentStatus !== 'COMPLIANT') ??
+      data.executions[0]
+    if (!target) return
+    setOpenId(target.id)
+    const frame = window.requestAnimationFrame(() => {
+      const element = document.getElementById(
+        `monitoring-checklist-item-${missionId}-${target.id}`,
+      )
+      element?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+      const trigger = element?.querySelector<HTMLButtonElement>('button.mc-row')
+      trigger?.focus({ preventScroll: true })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [focusRequest, data?.executions, missionId])
   const locked =
     resultStatus === 'PENDING_MANAGER_APPROVAL' || resultStatus === 'APPROVED'
   const canEditExecution =
@@ -237,23 +303,36 @@ function MonitoringChecklistContent({
     !error
   const canEditAssessment =
     canAssess && !hideAssessment && resultKnown && !locked && !loading && !error
+  // Keep capability separate from refresh state so AI results and draft choices stay mounted.
+  // The evidence panel blocks mutations while the latest permissions are being fetched.
   const canEditCustomerSelection = (item: MissionChecklistExecution) =>
+    !hideAssessment &&
+    !item.fulfilledByMissionId &&
+    item.assessmentStatus === 'COMPLIANT' &&
     resultKnown &&
-    !loading &&
-    !error &&
     (item.customerSelectionEditable ??
       (canAssess && canSelectForCustomer && !locked))
   const editable = canEditExecution || canEditAssessment
-  const rows = [...(data?.executions ?? [])].sort(
+  const evidenceShortfalls = new Set(data?.evidenceQuantity?.checklists.map(row => row.checklistId) ?? [])
+  const evidenceStage = hideAssessment || (canExecute || canAttach) && !canAssess && !canSelectForCustomer
+  const rows = [...(data?.executions ?? [])].map(row => evidenceStage && evidenceShortfalls.has(row.orderChecklistItemId) ? {
+    ...row, evidenceReady: false, evidenceRequirementSatisfied: false,
+    blockingReasons: [...(row.blockingReasons ?? []), 'EVIDENCE_MEDIA_QUANTITY_NOT_MET' as const],
+  } : row).sort(
     (a, b) => a.displayOrder - b.displayOrder || a.id.localeCompare(b.id),
   )
-  const firstTodo = rows.find((row) => !row.fulfilledByMissionId && (assessmentOnly ? row.assessmentStatus === 'NOT_ASSESSED' : !terminal(row.executionStatus)))
+  const displayStatus = (row: MissionChecklistExecution): ChecklistExecutionStatus => evidenceStage && evidenceShortfalls.has(row.orderChecklistItemId)
+    ? 'IN_PROGRESS' : completionReadiness
+    ? completionReadiness[row.id] === true && row.evidenceReady === true && row.executionStatus === 'COMPLETED'
+      ? 'COMPLETED' : 'IN_PROGRESS'
+    : row.executionStatus
+  const firstTodo = rows.find((row) => !row.fulfilledByMissionId && (assessmentOnly && !completionReadiness ? row.assessmentStatus === 'NOT_ASSESSED' : !terminal(displayStatus(row))))
   const assessed = rows.filter(
     (row) => Boolean(row.fulfilledByMissionId) || row.assessmentStatus !== 'NOT_ASSESSED',
   ).length
-  const done = assessmentOnly
+  const done = assessmentOnly && !completionReadiness
     ? assessed
-    : rows.filter((row) => Boolean(row.fulfilledByMissionId) || terminal(row.executionStatus)).length
+    : rows.filter((row) => Boolean(row.fulfilledByMissionId) || terminal(displayStatus(row))).length
   const attachedEvidence = new Set(
     rows.flatMap((row) => (row.evidence ?? []).map((item) => item.evidenceId)),
   ).size
@@ -265,7 +344,7 @@ function MonitoringChecklistContent({
       : !data.readyForSubmission
     : false
   if (compact) {
-    const progressCount = assessmentOnly ? assessed : done
+    const progressCount = assessmentOnly && !completionReadiness ? assessed : done
     const activeId =
       openId && rows.some((row) => row.id === openId) ? openId : null
     const canChange =
@@ -283,10 +362,10 @@ function MonitoringChecklistContent({
           <h2>{compactTitle ?? t.inspectionChecklist}</h2>
           <span
             className="mc-count"
-            title={assessmentOnly ? t.assessmentProgress : t.executionProgress}
+            title={assessmentOnly && !completionReadiness ? t.assessmentProgress : t.executionProgress}
           >
             {progressCount} / {rows.length}{' '}
-            {assessmentOnly ? t.assessedItems : t.completedItems}
+            {assessmentOnly && !completionReadiness ? t.assessedItems : t.completedItems}
             <small>
               {attachedEvidence}{' '}
               {t.attachedEvidence}
@@ -302,7 +381,7 @@ function MonitoringChecklistContent({
             }}
           />
         </div>
-        {loading && (
+        {loading && !data && (
           <p role="status" className="mc-note">
             {t.loading}{' '}
           </p>
@@ -315,7 +394,7 @@ function MonitoringChecklistContent({
             </button>
           </div>
         ) : null}
-        {!loading && !error && data ? (
+        {data ? (
           <>
             {resultStatus === 'REJECTED' && (
               <p className="mc-note is-warn">
@@ -346,8 +425,8 @@ function MonitoringChecklistContent({
               const updatedBy = item.lastModifiedBy
                 ? staffNamesById?.[item.lastModifiedBy]
                 : undefined
-              const finished = terminal(item.executionStatus)
-              const tone = item.fulfilledByMissionId ? 'is-done' : assessmentOnly
+              const finished = terminal(displayStatus(item))
+              const tone = completionReadiness ? (finished ? 'is-done' : item.id === firstTodo?.id ? 'is-current' : '') : item.fulfilledByMissionId ? 'is-done' : assessmentOnly
                 ? item.assessmentStatus === 'COMPLIANT'
                   ? 'is-done'
                   : item.assessmentStatus === 'NON_COMPLIANT'
@@ -362,17 +441,18 @@ function MonitoringChecklistContent({
                     : item.id === firstTodo?.id
                       ? 'is-current'
                       : ''
-              const badge = assessmentOnly
+              const badge = item.fulfilledByMissionId ? { label: t.fulfilledStatus, className: 'is-done' } : completionReadiness ? executionBadge(displayStatus(item)) : assessmentOnly
                 ? tone === 'is-current'
                   ? { label: t.needsAssessment, className: 'is-todo' }
                   : tone === 'is-unable'
                     ? { label: t.nonCompliant, className: 'is-danger' }
                     : null
-                : executionBadge(item.executionStatus)
+                : executionBadge(displayStatus(item))
               const evidenceSummary = item.fulfilledByMissionId ? null : checklistEvidenceSummary(item)
               return (
                 <li
                   key={`evidence:${missionId}:${item.id}`}
+                  id={`monitoring-checklist-item-${missionId}-${item.id}`}
                   className={`mc-item ${tone}${open ? ' is-open' : ''}`}
                 >
                   <button
@@ -390,11 +470,11 @@ function MonitoringChecklistContent({
                     </span>
                     <span className="mc-text">
                       <span className="mc-title">{item.content}</span>
-                      {item.fulfilledByMissionId && <small className="mc-sub">{lang === 'vi' ? 'Đã nghiệm thu qua Mission bổ sung' : 'Accepted through supplemental mission'} · {item.fulfilledByMissionCode}</small>}
-                      <span className="mc-sub">
-                        {assessmentOnly
+                      {item.fulfilledByMissionId && <small className="mc-sub">{t.fulfilledVia(item.fulfilledByMissionCode)}</small>}
+                      {!item.fulfilledByMissionId && <span className="mc-sub">
+                        {assessmentOnly && !completionReadiness
                           ? assessments[item.assessmentStatus]
-                          : statusLabel(item.executionStatus)}
+                          : statusLabel(displayStatus(item))}
                         {evidenceSummary ? ` · ${evidenceSummary}` : null}
                         {!item.fulfilledByMissionId && item.executionStatus !== 'UNABLE_TO_VERIFY' &&
                           evidenceShortfall(item) > 0 && (
@@ -411,7 +491,7 @@ function MonitoringChecklistContent({
                         {item.updatedAt
                           ? ` · ${formatUpdated(item.updatedAt)}`
                           : null}
-                      </span>
+                      </span>}
                     </span>
                     {badge && (
                       <span className={`mc-chip ${badge.className}`}>
@@ -427,7 +507,8 @@ function MonitoringChecklistContent({
                         defaultOpen={!assessmentOnly}
                         showEmpty={item.sourceType === 'CUSTOMER_CUSTOM'}
                       />
-                      <ChecklistExecutionItem
+                      <SupplementFulfillment item={item}>
+                    <ChecklistExecutionItem
                         key={`${missionId}:${item.id}`}
                         item={item}
                         missionId={missionId}
@@ -444,18 +525,20 @@ function MonitoringChecklistContent({
                         compact
                       />
                       <ChecklistEvidencePanel
-                        canSelectForCustomer={canEditCustomerSelection(item)}
+                        rejection={evidenceRejections?.[item.id]}
+                      selectionRows={rows}
+                      inspectionView={assessmentOnly || canAssess || canSelectForCustomer}
+                      canSelectForCustomer={canEditCustomerSelection(item)}
+                      refreshing={loading || Boolean(error)}
                         missionId={missionId}
                         item={item}
                         canAttach={
-                          canAttach &&
+                          canAttach && !item.fulfilledByMissionId &&
                           resultKnown &&
-                          !locked &&
-                          !loading &&
-                          !error
+                          !locked
                         }
                         canDetach={
-                          canDetach &&
+                          canDetach && !item.fulfilledByMissionId &&
                           resultKnown &&
                           !locked &&
                           !loading &&
@@ -469,6 +552,7 @@ function MonitoringChecklistContent({
                         evidenceDetached={evidenceDetached}
                         compact
                       />
+                      </SupplementFulfillment>
                       {item.updatedAt && (
                         <small className="mc-updated">
                           {lang === 'vi' ? t.updated : 'Updated'}{' '}
@@ -492,7 +576,7 @@ function MonitoringChecklistContent({
           <strong>{t.previewLocked}</strong>
           <span>{t.previewHint} </span>
         </div>
-        {loading && <p role="status">{t.loading}</p>}
+        {loading && !data && <p role="status">{t.loading}</p>}
         {error ? (
           <div role="alert">
             <p>{monitoringErrorMessage(error)}</p>
@@ -517,7 +601,7 @@ function MonitoringChecklistContent({
                     </span>
                   )}
                   <small>
-                    {statusLabel(item.executionStatus)} ·{' '}
+                    {statusLabel(displayStatus(item))} ·{' '}
                     {lang === 'vi' ? t.minimumEvidence : 'Minimum evidence:'}{' '}
                     {item.minimumEvidenceCount ?? 0}
                   </small>
@@ -547,7 +631,7 @@ function MonitoringChecklistContent({
           {t.reload}{' '}
         </button>
       </header>
-      {loading && <p role="status">{t.loadingResult}</p>}
+      {loading && !data && <p role="status">{t.loadingResult}</p>}
       {error ? (
         <div role="alert">
           <p>{monitoringErrorMessage(error)}</p>
@@ -556,7 +640,7 @@ function MonitoringChecklistContent({
           </button>
         </div>
       ) : null}
-      {!loading && !error && data ? (
+      {data ? (
         <>
           <div
             className={`monitoring-summary${finalReady ? ' is-ready' : ''}`}
@@ -634,8 +718,8 @@ function MonitoringChecklistContent({
         <ol className="mc-list mc-list--expanded">
           {rows.map((item, index) => {
             const open = item.id === openId
-            const finished = terminal(item.executionStatus)
-            const tone = item.fulfilledByMissionId ? 'is-done' : assessmentOnly
+            const finished = terminal(displayStatus(item))
+            const tone = completionReadiness ? (finished ? 'is-done' : item.id === firstTodo?.id ? 'is-current' : '') : item.fulfilledByMissionId ? 'is-done' : assessmentOnly
               ? item.assessmentStatus === 'COMPLIANT'
                 ? 'is-done'
                 : item.assessmentStatus === 'NON_COMPLIANT'
@@ -650,13 +734,13 @@ function MonitoringChecklistContent({
                   : item.id === firstTodo?.id
                     ? 'is-current'
                     : ''
-            const badge = assessmentOnly
+            const badge = item.fulfilledByMissionId ? { label: t.fulfilledStatus, className: 'is-done' } : completionReadiness ? executionBadge(displayStatus(item)) : assessmentOnly
               ? tone === 'is-current'
                 ? { label: t.needsAssessment, className: 'is-todo' }
                 : tone === 'is-unable'
                   ? { label: t.nonCompliant, className: 'is-danger' }
                   : null
-              : executionBadge(item.executionStatus)
+              : executionBadge(displayStatus(item))
             const evidenceSummary = item.fulfilledByMissionId ? null : checklistEvidenceSummary(item)
             return (
               <li
@@ -678,16 +762,16 @@ function MonitoringChecklistContent({
                   </span>
                   <span className="mc-text">
                     <span className="mc-title">{item.content}</span>
-                      {item.fulfilledByMissionId && <small className="mc-sub">{lang === 'vi' ? 'Đã nghiệm thu qua Mission bổ sung' : 'Accepted through supplemental mission'} · {item.fulfilledByMissionCode}</small>}
-                    <span className="mc-sub">
-                      {assessmentOnly
+                      {item.fulfilledByMissionId && <small className="mc-sub">{t.fulfilledVia(item.fulfilledByMissionCode)}</small>}
+                    {!item.fulfilledByMissionId && <span className="mc-sub">
+                      {assessmentOnly && !completionReadiness
                         ? assessments[item.assessmentStatus]
-                        : statusLabel(item.executionStatus)}
+                        : statusLabel(displayStatus(item))}
                       {evidenceSummary ? ` · ${evidenceSummary}` : null}
                       {!item.fulfilledByMissionId && item.executionStatus !== 'UNABLE_TO_VERIFY' &&
                         evidenceShortfall(item) > 0 &&
                         t.missing(evidenceShortfall(item))}
-                    </span>
+                    </span>}
                   </span>
                   {badge && (
                     <span className={`mc-chip ${badge.className}`}>
@@ -698,6 +782,7 @@ function MonitoringChecklistContent({
                 </button>
                 {open && (
                   <div className={`mc-detail${assessmentOnly ? ' is-inspection-review' : ''}`}>
+                    <SupplementFulfillment item={item}>
                     <ChecklistExecutionItem
                       key={`${missionId}:${item.id}`}
                       item={item}
@@ -712,18 +797,20 @@ function MonitoringChecklistContent({
                       refresh={refresh}
                     />
                     <ChecklistEvidencePanel
-                      canSelectForCustomer={canEditCustomerSelection(item)}
+                      rejection={evidenceRejections?.[item.id]}
+                      selectionRows={rows}
+                      inspectionView={assessmentOnly || canAssess || canSelectForCustomer}
+                        canSelectForCustomer={canEditCustomerSelection(item)}
+                        refreshing={loading || Boolean(error)}
                       missionId={missionId}
                       item={item}
                       canAttach={
-                        canAttach &&
+                        canAttach && !item.fulfilledByMissionId &&
                         resultKnown &&
-                        !locked &&
-                        !loading &&
-                        !error
+                        !locked
                       }
                       canDetach={
-                        canDetach &&
+                        canDetach && !item.fulfilledByMissionId &&
                         resultKnown &&
                         !locked &&
                         !loading &&
@@ -736,6 +823,7 @@ function MonitoringChecklistContent({
                       attachCandidates={attachEvidenceCandidates}
                       evidenceDetached={evidenceDetached}
                     />
+                    </SupplementFulfillment>
                   </div>
                 )}
               </li>
@@ -772,7 +860,10 @@ function ChecklistExecutionItem({
   assessmentOnly?: boolean
   completeOnAssessment?: boolean
 }) {
-  const editable = canExecute || canAssess
+  const canChangeStatus = allowedExecutionStatuses(item.executionStatus, rejected).some(
+    next => next !== item.executionStatus && (!completionOnly || next === 'COMPLETED'),
+  )
+  const editable = canAssess || (canExecute && (!completionOnly || canChangeStatus))
   const [editing, setEditing] = useState(false)
   const [base, setBase] = useState(item)
   const [status, setStatus] = useState(item.executionStatus)
@@ -786,7 +877,7 @@ function ChecklistExecutionItem({
   const [reason, setReason] = useState(item.unableToVerifyReason ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<
-    'reasonRequired' | 'maxLength' | { cause: unknown } | null
+    'reasonRequired' | 'assessmentReasonRequired' | 'maxLength' | { cause: unknown } | null
   >(null)
   const [conflict, setConflict] = useState(false)
   const statusOptions = allowedExecutionStatuses(base.executionStatus, rejected)
@@ -799,15 +890,30 @@ function ChecklistExecutionItem({
     lang === 'vi'
       ? t.assessmentHelp
       : 'Accept the work performed, rather than assess the facility condition. Non-compliant work needs fixes before inspection can be confirmed.'
+  const noteErrorId = useId()
+  const noteInvalid = error === 'assessmentReasonRequired'
   const noteEditor = canAssess && (
-    <label>
-      {lang === 'vi' ? t.inspectionNote : 'Inspection note'}
-      <textarea
-        maxLength={2000}
-        value={assessmentNote}
-        onChange={(event) => setAssessmentNote(event.target.value)}
-      />
-    </label>
+    <div className="mc-inspection-note-field">
+      <label>
+        {lang === 'vi' ? t.inspectionNote : 'Inspection note'}
+        <textarea
+          maxLength={2000}
+          value={assessmentNote}
+          aria-invalid={noteInvalid}
+          aria-describedby={noteInvalid ? noteErrorId : undefined}
+          onChange={(event) => {
+            setAssessmentNote(event.target.value)
+            if (noteInvalid && event.target.value.trim()) setError(null)
+          }}
+        />
+      </label>
+      {noteInvalid && (
+        <p id={noteErrorId} role="alert" className="mc-note-validation">
+          <InfoCircleOutlined aria-hidden="true" />
+          <span>{t.assessmentReasonRequired}</span>
+        </p>
+      )}
+    </div>
   )
   const savedNote = item.assessmentNote && (
     <p>
@@ -829,6 +935,10 @@ function ChecklistExecutionItem({
   }
   async function save() {
     if (!editable || busy || conflict) return
+    if (canAssess && assessment === 'NON_COMPLIANT' && !assessmentNote.trim()) {
+      setError('assessmentReasonRequired')
+      return
+    }
     if (canExecute && status === 'UNABLE_TO_VERIFY' && !reason.trim()) {
       setError('reasonRequired')
       return
@@ -885,19 +995,24 @@ function ChecklistExecutionItem({
     }
   }
   if (compact) {
+    if (assessmentOnly && !editable && !editing && !savedNote && !error) {
+      return null
+    }
     return (
       <div className={`monitoring-item mc-item-body${assessmentOnly ? ' is-assessment-review' : ''}`}>
         {assessmentOnly && !hideAssessment && (
           <header className="mc-assessment-heading">
             <div>
               <h4>{lang === 'vi' ? 'Đánh giá kết quả' : 'Assess the result'}</h4>
-              <p>{lang === 'vi' ? 'Đối chiếu kết quả thực hiện với yêu cầu của hạng mục.' : 'Compare the work result against this checklist requirement.'}</p>
+              {editing && (
+                <p>{lang === 'vi' ? 'Đối chiếu kết quả thực hiện với yêu cầu của hạng mục.' : 'Compare the work result against this checklist requirement.'}</p>
+              )}
             </div>
             <span className={`mc-assessment-state is-${item.assessmentStatus.toLowerCase()}`}>{assessments[item.assessmentStatus]}</span>
           </header>
         )}
-        {error && (
-          <p role="alert">
+        {error && error !== 'assessmentReasonRequired' && (
+          <p className="mc-feedback" role="alert">
             {typeof error === 'string'
               ? t[error]
               : monitoringErrorMessage(error.cause)}
@@ -990,11 +1105,10 @@ function ChecklistExecutionItem({
                   {lang === 'vi' ? t.inspectionAssessment : 'Work acceptance'}
                   <select
                     value={assessment}
-                    onChange={(event) =>
-                      setAssessment(
-                        event.target.value as ChecklistAssessmentStatus,
-                      )
-                    }
+                    onChange={(event) => {
+                      setAssessment(event.target.value as ChecklistAssessmentStatus)
+                      if (event.target.value !== 'NON_COMPLIANT' && noteInvalid) setError(null)
+                    }}
                   >
                     {(
                       Object.keys(assessments) as ChecklistAssessmentStatus[]
@@ -1039,9 +1153,12 @@ function ChecklistExecutionItem({
                   </label>
                 )}
               {conflict && (
-                <button type="button" className="odm-btn" onClick={reset}>
-                  {t.loadLatest}{' '}
-                </button>
+                <div className="mc-conflict">
+                  <span>{t.loadLatestHint}</span>
+                  <button type="button" className="odm-btn mc-reload" onClick={reset}>
+                    {t.loadLatest}
+                  </button>
+                </div>
               )}
               <div className="mc-form-actions">
                 <button
@@ -1102,8 +1219,8 @@ function ChecklistExecutionItem({
           {formatUpdated(item.updatedAt)}
         </small>
       )}
-      {error && (
-        <p role="alert">
+      {error && error !== 'assessmentReasonRequired' && (
+        <p className="mc-feedback" role="alert">
           {typeof error === 'string'
             ? t[error]
             : monitoringErrorMessage(error.cause)}
@@ -1152,11 +1269,10 @@ function ChecklistExecutionItem({
                 {lang === 'vi' ? t.inspectionAssessment : 'Work acceptance'}
                 <select
                   value={assessment}
-                  onChange={(event) =>
-                    setAssessment(
-                      event.target.value as ChecklistAssessmentStatus,
-                    )
-                  }
+                  onChange={(event) => {
+                    setAssessment(event.target.value as ChecklistAssessmentStatus)
+                    if (event.target.value !== 'NON_COMPLIANT' && noteInvalid) setError(null)
+                  }}
                 >
                   {(
                     Object.keys(assessments) as ChecklistAssessmentStatus[]
@@ -1196,9 +1312,12 @@ function ChecklistExecutionItem({
               </label>
             )}
             {conflict && (
-              <button type="button" className="odm-btn" onClick={reset}>
-                {t.loadLatest}{' '}
-              </button>
+              <div className="mc-conflict">
+                  <span>{t.loadLatestHint}</span>
+                  <button type="button" className="odm-btn mc-reload" onClick={reset}>
+                    {t.loadLatest}
+                  </button>
+                </div>
             )}
             <div className="monitoring-actions">
               <button
@@ -1221,4 +1340,20 @@ function ChecklistExecutionItem({
       )}
     </div>
   )
+}
+
+function SupplementFulfillment({ item, children }: { item: MissionChecklistExecution; children: ReactNode }) {
+  const { t } = useI18n(monitoringChecklistMessages)
+  if (!item.fulfilledByMissionId) return <>{children}</>
+  return <div className="mc-fulfillment">
+    <div className="mc-fulfillment-result" role="status">
+      <span className="mc-fulfillment-check" aria-hidden="true">✓</span>
+      <div><strong>{t.fulfilledStatus}</strong><p>{t.fulfilledVia(item.fulfilledByMissionCode)}</p><small>{t.fulfilledHint}</small></div>
+    </div>
+    <details className="mc-fulfillment-history">
+      <summary>{t.fulfilledHistory}</summary>
+      <p>{t.fulfilledHistoryHint}</p>
+      {children}
+    </details>
+  </div>
 }

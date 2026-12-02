@@ -1,24 +1,18 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import { useI18n } from '../../../../shared/i18n'
-import { FormField } from '../../../../shared/components/ui'
-import { PriceBreakdownView } from '../../../../shared/components/odm/PriceBreakdownView'
-import {
-  checklistPricingApi,
-  type AdminPreviewItem,
-  type ServicePricePreview,
-} from '../../../../shared/api/checklistPricingApi'
+import { Button, FormField } from '../../../../shared/components/ui'
+import { Icon } from '../../../../shared/components/Icon'
 import {
   checklistsApi,
   type ChecklistDefinition,
   type ServiceChecklist,
 } from '../../api/checklistsApi'
-import { adminHref } from '../../routes'
 import {
-  pricingToForm,
-  validatePricingForm,
-  type ChecklistPricingErrors,
-  type ChecklistPricingForm,
+  evidenceToForm,
+  validateEvidenceForm,
+  type ChecklistEvidenceErrors,
+  type ChecklistEvidenceForm,
 } from '../../lib/checklistPricing'
 import {
   inheritWhenUnchanged,
@@ -49,20 +43,21 @@ type Content = {
   steps: string
   inputs: string
   outputs: string
-  difficulty: NonNullable<ChecklistDefinition['difficulty']>
 }
 
-type PriceRow = {
-  key: 'basePrice' | 'images' | 'videos'
-  field: 'basePrice' | 'includedImageCount' | 'includedVideoCount'
+type EvidenceRow = {
+  key: 'images' | 'videos'
+  field: 'includedImageCount' | 'includedVideoCount'
   label: string
   step: number
 }
 
+const MAX_IMAGE_CRITERIA = 8
+const MAX_IMAGE_CRITERION_LENGTH = 300
+
 /**
- * The single form for a checklist. Everything that can be configured is on this one screen:
- * what the work is, what it costs (the checklist's own value and, when opened from a service, this service's own),
- * and whether the customer may drop it. A column per scope keeps "for everyone" and "for this service" side by side.
+ * The checklist editor manages its work description and evidence requirements. Base price settings live in the
+ * Operating Config pricing tab; service templates can only vary evidence allowances and whether the item is required.
  */
 export function ChecklistConfigForm({
   row,
@@ -76,7 +71,7 @@ export function ChecklistConfigForm({
   /** Present when opened from a service template. */
   service?: ConfigServiceContext
   close: () => void
-  saved: () => void
+  saved: (updated?: ChecklistDefinition) => void
   /** Rendered above the fields, e.g. the "private copy" offer when the checklist is shared. */
   extra?: ReactNode
 }) {
@@ -88,27 +83,43 @@ export function ChecklistConfigForm({
     steps: (row?.executionSteps ?? []).join('\n'),
     inputs: (row?.inputRequirements ?? []).join('\n'),
     outputs: (row?.expectedOutputs ?? []).join('\n'),
-    difficulty: row?.difficulty ?? 'BASIC',
   })
-  const [pricing, setPricing] = useState<ChecklistPricingForm>(
-    pricingToForm(row ?? {}),
+  const [evidence, setEvidence] = useState<ChecklistEvidenceForm>(
+    evidenceToForm(row ?? {}),
+  )
+  const [criteria, setCriteria] = useState(() =>
+    (row?.imageAssessmentCriteria ?? []).map((value, id) => ({ id, value })),
+  )
+  const nextCriterionId = useRef(criteria.length)
+  const [imageAssessmentEnabled, setImageAssessmentEnabled] = useState(
+    row?.imageAssessmentEnabled ?? true,
   )
   const [overrides, setOverrides] = useState<OverrideForm>({
-    basePrice: link?.basePriceOverride?.toString() ?? '',
     images: link?.includedImageCountOverride?.toString() ?? '',
     videos: link?.includedVideoCountOverride?.toString() ?? '',
-    profile: link?.pricingProfileOverride ?? '',
     required: link?.required === true,
   })
-  // What the form looked like when it opened, to tell a shared change from a change for this service only.
-  const [initialShared] = useState(() => JSON.stringify([content, pricing]))
-  const [initialOverrides] = useState(() => JSON.stringify(overrides))
-  const [pricingErrors, setPricingErrors] = useState<ChecklistPricingErrors>({})
+  // Last saved values distinguish shared changes from changes for this service only.
+  const [initialShared, setInitialShared] = useState(() =>
+    JSON.stringify([content, evidence]),
+  )
+  const [initialOverrides, setInitialOverrides] = useState(() =>
+    JSON.stringify(overrides),
+  )
+  const [savedCriteria, setSavedCriteria] = useState(
+    row?.imageAssessmentCriteria ?? [],
+  )
+  const [savedEnabled, setSavedEnabled] = useState(
+    row?.imageAssessmentEnabled ?? true,
+  )
+  const [saveSucceeded, setSaveSucceeded] = useState(false)
+  const [evidenceErrors, setEvidenceErrors] = useState<ChecklistEvidenceErrors>(
+    {},
+  )
   const [acknowledged, setAcknowledged] = useState(false)
-  const [page, setPage] = useState<'content' | 'pricing'>('content')
+  const [page, setPage] = useState<'content' | 'evidence'>('content')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [preview, setPreview] = useState<ServicePricePreview | null>(null)
   const [assignedDeviceTypes, setAssignedDeviceTypes] = useState(
     row?.deviceTypes ?? [],
   )
@@ -135,11 +146,22 @@ export function ChecklistConfigForm({
 
   const sharedBy = row?.usedByServiceCount ?? 0
   const shared = sharedBy > 1
-  const sharedDirty = JSON.stringify([content, pricing]) !== initialShared
+  const photoCapable = Number(evidence.includedImageCount) > 0
+  const imageAssessmentCriteria = criteria.map(({ value }) => value.trim())
+  const criteriaChanged =
+    imageAssessmentCriteria.length !== savedCriteria.length ||
+    imageAssessmentCriteria.some(
+      (value, index) => value !== savedCriteria[index],
+    )
+  const imageAssessmentEnabledChanged = imageAssessmentEnabled !== savedEnabled
+  const sharedDirty =
+    JSON.stringify([content, evidence]) !== initialShared ||
+    criteriaChanged ||
+    imageAssessmentEnabledChanged
   const overridesDirty = JSON.stringify(overrides) !== initialOverrides
   const needsAck = shared && sharedDirty && !acknowledged
 
-  /** Validates everything and returns what to send, or null after showing the problem. */
+  /** Validates the checklist content and evidence settings before building the request. */
   function collect() {
     const text = content.content.trim()
     if (!text || text.length > 500) {
@@ -147,16 +169,26 @@ export function ChecklistConfigForm({
       setError(t.required)
       return null
     }
-    const checked =
-      // The profile is not editable here, so it must not be able to block a save.
-      validatePricingForm({ ...pricing, pricingProfile: '' })
+    const checked = validateEvidenceForm(evidence)
     if (!checked.ok) {
-      setPricingErrors(checked.errors)
-      setPage('pricing')
+      setEvidenceErrors(checked.errors)
+      setPage('evidence')
       setError(t.invalidPricing)
       return null
     }
-    setPricingErrors({})
+    setEvidenceErrors({})
+    if (
+      imageAssessmentCriteria.length > MAX_IMAGE_CRITERIA ||
+      imageAssessmentCriteria.some(
+        (value) => !value || value.length > MAX_IMAGE_CRITERION_LENGTH,
+      )
+    ) {
+      setPage('evidence')
+      setError(
+        t.imageCriteriaInvalid(MAX_IMAGE_CRITERIA, MAX_IMAGE_CRITERION_LENGTH),
+      )
+      return null
+    }
     const guidance = {
       description: content.description.trim(),
       executionSteps: toLines(content.steps),
@@ -181,28 +213,37 @@ export function ChecklistConfigForm({
     if (service) {
       const parsed = parseOverrides(overrides)
       if (!parsed.ok) {
-        setPage('pricing')
+        setPage('evidence')
         setError(t.invalidPricing)
         return null
       }
       override = inheritWhenUnchanged(parsed.value, {
-        basePrice: checked.value.basePrice ?? 0,
         includedImageCount: checked.value.includedImageCount ?? 0,
         includedVideoCount: checked.value.includedVideoCount ?? 0,
       })
     }
     setError(null)
-    // The pricing profile is not edited on this screen. It is left out of the request so the backend keeps the stored
-    // value (sending an empty one would clear it).
-    const { pricingProfile: _keptByBackend, ...rest } = checked.value
-    void _keptByBackend
-    const definition = { ...rest, ...guidance }
+    // Base price is edited in the single Base Checklist pricing screen. This form only edits evidence requirements.
+    const definition = {
+      includedImageCount: checked.value.includedImageCount,
+      includedVideoCount: checked.value.includedVideoCount,
+      ...(checked.value.standardVideoDurationSeconds == null
+        ? {}
+        : {
+            standardVideoDurationSeconds:
+              checked.value.standardVideoDurationSeconds,
+          }),
+      ...guidance,
+      ...(criteriaChanged ? { imageAssessmentCriteria } : {}),
+      ...(imageAssessmentEnabledChanged ? { imageAssessmentEnabled } : {}),
+    }
     return { text, definition, override }
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (busy) return
+    setSaveSucceeded(false)
     const data = collect()
     if (!data) return
     if (needsAck) {
@@ -211,27 +252,24 @@ export function ChecklistConfigForm({
     }
     setBusy(true)
     try {
+      let updated = row
       if (!row) {
-        await checklistsApi.create(
-          data.text,
-          content.difficulty,
-          data.definition,
-        )
+        await checklistsApi.create(data.text, data.definition)
       } else if (!service || sharedDirty) {
-        await checklistsApi.update(
-          row.id,
-          data.text,
-          content.difficulty,
-          data.definition,
-        )
+        updated = await checklistsApi.update(row.id, data.text, data.definition)
       }
       if (service && link && data.override && overridesDirty) {
-        await checklistsApi.updatePricing(service.id, link.checklistId, {
+        await checklistsApi.updateRequirements(service.id, link.checklistId, {
           ...data.override,
           expectedVersion: link.version,
         })
       }
-      saved()
+      setInitialShared(JSON.stringify([content, evidence]))
+      setInitialOverrides(JSON.stringify(overrides))
+      setSavedCriteria(imageAssessmentCriteria)
+      setSavedEnabled(imageAssessmentEnabled)
+      setSaveSucceeded(true)
+      saved(updated)
     } catch (cause) {
       setError(checklistError(cause, t))
     } finally {
@@ -277,46 +315,7 @@ export function ChecklistConfigForm({
     }
   }
 
-  /** The price of the whole service as it would be with the unsaved values, without saving anything. */
-  async function check() {
-    if (busy || !service || !link) return
-    const data = collect()
-    if (!data) return
-    setBusy(true)
-    try {
-      const items: AdminPreviewItem[] = service.rows.map((other) =>
-        other.checklistId === link.checklistId
-          ? {
-              checklistId: other.checklistId,
-              basePrice:
-                data.override?.basePriceOverride ?? data.definition.basePrice,
-              includedImageCount:
-                data.override?.includedImageCountOverride ??
-                data.definition.includedImageCount,
-              includedVideoCount:
-                data.override?.includedVideoCountOverride ??
-                data.definition.includedVideoCount,
-              pricingProfile:
-                data.override?.pricingProfileOverride ??
-                (pricing.pricingProfile.trim().toUpperCase() || undefined),
-            }
-          : { checklistId: other.checklistId },
-      )
-      setPreview(
-        await checklistPricingApi.adminPreview({
-          serviceId: service.id,
-          items,
-        }),
-      )
-    } catch (cause) {
-      setError(checklistError(cause, t))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const priceRows: PriceRow[] = [
-    { key: 'basePrice', field: 'basePrice', label: t.basePrice, step: 1000 },
+  const evidenceRows: EvidenceRow[] = [
     {
       key: 'images',
       field: 'includedImageCount',
@@ -334,7 +333,7 @@ export function ChecklistConfigForm({
   return (
     <form
       id="checklist-config"
-      className="checklist-dialog"
+      className="checklist-dialog checklist-config-form"
       noValidate
       onSubmit={(event) => void submit(event)}
     >
@@ -360,7 +359,7 @@ export function ChecklistConfigForm({
         {(
           [
             ['content', t.sectionContent],
-            ['pricing', t.sectionPricing],
+            ['evidence', t.sectionEvidence],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -373,6 +372,12 @@ export function ChecklistConfigForm({
             className={'checklist-tab' + (page === id ? ' is-active' : '')}
             onClick={() => setPage(id)}
           >
+            <Icon
+              name={id === 'content' ? 'file-text' : 'camera'}
+              width={16}
+              height={16}
+              aria-hidden="true"
+            />
             {label}
           </button>
         ))}
@@ -409,7 +414,7 @@ export function ChecklistConfigForm({
             <textarea
               id="checklist-description"
               className="odm-inp"
-              rows={3}
+              rows={2}
               maxLength={4000}
               value={content.description}
               onChange={(event) =>
@@ -429,12 +434,15 @@ export function ChecklistConfigForm({
               ['outputs', t.outputsLabel, t.outputsHint],
             ] as const
           ).map(([key, label, hint]) => (
-            <div key={key} className={key === 'steps' ? undefined : 'is-half'}>
+            <div
+              key={key}
+              className={key === 'steps' ? 'checklist-config-steps' : 'is-half'}
+            >
               <FormField id={`checklist-${key}`} label={label}>
                 <textarea
                   id={`checklist-${key}`}
                   className="odm-inp"
-                  rows={key === 'steps' ? 4 : 3}
+                  rows={key === 'steps' ? 3 : 2}
                   value={content[key]}
                   onChange={(event) =>
                     setContent({ ...content, [key]: event.target.value })
@@ -523,23 +531,20 @@ export function ChecklistConfigForm({
       </div>
 
       <div
-        id="checklist-page-pricing"
+        id="checklist-page-evidence"
         role="tabpanel"
-        aria-labelledby="checklist-tab-pricing"
-        hidden={page !== 'pricing'}
+        aria-labelledby="checklist-tab-evidence"
+        hidden={page !== 'evidence'}
       >
-        <fieldset className="checklist-section">
-          <legend>{t.sectionPricing}</legend>
+        <fieldset className="checklist-section checklist-config-evidence">
+          <legend>{t.sectionEvidence}</legend>
           <p className="checklist-field-meta is-block">
-            {service ? t.pricingScopeHint : t.pricingHint}{' '}
-            <a href={adminHref({ screen: 'operatingConfig' })}>
-              {t.openPricingPolicy}
-            </a>
+            {t.evidenceConfigHint}
           </p>
           <div
             className={'checklist-price-grid' + (service ? ' has-service' : '')}
             role="group"
-            aria-label={t.sectionPricing}
+            aria-label={t.sectionEvidence}
           >
             <span aria-hidden="true" />
             <strong className="checklist-price-head">
@@ -551,16 +556,16 @@ export function ChecklistConfigForm({
                 {t.columnService}
               </strong>
             )}
-            {priceRows.map((item) => (
+            {evidenceRows.map((item) => (
               <PriceLine
                 key={item.key}
                 id={`checklist-${item.key}`}
                 label={item.label}
                 step={item.step}
-                base={pricing[item.field]}
-                invalid={pricingErrors[item.field] !== undefined}
+                base={evidence[item.field]}
+                invalid={evidenceErrors[item.field] !== undefined}
                 onBase={(value) =>
-                  setPricing({ ...pricing, [item.field]: value })
+                  setEvidence({ ...evidence, [item.field]: value })
                 }
                 service={service !== undefined}
                 override={overrides[item.key]}
@@ -582,135 +587,153 @@ export function ChecklistConfigForm({
               <span>{t.requiredLabel}</span>
             </label>
           )}
-        </fieldset>
-
-        <details className="checklist-section checklist-advanced">
-          <summary>{t.sectionAdvanced}</summary>
-          <FormField id="checklist-difficulty" label="Độ khó tính giá" required>
-            <select
-              id="checklist-difficulty"
-              className="odm-inp"
-              value={content.difficulty}
-              onChange={(event) =>
-                setContent({
-                  ...content,
-                  difficulty: event.target.value as Content['difficulty'],
-                })
-              }
-            >
-              <option value="BASIC">Cơ bản</option>
-              <option value="MEDIUM">Trung bình</option>
-              <option value="HARD">Khó</option>
-              <option value="VERY_HARD">Rất khó</option>
-            </select>
-          </FormField>
-          <FormField
-            id="checklist-video-duration"
-            label={t.videoDuration}
-            error={
-              pricingErrors.standardVideoDurationSeconds
-                ? t.invalidPricing
-                : undefined
-            }
-          >
-            <input
-              id="checklist-video-duration"
-              className="odm-inp"
-              type="number"
-              min={0}
-              inputMode="numeric"
-              value={pricing.standardVideoDurationSeconds}
-              onChange={(event) =>
-                setPricing({
-                  ...pricing,
-                  standardVideoDurationSeconds: event.target.value,
-                })
-              }
-            />
-          </FormField>
-          <div className="checklist-field-meta">
-            Chỉ bật chiều đo thực sự ảnh hưởng đến checklist này.
-          </div>
-          {(
-            [
-              ['areaPricingEnabled', 'Tính theo diện tích'],
-              ['lengthPricingEnabled', 'Tính theo chiều dài'],
-              ['altitudePricingEnabled', 'Tính theo độ cao'],
-            ] as const
-          ).map(([field, label]) => (
-            <label key={field} className="checklist-field-meta">
-              <input
-                type="checkbox"
-                checked={pricing[field] ?? false}
-                onChange={(event) =>
-                  setPricing({ ...pricing, [field]: event.target.checked })
-                }
-              />{' '}
-              {label}
-            </label>
-          ))}
-          {(
-            [
-              ['includedAreaHa', 'Diện tích đã bao gồm (ha)', 0.001],
-              ['includedLengthKm', 'Chiều dài đã bao gồm (km)', 0.001],
-              ['includedAltitudeM', 'Độ cao đã bao gồm (m)', 0.01],
-            ] as const
-          ).map(([field, label, step]) => (
+          <div className="checklist-config-duration">
             <FormField
-              key={field}
-              id={`checklist-${field}`}
-              label={label}
-              error={pricingErrors[field] ? t.invalidPricing : undefined}
+              id="checklist-video-duration"
+              label={t.videoDuration}
+              error={
+                evidenceErrors.standardVideoDurationSeconds
+                  ? t.invalidPricing
+                  : undefined
+              }
             >
               <input
-                id={`checklist-${field}`}
+                id="checklist-video-duration"
                 className="odm-inp"
                 type="number"
                 min={0}
-                step={step}
                 inputMode="numeric"
-                value={pricing[field] ?? '0'}
+                value={evidence.standardVideoDurationSeconds}
                 onChange={(event) =>
-                  setPricing({ ...pricing, [field]: event.target.value })
+                  setEvidence({
+                    ...evidence,
+                    standardVideoDurationSeconds: event.target.value,
+                  })
                 }
               />
             </FormField>
-          ))}
-        </details>
+          </div>
+        </fieldset>
+        <fieldset
+          className="checklist-section checklist-config-ai"
+          disabled={busy}
+        >
+          <legend>
+            <Icon name="sparkle" width={15} height={15} aria-hidden="true" />{' '}
+            {t.imageCriteriaTitle}
+          </legend>
+          <label className="checklist-ai-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={imageAssessmentEnabled}
+              onChange={(event) =>
+                setImageAssessmentEnabled(event.target.checked)
+              }
+            />
+            <span>{t.imageAssessmentEnabled}</span>
+          </label>
+          <p className="checklist-field-meta is-block">
+            {t.imageAssessmentEnabledHint}
+          </p>
+          {!photoCapable && (
+            <p className="checklist-field-meta is-block">
+              {t.imageCriteriaDisabled}
+            </p>
+          )}
+          <>
+            <p className="checklist-field-meta is-block">
+              {t.imageCriteriaHint}
+            </p>
+            <div className="checklist-criteria-grid">
+              {criteria.map(({ id, value }, index) => (
+                <div key={id} className="checklist-criterion">
+                  <FormField
+                    id={`checklist-image-criterion-${id}`}
+                    label={t.imageCriterionLabel(index + 1)}
+                  >
+                    <textarea
+                      id={`checklist-image-criterion-${id}`}
+                      className="odm-inp"
+                      rows={2}
+                      maxLength={MAX_IMAGE_CRITERION_LENGTH}
+                      value={value}
+                      onChange={(event) => {
+                        const value = event.target.value
+                        setCriteria((current) =>
+                          current.map((item) =>
+                            item.id === id ? { id, value } : item,
+                          ),
+                        )
+                      }}
+                    />
+                  </FormField>
+                  <div className="checklist-field-meta">
+                    <span>
+                      {value.length}/{MAX_IMAGE_CRITERION_LENGTH}
+                    </span>
+                    <button
+                      type="button"
+                      className="odm-btn odm-btn-gh odm-btn-sm checklist-criterion-remove"
+                      aria-label={t.imageCriterionRemove(index + 1)}
+                      onClick={() =>
+                        setCriteria((current) =>
+                          current.filter((item) => item.id !== id),
+                        )
+                      }
+                    >
+                      <Icon
+                        name="trash"
+                        width={13}
+                        height={13}
+                        aria-hidden="true"
+                      />
+                      {t.imageCriteriaRemove}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div>
+              <Button
+                icon="plus"
+                size="sm"
+                disabled={criteria.length >= MAX_IMAGE_CRITERIA}
+                onClick={() => {
+                  const id = nextCriterionId.current++
+                  setCriteria((current) => [...current, { id, value: '' }])
+                }}
+              >
+                {t.imageCriteriaAdd}
+              </Button>
+            </div>
+          </>
+        </fieldset>
       </div>
 
-      {preview && <PriceBreakdownView preview={preview} />}
       {error && (
         <p className="checklist-banner is-error" role="alert">
           {error}
         </p>
       )}
+      {saveSucceeded && !sharedDirty && !overridesDirty && (
+        <p className="checklist-banner" role="status">
+          {t.configSaved}
+        </p>
+      )}
       <div className="checklist-form-actions">
-        <button
-          type="button"
-          className="odm-btn odm-btn-gh"
-          disabled={busy}
-          onClick={close}
-        >
+        <Button variant="ghost" disabled={busy} onClick={close}>
           {t.cancel}
-        </button>
-        {service && (
-          <button
-            type="button"
-            className="odm-btn"
-            disabled={busy}
-            onClick={() => void check()}
-          >
-            {t.whatIf}
-          </button>
-        )}
-        <button
+        </Button>
+        <Button
           type="submit"
-          className="odm-btn odm-btn-p"
+          variant="primary"
+          icon="check"
+          loading={busy}
           disabled={busy || needsAck}
         >
           {busy ? t.saving : t.save}
-        </button>
+        </Button>
       </div>
     </form>
   )

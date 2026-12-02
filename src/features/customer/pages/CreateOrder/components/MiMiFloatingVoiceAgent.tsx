@@ -1,0 +1,1211 @@
+/**
+ * V11 MiMi Floating Autonomous UI Voice Agent
+ *
+ * Replaces the old duplicated OrderConversation modal with a compact, non-blocking
+ * floating voice overlay at the bottom-right corner. Interacts directly with the
+ * original CreateOrderPage single source of truth (`FormState`, `step`, `checklist`,
+ * `submit.openConfirm`) with real UI scroll/highlight verification and ElevenLabs MiMi TTS.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  AudioMutedOutlined,
+  AudioOutlined,
+  CloseOutlined,
+  DeleteOutlined,
+  HistoryOutlined,
+  SendOutlined,
+  SoundOutlined,
+  StopOutlined,
+} from '@ant-design/icons'
+import { apiRequest } from '../../../../../shared/api/httpClient'
+import {
+  FALLBACK_ERRORS,
+  startBrowserRecognition,
+  type BrowserRecognitionSession,
+} from '../../../../../shared/lib/browserSpeechRecognition'
+import {
+  classifyElevenLabsError,
+  MIMI_VOICE_STATE_LABEL_VI,
+  MiMiAudioCache,
+  MiMiVoiceStateMachine,
+  sanitizeMiMiSpeech,
+  type MiMiVoiceState,
+} from '../../../../../shared/lib/mimiVoiceV14'
+import { splitVietnameseSentences } from '../../../../../shared/lib/realtimeVoiceEngine'
+import { AIAnimatedMascot, type AIMascotState } from './AIAnimatedMascot'
+import type { FormState, Step } from '../../../lib/createOrder/types'
+import {
+  DraftHistory,
+  executeFormActions,
+  parseUtterance,
+  preferredTimeLabel,
+  type AgentChecklistActions,
+  type AgentServiceOption,
+  type PreferredTimeCatalogItem,
+} from '../../../lib/createOrder/orderActionAgent'
+import {
+  VoiceActionIdempotencyGuard,
+  analyzeUtteranceV10,
+} from '../../../lib/createOrder/v10VoiceIntelligence'
+import {
+  createProactiveMemory,
+  processProactiveTurn,
+} from '../../../lib/createOrder/proactiveWorkflowEngine'
+import {
+  createInitialActiveFieldContext,
+  type ActiveFieldContextV16,
+} from '../../../lib/createOrder/mimiV16/activeFieldContextV16'
+import { runMimiV16Turn } from '../../../lib/createOrder/mimiV16/mimiOrchestratorV16'
+import { captureApplicationStateV20 } from '../../../lib/createOrder/mimiV20/workflowRegistryV20'
+import {
+  createMimiV20SessionState,
+  runMimiV20Turn,
+  runWorkflowGuardV20,
+} from '../../../lib/createOrder/mimiV20/workflowEngineV20'
+import {
+  highlightRealUiTarget,
+  observeRealUiState,
+  type DirectUiActionId,
+} from '../../../lib/createOrder/uiActionRegistry'
+import {
+  executeGeoVoiceCommand,
+  type PendingGeoDisambiguation,
+} from '../../../lib/createOrder/geoVoiceExecutor'
+import { computeDynamicProgressV19 } from '../../../lib/createOrder/mimiV19/globalFieldRegistryV19'
+import { SnapshotUndoEngineV19 } from '../../../lib/createOrder/mimiV19/snapshotUndoEngineV19'
+import { runMimiV19Turn } from '../../../lib/createOrder/mimiV19/unhappyPathEngineV19'
+import {
+  createInitialMemoryV22,
+  runMimiV22Turn,
+  type ConversationMemoryV22,
+} from '../../../lib/createOrder/mimiV22/intelligentBrainV22'
+import { answerVoiceGuard, normalizeSpoken, rejectFreeTextBleed } from '../../../lib/createOrder/voiceGuards'
+import './MiMiFloatingVoiceAgent.css'
+
+export interface MiMiFloatingVoiceAgentProps {
+  form: FormState
+  setForm: (updater: (prev: FormState) => FormState) => void
+  step: Step
+  onOpenStep: (step: Step) => void
+  services: AgentServiceOption[]
+  preferredTimes: PreferredTimeCatalogItem[]
+  stepValidity: Record<number, boolean>
+  checklistValid: boolean
+  checklistActions?: AgentChecklistActions
+  onRequestFinalConfirm: () => void
+}
+
+type HistoryEntry = {
+  id: string
+  role: 'user' | 'assistant'
+  text: string
+  actionId?: DirectUiActionId
+}
+
+const mimiAudioCache = new MiMiAudioCache(64)
+
+export function MiMiFloatingVoiceAgent({
+  form,
+  setForm,
+  step,
+  onOpenStep,
+  services,
+  preferredTimes,
+  stepValidity,
+  checklistValid,
+  checklistActions,
+  onRequestFinalConfirm,
+}: MiMiFloatingVoiceAgentProps) {
+  const [active, setActive] = useState(false)
+  const [minimized, setMinimized] = useState(false)
+  const [voiceState, setVoiceState] = useState<MiMiVoiceState>('IDLE')
+  const [muted, setMuted] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
+  const [liveTranscript, setLiveTranscript] = useState('')
+  const [subtitle, setSubtitle] = useState('Dạ, MiMi chào bạn nè! Nhấn Micro rồi nói yêu cầu, MiMi sẽ điền trực tiếp trên trang giúp bạn nha.')
+  const [voiceError, setVoiceError] = useState('')
+  const [history, setHistory] = useState<HistoryEntry[]>([])
+  const [typedInput, setTypedInput] = useState('')
+  const [speechAnalyser, setSpeechAnalyser] = useState<AnalyserNode | null>(null)
+
+  const stateMachineRef = useRef(new MiMiVoiceStateMachine())
+  const pendingGeoDisambiguationRef = useRef<PendingGeoDisambiguation | null>(null)
+  const v19UndoEngineRef = useRef(new SnapshotUndoEngineV19(form, step))
+  const v22MemoryRef = useRef<ConversationMemoryV22>(createInitialMemoryV22(step))
+  const utteranceSeqRef = useRef(0)
+  const setMachineState = useCallback((next: MiMiVoiceState, err?: string) => {
+    const snap = stateMachineRef.current.transition(next, err)
+    setVoiceState(snap.state)
+  }, [])
+
+  const listening = voiceState === 'LISTENING' || voiceState === 'TRANSCRIBING'
+
+  const liveRef = useRef({ form, setForm, step, services, preferredTimes, stepValidity, checklistValid, checklistActions })
+  liveRef.current = { form, setForm, step, services, preferredTimes, stepValidity, checklistValid, checklistActions }
+
+  const activeRef = useRef(active)
+  activeRef.current = active
+  const mutedRef = useRef(muted)
+  mutedRef.current = muted
+
+  const draftHistoryRef = useRef(new DraftHistory())
+  const idempotencyRef = useRef(new VoiceActionIdempotencyGuard(5000))
+  const proactiveMemoryRef = useRef(createProactiveMemory(true))
+  const mimiV16ContextRef = useRef<ActiveFieldContextV16 | null>(null)
+  const v20SessionRef = useRef(createMimiV20SessionState())
+  const previousServiceRef = useRef<{ id: string; name: string } | null>(null)
+  const sessionIdRef = useRef<string | null>(null)
+  const sessionRevisionRef = useRef<number>(0)
+  const recognitionRef = useRef<BrowserRecognitionSession | null>(null)
+  const ttsAbortRef = useRef<AbortController | null>(null)
+  const audioCtxRef = useRef<AudioContext | null>(null)
+  const activeSourceRef = useRef<AudioBufferSourceNode | null>(null)
+  const activeHtmlAudioRef = useRef<HTMLAudioElement | null>(null)
+  const silenceTimerRef = useRef<number | undefined>(undefined)
+
+  // Always track manual user edits & step changes on the original form so MiMi stays 100% synchronized.
+  useEffect(() => {
+    draftHistoryRef.current.observe(form)
+    v20SessionRef.current.stateVersion += 1
+  }, [form, step, checklistValid])
+
+  const stopAudio = useCallback((markInterrupted = false) => {
+    if (markInterrupted && stateMachineRef.current.getState() === 'SPEAKING') {
+      stateMachineRef.current.interrupt()
+      setVoiceState('INTERRUPTED')
+    } else {
+      stateMachineRef.current.nextTurn()
+    }
+    if (ttsAbortRef.current) {
+      ttsAbortRef.current.abort()
+      ttsAbortRef.current = null
+    }
+    if (activeSourceRef.current) {
+      try {
+        activeSourceRef.current.stop()
+      } catch {
+        // ignore
+      }
+      activeSourceRef.current = null
+    }
+    if (activeHtmlAudioRef.current) {
+      try {
+        activeHtmlAudioRef.current.pause()
+        activeHtmlAudioRef.current.src = ''
+      } catch {
+        // ignore
+      }
+      activeHtmlAudioRef.current = null
+    }
+    if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+      void audioCtxRef.current.close().catch(() => {})
+      audioCtxRef.current = null
+    }
+    setSpeechAnalyser(null)
+  }, [])
+
+  const stopListening = useCallback(() => {
+    if (silenceTimerRef.current !== undefined) {
+      window.clearTimeout(silenceTimerRef.current)
+      silenceTimerRef.current = undefined
+    }
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop()
+      } catch {
+        // ignore
+      }
+      recognitionRef.current = null
+    }
+    if (stateMachineRef.current.getState() === 'LISTENING' || stateMachineRef.current.getState() === 'TRANSCRIBING') {
+      setMachineState('IDLE')
+    }
+  }, [setMachineState])
+
+  useEffect(() => {
+    return () => {
+      stopListening()
+      stopAudio()
+    }
+  }, [stopAudio, stopListening])
+
+  const ensureSpeechSessionId = useCallback(async (signal: AbortSignal): Promise<string> => {
+    if (sessionIdRef.current) return sessionIdRef.current
+    const created = await apiRequest<{ id: string; revision?: number }>('/api/customer/order-conversations', {
+      method: 'POST',
+      signal,
+      timeoutMs: 12_000,
+    })
+    sessionIdRef.current = created.id
+    sessionRevisionRef.current = typeof created.revision === 'number' ? created.revision : 0
+    return created.id
+  }, [])
+
+  /** Call real backend LLM for support, consultation, and structured draft slot extraction. */
+  const callSupportLlm = useCallback(
+    async (userText: string): Promise<{ reply: string; draftPatch: Partial<FormState> }> => {
+      const ac = new AbortController()
+      const draftPatch: Partial<FormState> = {}
+      try {
+        const sid = await ensureSpeechSessionId(ac.signal)
+        const cur = liveRef.current
+        const view = await apiRequest<{
+          revision?: number
+          state?: {
+            messages?: Array<{ role?: string; content?: string }>
+            draft?: Record<string, unknown>
+          }
+        }>(`/api/customer/order-conversations/${sid}/messages`, {
+          method: 'POST',
+          body: {
+            revision: sessionRevisionRef.current,
+            requestId: `mimi-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            text: userText,
+            customerContext: {
+              currentStep: cur.step,
+              locationConfirmed: cur.form.locationStatus === 'confirmed',
+              ...(cur.form.locationStatus === 'confirmed' && cur.form.address ? { address: cur.form.address } : {}),
+            },
+          },
+          signal: ac.signal,
+          timeoutMs: 25_000,
+        })
+        if (typeof view.revision === 'number') sessionRevisionRef.current = view.revision
+        const draft = view.state?.draft
+        if (draft && typeof draft === 'object') {
+          if (typeof draft.siteContactName === 'string' && draft.siteContactName.trim() && !cur.form.siteContactName.trim()) {
+            draftPatch.siteContactName = draft.siteContactName.trim()
+          }
+          if (typeof draft.siteContactPhone === 'string' && draft.siteContactPhone.trim() && !cur.form.siteContactPhone.trim()) {
+            draftPatch.siteContactPhone = draft.siteContactPhone.trim()
+          }
+          if (typeof draft.accessNotes === 'string' && draft.accessNotes.trim() && !cur.form.accessNotes.trim()) {
+            draftPatch.accessNotes = draft.accessNotes.trim()
+          }
+          if (typeof draft.description === 'string' && draft.description.trim() && !cur.form.description.trim()) {
+            draftPatch.description = draft.description.trim()
+          }
+          if (typeof draft.serviceId === 'string' && draft.serviceId.trim() && !cur.form.serviceId) {
+            const exists = cur.services.some((s) => s.id === draft.serviceId)
+            if (exists) draftPatch.serviceId = draft.serviceId
+          }
+          if (typeof draft.preferredDateFrom === 'string' && draft.preferredDateFrom.trim() && !cur.form.preferredDateFrom) {
+            draftPatch.preferredDateFrom = draft.preferredDateFrom.trim()
+          }
+          if (typeof draft.preferredDateTo === 'string' && draft.preferredDateTo.trim() && !cur.form.preferredDateTo) {
+            draftPatch.preferredDateTo = draft.preferredDateTo.trim()
+          }
+          if (typeof draft.preferredTimeId === 'string' && draft.preferredTimeId.trim() && !cur.form.preferredTimeId) {
+            draftPatch.preferredTimeId = draft.preferredTimeId.trim()
+          }
+        }
+        const msgs = view.state?.messages ?? []
+        const lastAssistant = [...msgs].reverse().find((m) => m.role === 'assistant' && m.content)
+        if (lastAssistant?.content) return { reply: lastAssistant.content.trim(), draftPatch }
+      } catch {
+        // Fallback to public landing support LLM when order-conversation LLM is unavailable
+        try {
+          const pub = await apiRequest<{ reply?: string }>('/api/public/assistant/chat', {
+            method: 'POST',
+            body: { message: userText, lang: 'vi', history: [] },
+            signal: ac.signal,
+            timeoutMs: 18_000,
+          })
+          if (pub?.reply) return { reply: pub.reply.trim(), draftPatch }
+        } catch {
+          // Both LLM backends unreachable
+        }
+      }
+      return {
+        reply: 'Dạ hiện tại máy chủ AI tư vấn đang bận một chút á. Bạn vẫn có thể nói lệnh trực tiếp như "chọn kiểm tra nhà xưởng", "mô tả là..." để MiMi điền giúp ngay trên trang nha!',
+        draftPatch,
+      }
+    },
+    [ensureSpeechSessionId],
+  )
+
+  /**
+   * V14 ElevenLabs Realtime Streaming TTS ("MiMi" — Cute Southern Vietnamese).
+   * - Streams audio via /api/customer/order-conversations/{sid}/speech/stream (eleven_flash_v2_5)
+   * - Pipelined sentence chunking: plays chunk N while prefetching chunk N+1
+   * - LRU cache + in-flight dedup: 0 duplicate ElevenLabs calls
+   * - Generation-token guard: 0 overlapping / stale audio after barge-in
+   * - Never silently falls back to browser TTS; reports exact ElevenLabs error while keeping UI actions active.
+   */
+  const speakWithMiMi = useCallback(
+    async (text: string, onFinished?: () => void) => {
+      stopAudio()
+      setVoiceError('')
+      const clean = sanitizeMiMiSpeech(text)
+      if (!clean || mutedRef.current || !activeRef.current) {
+        onFinished?.()
+        return
+      }
+      idempotencyRef.current.recordAssistantSpeech(clean)
+
+      const turnToken = stateMachineRef.current.nextTurn()
+      const controller = new AbortController()
+      ttsAbortRef.current = controller
+      setMachineState('SPEAKING')
+
+      try {
+        const chunks = splitVietnameseSentences(clean, 140)
+        if (!chunks.length) return
+        const sid = await ensureSpeechSessionId(controller.signal)
+        if (controller.signal.aborted || !stateMachineRef.current.isCurrentTurn(turnToken) || !activeRef.current) {
+          return
+        }
+
+        let ctx: AudioContext | null = null
+        let analyser: AnalyserNode | null = null
+        if (typeof AudioContext !== 'undefined') {
+          try {
+            ctx = new AudioContext()
+            analyser = ctx.createAnalyser()
+            analyser.fftSize = 256
+            analyser.connect(ctx.destination)
+            audioCtxRef.current = ctx
+            setSpeechAnalyser(analyser)
+          } catch {
+            ctx = null
+            analyser = null
+          }
+        }
+
+        const fetchChunk = async (chunkText: string): Promise<Blob> => {
+          const { blob } = await mimiAudioCache.getOrFetch(chunkText, async () => {
+            const res = await apiRequest<Blob>(`/api/customer/order-conversations/${sid}/speech/stream`, {
+              method: 'POST',
+              body: { text: chunkText },
+              responseType: 'blob',
+              signal: controller.signal,
+              timeoutMs: 20_000,
+            })
+            if (!res || res.size < 128) {
+              throw new Error('ElevenLabs trả về dữ liệu âm thanh rỗng.')
+            }
+            return res
+          })
+          return blob
+        }
+
+        let nextPromise: Promise<Blob> | null = fetchChunk(chunks[0])
+        for (let i = 0; i < chunks.length; i++) {
+          if (controller.signal.aborted || !stateMachineRef.current.isCurrentTurn(turnToken) || !activeRef.current) break
+          const currentBlob = await nextPromise!
+          nextPromise = i + 1 < chunks.length ? fetchChunk(chunks[i + 1]) : null
+          if (controller.signal.aborted || !stateMachineRef.current.isCurrentTurn(turnToken) || !activeRef.current) break
+
+          if (ctx && analyser && typeof currentBlob.arrayBuffer === 'function' && typeof ctx.decodeAudioData === 'function') {
+            if (ctx.state === 'suspended') {
+              await ctx.resume().catch(() => {})
+            }
+            const raw = await currentBlob.arrayBuffer()
+            if (controller.signal.aborted || !stateMachineRef.current.isCurrentTurn(turnToken)) break
+            const decoded = await ctx.decodeAudioData(raw.slice(0))
+            if (controller.signal.aborted || !stateMachineRef.current.isCurrentTurn(turnToken)) break
+            await new Promise<void>((resolve) => {
+              const src = ctx!.createBufferSource()
+              src.buffer = decoded
+              src.connect(analyser!)
+              activeSourceRef.current = src
+              src.onended = () => {
+                if (activeSourceRef.current === src) activeSourceRef.current = null
+                resolve()
+              }
+              src.start(0)
+            })
+          } else {
+            const url = URL.createObjectURL(currentBlob)
+            await new Promise<void>((resolve) => {
+              const el = new Audio(url)
+              activeHtmlAudioRef.current = el
+              const done = () => {
+                URL.revokeObjectURL(url)
+                if (activeHtmlAudioRef.current === el) activeHtmlAudioRef.current = null
+                resolve()
+              }
+              el.onended = done
+              el.onerror = done
+              void el.play().catch(done)
+            })
+          }
+        }
+      } catch (err) {
+        if (!controller.signal.aborted && stateMachineRef.current.isCurrentTurn(turnToken)) {
+          const info = classifyElevenLabsError(err)
+          setVoiceError(info.message)
+          setMachineState('ERROR', info.message)
+        }
+      } finally {
+        if (ttsAbortRef.current === controller) {
+          ttsAbortRef.current = null
+          setSpeechAnalyser(null)
+          if (stateMachineRef.current.getState() === 'SPEAKING') {
+            setMachineState('IDLE')
+          }
+          onFinished?.()
+        }
+      }
+    },
+    [ensureSpeechSessionId, setMachineState, stopAudio],
+  )
+
+  const startListeningRef = useRef<() => void>(() => {})
+
+  /**
+   * Execute a finalized user utterance directly against the real CreateOrderPage state,
+   * verify the resulting state, highlight affected UI targets, and reply with MiMi's voice.
+   */
+  const handleUtterance = useCallback(
+    async (rawText: string, utteranceId?: string) => {
+      const heard = rawText.trim()
+      if (!heard) return
+      const spoken = normalizeSpoken(heard, liveRef.current.services)
+      if (!idempotencyRef.current.shouldAcceptFinalUtterance(utteranceId, spoken)) return
+
+      stopAudio(true)
+      setMachineState('THINKING')
+      setVoiceError('')
+      setLiveTranscript(heard)
+
+      const cur = liveRef.current
+      const before = observeRealUiState({
+        form: cur.form,
+        step: cur.step,
+        services: cur.services,
+        preferredTimes: cur.preferredTimes,
+        checklistValid: cur.checklistValid,
+        stepValidity: cur.stepValidity,
+      })
+
+      const v10 = analyzeUtteranceV10(spoken, {
+        workflow: 'create_order',
+        currentStep: before.currentStep,
+        availableServices: before.availableServices.map((s) => ({ id: s.id, name: s.name })),
+        selectedServiceId: before.selectedServiceId,
+        selectedServiceName: before.selectedServiceName ?? undefined,
+        previousServiceId: previousServiceRef.current?.id,
+        previousServiceName: previousServiceRef.current?.name,
+        utteranceId,
+      })
+
+      let reply = ''
+      let guardReply: string | null = null
+      let executedActionId: DirectUiActionId | undefined
+      let shouldResumeMic = true
+      let effectiveForm: FormState = cur.form
+      let effectiveStep: Step = cur.step
+      let bleedRejected = false
+      const applyFormUpdate = (proposed: FormState) => {
+        const next = rejectFreeTextBleed(spoken, effectiveForm, proposed)
+        if (next !== proposed) bleedRejected = true
+        if (JSON.stringify(next) === JSON.stringify(effectiveForm)) return
+        draftHistoryRef.current.record(effectiveForm, next)
+        effectiveForm = next
+        cur.setForm(() => next)
+      }
+      const applyStepUpdate = (next: Step) => {
+        if (bleedRejected) return
+        if (next !== effectiveStep) {
+          effectiveStep = next
+          onOpenStep(next)
+        }
+      }
+
+      try {
+        // 1. Explicit Undo (uses DraftHistory snapshot)
+        if (v10.intent === 'UNDO') {
+          const restored = draftHistoryRef.current.undo()
+          if (restored.ok) {
+            effectiveForm = restored.form
+            cur.setForm(() => restored.form)
+            executedActionId = 'UNDO_LAST_ACTION'
+            reply = 'MiMi hoàn tác thao tác vừa rồi cho bạn rồi đó! Bạn muốn chọn lại mục nào nè?'
+          } else {
+            reply = restored.reason
+          }
+        } else if ((guardReply = answerVoiceGuard(spoken, cur.checklistActions)) !== null) {
+          reply = guardReply
+        } else {
+          // 1a-00. V22 Contextual STT Correction, Short-Answer, Strict Mutation Guard, Location & Verify-Before-Response
+          setMachineState('EXECUTING')
+          const v22 = runMimiV22Turn(spoken, {
+            form: cur.form,
+            currentStep: cur.step,
+            checklistValid: cur.checklistValid,
+            memory: v22MemoryRef.current,
+            stateVersion: v19UndoEngineRef.current.getStateVersion(),
+          })
+          v22MemoryRef.current = v22.nextMemory
+
+          if (v22.handled && v22.pendingLocationSearchQuery) {
+            const geoSearch = await executeGeoVoiceCommand(`tìm ${v22.pendingLocationSearchQuery}`, {
+              form: cur.form,
+              step: cur.step,
+              pendingDisambiguation: pendingGeoDisambiguationRef.current,
+            })
+            if (geoSearch.pendingDisambiguation !== undefined) {
+              pendingGeoDisambiguationRef.current = geoSearch.pendingDisambiguation
+            }
+            if (geoSearch.mutated && geoSearch.nextForm !== cur.form) {
+              applyFormUpdate(geoSearch.nextForm)
+            }
+            applyStepUpdate(geoSearch.nextStep)
+            reply = geoSearch.handled && geoSearch.reply ? geoSearch.reply : v22.reply
+          } else if (v22.handled) {
+            if (v22.mutated && v22.nextForm !== cur.form) {
+              applyFormUpdate(v22.nextForm)
+            }
+            applyStepUpdate(v22.nextStep)
+            reply = v22.reply
+          } else {
+          // 1a-0. V19 Advanced Unhappy Path, Backtracking, Multi-Field Correction, Description Editing, Undo/Redo & Barge-In
+          const v19 = runMimiV19Turn(v22.stt.normalizedTranscript || spoken, {
+            form: cur.form,
+            currentStep: cur.step,
+            services: cur.services as Array<AgentServiceOption & { defaultPrice?: number | null; basePrice?: number | null }>,
+            preferredTimes: cur.preferredTimes.map((slot) => ({
+              id: slot.id,
+              label: preferredTimeLabel(slot),
+            })),
+            checklistValid: cur.checklistValid,
+            awaitingSubmitConfirmation: Boolean(mimiV16ContextRef.current?.awaitingSubmitConfirmation),
+            turnId: utteranceId,
+            undoEngine: v19UndoEngineRef.current,
+          })
+          if (v19.stopTtsImmediately) {
+            stopAudio(true)
+          }
+          if (v19.cancelledPendingSubmission && mimiV16ContextRef.current) {
+            mimiV16ContextRef.current = { ...mimiV16ContextRef.current, awaitingSubmitConfirmation: false }
+          }
+          if (v19.handled) {
+            if (v19.mutated && v19.nextForm !== cur.form) {
+              applyFormUpdate(v19.nextForm)
+            }
+            applyStepUpdate(v19.nextStep)
+            if (v19.openFilePicker) {
+              const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]')
+              fileInput?.click()
+            }
+            reply = v19.reply
+          } else {
+          // 1a. V18 HCMC GeoAI Autonomous Geocoding, Area Drawing & Map Control
+          const geoResult = await executeGeoVoiceCommand(spoken, {
+            form: cur.form,
+            step: cur.step,
+            pendingDisambiguation: pendingGeoDisambiguationRef.current,
+          })
+          if (geoResult.pendingDisambiguation !== undefined) {
+            pendingGeoDisambiguationRef.current = geoResult.pendingDisambiguation
+          }
+          if (geoResult.handled) {
+            if (geoResult.mutated && geoResult.nextForm !== cur.form) {
+              applyFormUpdate(geoResult.nextForm)
+            }
+            applyStepUpdate(geoResult.nextStep)
+            reply = geoResult.reply
+          } else {
+          // 1a. V20 Workflow Synchronization, Map Tools & Navigation Handshake
+          let confirmedStep: Step = cur.step
+          const v20Turn = runMimiV20Turn({
+            utterance: spoken,
+            form: cur.form,
+            step: cur.step,
+            services: cur.services as Array<{ id: string; name: string; defaultPrice?: number | null }>,
+            preferredTimes: cur.preferredTimes,
+            checklistValid: cur.checklistValid,
+            checklistActions: cur.checklistActions,
+            session: v20SessionRef.current,
+            navigate: (targetStep) => {
+              confirmedStep = targetStep
+              applyStepUpdate(targetStep)
+              return true
+            },
+            readActualStep: () => confirmedStep,
+            onRequestFinalConfirm: () => onRequestFinalConfirm(),
+          })
+          if (v20Turn.handled) {
+            if (v20Turn.mutated && v20Turn.nextForm !== cur.form) {
+              applyFormUpdate(v20Turn.nextForm)
+            }
+            applyStepUpdate(v20Turn.nextStep)
+            if (v20Turn.openFinalConfirmModal) {
+              executedActionId = 'REQUEST_FINAL_CONFIRMATION'
+              if (v20Turn.mutated) {
+                // Allow React to commit `termsAccepted = true` before opening ConfirmSubmitModal
+                window.setTimeout(() => onRequestFinalConfirm(), 120)
+              } else {
+                onRequestFinalConfirm()
+              }
+            }
+            reply = v20Turn.reply
+          } else {
+          // 1b. V16 Domain-Aware Skills, Active Field Context, Structured Tool Routing & Cross-Field Protection
+          if (!mimiV16ContextRef.current) {
+            mimiV16ContextRef.current = createInitialActiveFieldContext(
+              cur.form,
+              cur.step,
+              cur.services.map((s) => ({ id: s.id, name: s.name })),
+            )
+          }
+          const v16Turn = runMimiV16Turn(spoken, mimiV16ContextRef.current, {
+            form: cur.form,
+            currentStep: cur.step,
+            services: cur.services.map((s) => ({
+              id: s.id,
+              name: s.name,
+              description: s.description,
+              basePrice: s.defaultPrice ?? undefined,
+            })),
+            preferredTimes: cur.preferredTimes,
+            checklistValid: cur.checklistValid,
+            onNavigateStep: (targetStep) => applyStepUpdate(targetStep),
+            onSubmitOrder: () => onRequestFinalConfirm(),
+          })
+          mimiV16ContextRef.current = v16Turn.nextContext
+
+          if (v16Turn.handled) {
+            if (v16Turn.mutated && v16Turn.nextForm !== cur.form) {
+              if (cur.form.serviceId && v16Turn.nextForm.serviceId !== cur.form.serviceId) {
+                const prevSvc = cur.services.find((s) => s.id === cur.form.serviceId)
+                if (prevSvc) previousServiceRef.current = { id: prevSvc.id, name: prevSvc.name }
+              }
+              applyFormUpdate(v16Turn.nextForm)
+            }
+            applyStepUpdate(v16Turn.nextStep)
+            reply = v16Turn.reply
+          } else {
+          // 2. V15 Proactive Workflow Engine (deterministic 12-step cycle + dynamic slot filling)
+          const proactive = processProactiveTurn(spoken, {
+            form: cur.form,
+            step: cur.step,
+            services: cur.services as Array<AgentServiceOption & { defaultPrice?: number | null }>,
+            preferredTimes: cur.preferredTimes,
+            stepValidity: cur.stepValidity,
+            checklistValid: cur.checklistValid,
+            memory: proactiveMemoryRef.current,
+          })
+
+          // Apply direct form updates to single source of truth
+          if (proactive.uiActions.length > 0 && proactive.nextForm !== cur.form) {
+            if (cur.form.serviceId && proactive.nextForm.serviceId !== cur.form.serviceId) {
+              const prevSvc = cur.services.find((s) => s.id === cur.form.serviceId)
+              if (prevSvc) previousServiceRef.current = { id: prevSvc.id, name: prevSvc.name }
+            }
+            applyFormUpdate(proactive.nextForm)
+          }
+
+          // Auto-advance or navigate real step
+          applyStepUpdate(proactive.nextStep)
+
+          // Highlight & scroll to real target field
+          if (proactive.highlightSelector) {
+            highlightRealUiTarget(proactive.highlightSelector)
+          }
+
+          // Optional upload trigger (only when user explicitly asked)
+          if (proactive.openUploadDialog) {
+            const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]')
+            fileInput?.click()
+          }
+
+          // Explicit final confirmation modal (never auto-submits silently)
+          if (proactive.openFinalConfirmModal) {
+            onRequestFinalConfirm()
+            executedActionId = 'REQUEST_FINAL_CONFIRMATION'
+          }
+
+          if (proactive.conversationState === 'PAUSED') {
+            shouldResumeMic = false
+          }
+
+          // If proactive engine handled it deterministically (and NOT ambiguous), use its reply directly!
+          if (proactive.uiActions.length > 0 || (!proactive.needsLlmFallback && proactive.intent !== 'AMBIGUOUS')) {
+            reply = proactive.reply
+            if (proactive.uiActions[0]) {
+              const act = proactive.uiActions[0].actionType
+              if (act === 'SELECT_SERVICE' || act === 'CHANGE_SERVICE') executedActionId = act
+              else if (act === 'SELECT_FLIGHT_PURPOSE') executedActionId = 'SELECT_FLIGHT_PURPOSE'
+              else if (act === 'FILL_DESCRIPTION' || act === 'APPEND_DESCRIPTION') executedActionId = 'FILL_DESCRIPTION'
+              else if (act === 'PREVIOUS_STEP') executedActionId = 'PREVIOUS_STEP'
+              else if (act === 'ADVANCE_STEP') executedActionId = 'NEXT_STEP'
+            }
+          } else {
+            // Complex open-ended consultation -> try Local Action Agent first, then backend LLM with clean fallback
+            const parsed = v10.shouldExecuteUiAction
+              ? parseUtterance(v10.normalizedCommandForAgent || spoken, {
+                  services: before.availableServices,
+                  preferredTimes: cur.preferredTimes,
+                })
+              : { actions: [] }
+
+            if (parsed.actions.length > 0) {
+              const executed = executeFormActions(effectiveForm, parsed.actions, {
+                services: before.availableServices as never,
+                purposeLabels: {
+                  CONSTRUCTION_MONITORING: 'Giám sát thi công',
+                  INDUSTRIAL_INSPECTION: 'Kiểm tra nhà xưởng',
+                  SURVEY_MONITORING: 'Khảo sát và đo đạc',
+                  AREA_MONITORING: 'Giám sát khu vực',
+                  FOREST_MONITORING: 'Giám sát rừng',
+                  AGRICULTURE: 'Nông nghiệp',
+                  OTHER: 'Mục đích khác',
+                },
+                handlers: {
+                  ...cur.checklistActions,
+                  preferredTimes: cur.preferredTimes,
+                  openStep: applyStepUpdate,
+                },
+              })
+              if (executed.form !== effectiveForm) applyFormUpdate(executed.form)
+              const okSummary = executed.results.find((r) => r.ok && r.message)?.message
+              reply = okSummary ? `${okSummary}. ${proactive.reply}` : proactive.reply
+            } else {
+              const llm = await callSupportLlm(spoken)
+              if (Object.keys(llm.draftPatch).length > 0) {
+                applyFormUpdate({ ...effectiveForm, ...llm.draftPatch })
+              }
+              // Never dead-end on LLM busy; always keep workflow moving
+              reply = llm.reply.includes('đang bận')
+                ? `Hiện máy chủ tư vấn nâng cao phản hồi hơi chậm, nhưng MiMi vẫn điền đơn trực tiếp cùng bạn được nha! ${proactive.reply}`
+                : llm.reply
+            }
+          }
+          }
+          }
+          }
+          }
+          }
+        }
+      } catch (err) {
+        console.error('[MiMi] handleUtterance error:', err)
+        if (!reply) {
+          reply = 'MiMi gặp trục trặc nhẹ khi xử lý câu vừa rồi. Bạn nói lại giúp MiMi nhé!'
+        }
+      } finally {
+        if (stateMachineRef.current.getState() === 'THINKING' || stateMachineRef.current.getState() === 'EXECUTING') {
+          setMachineState('IDLE')
+        }
+      }
+
+      // Final V20 Workflow Guard BEFORE display & ElevenLabs TTS (uses effectiveStep/effectiveForm so fresh transitions aren't overwritten by stale refs!)
+      const guardSnap = captureApplicationStateV20({
+        stateVersion: v20SessionRef.current.stateVersion,
+        step: effectiveStep,
+        form: effectiveForm,
+        services: liveRef.current.services as Array<{ id: string; name: string; defaultPrice?: number | null }>,
+        checklistValid: liveRef.current.checklistValid,
+        skippedOptionalFields: v20SessionRef.current.skippedOptionalFields,
+      })
+      const guarded = runWorkflowGuardV20({
+        snapshot: guardSnap,
+        proposedField: null,
+        proposedReply: reply,
+        responseStateVersion: guardSnap.stateVersion,
+      })
+      if (!guarded.allowed && guarded.safeReply) {
+        reply = guarded.safeReply
+      }
+
+      // The layer's reply claims it stored the sentence; never report a write that did not happen.
+      if (bleedRejected)
+        reply =
+          JSON.stringify(effectiveForm) === JSON.stringify(cur.form)
+            ? 'MiMi chưa ghi câu này vào đơn vì nghe giống câu hỏi hoặc thông tin của mục khác. Phần này đội vận hành sẽ tư vấn thêm, còn bạn muốn điền mục nào tiếp theo ạ?'
+            : 'MiMi đã cập nhật thông tin bạn vừa nói và giữ nguyên các mục khác rồi nè. Bạn muốn điền mục nào tiếp theo ạ?'
+
+      setSubtitle(reply)
+      v22MemoryRef.current = { ...v22MemoryRef.current, pendingQuestion: reply }
+      setHistory((prev) => [
+        ...prev.slice(-18),
+        { id: `u-${Date.now()}`, role: 'user', text: heard },
+        { id: `a-${Date.now() + 1}`, role: 'assistant', text: reply, actionId: executedActionId },
+      ])
+
+      await speakWithMiMi(reply, () => {
+        // Continuous hands-free conversation: reactivate microphone automatically unless paused
+        if (shouldResumeMic && activeRef.current && !mutedRef.current) {
+          window.setTimeout(() => {
+            if (activeRef.current && !mutedRef.current) startListeningRef.current()
+          }, 220)
+        }
+      })
+    },
+    [callSupportLlm, onOpenStep, onRequestFinalConfirm, setMachineState, speakWithMiMi, stopAudio],
+  )
+
+  const startListening = useCallback(() => {
+    stopAudio(true)
+    stopListening()
+    setVoiceError('')
+    let latest = ''
+    let dispatched = false
+    let watchdogTimer: number | undefined
+
+    const dispatchFinalTranscript = (text: string) => {
+      if (dispatched) return
+      dispatched = true
+      if (silenceTimerRef.current !== undefined) {
+        window.clearTimeout(silenceTimerRef.current)
+        silenceTimerRef.current = undefined
+      }
+      if (watchdogTimer !== undefined) {
+        window.clearTimeout(watchdogTimer)
+        watchdogTimer = undefined
+      }
+      recognitionRef.current = null
+      const resolved = text.trim()
+      if (resolved && activeRef.current) {
+        void handleUtterance(resolved, `voice-${Date.now()}-${++utteranceSeqRef.current}`)
+      } else if (stateMachineRef.current.getState() === 'LISTENING' || stateMachineRef.current.getState() === 'TRANSCRIBING') {
+        setMachineState('IDLE')
+      }
+    }
+
+    const session = startBrowserRecognition({
+      onTranscript: (spoken) => {
+        const clean = spoken.trim()
+        if (!clean || dispatched) return
+        stopAudio(true)
+        setMachineState('TRANSCRIBING')
+        latest = clean
+        setLiveTranscript(clean)
+        if (silenceTimerRef.current !== undefined) window.clearTimeout(silenceTimerRef.current)
+        if (watchdogTimer !== undefined) window.clearTimeout(watchdogTimer)
+        silenceTimerRef.current = window.setTimeout(() => {
+          const rec = recognitionRef.current
+          rec?.stop()
+          // Watchdog: Chrome Web Speech API sometimes drops onend after stop() — force-dispatch within 700ms so UI NEVER freezes on "Đang nhận dạng..."
+          watchdogTimer = window.setTimeout(() => {
+            if (!dispatched) {
+              rec?.abort()
+              dispatchFinalTranscript(latest)
+            }
+          }, 700)
+        }, 900)
+      },
+      onEnd: (finalText) => {
+        dispatchFinalTranscript(finalText || latest)
+      },
+      onError: (err) => {
+        if (err === 'aborted' || err === 'no-speech') {
+          if (latest && !dispatched) {
+            dispatchFinalTranscript(latest)
+          }
+          return
+        }
+        if (watchdogTimer !== undefined) window.clearTimeout(watchdogTimer)
+        recognitionRef.current = null
+        if (err === 'not-allowed' || err === 'audio-capture') {
+          const msg = 'Không mở được micro. Bạn có thể cấp quyền micro hoặc nhập nhanh bên dưới.'
+          setVoiceError(msg)
+          setMachineState('ERROR', msg)
+        } else if (FALLBACK_ERRORS.has(err)) {
+          const msg = 'Trình duyệt không hỗ trợ nhận dạng giọng nói trực tiếp. Bạn có thể gõ lệnh cho MiMi bên dưới.'
+          setVoiceError(msg)
+          setMachineState('ERROR', msg)
+        } else {
+          setMachineState('IDLE')
+        }
+      },
+    })
+    if (!session) {
+      const msg = 'Trình duyệt chưa hỗ trợ Web Speech API. Bạn có thể gõ lệnh trực tiếp bên dưới.'
+      setVoiceError(msg)
+      setMachineState('ERROR', msg)
+      return
+    }
+    recognitionRef.current = session
+    setMachineState('LISTENING')
+  }, [handleUtterance, setMachineState, stopAudio, stopListening])
+
+  startListeningRef.current = startListening
+
+  const activateMiMi = () => {
+    activeRef.current = true
+    setActive(true)
+    setVoiceError('')
+    const cur = liveRef.current
+    const startWithIntro = (introReply: string, selector: string | null) => {
+      setSubtitle(introReply)
+      if (selector) highlightRealUiTarget(selector)
+      if (!mutedRef.current) {
+        void speakWithMiMi(introReply, () => {
+          if (activeRef.current && !mutedRef.current) {
+            window.setTimeout(() => {
+              if (activeRef.current && !mutedRef.current) startListeningRef.current()
+            }, 220)
+          }
+        })
+      } else {
+        startListening()
+      }
+    }
+
+    if (cur.step === 1) {
+      const names =
+        cur.services.map((s) => s.name).join(', ') ||
+        'Kiểm tra nhà xưởng, Giám sát khu vực, Giám sát rừng, Giám sát công trình'
+      if (!cur.form.serviceId) {
+        startWithIntro(
+          `Chào bạn nè! Trước tiên mình chọn dịch vụ giám sát nha, hiện có 4 gói: ${names}. Bạn muốn chọn gói nào trước nè?`,
+          '.co-service-grid',
+        )
+        return
+      }
+      if (!cur.form.flightPurpose || cur.form.flightPurpose === 'SURVEY_MONITORING') {
+        startWithIntro(
+          'Chào bạn nè! Tiếp theo mình chọn mục đích chuyến bay để ghi vào hồ sơ xin phép bay nha! Nếu theo dõi xây dựng thì chọn Giám sát tiến độ công trình; kiểm tra mái hoặc nhà máy thì chọn Kiểm tra nhà xưởng và cơ sở sản xuất; đo đạc bản đồ thì chọn Đo đạc khảo sát từ trên cao; quan sát mặt bằng thì chọn Giám sát khu vực; ngoài ra còn có Giám sát tài nguyên rừng, Nông nghiệp hoặc Mục đích khác. Bạn chọn mục đích nào nè?',
+          '#co-flight-purpose, select[aria-label*="Mục đích"]',
+        )
+        return
+      }
+      if (cur.form.flightPurpose === 'OTHER' && !cur.form.otherFlightPurpose.trim()) {
+        startWithIntro(
+          'Chào bạn nè! Bạn đang chọn Mục đích khác, bạn nói rõ mục đích chuyến bay cụ thể để MiMi điền vào giúp nha!',
+          'input[aria-label*="Mục đích khác"]',
+        )
+        return
+      }
+      if (!cur.form.description.trim()) {
+        startWithIntro(
+          'Chào bạn nè! Tiếp theo là phần mô tả yêu cầu: bạn muốn drone giám sát những nội dung cụ thể nào tại khu vực đó?',
+          'textarea',
+        )
+        return
+      }
+    }
+
+    const intro = processProactiveTurn('Xin chào', {
+      form: cur.form,
+      step: cur.step,
+      services: cur.services as Array<AgentServiceOption & { defaultPrice?: number | null }>,
+      preferredTimes: cur.preferredTimes,
+      stepValidity: cur.stepValidity,
+      checklistValid: cur.checklistValid,
+      memory: proactiveMemoryRef.current,
+    })
+    startWithIntro(intro.reply, intro.highlightSelector)
+  }
+
+  const stopConversation = () => {
+    stopListening()
+    stopAudio()
+    stateMachineRef.current.resetToIdle()
+    setVoiceState('IDLE')
+    setMinimized(false)
+    setActive(false)
+  }
+
+  const mascotState: AIMascotState =
+    voiceState === 'SPEAKING'
+      ? 'speaking'
+      : voiceState === 'THINKING' || voiceState === 'EXECUTING'
+        ? 'thinking'
+        : voiceState === 'LISTENING' || voiceState === 'TRANSCRIBING'
+          ? 'listening'
+          : voiceState === 'ERROR' || voiceError
+            ? 'error'
+            : 'idle'
+
+  const statusText = voiceError ? MIMI_VOICE_STATE_LABEL_VI.ERROR : MIMI_VOICE_STATE_LABEL_VI[voiceState]
+
+  const statusClass =
+    voiceError || voiceState === 'ERROR'
+      ? 'is-error'
+      : voiceState === 'SPEAKING'
+        ? 'is-speaking'
+        : voiceState === 'LISTENING' || voiceState === 'TRANSCRIBING'
+          ? 'is-listening'
+          : ''
+
+  const dynamicProgress = computeDynamicProgressV19(
+    form,
+    checklistValid,
+    v19UndoEngineRef.current.getSkippedOptionals(),
+  )
+  const progressPercent = dynamicProgress.percent
+
+  return (
+    <div className="mimi-dock-root" data-testid="mimi-floating-agent">
+      {!active ? (
+        <button
+          type="button"
+          className="mimi-launcher"
+          onClick={activateMiMi}
+          aria-label="Mở trợ lý giọng nói MiMi"
+          data-testid="mimi-launcher-btn"
+        >
+          <div className="mimi-avatar-wrap">
+            <AIAnimatedMascot state="idle" size="avatar" rigMode="image" showHologram={false} />
+          </div>
+          <span className="mimi-launcher-label">
+            <strong>Trợ lý MiMi</strong>
+            <span>· Nói để điền đơn</span>
+          </span>
+        </button>
+      ) : (
+        <section
+          className="mimi-overlay-card"
+          aria-label="Trợ lý giọng nói MiMi"
+          data-testid="mimi-voice-overlay"
+        >
+          {/* Ultra-compact single-row Dynamic Island bar */}
+          <div className="mimi-island-bar">
+            <div className={`mimi-avatar-wrap ${statusClass}`}>
+              <AIAnimatedMascot
+                state={mascotState}
+                size="avatar"
+                rigMode="image"
+                showHologram={false}
+                speechAnalyser={speechAnalyser}
+              />
+            </div>
+
+            <div
+              className="mimi-island-center"
+              onClick={() => setMinimized((v) => !v)}
+              title="Bấm để xem chi tiết / thu gọn"
+              aria-live="polite"
+            >
+              <div className="mimi-title-row">
+                <strong>MiMi</strong>
+                <span className={`mimi-status-pill ${statusClass}`}>{statusText}</span>
+                <span className="mimi-step-hint">
+                  B{step}/6 · {progressPercent}%
+                </span>
+              </div>
+              <div className="mimi-island-preview">
+                {subtitle}
+              </div>
+            </div>
+
+            <div className="mimi-island-actions">
+              <button
+                type="button"
+                className={`mimi-btn ${listening ? 'is-active-mic' : 'is-primary'}`}
+                onClick={listening ? stopListening : startListening}
+                aria-label={listening ? 'Tạm dừng micro' : 'Bật micro'}
+                data-testid="mimi-mic-btn"
+              >
+                {listening ? <StopOutlined /> : <AudioOutlined />}
+                <span>{listening ? 'Nghe' : 'Nói'}</span>
+              </button>
+              <button
+                type="button"
+                className="mimi-btn is-icon"
+                onClick={() => {
+                  const next = !muted
+                  setMuted(next)
+                  if (next) stopAudio()
+                }}
+                aria-label={muted ? 'Bật tiếng MiMi' : 'Tắt tiếng MiMi'}
+                title={muted ? 'Bật tiếng' : 'Tắt tiếng'}
+                data-testid="mimi-mute-btn"
+              >
+                {muted ? <AudioMutedOutlined /> : <SoundOutlined />}
+              </button>
+              <button
+                type="button"
+                className="mimi-btn is-icon"
+                onClick={() => setShowHistory((v) => !v)}
+                aria-label="Lịch sử hội thoại"
+                title="Lịch sử & nhập nhanh"
+                data-testid="mimi-history-btn"
+              >
+                <HistoryOutlined />
+              </button>
+              <button
+                type="button"
+                className="mimi-btn is-icon"
+                onClick={() => {
+                  stopAudio()
+                  setHistory([])
+                  setLiveTranscript('')
+                  setTypedInput('')
+                  setVoiceError('')
+                  setSubtitle('Đã làm mới hội thoại. Bạn có thể nói hoặc nhập lệnh mới cho MiMi.')
+                  mimiV16ContextRef.current = null
+                  proactiveMemoryRef.current = createProactiveMemory(true)
+                }}
+                aria-label="Làm mới hội thoại"
+                title="Xóa hội thoại & làm mới"
+                data-testid="mimi-clear-btn"
+              >
+                <DeleteOutlined />
+              </button>
+              <button
+                type="button"
+                className="mimi-btn is-icon is-danger"
+                onClick={stopConversation}
+                aria-label="Đóng MiMi"
+                title="Dừng & đóng trợ lý"
+                data-testid="mimi-stop-btn"
+              >
+                <CloseOutlined />
+              </button>
+            </div>
+          </div>
+
+          {voiceError && (
+            <div className="mimi-error-banner" role="alert" data-testid="mimi-voice-error">
+              {voiceError}
+            </div>
+          )}
+
+          {(minimized || showHistory) && (
+            <div className="mimi-drawer">
+              <div className="mimi-subtitle-box">
+                {liveTranscript && <div className="mimi-subtitle-user">Bạn: “{liveTranscript}”</div>}
+                <div>{subtitle}</div>
+              </div>
+
+              {showHistory && (
+                <>
+                  <div className="mimi-history-panel" data-testid="mimi-history-panel">
+                    {history.length === 0 ? (
+                      <div className="mimi-step-hint">Chưa có tin nhắn nào.</div>
+                    ) : (
+                      history.map((m) => (
+                        <div
+                          key={m.id}
+                          className={`mimi-msg ${m.role === 'user' ? 'is-user' : 'is-assistant'}`}
+                        >
+                          {m.text}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  <form
+                    className="mimi-quick-input-row"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      const v = typedInput.trim()
+                      if (!v) return
+                      setTypedInput('')
+                      void handleUtterance(v, `text-${Date.now()}-${++utteranceSeqRef.current}`)
+                    }}
+                  >
+                    <input
+                      className="mimi-quick-input"
+                      value={typedInput}
+                      onChange={(e) => setTypedInput(e.target.value)}
+                      placeholder="Nhập nhanh lệnh cho MiMi..."
+                      aria-label="Nhập lệnh cho MiMi"
+                      data-testid="mimi-text-input"
+                    />
+                    <button type="submit" className="mimi-btn is-primary is-icon" aria-label="Gửi lệnh">
+                      <SendOutlined />
+                    </button>
+                  </form>
+                </>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  )
+}

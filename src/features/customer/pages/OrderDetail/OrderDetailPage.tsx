@@ -19,8 +19,8 @@ import { ChecklistSnapshotCard } from '../../components/checklist/ChecklistSnaps
 import { OrderHeader } from './components/OrderHeader'
 import { OrderInfoCard } from './components/OrderInfoCard'
 import { OrderOverviewVisualCard } from './components/OrderOverviewVisualCard'
-import { OrderTimeline } from './components/OrderTimeline'
 import { ReviewNotice } from './components/ReviewNotice'
+import { OrderFeedbackCard } from './components/OrderFeedbackCard'
 import { CardTitle } from './components/CardTitle'
 import { useOrderDetail } from './hooks/useOrderDetail'
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
@@ -30,7 +30,7 @@ import { env } from '../../../../config/env'
 import './OrderDetail.css'
 
 type DetailTab =
-  'order' | 'monitoring' | 'finance' | 'contract' | 'payment' | 'support' | 'results'
+  'order' | 'monitoring' | 'finance' | 'contract' | 'support' | 'results'
 type CachedDeliveryState = {
   orderId: string
   delivery: Delivery | null
@@ -90,8 +90,21 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
   } | null>(null)
   useEffect(() => {
     const openLinkedTab = () => {
-      const tab = new URLSearchParams(window.location.hash.split('?')[1]).get('tab')
-      if (tab === 'contract') setSelectedTab({ orderId, tab })
+      const tab = new URLSearchParams(window.location.hash.split('?')[1]).get(
+        'tab',
+      )
+      if (tab === 'contract') {
+        setSelectedTab({ orderId, tab: 'contract' })
+      } else if (tab === 'finance' || tab === 'payment' || tab === 'quote') {
+        setSelectedTab({ orderId, tab: 'finance' })
+      } else if (
+        tab === 'order' ||
+        tab === 'monitoring' ||
+        tab === 'support' ||
+        tab === 'results'
+      ) {
+        setSelectedTab({ orderId, tab })
+      }
     }
     openLinkedTab()
     window.addEventListener('hashchange', openLinkedTab)
@@ -104,27 +117,6 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       ? missionQuery.data
       : undefined
   const missions = currentMissionData?.missions ?? []
-  const reportStarts = useApiQuery(async (signal) => {
-    if (!currentMissionData) return undefined
-    const starts = await Promise.allSettled(
-      currentMissionData.missions
-        .filter((mission) => !mission.actualStartAt && mission.reportAvailable)
-        .map(async (mission) => {
-          const report = await customerMissionReportApi.report(orderId, mission.missionId, signal)
-          return [mission.missionId, report.result?.startedAt] as const
-        }),
-    )
-    return {
-      missionData: currentMissionData,
-      byMission: new Map(starts.flatMap((result) => result.status === 'fulfilled' ? [result.value] : [])),
-    }
-  }, [orderId, currentMissionData])
-  const timelineMissions = reportStarts.data && reportStarts.data.missionData === currentMissionData
-    ? missions.map((mission) => ({
-        ...mission,
-        actualStartAt: mission.actualStartAt ?? reportStarts.data?.byMission.get(mission.missionId),
-      }))
-    : missions
   const updateFinance = useCallback((state: CustomerFinanceState) => {
     setFinance(state)
   }, [])
@@ -193,12 +185,20 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
     },
     [acknowledgeQuote, orderId],
   )
+  const openMissionPayment = useCallback(() => {
+    handleTabChange('finance')
+  }, [handleTabChange])
   const updateDelivery = useCallback(
     (delivery: Delivery | null) => {
       setDeliveryState({ orderId, delivery })
     },
     [orderId],
   )
+  const handleRefreshAll = useCallback(() => {
+    detail.reload()
+    missionQuery.reload()
+    setFinanceRefreshVersion((version) => version + 1)
+  }, [detail.reload, missionQuery.reload])
   const cachedDelivery =
     deliveryState?.orderId === order?.id ? deliveryState : null
 
@@ -250,7 +250,11 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         canEdit={
           order.canEditChecklist &&
           ((['PENDING', 'NEEDS_INFO'].includes(order.status) &&
-            !(order.status === 'NEEDS_INFO' && order.requestedUpdateScope)) ||
+            !(
+              order.status === 'NEEDS_INFO' &&
+              order.requestedUpdateScope &&
+              order.requestedUpdateScope !== 'CHECKLIST'
+            )) ||
             (order.status === 'APPROVED' &&
               finance.quote?.status !== 'ACCEPTED_BY_CUSTOMER' &&
               !finance.invoice)) &&
@@ -260,7 +264,9 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
           order.checklistEditBlockedReason ??
           (finance.quote?.status === 'ACCEPTED_BY_CUSTOMER' || finance.invoice
             ? 'QUOTE_ACCEPTED'
-            : order.status === 'NEEDS_INFO' && order.requestedUpdateScope
+            : order.status === 'NEEDS_INFO' &&
+                order.requestedUpdateScope &&
+                order.requestedUpdateScope !== 'CHECKLIST'
               ? 'NEEDS_INFO_SCOPE_RESTRICTED'
               : missions.some((m) => m.status !== 'CANCELLED')
                 ? 'EXECUTION_STARTED'
@@ -276,11 +282,19 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       <CustomerFinancePanel
         orderId={order.id}
         legalStatus={order.legalReviewStatus}
-        active={activeTab === 'finance' || activeTab === 'payment'}
-        section={activeTab === 'contract' ? 'contract' : activeTab === 'payment' ? 'payment' : 'quote'}
-        onQuoteAccepted={(invoice) => setSelectedTab({ orderId, tab: invoice.contractRequired && !invoice.contractConfirmedAt ? 'contract' : 'payment' })}
+        active={activeTab === 'finance'}
+        section={activeTab === 'contract' ? 'contract' : 'all'}
+        onQuoteAccepted={(invoice) =>
+          setSelectedTab({
+            orderId,
+            tab:
+              invoice.contractRequired && !invoice.contractConfirmedAt
+                ? 'contract'
+                : 'finance',
+          })
+        }
         onOpenContract={() => setSelectedTab({ orderId, tab: 'contract' })}
-        onOpenPayment={() => setSelectedTab({ orderId, tab: 'payment' })}
+        onOpenPayment={() => handleTabChange('finance')}
         onStateChange={updateFinance}
         refreshKey={`${order.status}:${order.checklistRevision}:${financeRefreshVersion}`}
       />
@@ -306,8 +320,17 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
 
   return (
     <div className="cus-page od-page">
-      <OrderHeader order={order} onUpdated={detail.reload} />
-      <ReviewNotice order={order} onInformationSubmitted={detail.reload} />
+      <OrderHeader
+        order={order}
+        onUpdated={detail.reload}
+        onRefresh={handleRefreshAll}
+        refreshing={detail.loading || missionQuery.loading || finance.loading}
+      />
+      <ReviewNotice
+        order={order}
+        onInformationSubmitted={detail.reload}
+        onReviewChecklist={() => handleTabChange('monitoring')}
+      />
 
       <div className="od-detail-layout">
         <div className="od-detail-main">
@@ -329,12 +352,23 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
                       forceRender: true,
                       children: (
                         <div className="od-results-panel">
+                          <OrderFeedbackCard
+                            orderId={order.id}
+                            refreshKey={
+                              cachedDelivery?.delivery?.deliveryStatus
+                            }
+                          />
                           <CustomerDeliveryPanel
                             key={order.id}
                             orderId={order.id}
                             initialDelivery={cachedDelivery?.delivery ?? null}
                             onStateChange={updateDelivery}
-                            onOpenPayment={() => setSelectedTab({ orderId, tab: 'payment' })}
+                            onOpenPayment={openMissionPayment}
+                            onOpenFinance={openMissionPayment}
+                            onPaymentCompleted={() => {
+                              setFinanceRefreshVersion((version) => version + 1)
+                              detail.reload()
+                            }}
                           />
                         </div>
                       ),
@@ -370,29 +404,16 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
                 children: null,
               },
               {
-                key: 'payment',
-                label: t.tabPayment,
-                children: null,
-              },
-              {
                 key: 'support',
                 label: t.tabSupport,
                 children: activeTab === 'support' ? supportContent : null,
               },
             ]}
           />
-          <div hidden={activeTab !== 'finance' && activeTab !== 'payment' && activeTab !== 'contract'}>
+          <div hidden={activeTab !== 'finance' && activeTab !== 'contract'}>
             {financeContent}
           </div>
         </div>
-        <aside className="od-detail-progress">
-          <OrderTimeline
-            status={order.status}
-            events={order.timeline}
-            finance={finance}
-            missions={timelineMissions}
-          />
-        </aside>
       </div>
     </div>
   )

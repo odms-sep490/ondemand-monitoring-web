@@ -79,6 +79,8 @@ export type OrderDetail = {
   id: string
   code: string
   status: OrderStatus
+  cancellationReason?: string | null
+  cancellationNote?: string | null
   customer: OrderCustomerContact
   serviceName: string
   /** Optional: only present if the order API supplies the service description. */
@@ -101,6 +103,7 @@ export type OrderDetail = {
   mediaRequirements: OrderMediaRequirement[] | null
   purpose: string | null
   attachments: OrderAttachment[] | null
+  areaFiles?: OrderAttachment[] | null
   title?: string | null
   description?: string | null
   flightPurpose?: string | null
@@ -199,7 +202,7 @@ export type ApprovalDecision = 'REJECTED' | 'NEED_INFO'
 export type ApprovalRequest = {
   decision: ApprovalDecision
   reason: string
-  requestedUpdateScope?: 'LOCATION' | 'ADDITIONAL_INFORMATION'
+  requestedUpdateScope?: 'LOCATION' | 'ADDITIONAL_INFORMATION' | 'CHECKLIST'
 }
 
 export type OrderDeliverableResponse = {
@@ -282,6 +285,9 @@ export type OrderCreateResponse = {
 
 /** Historical OrderChecklistItem DTO; never reconstructed from the catalog. */
 export type OrderChecklistSnapshot = {
+  reviewStatus?: 'PENDING' | 'INCLUDED' | 'ADDITIONAL' | 'DUPLICATE' | 'REJECTED'
+  duplicateOfItemId?: string | null
+  duplicateOfItemContent?: string | null
   id: string
   sourceChecklistId: string | null
   sourceType: 'SERVICE_TEMPLATE' | 'CUSTOMER_CUSTOM'

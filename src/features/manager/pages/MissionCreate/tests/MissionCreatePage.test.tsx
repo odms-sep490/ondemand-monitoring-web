@@ -1,3 +1,4 @@
+import { readOrderChecklistSnapshot } from '../../../lib/orderChecklistSnapshot'
 import { act } from 'react'
 import {
   fireEvent,
@@ -103,7 +104,7 @@ describe('CreateMissionPage', () => {
       managerInstructions: 'Chụp lại góc bị thiếu', assignedReworkMissionId: null,
       assignedReworkMissionStatus: null, version: 2, feedback: [],
     }
-    vi.spyOn(deliveryApi, 'managerGetRevisionCase').mockResolvedValue({
+    vi.spyOn(deliveryApi, 'managerGetRevisionCaseById').mockResolvedValue({
       caseId: 'case-1', orderId: brief.id, ticketId: 'ticket-1', ticketCode: 'TKT-1',
       status: 'OPEN', active: true, version: 3, openedAt: '2026-11-01T00:00:00Z',
       items: [item, { ...item, caseItemId: 'other-item', orderChecklistItemId: 'check-2', scopeDecision: 'OUT_OF_SCOPE', strategy: 'UNDECIDED' }],
@@ -518,9 +519,33 @@ describe('CreateMissionPage', () => {
       ).toBeInTheDocument(),
     )
     expect(screen.getByText('Customer requested window')).toBeTruthy()
-    expect(
-      screen.getByText('Actual flight schedule selected by staff'),
-    ).toBeTruthy()
+    expect(screen.getByText('Flight schedule')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Create mission' })).toBeTruthy()
   })
+})
+
+it('excludes rejected and duplicate raw DTO items from select-all and mission creation', async () => {
+  setLanguage('vi')
+  const parsed = readOrderChecklistSnapshot({ checklistItems: ['INCLUDED', 'ADDITIONAL', 'REJECTED', 'DUPLICATE'].map((reviewStatus, displayOrder) => ({
+    id: `item-${displayOrder}`, content: `Request ${reviewStatus}`, displayOrder,
+    sourceType: 'CUSTOMER_CUSTOM', sourceChecklistId: null, reviewStatus,
+  })) }, brief.id)
+  vi.mocked(planningApi.getExecutionPlan).mockResolvedValue({
+    orderId: brief.id, planStatus: 'DRAFT', revision: 1, missions: [], blockers: [],
+    coverage: { total: 2, covered: 0, uncovered: 2, repeated: 0, coverageReady: false, uncoveredItemIds: ['item-0', 'item-1'] },
+  })
+  const create = vi.spyOn(missionsApi, 'createMission').mockResolvedValue(createdMission)
+  render(<MissionCreatePage orderId={brief.id} initialBrief={{ ...brief, center: null, ...parsed }} />)
+  await screen.findByText('Request INCLUDED')
+  expect(screen.getByText('Request ADDITIONAL')).toBeInTheDocument()
+  expect(screen.queryByText('Request REJECTED')).toBeNull()
+  expect(screen.queryByText('Request DUPLICATE')).toBeNull()
+  expect(screen.queryByText('Đã gán: Nhiệm vụ khác')).toBeNull()
+  expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+  fireEvent.click(screen.getByRole('button', { name: 'Chọn tất cả' }))
+  expect(screen.getByText('Đã chọn 2/2 mục')).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Giờ cất cánh'), { target: { value: '2099-11-11T08:00' } })
+  fireEvent.change(screen.getByLabelText('Giờ kết thúc dự kiến'), { target: { value: '2099-11-11T09:00' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Tạo nhiệm vụ' }))
+  await waitFor(() => expect(create).toHaveBeenCalledExactlyOnceWith(brief.id, expect.objectContaining({ checklistIds: ['item-0', 'item-1'] })))
 })

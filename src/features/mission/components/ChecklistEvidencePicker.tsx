@@ -15,22 +15,25 @@ export function ChecklistEvidencePicker({
   missionId,
   open,
   requiredType,
-  executionId,
+  executions,
   alreadyAttached = [],
   loadCandidates,
   onClose,
   onSelect,
   allowManualBackup = false,
+  disabled = false,
 }: {
   missionId: string
   open: boolean
   requiredType?: string
   executionId?: string
+  executions?: ReadonlyArray<{ id: string; content: string }>
   alreadyAttached?: string[]
   loadCandidates?: EvidenceCandidateLoader
   onClose: () => void
   onSelect: (items: EvidenceCandidate[]) => Promise<void>
   allowManualBackup?: boolean
+  disabled?: boolean
 }) {
   const { t, lang } = useI18n(checklistEvidencePickerMessages)
   const [page, setPage] = useState(0)
@@ -98,7 +101,7 @@ export function ChecklistEvidencePicker({
       ) ||
       (allowManualBackup && item.status === 'MANUAL_UPLOAD_REQUIRED')) &&
     !alreadyAttached.includes(item.mediaId) &&
-    !(executionId && item.alreadyAttachedExecutionIds?.includes(executionId)) &&
+    !item.alreadyAttachedExecutionIds?.length &&
     (requiredType === 'IMAGE'
       ? item.mediaType === 'IMAGE'
       : requiredType === 'VIDEO'
@@ -110,6 +113,7 @@ export function ChecklistEvidencePicker({
       item.fileName.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
   )
   async function add() {
+    if (disabled || busy || loading) return
     setBusy(true)
     setError(null)
     setAttachmentCode(undefined)
@@ -144,7 +148,7 @@ export function ChecklistEvidencePicker({
           </Button>
           <Button
             type="primary"
-            disabled={!Object.keys(selected).length || loading || busy || error === 'load'}
+            disabled={disabled || !Object.keys(selected).length || loading || busy || error === 'load'}
             loading={busy}
             onClick={() => void add()}
           >
@@ -205,7 +209,7 @@ export function ChecklistEvidencePicker({
             <div key={item.mediaId} className="checklist-evidence-picker-row">
               <Checkbox
                 checked={!!selected[item.mediaId]}
-                disabled={!eligible(item) || busy}
+                disabled={disabled || !eligible(item) || busy}
                 onChange={(event) =>
                   setSelected((previous) => {
                     const next = { ...previous }
@@ -216,6 +220,7 @@ export function ChecklistEvidencePicker({
                 }
                 aria-label={item.fileName}
               />
+              <div className="checklist-evidence-picker-thumbnail">
               {item.mediaType === 'IMAGE' && (
                 <EvidenceImagePreview
                   candidate={item}
@@ -223,8 +228,19 @@ export function ChecklistEvidencePicker({
                 />
               )}
               {item.mediaType === 'VIDEO' && <VideoPoster poster={item.localThumbnailUrl ?? item.thumbnailUrl} fallbackPoster={item.thumbnailUrl} fileName={item.fileName} />}
-              <span>
-                {item.fileName}
+              </div>
+              <span className="checklist-evidence-picker-info">
+                <span title={item.fileName}>{item.fileName}</span>
+                {Boolean(item.alreadyAttachedExecutionIds?.length) && (
+                  <small className="checklist-picker-ownership">
+                    <span className="checklist-picker-attached">{t.owned}</span>
+                    {executions?.filter(row => item.alreadyAttachedExecutionIds.includes(row.id)).map(row => (
+                      <span key={row.id} className="checklist-picker-owner" title={row.content}>
+                        {row.content}
+                      </span>
+                    ))}
+                  </small>
+                )}
                 <small>{item.mediaType === 'VIDEO' ? t.video : t.image}</small>
               </span>
               <MediaInspectionAction missionId={missionId}
@@ -277,7 +293,7 @@ function EvidenceImagePreview({
     <span>
       <button
         type="button"
-        className="shared-image-preview shared-image-preview--attachment"
+        className="shared-image-preview checklist-evidence-picker-image"
         aria-label={candidate.fileName}
         onClick={() => setVisible(true)}
       >

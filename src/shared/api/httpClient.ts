@@ -30,6 +30,9 @@ export type ApiRequestOptions = {
   query?: Record<string, string | number | boolean | undefined>
   signal?: AbortSignal
   headers?: Record<string, string>
+  responseType?: 'json' | 'blob'
+  /** Abort and fail with code `TIMEOUT` when no response arrives in time. */
+  timeoutMs?: number
 }
 
 // Backend envelope shape, matches `ApiResponse` in
@@ -111,6 +114,7 @@ async function defaultTransport(
     // in interactive hybrid mode. Its aggregate endpoint must remain real.
     if (
       (method === 'GET' && pathname === '/api/manager/dashboard') ||
+      pathname.startsWith('/api/customer/order-conversations') ||
       matchesRealApiRoute(env.realApiRoutes, method, pathname)
     ) {
       return authenticatedFetch(input, init)
@@ -146,10 +150,12 @@ export async function apiRequest<T>(
     query,
     signal,
     headers: customHeaders,
+    responseType = 'json',
+    timeoutMs,
   } = options
   const url = buildUrl(path, query)
   const headers = new Headers()
-  headers.set('Accept', 'application/json')
+  headers.set('Accept', responseType === 'blob' ? '*/*' : 'application/json')
   const multipart = body instanceof FormData
   if (body !== undefined && !multipart)
     headers.set('Content-Type', 'application/json')
@@ -161,6 +167,13 @@ export async function apiRequest<T>(
 
   const transport = transportOverride ?? defaultTransport
 
+  const timeoutSignal =
+    timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs)
+  const requestSignal =
+    signal && timeoutSignal
+      ? AbortSignal.any([signal, timeoutSignal])
+      : (signal ?? timeoutSignal)
+
   let response: Response
   try {
     response = await transport(url, {
@@ -171,10 +184,20 @@ export async function apiRequest<T>(
           ? undefined
           : multipart
             ? body
-            : JSON.stringify(body),
-      signal,
+            : // Callers that already serialized (JSON.stringify) must not be wrapped in a second string literal.
+              typeof body === 'string'
+              ? body
+              : JSON.stringify(body),
+      signal: requestSignal,
     })
   } catch (error) {
+    if (timeoutSignal?.aborted && !signal?.aborted) {
+      throw new ApiError(errorText[getLanguage()].unreachable, {
+        code: 'TIMEOUT',
+        method,
+        path,
+      })
+    }
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw error
     }
@@ -185,8 +208,15 @@ export async function apiRequest<T>(
     })
   }
 
-  const payload = (await response.json().catch(() => undefined)) as
-    ApiEnvelope<T> | undefined
+  const isBinaryResponse =
+    responseType === 'blob' &&
+    response.ok &&
+    !response.headers.get('Content-Type')?.toLowerCase().includes('json')
+  const payload = isBinaryResponse
+    ? undefined
+    : ((await response.json().catch(() => undefined)) as
+        | ApiEnvelope<T>
+        | undefined)
 
   if (!response.ok || payload?.success === false) {
     const errors =
@@ -210,6 +240,8 @@ export async function apiRequest<T>(
   if (payload && typeof payload === 'object' && 'success' in payload) {
     return payload.data as T
   }
+
+  if (responseType === 'blob') return (await response.blob()) as T
 
   return payload as T
 }

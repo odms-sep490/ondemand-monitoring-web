@@ -1,3 +1,4 @@
+import { managerMissionActionHref } from '../manager/api/missionActionsApi'
 import type { UserRole } from '../auth/types'
 import { customerHref } from '../customer/routes'
 import { managerHref } from '../manager/routes'
@@ -16,21 +17,43 @@ export function notificationHref(
   notification: AppNotification,
   role: UserRole,
 ): string | undefined {
+  if (notification.type === 'MANAGER_MISSION_ACTION_REQUIRED')
+    return (role === 'MANAGER' || role === 'ADMIN') && notification.action ? managerMissionActionHref(notification.action) : undefined
   if (notification.type.startsWith('ORDER_')) {
     if (role === 'CUSTOMER')
-      return customerHref({
-        screen: 'orderDetail',
-        orderId: notification.entityId,
-      }) + (notification.type.startsWith('ORDER_CONTRACT_') ? '?tab=contract' : '')
+      return (
+        customerHref({
+          screen: 'orderDetail',
+          orderId: notification.entityId,
+        }) +
+        (notification.type.startsWith('ORDER_CONTRACT_')
+          ? '?tab=contract'
+          : notification.type === 'ORDER_DEPOSIT_REQUIRED'
+            ? '?tab=payment'
+            : notification.type === 'ORDER_FEEDBACK_REQUESTED'
+              ? '?tab=results'
+                        : ['ORDER_APPROVED', 'ORDER_QUOTE_APPROVED'].includes(notification.type)
+              ? '?tab=finance'
+            : '')
+      )
     if (role === 'MANAGER' || role === 'ADMIN')
-      return managerHref({
-        screen: 'orderReview',
-        orderId: notification.entityId,
-      })
+      return (
+        managerHref({
+          screen: 'orderReview',
+          orderId: notification.entityId,
+        }) +
+        (notification.type === 'ORDER_INFORMATION_SUBMITTED' ? '?step=1' : '')
+      )
     return notificationsHref(role)
   }
 
   if (notification.type === 'SYSTEM_UPDATE') return notificationsHref(role)
+
+  if (notification.type.startsWith('MAINTENANCE_')) {
+    if (role === 'MANAGER' || role === 'ADMIN') return managerHref({ screen: 'maintenance' })
+    if (role === 'STAFF') return operatorHref({ screen: 'maintenance' })
+    return notificationsHref(role)
+  }
 
   if (role === 'CUSTOMER') {
     // The customer mission-history screens were removed; open the parent
@@ -43,9 +66,19 @@ export function notificationHref(
       : notificationsHref(role)
   }
   if (role === 'MANAGER' || role === 'ADMIN') {
-    if (role === 'MANAGER' &&
-        ['MISSION_STAFF_REPLACEMENT_REQUIRED', 'MISSION_DRONE_REPLACEMENT_REQUIRED'].includes(notification.type)) {
-      return managerHref({ screen: 'missionDetail', missionId: notification.entityId }) + '?tab=plan'
+    if (
+      role === 'MANAGER' &&
+      [
+        'MISSION_STAFF_REPLACEMENT_REQUIRED',
+        'MISSION_DRONE_REPLACEMENT_REQUIRED',
+      ].includes(notification.type)
+    ) {
+      return (
+        managerHref({
+          screen: 'missionDetail',
+          missionId: notification.entityId,
+        }) + '?tab=plan'
+      )
     }
     return managerHref({
       screen: 'missionDetail',

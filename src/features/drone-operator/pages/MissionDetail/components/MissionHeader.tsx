@@ -1,4 +1,6 @@
+import { hasMissionFlightEnded } from '../../../lib/missionFlightLifecycle'
 import type { OperatorMission } from '../../../types/mission'
+import { hasInspectionWorkspaceAccess } from '../../../../mission/types/permissions'
 import type { MissionPermissions } from '../../../../mission/types/permissions'
 import type { MissionResultApprovalStatus } from '../../../../mission/types/mission'
 import { missionStatusLabel } from '../missionFormat'
@@ -10,6 +12,8 @@ import { missionDetailPageMessages } from '../MissionDetailPage.messages'
 import { hasAcknowledgedHandover } from '../../../lib/flightWorkflowStorage'
 import type { WeatherPreflightStatus } from '../types'
 import { isWeatherCheckFreshAfterPermit } from '../weatherReadiness'
+import { isAwaitingResponse } from '../missionResponse'
+import { InspectionReportEntry } from '../../../../inspection-report/ReportStudio'
 
 // ─── Mission Header ───────────────────────────────────────────────────────────
 
@@ -54,11 +58,10 @@ export function MissionHeader({
     (deviceState === 'READY_TO_FLY' || mission.status === 'READY_TO_FLY') &&
     mission.flightPermitStatus === 'APPROVED' &&
     access?.canStartMission === true
-  const weatherConditionsReady =
-    isWeatherCheckFreshAfterPermit(
-      weatherStatus,
-      mission.flightPermitUpdatedAt,
-    ) && weatherStatus?.safeToFly === true
+  const weatherConditionsReady = isWeatherCheckFreshAfterPermit(
+    weatherStatus,
+    mission.flightPermitUpdatedAt,
+  )
   const weatherIsReady =
     weatherConditionsReady && weatherStatus?.inspectorAccepted === true
   const canRunPreflight =
@@ -88,12 +91,8 @@ export function MissionHeader({
       backendStatus === 'RETURNING' ||
       backendStatus === 'POSTFLIGHT_CHECKING') &&
       (deviceState === 'COMPLETED' || Boolean(mission.actualEndAt)))
-  const canOpenAcceptanceData =
-    acceptanceStepReached &&
-    (access?.canInspectDevice === true ||
-      access?.canCompleteMission === true ||
-      access?.canSubmitMissionResult === true ||
-      access?.canUploadMedia === true)
+  const inspectionAccess = hasInspectionWorkspaceAccess(access)
+  const canOpenAcceptanceData = acceptanceStepReached && inspectionAccess
   const responseStatusLabel =
     mission.myResponseStatus === 'REJECTED'
       ? t.declinedHistoryBadge
@@ -141,8 +140,8 @@ export function MissionHeader({
           href={operatorHref({ screen: 'missions' })}
           className="odm-btn odm-btn-sm odm-btn-ic1"
           style={{ flexShrink: 0, fontSize: 16, minWidth: 44, minHeight: 44 }}
-          title="Về danh sách"
-          aria-label="Về danh sách nhiệm vụ"
+          title={t.backToList}
+          aria-label={t.backToListAria}
         >
           <span aria-hidden="true">←</span>
         </a>
@@ -159,32 +158,40 @@ export function MissionHeader({
         <div style={{ flex: 1 }} />
         {canRunPreflight && (
           <a
-            className="odm-btn"
+            className="odm-btn odm-btn-p"
             href={operatorHref({ screen: 'preflight', missionId: mission.id })}
           >
-            Kiểm tra trước bay
+            {t.preflightCheckAction}
           </a>
         )}
         {access?.canMaintainDevice &&
-          ['RETURNING', 'POSTFLIGHT_CHECKING'].includes(
+          (['RETURNING', 'POSTFLIGHT_CHECKING'].includes(
             mission.deviceAssignmentStatus ?? '',
-          ) && (
+          ) ||
+            ['RETURNING', 'POSTFLIGHT_CHECKING'].includes(backendStatus)) && (
             <a
-              className="odm-btn"
+              className="odm-btn odm-btn-p"
               href={operatorHref({
                 screen: 'postflight',
                 missionId: mission.id,
               })}
             >
-              Kiểm tra sau bay
+              {t.postflightCheckAction}
             </a>
+          )}
+        {mission.myResponseStatus !== 'REJECTED' &&
+          !isAwaitingResponse(mission) && (
+            <InspectionReportEntry
+              missionId={mission.id}
+              buttonClassName="odm-btn"
+            />
           )}
         {canOpenAcceptanceData && (
           <a
             className="odm-btn"
-            href={operatorHref({ screen: 'checklist', missionId: mission.id })}
+            href={operatorHref({ screen: 'inspection', missionId: mission.id })}
           >
-            Mở dữ liệu nghiệm thu
+            {t.openInspectionWorkspace}
           </a>
         )}
         {/* Action permissions come from the backend assignment policy. */}
@@ -196,7 +203,7 @@ export function MissionHeader({
               disabled={submitting || weatherLoading}
               onClick={onStartWorkflow}
             >
-              {submitting ? 'Đang bắt đầu Mission...' : t.startMission}
+              {submitting ? t.startingMissionAction : t.startMission}
             </button>
           ) : null
         ) : mission.status === 'PENDING' ? null : canHandover ? (
@@ -204,17 +211,17 @@ export function MissionHeader({
             className="odm-btn odm-btn-ok"
             href={operatorHref({ screen: 'handover', missionId: mission.id })}
           >
-            Bàn giao quyền điều khiển
+            {t.handoverControlAction}
           </a>
         ) : backendStatus === 'IN_PROGRESS' ||
           mission.status === 'IN_FLIGHT' ? (
           <>
-            {access?.canControlFlight && (
+            {access?.canControlFlight && !hasMissionFlightEnded(mission) && (
               <a
                 className="odm-btn odm-btn-p"
                 href={operatorHref({ screen: 'flight', missionId: mission.id })}
               >
-                Mở buồng lái
+                {t.openCockpitAction}
               </a>
             )}
           </>

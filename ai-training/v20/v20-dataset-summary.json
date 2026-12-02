@@ -1,0 +1,22 @@
+{
+  "generatedAt": "2026-11-30T16:42:26.563Z",
+  "note": "Evaluation & regression dataset (not LLM model fine-tuning)",
+  "totalUniqueTextCases": 50000,
+  "totalAudioManifestCases": 3000,
+  "categoryBreakdown": {
+    "workflow_guidance": 10000,
+    "wrong_step_prevention": 10000,
+    "partial_form": 5000,
+    "map_geometry": 5000,
+    "navigation": 5000,
+    "backtracking": 5000,
+    "multi_turn": 5000,
+    "failure_recovery": 5000
+  },
+  "liveEngineEvaluation": {
+    "evaluatedSamples": 1200,
+    "correctNextFieldRate": 100,
+    "wrongStepBlockedRate": 100,
+    "wrongStepLeaks": 0
+  }
+}

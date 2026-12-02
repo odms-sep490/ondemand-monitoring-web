@@ -1,3 +1,5 @@
+import { reworkFlightStartAllowed, reworkMinimumStartInput } from '../../../lib/reworkFlightSchedule'
+import { missionCreatePageMessages } from '../../MissionCreate/MissionCreatePage.messages'
 import { CloseOutlined } from '@ant-design/icons'
 import { Button, Checkbox, Input, Select } from 'antd'
 import { useState } from 'react'
@@ -37,6 +39,7 @@ export function ReschedulePanel({
   t,
   locale,
 }: ReschedulePanelProps) {
+  const { t: permitCopy } = useI18n(missionCreatePageMessages)
   const { t: fb } = useI18n(managerFeedbackMessages)
   const toast = useToast()
   const finished =
@@ -83,6 +86,10 @@ export function ReschedulePanel({
     }
     if (rescheduleBlocked) {
       setSaveError(t.cancelPolicyMessage)
+      return
+    }
+    if (mission.purpose === 'REWORK' && !reworkFlightStartAllowed(newStart, mission.planningFinalizedAt)) {
+      setSaveError(permitCopy.permitLeadTimeRequired)
       return
     }
     setSaving(true)
@@ -161,8 +168,7 @@ export function ReschedulePanel({
       >
         <div className="mgr-badge-row">
           <MissionStatusTag mission={mission} />
-          {(mission.status === 'CREATED' ||
-            mission.status === 'RESOURCE_ASSIGNING') && (
+          {(mission.status === 'PLANNING') && (
             <Button
               type="primary"
               size="small"
@@ -218,6 +224,7 @@ export function ReschedulePanel({
               <span>{t.start}</span>
               <Input
                 type="datetime-local"
+                min={mission.purpose === 'REWORK' ? reworkMinimumStartInput(mission.planningFinalizedAt) : undefined}
                 value={newStart}
                 onChange={(e) => setNewStart(e.target.value)}
               />

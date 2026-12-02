@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { QuoteGuidance } from './QuoteGuidance'
-import { Button } from 'antd'
+import { Alert, Button } from 'antd'
+import { isFinanceCancelled } from '../customerFinanceHelpers'
 import { useI18n } from '../../../../shared/i18n'
 import { customerFinanceSectionsMessages } from '../CustomerFinanceSections.messages'
 import { QuoteLines } from './QuoteLines'
@@ -37,7 +38,8 @@ export function QuoteSection({
   paymentSummaryContent?: ReactNode
 }) {
   const { t, locale } = useI18n(customerFinanceSectionsMessages)
-  const acceptancePending = quote.status === 'APPROVED'
+  const cancelled = isFinanceCancelled(invoice, quote)
+  const acceptancePending = !cancelled && quote.status === 'APPROVED'
   const [expiredDeadlineKey, setExpiredDeadlineKey] = useState<string | null>(
     null,
   )
@@ -102,25 +104,7 @@ export function QuoteSection({
         </div>
 
         <aside className="customer-quote-actions" aria-label={t.actionsLabel}>
-          <section
-            className="customer-quote-progress"
-            aria-label={t.orderProgress}
-          >
-            <div className="customer-quote-progress-visual">
-              <img
-                src="/images/auth-hero-drone.png"
-                alt=""
-                aria-hidden="true"
-              />
-              <div className="customer-quote-progress-title">
-                <span className="customer-quote-progress-icon">
-                  <OrderIcon name="drone" size={19} />
-                </span>
-                <h3>{t.orderProgress}</h3>
-              </div>
-            </div>
-          </section>
-
+          {cancelled ? <Alert type="info" showIcon message={t.orderCancelled} description={t.cancelledQuoteBody} /> : <>
           {quote.expiresAt &&
           hasValidExpiry &&
           (acceptancePending || quote.status === 'EXPIRED') ? (
@@ -214,6 +198,7 @@ export function QuoteSection({
               {t.accept}
             </Button>
           ) : null}
+          </>}
         </aside>
       </div>
     </div>

@@ -1,11 +1,14 @@
+import { isContractDepositReady } from '../../contractPaymentEligibility'
 import { useState } from 'react'
+import { isFinanceCancelled } from '../customerFinanceHelpers'
 import { Button } from 'antd'
 import { useI18n } from '../../../../shared/i18n'
 import { customerFinanceSectionsMessages } from '../CustomerFinanceSections.messages'
 import { pricingLabel } from '../../../../shared/lib/pricingPresentation'
 import { StatusTag } from '../../../../shared/components/antd'
 import { PaymentStat } from './PaymentStat'
-import type { Invoice } from '../../types'
+import type { Invoice, MissionPaymentMilestone } from '../../types'
+import { canPayMissionMilestone } from '../../missionMilestoneUtils'
 import { env } from '../../../../config/env'
 import { DeadlineCountdown } from './DeadlineCountdown'
 import { formatVnd } from '../../../../shared/lib/formatVnd'
@@ -24,6 +27,7 @@ const INVOICE_TONE: Record<
 
 export function InvoiceSummary({ invoice }: { invoice: Invoice }) {
   const { t } = useI18n(customerFinanceSectionsMessages)
+  const cancelled = isFinanceCancelled(invoice)
   const depositStatus =
     invoice.depositStatus ??
     (invoice.paidAmount >= invoice.depositAmount
@@ -43,7 +47,7 @@ export function InvoiceSummary({ invoice }: { invoice: Invoice }) {
               ? t.paymentCompleted
               : t.invoiceStatus[invoice.status] ?? pricingLabel(invoice.status)}
           </StatusTag>
-          {!['PAID', 'CANCELLED', 'REFUNDED'].includes(invoice.status) ? (
+          {!cancelled && invoice.status !== 'PAID' ? (
             <StatusTag
               tone={depositStatus === 'DEPOSIT_PAID' ? 'success' : 'warning'}
             >
@@ -53,13 +57,13 @@ export function InvoiceSummary({ invoice }: { invoice: Invoice }) {
         </div>
       </div>
       <div className="customer-payment-stats">
-        <PaymentStat label={t.remaining} value={invoice.remainingAmount} />
+        <PaymentStat label={cancelled ? t.noPaymentDue : t.remaining} value={cancelled ? 0 : invoice.remainingAmount} />
         <PaymentStat label={t.total} value={invoice.totalAmount} />
         <PaymentStat
           label={t.paid}
           value={invoice.paidAmount}
           detail={
-            depositStatus === 'DEPOSIT_PAID'
+            cancelled ? undefined : depositStatus === 'DEPOSIT_PAID'
               ? t.paidIncludesDeposit(formatVnd(invoice.depositAmount))
               : t.depositAwaitingPayment(formatVnd(invoice.depositAmount))
           }
@@ -77,6 +81,11 @@ export function InvoiceSection({
   completeTestDeposit,
   testPaymentLabel,
   refreshExpired,
+  handedOverCount = 0,
+  unpaidHandedOverCount = 0,
+  actionableMilestone = null,
+  onPayMission,
+  onTestPayMission,
 }: {
   invoice: Invoice
   legalReady: boolean
@@ -85,15 +94,18 @@ export function InvoiceSection({
   completeTestDeposit: () => Promise<void>
   testPaymentLabel: string
   refreshExpired?: () => void
+  handedOverCount?: number
+  unpaidHandedOverCount?: number
+  actionableMilestone?: MissionPaymentMilestone | null
+  onPayMission?: (milestoneId: string) => void
+  onTestPayMission?: (milestoneId: string) => void
 }) {
   const { t, locale } = useI18n(customerFinanceSectionsMessages)
   const [expiredDeadlineKey, setExpiredDeadlineKey] = useState<string | null>(
     null,
   )
   const deadlineKey = `${invoice.id}:${invoice.depositExpiresAt ?? ''}`
-  const depositIssuedAt = Date.parse(
-    invoice.contractConfirmedAt ?? invoice.issuedAt,
-  )
+  const depositStartAt = invoice.contractConfirmedAt ?? invoice.issuedAt
   const depositExpiresAt = invoice.depositExpiresAt
     ? Date.parse(invoice.depositExpiresAt)
     : Number.NaN
@@ -105,10 +117,95 @@ export function InvoiceSection({
     invoice.status === 'OVERDUE' ||
     depositReachedDeadline ||
     expiredDeadlineKey === deadlineKey
-  if (invoice.contractRequired && !invoice.contractConfirmedAt) return null
-  if (invoice.status === 'PAID') return null
+  if (isFinanceCancelled(invoice)) return null
+ if (!isContractDepositReady(invoice)) return null
+  if (invoice.status === 'PAID') {
+    return (
+      <div className="customer-invoice customer-invoice-actions">
+        <div className="customer-deposit-notice is-ready">
+          <b>{t.paymentCompleted}</b>
+          <span>{t.paymentCompletedBody(formatVnd(invoice.paidAmount))}</span>
+        </div>
+      </div>
+    )
+  }
+  const depositDue = Math.max(0, invoice.depositAmount - invoice.paidAmount)
+  const depositPercent =
+    invoice.totalAmount > 0
+      ? Math.round((invoice.depositAmount / invoice.totalAmount) * 100)
+      : 30
+  const remainingAfterDeposit = Math.max(
+    0,
+    invoice.totalAmount - invoice.depositAmount,
+  )
+  const canPayActionableMission =
+    invoice.paidAmount >= invoice.depositAmount &&
+    actionableMilestone != null &&
+    canPayMissionMilestone(actionableMilestone)
+  const missionExpiresAtMs = actionableMilestone?.paymentExpiresAt
+    ? Date.parse(actionableMilestone.paymentExpiresAt)
+    : Number.NaN
+  const hasValidMissionDeadline = Number.isFinite(missionExpiresAtMs)
+  const missionExpired =
+    actionableMilestone?.status === 'EXPIRED' ||
+    (hasValidMissionDeadline && missionExpiresAtMs <= Date.now())
   return (
     <div className="customer-invoice customer-invoice-actions">
+      {invoice.paidAmount < invoice.depositAmount && !depositExpired ? (
+        <section
+          className="customer-deposit-checkout-box"
+          aria-label={t.currentPaymentDueEyebrow}
+        >
+          <span className="customer-deposit-checkout-eyebrow">
+            {t.currentPaymentDueEyebrow}
+          </span>
+          <div className="customer-deposit-checkout-head">
+            <strong>{t.depositItemTitle(depositPercent)}</strong>
+            <span className="customer-deposit-checkout-amount">
+              {formatVnd(depositDue)}
+            </span>
+          </div>
+          <dl className="customer-deposit-checkout-breakdown">
+            <div>
+              <dt>{t.depositItemOrderTotal}</dt>
+              <dd>{formatVnd(invoice.totalAmount)}</dd>
+            </div>
+            <div>
+              <dt>{t.depositItemRemainingAfter}</dt>
+              <dd>{formatVnd(remainingAfterDeposit)}</dd>
+            </div>
+          </dl>
+          <p className="customer-deposit-checkout-note">
+            {t.depositItemMilestoneNote}
+          </p>
+        </section>
+      ) : canPayActionableMission && actionableMilestone ? (
+        <section
+          className="customer-deposit-checkout-box"
+          aria-label={t.currentPaymentDueEyebrow}
+        >
+          <span className="customer-deposit-checkout-eyebrow">
+            {t.currentPaymentDueEyebrow}
+          </span>
+          <div className="customer-deposit-checkout-head">
+            <strong>{t.missionItemTitle(actionableMilestone.missionCode)}</strong>
+            <span className="customer-deposit-checkout-amount">
+              {formatVnd(actionableMilestone.amount)}
+            </span>
+          </div>
+          <dl className="customer-deposit-checkout-breakdown">
+            <div>
+              <dt>{t.depositItemOrderTotal}</dt>
+              <dd>{formatVnd(invoice.totalAmount)}</dd>
+            </div>
+            <div>
+              <dt>{t.paid}</dt>
+              <dd>{formatVnd(invoice.paidAmount)}</dd>
+            </div>
+          </dl>
+          <p className="customer-deposit-checkout-note">{t.missionItemNote}</p>
+        </section>
+      ) : null}
       {invoice.depositExpiresAt &&
       invoice.paidAmount < invoice.depositAmount ? (
         hasValidDepositDeadline ? (
@@ -116,11 +213,7 @@ export function InvoiceSection({
             expired={depositExpired}
             label={depositExpired ? t.depositExpired : t.depositCountdownLabel}
             deadline={invoice.depositExpiresAt}
-            startAt={
-              Number.isFinite(depositIssuedAt)
-                ? (invoice.contractConfirmedAt ?? invoice.issuedAt)
-                : null
-            }
+            startAt={Number.isFinite(Date.parse(depositStartAt)) ? depositStartAt : null}
             deadlineLabel={t.depositDeadlineAt(
               new Date(invoice.depositExpiresAt).toLocaleString(locale, {
                 dateStyle: 'short',
@@ -142,6 +235,32 @@ export function InvoiceSection({
             <b>{t.depositDeadlineInvalid}</b>
           </div>
         )
+      ) : canPayActionableMission &&
+        actionableMilestone?.paymentExpiresAt &&
+        hasValidMissionDeadline ? (
+        <DeadlineCountdown
+          expired={missionExpired}
+          label={missionExpired ? t.missionExpired : t.missionDeadlineLabel}
+          deadline={actionableMilestone.paymentExpiresAt}
+          startAt={actionableMilestone.handedOverAt ?? null}
+          deadlineLabel={t.missionDeadlineAt(
+            new Date(actionableMilestone.paymentExpiresAt).toLocaleString(
+              locale,
+              {
+                dateStyle: 'short',
+                timeStyle: 'medium',
+              },
+            ),
+          )}
+          dayLabel={t.dayUnit}
+          hourLabel={t.hourUnit}
+          minuteLabel={t.minuteUnit}
+          secondLabel={t.secondUnit}
+          clockLabel={t.clockLabel}
+          onExpire={() => {
+            refreshExpired?.()
+          }}
+        />
       ) : null}
       {invoice.orderCancellationReason === 'DEPOSIT_PAYMENT_EXPIRED' ? (
         <div className="customer-deposit-notice">
@@ -151,7 +270,26 @@ export function InvoiceSection({
       {invoice.paidAmount < invoice.depositAmount ? (
         <div className="customer-deposit-notice">
           <b>{t.awaitingDeposit}</b>
-          <span>{t.awaitingDepositBody}</span>
+          <span>
+            {invoice.contractRequired
+              ? t.awaitingDepositContractBody
+              : t.awaitingDepositBody}
+          </span>
+        </div>
+      ) : handedOverCount > 0 ? (
+        <div
+          className={`customer-deposit-notice${unpaidHandedOverCount === 0 ? ' is-ready' : ''}`}
+        >
+          <b>
+            {unpaidHandedOverCount > 0
+              ? t.missionPaymentsReady
+              : t.missionPaymentsHandedOverPaid}
+          </b>
+          <span>
+            {unpaidHandedOverCount > 0
+              ? t.missionPaymentsReadyBody
+              : t.missionPaymentsHandedOverPaidBody}
+          </span>
         </div>
       ) : (
         <div className="customer-deposit-notice">
@@ -162,8 +300,7 @@ export function InvoiceSection({
       <div className="finance-actions customer-payment-actions">
         {invoice.paidAmount < invoice.depositAmount &&
         legalReady &&
-        !depositExpired &&
-        invoice.status !== 'CANCELLED' ? (
+        !depositExpired ? (
           <>
             <Button
               type="primary"
@@ -176,6 +313,27 @@ export function InvoiceSection({
               <Button
                 disabled={busy}
                 onClick={() => void completeTestDeposit()}
+              >
+                {testPaymentLabel}
+              </Button>
+            ) : null}
+          </>
+        ) : canPayActionableMission &&
+          actionableMilestone &&
+          !missionExpired &&
+          onPayMission ? (
+          <>
+            <Button
+              type="primary"
+              disabled={busy}
+              onClick={() => onPayMission(actionableMilestone.id)}
+            >
+              {t.payMission(formatVnd(actionableMilestone.amount))}
+            </Button>
+            {env.testPaymentsEnabled && onTestPayMission ? (
+              <Button
+                disabled={busy}
+                onClick={() => onTestPayMission(actionableMilestone.id)}
               >
                 {testPaymentLabel}
               </Button>

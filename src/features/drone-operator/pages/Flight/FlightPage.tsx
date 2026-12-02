@@ -1,3 +1,6 @@
+import { subscribeMissionWorkspace } from '../../../mission/realtime/missionWorkspaceUpdates'
+import { hasMissionFlightEnded } from '../../lib/missionFlightLifecycle'
+import { hasInspectionWorkspaceAccess } from '../../../mission/types/permissions'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useI18n } from '../../../../shared/i18n'
@@ -59,7 +62,6 @@ export function FlightPage({
       loadedMissionIdRef.current = null
     }
     let active = true
-    let timer: number | undefined
     const refresh = async () => {
       try {
         const [result, access] = await Promise.all([
@@ -79,15 +81,11 @@ export function FlightPage({
           setPermissions(null)
           setError(t.loadMissionFailed)
         }
-      } finally {
-        if (active) timer = window.setTimeout(() => void refresh(), 2000)
       }
     }
     void refresh()
-    return () => {
-      active = false
-      window.clearTimeout(timer)
-    }
+    const unsubscribe = subscribeMissionWorkspace(missionId, () => void refresh())
+    return () => { active = false; unsubscribe() }
   }, [missionId, t.loadMissionFailed])
 
   const startPostflight = useCallback(async () => {
@@ -135,6 +133,20 @@ export function FlightPage({
     }
   }, [missionId, landingConfirmBusy, startPostflight, t.landingConfirmError])
 
+  const flightClosed = mission && hasMissionFlightEnded({
+    actualEndAt: mission.actualEndAt,
+    completedAt: mission.completedAt,
+    deviceAssignmentStatus: mission.deviceAssignments?.find(a => a.deviceRole === 'MAIN')?.status,
+  })
+  useEffect(() => {
+    if (!flightClosed || !missionId || !mission || !permissions) return
+    const screen = mission.actualEndAt || mission.completedAt
+      ? hasInspectionWorkspaceAccess(permissions) ? 'inspection' : 'missionDetail'
+      : 'postflight'
+    window.location.hash = operatorHref({ screen, missionId })
+  }, [flightClosed, missionId, mission, permissions])
+
+  if (flightClosed) return <FlightOpeningShell />
   if (!missionId) {
     return <FlightOpeningShell />
   }

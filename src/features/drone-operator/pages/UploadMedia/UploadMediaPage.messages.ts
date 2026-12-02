@@ -2,6 +2,10 @@ import { defineMessages } from '../../../../shared/i18n'
 
 export const uploadMediaPageMessages = defineMessages({
   vi: {
+    emptyCorrectionMedia: 'Chưa có tệp đã tải lên. Hãy tải ảnh/video mới để bổ sung hồ sơ.',
+    permissionsLoadFailed: 'Chưa tải được quyền truy cập nhiệm vụ.',
+    loadingUploadContext: 'Đang chuẩn bị khu vực tải tệp…',
+    uploadContextFailed: 'Chưa tải được thông tin để tải tệp. Vui lòng thử lại.',
     attachFailure: (reason: string) => `Tệp được giữ lại. Chưa gắn được bằng chứng: ${reason} Chọn “Gắn bằng chứng” để thử lại; không cần tải tệp lên lần nữa.`,
     stepTitle: 'Tải ảnh/video lên',
     approveEvidence: 'Duyệt bằng chứng',
@@ -73,7 +77,7 @@ export const uploadMediaPageMessages = defineMessages({
     moreActions: 'Thêm thao tác',
     emptyMedia: 'Chưa có ảnh/video trên thiết bị.',
     emptyMediaHelp:
-      'Kết nối Bộ điều khiển bay hoặc tạo ảnh/video trong Nhiệm vụ, rồi làm mới danh sách.',
+      'Kết nối Bộ điều khiển bay hoặc tạo ảnh/video trong nhiệm vụ, rồi làm mới danh sách.',
     emptyFilteredMedia: 'Không có ảnh/video phù hợp với bộ lọc này.',
     showAllMedia: 'Hiện tất cả',
     managerReviewPending: 'Ảnh/video đã tải lên và đang chờ nghiệm thu duyệt.',
@@ -99,7 +103,7 @@ export const uploadMediaPageMessages = defineMessages({
     approveUpload: 'Tải ảnh lên',
     metadataCaptureTime: 'Thời gian từ siêu dữ liệu',
     staffCaptureTime: 'Thời gian Nhân viên xác nhận',
-    addDroneFiles: 'Thêm ảnh/video từ thẻ nhớ drone',
+    addDroneFiles: 'Thêm ảnh/video từ thẻ nhớ thiết bị',
     flightControllerChannel: 'Bộ điều khiển bay',
     staffFileChannel: 'Nhân viên tải từ tệp',
     staffUploadFailure: (reason?: string | null) => reason ? `Tải tệp thất bại: ${reason}` : 'Tải tệp thất bại. Hãy kiểm tra tệp và thử lại thủ công.',
@@ -110,6 +114,10 @@ export const uploadMediaPageMessages = defineMessages({
     deleteFailed: 'Không xóa được ảnh/video',
   },
   en: {
+    emptyCorrectionMedia: 'No uploaded files yet. Upload new photos/videos to correct the dossier.',
+    loadingUploadContext: 'Preparing file upload…',
+    uploadContextFailed: 'Upload information could not be loaded. Please retry.',
+    permissionsLoadFailed: 'Unable to load mission permissions.',
     attachFailure: (reason: string) => `The file is retained. Evidence could not be attached: ${reason} Choose “Attach evidence” to retry without uploading again.`,
     stepTitle: 'Upload media',
     approveEvidence: 'Approve evidence',

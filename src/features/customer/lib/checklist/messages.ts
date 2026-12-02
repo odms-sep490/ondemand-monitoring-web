@@ -2,6 +2,10 @@ import { defineMessages } from '../../../../shared/i18n'
 
 export const checklistMessages = defineMessages({
   vi: {
+    duplicateOriginalLabel: 'Trùng lặp với',
+    reviewReasonLabel: 'Giải thích từ quản lý',
+    reviewNoCharge: 'Không tính phí',
+    reviewNoAssignment: 'Không phân công riêng',
     title: 'Nội dung giám sát',
     hint: 'Danh sách mặc định của dịch vụ được hiển thị bên dưới. Bạn có thể chỉnh sửa, bỏ mục không cần thiết hoặc thêm nội dung riêng; danh sách được chốt khi gửi yêu cầu.',
     compactHint: 'Chọn hạng mục cần làm; số ảnh/video có thể chỉnh khi sửa.',
@@ -13,6 +17,7 @@ export const checklistMessages = defineMessages({
     none: 'Vui lòng chọn ít nhất một hạng mục giám sát hoặc thêm yêu cầu bổ sung.',
     add: 'Thêm nội dung',
     edit: 'Sửa',
+    detailsLabel: 'Chi tiết',
     selectAll: (n: number) => `Chọn tất cả (${n})`,
     deselectAll: 'Bỏ chọn',
     viewLabel: 'Kiểu hiển thị',
@@ -24,6 +29,10 @@ export const checklistMessages = defineMessages({
     searchPlaceholder: 'Tìm nội dung giám sát…',
     noMatch: 'Không có nội dung nào khớp.',
     editRow: (content: string) => `Sửa: ${content}`,
+    showDetails: (content: string) => `Mở chi tiết: ${content}`,
+    hideDetails: (content: string) => `Đóng chi tiết: ${content}`,
+    showDetailsTitle: 'Mở chi tiết thực hiện',
+    hideDetailsTitle: 'Thu gọn chi tiết',
     done: 'Xong',
     emptyContent: 'Chưa có nội dung',
     onDemandService: 'Dịch vụ theo yêu cầu',
@@ -31,7 +40,9 @@ export const checklistMessages = defineMessages({
       'Giá của dịch vụ này sẽ được xem xét và báo giá sau khi quản lý duyệt yêu cầu.',
     priceDuplicate:
       'Không tính phí — yêu cầu đã được bao gồm trong dịch vụ hiện tại.',
-    priceRejected: 'Yêu cầu không được chấp thuận · 0 ₫',
+    priceRejected: 'Yêu cầu bị từ chối',
+    rejectionReason: (reason: string) => `Lý do từ chối: ${reason}`,
+    reviewAccepted: 'Được chấp nhận',
     priceAdditional: 'Dịch vụ bổ sung:',
     pricePending: 'Đang chờ quản lý xem xét giá.',
     showMore: (n: number) => `Xem thêm ${n} nội dung`,
@@ -41,6 +52,20 @@ export const checklistMessages = defineMessages({
     restoreDefault: 'Thêm lại',
     select: (content: string) => `Chọn ${content}`,
     content: (n: number) => `Nội dung giám sát ${n}`,
+    deliverableRequirements: 'Yêu cầu ảnh / video bàn giao',
+    requestedQuantityHint:
+      'Nhập tổng số ảnh/video bạn muốn nhận, đã gồm số lượng trong dịch vụ.',
+    includedQuantityTitle: 'Đã bao gồm trong dịch vụ',
+    extraQuantityTitle: 'Bổ sung ngoài định mức',
+    mediaQuantity: (images: number, videos: number) =>
+      [
+        images > 0 ? `${images} ảnh` : null,
+        videos > 0 ? `${videos} video` : null,
+      ]
+        .filter(Boolean)
+        .join(' · ') || 'Không có',
+    acceptanceFor: (quantity: string) =>
+      `Điều kiện về số lượng khi nghiệm thu: bàn giao đủ ${quantity}.`,
     evidenceCountLabel: 'Số bằng chứng tối thiểu',
     evidenceTypeLabel: 'Loại bằng chứng',
     evidenceCount: (n: number) => `Số bằng chứng tối thiểu cho mục ${n}`,
@@ -85,6 +110,11 @@ export const checklistMessages = defineMessages({
     mandatory: 'Bắt buộc',
     mandatoryHint: 'Nội dung bắt buộc của dịch vụ, không thể bỏ khỏi đơn.',
     quoteTitle: 'Chi phí nội dung giám sát',
+    basePriceLabel: 'Giá gốc',
+    standardAreaLabel: 'Diện tích tiêu chuẩn',
+    actualAreaLabel: 'Diện tích công trình',
+    calculationLabel: 'Cách tính',
+    excessAreaLabel: 'Giá cơ bản và phụ phí diện tích vượt',
     quoteHint:
       'Giá do hệ thống tính từ cấu hình hiện hành; quản lý vẫn xem xét và gửi báo giá cuối cùng.',
     quoteLoading: 'Đang tính giá…',
@@ -95,7 +125,7 @@ export const checklistMessages = defineMessages({
     quoteAddOns: 'Dịch vụ bổ sung',
     quoteAwaiting: 'Chờ quản lý báo giá',
     quoteNote:
-      'Chưa gồm các yếu tố theo từng đơn như quãng đường và diện tích.',
+      'Giá dự toán dùng diện tích thực tế và cấu hình Base Checklist hiện hành; quản lý sẽ xác nhận báo giá cuối cùng.',
     quoteFailed: 'Không thể tính chi phí lúc này.',
     limit: 'Chỉ được chọn tối đa 100 nội dung.',
     loadFailed:
@@ -146,6 +176,10 @@ export const checklistMessages = defineMessages({
     requiredMissing: 'Không thể bỏ nội dung giám sát bắt buộc của dịch vụ.',
   },
   en: {
+    duplicateOriginalLabel: 'Duplicate of',
+    reviewReasonLabel: 'Manager explanation',
+    reviewNoCharge: 'No charge',
+    reviewNoAssignment: 'No separate assignment',
     title: 'Monitoring requirements',
     hint: 'The service defaults are listed below. You can edit them, remove anything you do not need, or add your own; the list is locked when submitted.',
     compactHint:
@@ -159,6 +193,7 @@ export const checklistMessages = defineMessages({
     none: 'Select at least one monitoring item or add a custom requirement.',
     add: 'Add requirement',
     edit: 'Edit',
+    detailsLabel: 'Details',
     selectAll: (n: number) => `Select all (${n})`,
     deselectAll: 'Clear',
     viewLabel: 'Display mode',
@@ -170,6 +205,10 @@ export const checklistMessages = defineMessages({
     searchPlaceholder: 'Search requirements…',
     noMatch: 'No requirement matches.',
     editRow: (content: string) => `Edit: ${content}`,
+    showDetails: (content: string) => `Show details: ${content}`,
+    hideDetails: (content: string) => `Hide details: ${content}`,
+    showDetailsTitle: 'Show work details',
+    hideDetailsTitle: 'Collapse details',
     done: 'Done',
     emptyContent: 'No content yet',
     onDemandService: 'On-demand service',
@@ -177,7 +216,9 @@ export const checklistMessages = defineMessages({
       'The price of this service is reviewed and quoted after the Manager approves the request.',
     priceDuplicate:
       'No charge — this request is already included in the current service.',
-    priceRejected: 'Request not approved · 0 ₫',
+    priceRejected: 'Request rejected',
+    rejectionReason: (reason: string) => `Reason for rejection: ${reason}`,
+    reviewAccepted: 'Accepted',
     priceAdditional: 'Additional service:',
     pricePending: 'Waiting for the Manager to review the price.',
     showMore: (n: number) => `Show ${n} more`,
@@ -187,6 +228,20 @@ export const checklistMessages = defineMessages({
     restoreDefault: 'Add back',
     select: (content: string) => `Select ${content}`,
     content: (n: number) => `Monitoring requirement ${n}`,
+    deliverableRequirements: 'Image / video deliverables',
+    requestedQuantityHint:
+      'Enter the total number of images/videos you want, including the service allowance.',
+    includedQuantityTitle: 'Included in the service',
+    extraQuantityTitle: 'Beyond the service allowance',
+    mediaQuantity: (images: number, videos: number) =>
+      [
+        images > 0 ? `${images} images` : null,
+        videos > 0 ? `${videos} videos` : null,
+      ]
+        .filter(Boolean)
+        .join(' · ') || 'None',
+    acceptanceFor: (quantity: string) =>
+      `Quantity requirement for acceptance: deliver all ${quantity}.`,
     evidenceCountLabel: 'Minimum evidence count',
     evidenceTypeLabel: 'Evidence type',
     evidenceCount: (n: number) => `Minimum evidence count for requirement ${n}`,
@@ -234,6 +289,11 @@ export const checklistMessages = defineMessages({
     mandatory: 'Required',
     mandatoryHint: 'A required item of this service; it cannot be removed.',
     quoteTitle: 'Monitoring requirements cost',
+    basePriceLabel: 'Base price',
+    standardAreaLabel: 'Standard area',
+    actualAreaLabel: 'Project area',
+    calculationLabel: 'Calculation',
+    excessAreaLabel: 'Base price and excess-area charge',
     quoteHint:
       'The price is calculated by the system from the current configuration; a manager still reviews it and sends the final quote.',
     quoteLoading: 'Calculating price…',
@@ -243,7 +303,8 @@ export const checklistMessages = defineMessages({
       `Prices already cover ${n} scheduled visits.`,
     quoteAddOns: 'Add-ons',
     quoteAwaiting: 'Awaiting manager quote',
-    quoteNote: 'Excludes order-specific factors such as distance and area.',
+    quoteNote:
+      'This estimate uses the actual area and current Base Checklist settings; the manager confirms the final quote.',
     quoteFailed: 'Unable to calculate the cost right now.',
     invalidEvidenceType: 'Select a valid evidence type.',
     limit: 'Select at most 100 requirements.',

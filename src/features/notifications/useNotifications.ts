@@ -52,22 +52,6 @@ export function useNotifications() {
   }, [userId])
 
   useEffect(() => {
-    const refreshWhenVisible = () => {
-      if (userId && document.visibilityState === 'visible') query.reload()
-    }
-    const timer = userId
-      ? window.setInterval(refreshWhenVisible, 30_000)
-      : undefined
-    window.addEventListener('focus', refreshWhenVisible)
-    document.addEventListener('visibilitychange', refreshWhenVisible)
-    return () => {
-      if (timer !== undefined) window.clearInterval(timer)
-      window.removeEventListener('focus', refreshWhenVisible)
-      document.removeEventListener('visibilitychange', refreshWhenVisible)
-    }
-  }, [query.reload, userId])
-
-  useEffect(() => {
     if (!userId) return
     return subscribeNotificationRefresh((notification, replay) => {
       if (notification) {
@@ -106,6 +90,7 @@ export function useNotifications() {
   return {
     items,
     readIds,
+    loaded: query.data?.ownerId === userId,
     loading: query.loading,
     error: query.error,
     unreadCount,

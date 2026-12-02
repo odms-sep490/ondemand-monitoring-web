@@ -23,6 +23,8 @@ export type OperatorMission = {
   id: string
   missionCode?: string
   backendStatus?: string
+  flightPermitReusedFromMissionId?: string | null
+  flightPermitReplacementRequired?: boolean
   flightPermitStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | null
   flightPermitUpdatedAt?: string | null
   status: OperatorMissionStatus
@@ -186,6 +188,7 @@ export type MediaFile = {
   validationPending?: boolean
 }
 
+/** Legacy built-in keys or a backend criterion code (admin-configured). */
 export type PostflightItemKey =
   | 'battery_ok'
   | 'motor_ok'
@@ -193,6 +196,7 @@ export type PostflightItemKey =
   | 'gps_ok'
   | 'communication_ok'
   | 'physical_condition_ok'
+  | (string & Record<never, never>)
 
 export type PostflightItem = {
   key: PostflightItemKey

@@ -15,11 +15,13 @@ export function MissionDetailHeader({
   headline,
   canSetup,
   order,
+  onOpenReports,
 }: {
   mission: MissionResponse
   headline: string | null
   canSetup: boolean
   order: OrderDetail | null
+  onOpenReports?: () => void
 }) {
   const { t } = useI18n(missionDetailPageMessages)
   return (
@@ -43,15 +45,38 @@ export function MissionDetailHeader({
           ) : mission.orderId ? (
             <Button disabled>{t.viewOrder}</Button>
           ) : null}
-          {mission.purpose === 'REWORK' && mission.resultRevisionCaseId ? (
-            <Button href={managerHref({
-              screen: 'missionCreate',
-              orderId: mission.orderId,
-              reworkCaseId: mission.resultRevisionCaseId,
-            })}>
-              {t.viewOrderPlan}
+          {mission.inspectionSourceMissionId ? (
+            <Button
+              href={managerHref({
+                screen: 'missionDetail',
+                missionId: mission.inspectionSourceMissionId,
+              })}
+            >
+              {t.viewSourceMission}
             </Button>
           ) : null}
+          <Button
+            href={managerHref(
+              mission.inspectionCorrectionId &&
+                mission.inspectionSourceMissionId
+                ? {
+                    screen: 'inspectionPlanning',
+                    orderId: mission.orderId,
+                    sourceMissionId: mission.inspectionSourceMissionId,
+                    correctionId: mission.inspectionCorrectionId,
+                  }
+                : mission.purpose === 'REWORK' && mission.resultRevisionCaseId
+                  ? {
+                      screen: 'missionCreate',
+                      orderId: mission.orderId,
+                      reworkCaseId: mission.resultRevisionCaseId,
+                    }
+                  : { screen: 'orderReview', orderId: mission.orderId },
+            )}
+          >
+            {t.viewOrderPlan}
+          </Button>
+          <Button onClick={onOpenReports} href={onOpenReports ? undefined : `${managerHref({ screen: 'missionDetail', missionId: mission.id })}?tab=reports`}>{t.tabs.reports}</Button>
           {canSetup ||
           (mission.inspectionCorrectionId &&
             !['COMPLETED', 'FAILED', 'CANCELLED'].includes(mission.status)) ? (

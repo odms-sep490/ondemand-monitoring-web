@@ -4,6 +4,7 @@ import { customerApi } from '../../api/customerApi'
 import { checklistError } from './errors'
 import { checklistMessages } from './messages'
 import { useChecklistQuote } from './useChecklistQuote'
+import { applyChecklistSelection } from './applyChecklistSelection'
 import type { ChecklistQuoteContext } from '../../../../shared/api/checklistPricingApi'
 import {
   EVIDENCE_TYPES,
@@ -14,6 +15,7 @@ import {
   serializeChecklist,
   usesMedia,
   type ChecklistRow,
+  type ChecklistInput,
 } from './types'
 
 type State = {
@@ -30,6 +32,7 @@ const isCount = (value: number) =>
 export function useOrderChecklist(
   serviceId: string,
   pricingContext?: ChecklistQuoteContext,
+  confirmedSelection?: ChecklistInput[],
 ) {
   const { t } = useI18n(checklistMessages)
   const [state, setState] = useState<State | null>(null)
@@ -149,6 +152,19 @@ export function useOrderChecklist(
     return () => controller.abort()
   }, [serviceId, revision])
 
+  const selectionKey = JSON.stringify(confirmedSelection ?? null)
+  const appliedSelection = useRef('')
+  useEffect(() => {
+    if (!confirmedSelection || state?.serviceId !== serviceId || state.status !== 'ready') return
+    const key = serviceId + ':' + revision + ':' + selectionKey
+    if(appliedSelection.current === key) return
+    // Catalog loading may still be adding non-package rows. Wait until every selected ID exists.
+    if(confirmedSelection.some(item => item.sourceChecklistId && !state.rows.some(row => row.sourceChecklistId === item.sourceChecklistId))) return
+    if(confirmedSelection.some(item=>item.sourceChecklistId && state.rows.find(row=>row.sourceChecklistId===item.sourceChecklistId)?.version!==item.expectedChecklistVersion))return
+    appliedSelection.current = key
+    setState(previous => previous?.serviceId === serviceId ? {...previous, rows:applyChecklistSelection(previous.rows,confirmedSelection)} : previous)
+  }, [serviceId, revision, selectionKey, state, confirmedSelection])
+
   const current = state?.serviceId === serviceId ? state : null
   const status = !serviceId ? 'idle' : (current?.status ?? 'loading')
   const rows = current?.rows ?? []
@@ -225,11 +241,12 @@ export function useOrderChecklist(
         }))
       : null
   const selectedMediaTotals = mediaTotals(rows)
-  const quote = useChecklistQuote(serviceId, quoteItems, {
+  const quoteContext = {
     ...(pricingContext ?? {}),
     // Keep the preview inputs identical to the formats buildOrderPayload persists.
     resultFormats: resultFormatsFromMediaTotals(selectedMediaTotals),
-  })
+  }
+  const quote = useChecklistQuote(serviceId, quoteItems, quoteContext)
 
   function change(
     key: string,
@@ -270,6 +287,7 @@ export function useOrderChecklist(
     totalCount: rows.filter((row) => row.packageItem !== false || row.selected)
       .length,
     quote,
+    quoteSelection: quoteItems ? { serviceId, items: quoteItems, ...quoteContext } : null,
     /** Choices and quantities for the backend price quote; null while the form is incomplete. */
     quoteItems: () => quoteItems,
     valid: status === 'ready' && !validation,
@@ -332,4 +350,4 @@ export function useOrderChecklist(
   }
 }
 
-export type OrderChecklistEditorState = ReturnType<typeof useOrderChecklist>
+export type OrderChecklistEditorState = Omit<ReturnType<typeof useOrderChecklist>, 'quoteSelection'>

@@ -65,7 +65,7 @@ export function MediaRemovalAction({
   const submitting = useRef(false)
   if (
     !canRemove ||
-    !item.staffCreated ||
+    !['AVAILABLE', 'PENDING_MANAGER_APPROVAL', 'REJECTED'].includes(item.status) ||
     !item.backendMediaId ||
     typeof item.version !== 'number' ||
     item.status === 'REMOVED'

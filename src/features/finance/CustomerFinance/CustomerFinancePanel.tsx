@@ -1,3 +1,5 @@
+import { shouldRefreshOrder } from '../../notifications/orderNotificationRefresh'
+import { isContractDepositReady } from '../contractPaymentEligibility'
 import { subscribeNotificationRefresh } from '../../notifications/notificationRealtime'
 import { OrderContractPanel } from '../../contract/OrderContractPanel'
 import { Alert, Button, Skeleton } from 'antd'
@@ -11,12 +13,16 @@ import type { CustomerQuote, Invoice, MissionPaymentAllocation } from '../types'
 import '../finance.css'
 import { CardComponent, EmptyState } from '../../../shared/components/antd'
 import { OrderIcon } from '../../manager/components/common/OrderIcon'
-import { isNotFound, messageOf } from './customerFinanceHelpers'
+import { isFinanceCancelled, isNotFound, messageOf } from './customerFinanceHelpers'
 import { QuoteSection } from './components/QuoteSection'
 import { InvoiceSection, InvoiceSummary } from './components/InvoiceSection'
 import { RefundStatusSection } from './components/RefundStatusSection'
 import { refundApi, type RefundResponse } from '../refundApi'
 import { MissionPaymentMilestonesSection } from './components/MissionPaymentMilestonesSection'
+import {
+  getActionableHandedOverMilestones,
+  getHandedOverMissionMilestones,
+} from '../missionMilestoneUtils'
 
 export type CustomerFinanceState = {
   quote: CustomerQuote | null
@@ -113,7 +119,8 @@ export function CustomerFinancePanel({
     if (invoiceResult.status === 'fulfilled') setInvoice(invoiceResult.value)
     else if (isNotFound(invoiceResult.reason)) setInvoice(null)
     else setError(messageOf(invoiceResult.reason, t))
-    if (invoiceResult.status === 'fulfilled') {
+    // A null invoice means the quote is not accepted yet, so there are no payment milestones either.
+    if (invoiceResult.status === 'fulfilled' && invoiceResult.value) {
       setMissionPaymentsLoading(true)
       setMissionPaymentsError(null)
       try {
@@ -148,9 +155,9 @@ export function CustomerFinancePanel({
     void load()
   }, [load])
 
-  useEffect(() => subscribeNotificationRefresh((_notification, replay) => {
-    if (!replay) void load()
-  }), [load])
+  useEffect(() => subscribeNotificationRefresh((notification, replay) => {
+    if (!replay && shouldRefreshOrder(notification, orderId)) void load()
+  }), [load, orderId])
 
   useEffect(() => {
     if (!active || !invoice) return
@@ -170,16 +177,7 @@ export function CustomerFinancePanel({
     }
 
     refreshWhenVisible()
-    const intervalId = window.setInterval(refreshWhenVisible, 15_000)
-    window.addEventListener('focus', refreshWhenVisible)
-    document.addEventListener('visibilitychange', refreshWhenVisible)
-
-    return () => {
-      controller.abort()
-      window.clearInterval(intervalId)
-      window.removeEventListener('focus', refreshWhenVisible)
-      document.removeEventListener('visibilitychange', refreshWhenVisible)
-    }
+    return () => controller.abort()
   }, [active, invoice?.id, orderId, refreshMissionPayments])
 
   useEffect(() => {
@@ -206,7 +204,7 @@ export function CustomerFinancePanel({
   // The payment type is part of InvoiceSection's onPay contract; only deposits exist today.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async function pay(_type: 'deposit') {
-    if (!invoice || (invoice.contractRequired && !invoice.contractConfirmedAt))
+    if (!invoice || !isContractDepositReady(invoice))
       return
     setBusy(true)
     setError(null)
@@ -221,7 +219,7 @@ export function CustomerFinancePanel({
   }
 
   async function completeTestPayment() {
-    if (!invoice || (invoice.contractRequired && !invoice.contractConfirmedAt))
+    if (!invoice || !isContractDepositReady(invoice))
       return
     setBusy(true)
     setError(null)
@@ -274,18 +272,33 @@ export function CustomerFinancePanel({
     return messageOf(cause, t)
   }
 
+  const cancelled = isFinanceCancelled(invoice, quote)
   const showQuote = section !== 'payment'
   const showPayment = section !== 'quote'
+  const handedOverMilestones = getHandedOverMissionMilestones(missionPayments)
+  const actionableMilestones =
+    getActionableHandedOverMilestones(missionPayments)
+  const unpaidHandedOverCount = actionableMilestones.length
+  const primaryActionableMilestone = actionableMilestones[0] ?? null
+  const invoiceSummaryContent = invoice ? (
+    <InvoiceSummary invoice={invoice} />
+  ) : null
 
-  const invoiceContent = invoice ? (
+  const invoiceContent = invoice ? cancelled ? (
+    <Alert type="info" showIcon message={t.orderCancelled} description={t.cancelledPaymentBody} />
+  ) : (
     <>
-      {invoice.contractRequired && !invoice.contractConfirmedAt && onOpenContract ? (
-        <Alert
-          type="info"
-          showIcon
-          message={t.contractRequiredForPayment}
-          action={<Button onClick={onOpenContract}>{t.openContract}</Button>}
-        />
+      {!isContractDepositReady(invoice) && onOpenContract ? (
+        <div className="customer-contract-gate-box">
+          <Alert
+            type="info"
+            showIcon
+            message={t.contractRequiredForPayment}
+          />
+          <Button block onClick={onOpenContract}>
+            {t.openContract}
+          </Button>
+        </div>
       ) : null}
       <InvoiceSection
         invoice={invoice}
@@ -295,11 +308,28 @@ export function CustomerFinancePanel({
         completeTestDeposit={completeTestPayment}
         testPaymentLabel={t.testPayment}
         refreshExpired={() => void load()}
+        handedOverCount={handedOverMilestones.length}
+        unpaidHandedOverCount={unpaidHandedOverCount}
+        actionableMilestone={primaryActionableMilestone}
+        onPayMission={(milestoneId) => void payMission(milestoneId)}
+        onTestPayMission={(milestoneId) => void completeTestMission(milestoneId)}
       />
     </>
   ) : null
 
   if (section === 'contract') {
+    const hasOutstandingDeposit =
+      invoice &&
+      (invoice.status === 'ISSUED' || invoice.status === 'PARTIALLY_PAID') &&
+      !invoice.orderCancellationReason &&
+      invoice.depositStatus !== 'DEPOSIT_PAID' &&
+      invoice.paidAmount < invoice.depositAmount
+    const proceedToPayment = legalReady && hasOutstandingDeposit && onOpenPayment
+      ? () => {
+          void load()
+          onOpenPayment()
+        }
+      : undefined
     return (
       <CardComponent title={t.contractTitle}>
         {loading && !invoice ? <Skeleton active paragraph={{ rows: 3 }} /> : (
@@ -307,7 +337,8 @@ export function CustomerFinancePanel({
             <OrderContractPanel
               orderId={orderId}
               mode="customer"
-              onProceedToPayment={onOpenPayment}
+              onProceedToPayment={proceedToPayment}
+              onUpdated={() => void load()}
               onConfirmed={invoice.contractConfirmedAt ? undefined : () => void load()}
             />
           ) : (
@@ -400,18 +431,13 @@ export function CustomerFinancePanel({
               : t.title
         }
         icon={<OrderIcon name="tag" size={16} />}
-        extra={
-          quote ? (
-            <span className="finance-status">
-              {t.quoteVersion(quote.version)}
-            </span>
-          ) : null
-        }
       >
-        {invoice?.status !== 'PAID' && <p className="customer-finance-desc">
-          {section === 'payment' ? t.paymentDescription : t.description}
-        </p>}
-        {showPayment && invoice && invoice.paidAmount > 0 ? (
+        {invoice?.status !== 'PAID' && (
+          <p className="customer-finance-desc">
+            {section === 'payment' ? t.paymentDescription : t.description}
+          </p>
+        )}
+        {section === 'payment' && invoice ? (
           <InvoiceSummary invoice={invoice} />
         ) : null}
         {section === 'payment' && !invoice ? (
@@ -431,11 +457,15 @@ export function CustomerFinancePanel({
             accept={accept}
             refreshExpired={() => void load()}
             paymentContent={showPayment ? invoiceContent : null}
+            paymentSummaryContent={
+              section === 'all' ? invoiceSummaryContent : null
+            }
           />
         ) : null}
 
         {showPayment && (!showQuote || !quote) && invoice ? (
           <div className="customer-invoice-standalone">
+            {section === 'all' && !quote ? invoiceSummaryContent : null}
             {invoiceContent}
           </div>
         ) : null}
@@ -466,11 +496,16 @@ export function CustomerFinancePanel({
         <MissionPaymentMilestonesSection
           key={invoice.id}
           invoiceId={invoice.id}
+          invoiceNumber={invoice.invoiceNumber}
+          issuedAt={invoice.issuedAt}
+          depositExpiresAt={invoice.depositExpiresAt}
           paidAmount={invoice.paidAmount}
           depositAmount={invoice.depositAmount}
-          depositPaid={invoice.depositStatus != null
-            ? invoice.depositStatus === 'DEPOSIT_PAID'
-            : invoice.paidAmount >= invoice.depositAmount}
+          depositPaid={
+            invoice.depositStatus != null
+              ? invoice.depositStatus === 'DEPOSIT_PAID'
+              : invoice.paidAmount >= invoice.depositAmount
+          }
           allocation={missionPayments}
           loading={missionPaymentsLoading}
           error={missionPaymentsError}

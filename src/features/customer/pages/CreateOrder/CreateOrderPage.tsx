@@ -3,7 +3,7 @@ import { BorderOutlined, EnvironmentOutlined } from '@ant-design/icons'
 import { useEffect, useRef, useState } from 'react'
 
 import { ErrorState, LoadingState } from '../../components/common/StateView'
-import { Modal, PageHeader } from '../../components/common/ui'
+import { Modal } from '../../components/common/ui'
 import { useI18n } from '../../../../shared/i18n'
 import { customerHref } from '../../routes'
 import { ConfirmSubmitModal } from './components/ConfirmSubmitModal'
@@ -13,8 +13,9 @@ import { LocationStep } from './components/LocationStep'
 import { ReviewStep } from './components/ReviewStep'
 import { ScheduleStep } from './components/ScheduleStep'
 import { ServiceStep } from './components/ServiceStep'
+import { MiMiFloatingVoiceAgent } from './components/MiMiFloatingVoiceAgent'
+import { validateStep } from '../../lib/createOrder/validators'
 import { SiteDetailsStep } from './components/SiteDetailsStep'
-import { StepTabs } from './components/StepTabs'
 import { WizardFooter } from './components/WizardFooter'
 import { createOrderPageMessages } from './CreateOrderPage.messages'
 import './CreateOrder.css'
@@ -128,6 +129,7 @@ export function CreateOrderPage() {
       <CreatedSuccess
         orderId={submit.createdId}
         orderCode={submit.createdCode}
+        assistantSuccess={Boolean(form.orderAgentSessionId)}
       />
     )
   }
@@ -148,6 +150,9 @@ export function CreateOrderPage() {
               : null
         }
         summary={stepTwoSummary}
+        cancelLabel={t.cancel}
+        cancelDisabled={submit.submitting}
+        onCancel={openLeaveConfirmation}
         onBack={wizard.back}
         onNext={wizard.next}
         onSubmit={openSubmitConfirmation}
@@ -155,43 +160,10 @@ export function CreateOrderPage() {
     </nav>
   )
 
-  return (
-    <div
-      ref={pageRef}
-      className={`cus-page co-page${step === 6 ? ' is-review-step' : ''}`}
-    >
-      <div className="co-create-hero">
-        <PageHeader
-          title={step === 6 ? t.reviewTitle : t.pageTitle}
-          subtitle={step === 6 ? t.reviewSubtitle : t.pageSubtitle}
-          actions={
-            <Button
-              disabled={submit.submitting}
-              onClick={openLeaveConfirmation}
-            >
-              {t.cancel}
-            </Button>
-          }
-        />
-      </div>
-      <StepTabs
-        step={step}
-        reached={wizard.reached}
-        labels={t.stepLabels}
-        onSelect={wizard.goTo}
-      />
-
-      {meta.loading && !meta.services.length && <LoadingState />}
-      {Boolean(meta.error) && (
-        <ErrorState
-          title={t.metaErrorTitle}
-          error={meta.error}
-          onRetry={meta.reload}
-        />
-      )}
-
+  function renderOrderStep(step: Step) { return <>
       {step === 1 && (
         <ServiceStep
+          selection={checklist.quoteSelection}
           form={form}
           errors={f.errors}
           update={f.update}
@@ -211,6 +183,7 @@ export function CreateOrderPage() {
           selectedCount={checklist.selectedCount}
           packageSelectedCount={packageSelectedCount}
           packageCount={packageChecklists.length}
+          mediaTotals={checklist.mediaTotals}
           additionalChecklists={additionalChecklists}
           valid={checklist.valid}
           pricingEstimate={estimate}
@@ -218,6 +191,7 @@ export function CreateOrderPage() {
           checklist={
             <ChecklistEditor
               variant="compact"
+              expandableRows
               quote
               checklist={checklist}
               disabled={submit.submitting}
@@ -227,7 +201,11 @@ export function CreateOrderPage() {
         />
       )}
       {step === 4 && (
-        <SiteDetailsStep form={form} errors={f.errors} update={f.update} />
+        <SiteDetailsStep
+          form={form}
+          errors={f.errors}
+          update={f.update}
+        />
       )}
       {step === 5 && (
         <ScheduleStep
@@ -260,6 +238,109 @@ export function CreateOrderPage() {
         />
       )}
 
+</> }
+  return (
+    <div
+      ref={pageRef}
+      className={`cus-page co-page${step === 1 ? ' is-service-selection' : ''}${step === 3 ? ' is-content-step' : ''}${step === 6 ? ' is-review-step' : ''}`}
+    >
+      <h1 className="odm-visually-hidden">
+        {step === 6 ? t.reviewTitle : t.pageTitle}
+      </h1>
+
+      {meta.loading && !meta.services.length && <LoadingState />}
+      {Boolean(meta.error) && (
+        <ErrorState
+          title={t.metaErrorTitle}
+          error={meta.error}
+          onRetry={meta.reload}
+        />
+      )}
+
+      <MiMiFloatingVoiceAgent
+        form={form}
+        setForm={f.setForm}
+        step={step}
+        onOpenStep={f.setStep}
+        services={meta.services}
+        preferredTimes={meta.preferredTimes}
+        stepValidity={Object.fromEntries(([1, 2, 3, 4, 5, 6] as Step[]).map((target) => [target,
+          Object.keys(validateStep(target, form, { monitoringValid: form.locationStatus === 'confirmed', blockedZoneNames: [] }, t.validation)).length === 0 && (target < 3 || checklist.valid),
+        ]))}
+        checklistValid={checklist.valid}
+        onRequestFinalConfirm={openSubmitConfirmation}
+        checklistActions={{
+          checklistSelectAll: () => {
+            if (checklist.status !== 'ready') return null
+            const rows = checklist.rows.filter((row) => !row.selected && row.packageItem !== false)
+            rows.forEach((row) => checklist.change(row.key, { selected: true }))
+            return rows.length
+          },
+          checklistClearAll: () => {
+            if (checklist.status !== 'ready') return null
+            const rows = checklist.rows.filter((row) => row.selected && !row.mandatory)
+            rows.forEach((row) => checklist.change(row.key, { selected: false }))
+            return rows.length
+          },
+          checklistSelectMandatoryOnly: () => {
+            if (checklist.status !== 'ready') return null
+            let changed = 0
+            checklist.rows.forEach((row) => {
+              const shouldSelect = row.mandatory === true || row.packageItem === true
+              if (row.selected !== shouldSelect) {
+                checklist.change(row.key, { selected: shouldSelect })
+                changed += 1
+              }
+            })
+            return changed
+          },
+          checklistToggleItem: (index: number | undefined, keyword: string | undefined, selected: boolean) => {
+            if (checklist.status !== 'ready') return null
+            const rows = checklist.rows
+            if (index !== undefined) {
+              const row = rows[index]
+              if (!row) return null
+              if (row.mandatory && !selected) return 0
+              checklist.change(row.key, { selected })
+              return 1
+            }
+            if (keyword) {
+              const q = keyword.toLowerCase()
+              const matched = rows.filter((r) => r.content.toLowerCase().includes(q))
+              if (!matched.length) return null
+              matched.forEach((r) => {
+                if (!(r.mandatory && !selected)) checklist.change(r.key, { selected })
+              })
+              return matched.length
+            }
+            return null
+          },
+          checklistSetImages: (count: number) => {
+            if (checklist.status !== 'ready') return null
+            const rows = checklist.rows.filter(
+              (row) => row.selected && row.requestedImageCount !== count,
+            )
+            rows.forEach((row) =>
+              checklist.change(row.key, {
+                requestedImageCount: count,
+              }),
+            )
+            return rows.length
+          },
+          checklistSetVideos: (count: number) => {
+            if (checklist.status !== 'ready') return null
+            const rows = checklist.rows.filter((row) => row.selected && row.requiredEvidenceType !== 'IMAGE_AND_VIDEO' && row.requestedVideoCount !== count)
+            rows.forEach((row) => checklist.change(row.key, {
+              requestedVideoCount: count,
+              ...(count === 0 && row.requestedImageCount < 1 && row.includedImageCount + row.includedVideoCount > 0
+                ? { requestedImageCount: Math.max(1, row.includedImageCount) }
+                : {}),
+            }))
+            return rows.length
+          },
+        }}
+      />
+      {renderOrderStep(step)}
       {f.submitError && !submit.confirmOpen && (
         <div className="co-notice is-danger" role="alert">
           {f.submitError}
@@ -308,3 +389,4 @@ export function CreateOrderPage() {
     </div>
   )
 }
+

@@ -4,14 +4,17 @@ export const customerFinancePanelMessages = defineMessages({
   vi: {
     quoteTitle: 'Duyệt & báo giá',
     contractTitle: 'Hợp đồng',
-    contractRequiredForPayment: 'Hoàn tất xác nhận hợp đồng để thanh toán tiền cọc.',
+    orderCancelled: 'Đơn hàng đã hủy',
+    cancelledPaymentBody: 'Đơn hàng đã dừng xử lý. Không cần ký hợp đồng hoặc thanh toán thêm cho đơn hàng này.',
+    contractRequiredForPayment:
+      'Chờ quản lý xác nhận hợp đồng trước khi thanh toán tiền cọc.',
     openContract: 'Xem hợp đồng',
     contractPending: 'Hợp đồng sẽ hiển thị sau khi bạn chấp nhận báo giá.',
     contractNotRequired: 'Đơn hàng này không yêu cầu hợp đồng.',
     paymentTitle: 'Thanh toán',
     paymentPending: 'Chưa có thông tin thanh toán',
     paymentDescription:
-      'Chấp nhận báo giá, hoàn tất hợp đồng và thanh toán cọc trước khi lập kế hoạch.',
+      'Chấp nhận báo giá, chờ quản lý xác nhận hợp đồng rồi thanh toán cọc. Nhiệm vụ chỉ được triển khai khi hợp đồng được xác nhận và đã đủ cọc.',
     title: 'Báo giá và thanh toán',
     description: 'Giá do quản lý xác nhận theo nội dung đơn hàng.',
     loading: 'Đang tải báo giá...',
@@ -31,7 +34,7 @@ export const customerFinancePanelMessages = defineMessages({
     quoteVersion: (version: number) => `Báo giá v${version}`,
     apiErrors: {
       CONTRACT_NOT_CONFIRMED:
-        'Cần quản lý xác nhận hợp đồng trước khi thanh toán cọc.',
+        'Hợp đồng cần được quản lý xác nhận trước khi thanh toán cọc.',
       INVOICE_ALREADY_PAID: 'Hóa đơn này đã được thanh toán đầy đủ.',
       INVOICE_NOT_PAYABLE: 'Hóa đơn hiện không thể thanh toán.',
       DEPOSIT_ALREADY_SATISFIED: 'Khoản đặt cọc đã được thanh toán.',
@@ -43,14 +46,17 @@ export const customerFinancePanelMessages = defineMessages({
   en: {
     quoteTitle: 'Quote',
     contractTitle: 'Contract',
-    contractRequiredForPayment: 'Complete contract confirmation before paying the deposit.',
+    orderCancelled: 'Order cancelled',
+    cancelledPaymentBody: 'This order is closed. No further contract signing or payment is required.',
+    contractRequiredForPayment:
+      'Wait for manager confirmation of the contract before paying the deposit.',
     openContract: 'View contract',
     contractPending: 'The contract will appear after you accept the quote.',
     contractNotRequired: 'This order does not require a contract.',
     paymentTitle: 'Payment',
     paymentPending: 'No payment information yet',
     paymentDescription:
-      'Accept the quote, complete the contract and pay the deposit before planning begins.',
+      'Accept the quote, submit the signed contract and pay the deposit. Mission deployment requires both contract confirmation and sufficient deposit.',
     title: 'Quote and payment',
     description: 'Pricing is confirmed for the items in this order.',
     loading: 'Loading quote…',
@@ -70,7 +76,7 @@ export const customerFinancePanelMessages = defineMessages({
     quoteVersion: (version: number) => `Quote v${version}`,
     apiErrors: {
       CONTRACT_NOT_CONFIRMED:
-        'The manager must confirm the contract before the deposit can be paid.',
+        'Wait for manager confirmation of the contract before paying the deposit.',
       INVOICE_ALREADY_PAID: 'This invoice has already been paid in full.',
       INVOICE_NOT_PAYABLE: 'This invoice cannot be paid right now.',
       DEPOSIT_ALREADY_SATISFIED: 'The deposit has already been paid.',

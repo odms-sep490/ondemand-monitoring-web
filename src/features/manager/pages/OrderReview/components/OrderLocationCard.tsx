@@ -11,12 +11,12 @@ import type { OrderDetail } from '../../../types/orders'
 import type { OrderReviewMessages } from '../OrderReviewPage.messages'
 import { estimatedAreaHa } from '../../../components/common/format'
 import { OrderIcon } from '../../../components/common/OrderIcon'
+import { OrderAreaFilesSection } from '../../../components/common/OrderSiteVerificationCard'
 import { resolveOrderGpsCenter } from '../../../components/common/orderGps'
 import { Button } from '../../../../../shared/components/ui'
 import { useI18n } from '../../../../../shared/i18n'
 import { orderLocationCardMessages } from './OrderLocationCard.messages'
 import { preferredRangeLabel } from '../../../lib/viLabels'
-import { text } from '../../../components/common/requestDetailHelpers'
 
 function useLeafletOrderMap(order: OrderDetail, showServiceArea: boolean) {
   const container = useRef<HTMLDivElement>(null)
@@ -61,7 +61,15 @@ function useLeafletOrderMap(order: OrderDetail, showServiceArea: boolean) {
 
     map.current = instance
     const resizeTimer = window.setTimeout(() => instance.invalidateSize(), 0)
+    let resizeFrame = 0
+    const observer = new ResizeObserver(() => {
+      window.cancelAnimationFrame(resizeFrame)
+      resizeFrame = window.requestAnimationFrame(() => instance.invalidateSize({ pan: false }))
+    })
+    observer.observe(container.current)
     return () => {
+      observer.disconnect()
+      window.cancelAnimationFrame(resizeFrame)
       window.clearTimeout(resizeTimer)
       instance.remove()
       map.current = null
@@ -252,18 +260,6 @@ export function OrderLocationCard({
                 <dd>{order.serviceName}</dd>
               </div>
             ) : null}
-            {order.flightPurpose ? (
-              <div className="odm-or-location-metric">
-                <dt>{t.flightPurpose}</dt>
-                <dd>{text(order.flightPurpose)}</dd>
-              </div>
-            ) : null}
-            {order.altitudeM != null ? (
-              <div className="odm-or-location-metric">
-                <dt>{t.flightAltitude}</dt>
-                <dd>{order.altitudeM} m</dd>
-              </div>
-            ) : null}
             <div className="odm-or-location-metric">
               <dt>{t.centerCoords}</dt>
               <dd>
@@ -337,6 +333,14 @@ export function OrderLocationCard({
             <span className="odm-or-area-address-label">{tl.areaAddress}</span>
             <strong>{areaAddress}</strong>
           </span>
+        </div>
+      ) : null}
+      {showAreaAddress && order.areaFiles && order.areaFiles.length > 0 ? (
+        <div className="odm-or-location-area-files">
+          <OrderAreaFilesSection
+            areaFiles={order.areaFiles}
+            downloadLabel={t.download}
+          />
         </div>
       ) : null}
     </section>

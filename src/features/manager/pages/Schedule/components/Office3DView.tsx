@@ -1,3 +1,4 @@
+import {missionPlanningReturnHref} from '../../../lib/missionPlanningReturn'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import {
@@ -15,6 +16,7 @@ import {
   AimOutlined,
   CompressOutlined,
   SendOutlined,
+  SettingOutlined,
 } from '@ant-design/icons'
 import { Alert, Button, Empty, Select, Skeleton, Tag, Tooltip } from 'antd'
 import * as THREE from 'three'
@@ -27,11 +29,13 @@ import type { AvailableOperator } from '../../../../staff/api/operatorApi'
 import { getMissionStatusLabel } from '../../../../../shared/lib/statusTone'
 import type { MissionCalendarItem } from '../../../types/missions'
 import type { MissionStatus } from '../../../../../shared/types/domain'
-import { managerHref } from '../../../routes'
 import { getVisibleMissionStaffAssignments } from '../../../lib/missionStaffAssignments'
 import { StaffMissionActivity } from './StaffMissionActivity'
 import { OfficeMissionAssignmentPanel } from './OfficeMissionAssignmentPanel'
+import { OfficeTechnicalRoleModal } from './OfficeTechnicalRoleModal'
 import { resolveOfficeArea } from './officeBusiness'
+import { maintenanceWorkflowApi } from '../../../../maintenance-workflow/api/maintenanceWorkflowApi'
+import type { QualifiedTechnicalOption } from '../../../../maintenance-workflow/types'
 import './office3d.scss'
 
 type OfficePerson = {
@@ -160,7 +164,7 @@ const ROOM_BUSINESS_INFO: Record<Room['id'], { vi: string; en: string; roles?: s
   technical: {
     vi: 'Khu bảo trì, gắn với vai trò Bảo trì trên các phân công mission đang hoạt động.',
     en: 'Maintenance area, mapped to Maintainer on active mission assignments.',
-    roles: ['MAINTAINER'],
+    roles: ['MAINTAINER', 'TECHNICAL'],
   },
   inspection: {
     vi: 'Khu kiểm tra thiết bị, gắn với vai trò Nghiệm thu trên phân công mission.',
@@ -1371,15 +1375,20 @@ function collectPeople(
   missions: MissionCalendarItem[],
   manager: ManagerIdentity | null,
   includeMissionId?: string,
+  qualifiedTechnicalIds?: Set<string>,
 ): OfficePerson[] {
   const people = new Map<string, OfficePerson>()
 
   for (const member of staff) {
+    const roles = ['STAFF']
+    if (qualifiedTechnicalIds?.has(member.id)) {
+      roles.push('TECHNICAL')
+    }
     people.set(member.id, {
       id: member.id,
       name: member.fullName,
       email: member.email,
-      roles: ['STAFF'],
+      roles,
       isManager: false,
       missions: [],
     })
@@ -1475,7 +1484,8 @@ function roleLabel(role: string, isEnglish: boolean) {
     STAFF: { vi: 'Nhân sự', en: 'Staff' },
     PILOT: { vi: 'Phi công', en: 'Pilot' },
     OPERATOR: { vi: 'Vận hành', en: 'Operator' },
-    MAINTAINER: { vi: 'Bảo trì', en: 'Maintenance' },
+    MAINTAINER: { vi: 'Kiểm tra sau bay', en: 'Postflight' },
+    TECHNICAL: { vi: 'Kỹ thuật bảo trì', en: 'Maintenance Tech' },
     INSPECTOR: { vi: 'Nghiệm thu', en: 'Inspector' },
   }
   const label = labels[role]
@@ -1563,8 +1573,32 @@ export function Office3DView({
   const [teamRailVisible, setTeamRailVisible] = useState(true)
   const [department, setDepartment] = useState<'all' | 'flight' | 'technical' | 'management' | 'shared'>('all')
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [technicalModalOpen, setTechnicalModalOpen] = useState(false)
+  const [qualifiedTechnicals, setQualifiedTechnicals] = useState<QualifiedTechnicalOption[]>([])
+  const [qualifiedLoading, setQualifiedLoading] = useState(false)
   const animationsPausedRef = useRef(animationsPaused)
   const followPersonIdRef = useRef(followPersonId)
+
+  const refreshQualifiedTechnicals = useCallback(async () => {
+    setQualifiedLoading(true)
+    try {
+      const list = await maintenanceWorkflowApi.listQualifiedTechnicals()
+      setQualifiedTechnicals(list)
+    } catch {
+      // Keep office usable even if maintenance technicals endpoint is temporarily unavailable.
+    } finally {
+      setQualifiedLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refreshQualifiedTechnicals()
+  }, [refreshQualifiedTechnicals])
+
+  const qualifiedTechnicalIds = useMemo(
+    () => new Set(qualifiedTechnicals.map((item) => item.id)),
+    [qualifiedTechnicals],
+  )
 
   const activeMissions = useMemo(
     () => missions.filter((mission) => ACTIVE_WORK_STATUSES.has(mission.status)),
@@ -1578,8 +1612,8 @@ export function Office3DView({
     ]
   }, [activeMissions, assignmentMission])
   const people = useMemo(
-    () => collectPeople(staff, peopleMissions, manager, assignmentMissionId),
-    [staff, peopleMissions, manager, assignmentMissionId],
+    () => collectPeople(staff, peopleMissions, manager, assignmentMissionId, qualifiedTechnicalIds),
+    [staff, peopleMissions, manager, assignmentMissionId, qualifiedTechnicalIds],
   )
   const visiblePeople = useMemo(() => people.filter((item) => {
     if (department === 'all') return true
@@ -2065,19 +2099,7 @@ export function Office3DView({
               loading={assignmentLoading}
               canEdit={assignmentCanEdit}
               replacementStaffId={assignmentReplaceStaffId}
-              returnToHref={
-                assignmentReturnOrderId
-                  ? managerHref({
-                      screen: 'orderReview',
-                      orderId: assignmentReturnOrderId,
-                    })
-                  : assignmentMissionId
-                    ? managerHref({
-                        screen: 'missionDetail',
-                        missionId: assignmentMissionId,
-                      })
-                    : undefined
-              }
+              returnToHref={missionPlanningReturnHref(assignmentMission, assignmentMissionId, assignmentReturnOrderId)}
               lang={lang}
               selectedStaffId={assignmentSelectedStaffId}
               onSelectedStaffChange={setAssignmentSelectedStaffId}
@@ -2192,7 +2214,29 @@ export function Office3DView({
                   <span className="mgr-office-title-icon"><TeamOutlined /></span>
                   <h3>{copy.people}</h3>
                 </div>
-                <Tag>{people.length}</Tag>
+                <div className="mgr-office-rail-title-actions">
+                  <Tooltip
+                    title={
+                      isEnglish
+                        ? 'Assign or remove Maintenance Technical role anytime without waiting for a mission'
+                        : 'Gán hoặc gỡ vai trò Kỹ thuật bảo trì bất cứ lúc nào, không cần đợi mission'
+                    }
+                  >
+                    <Button
+                      type="primary"
+                      size="small"
+                      className="mgr-office-tech-btn"
+                      icon={<SettingOutlined />}
+                      onClick={() => {
+                        setTechnicalModalOpen(true)
+                        void refreshQualifiedTechnicals()
+                      }}
+                    >
+                      {isEnglish ? 'Assign Technical' : 'Gán Kỹ thuật'}
+                    </Button>
+                  </Tooltip>
+                  <Tag>{people.length}</Tag>
+                </div>
               </div>
               {people.length === 0 ? (
                 <Empty
@@ -2263,6 +2307,18 @@ export function Office3DView({
           )}
         </aside>}
       </div>
+      <OfficeTechnicalRoleModal
+        open={technicalModalOpen}
+        onClose={() => setTechnicalModalOpen(false)}
+        staff={staff}
+        qualifiedTechnicals={qualifiedTechnicals}
+        loading={qualifiedLoading}
+        lang={locale}
+        onChanged={async () => {
+          await refreshQualifiedTechnicals()
+          onAssignmentChanged?.()
+        }}
+      />
     </section>
   )
 }

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   resetHttpTransport,
@@ -149,4 +149,28 @@ describe('ordersApi (mock mode)', () => {
     await expect(ordersApi.getOrderForMission('completed-order', undefined, 'REWORK'))
       .resolves.toMatchObject({ id: 'completed-order', code: 'ORD-DONE' })
   })
+})
+
+it.each(['IN_PROGRESS','COMPLETED'])('prefills Customer rework planning while Order is %s',async status=>{
+ const get=vi.spyOn(ordersApi,'getOrder').mockResolvedValue({id:'order',status,customer:{fullName:'Customer'},checklistItems:[]} as never)
+ try {expect((await ordersApi.getOrderForMission('order',undefined,'REWORK')).id).toBe('order')}finally{get.mockRestore()}
+})
+
+it('preserves commercial review decisions through the real Order DTO and Mission brief adapters', async () => {
+  const rows = ['INCLUDED', 'ADDITIONAL', 'DUPLICATE', 'REJECTED'].map((reviewStatus, displayOrder) => ({
+    id: `item-${displayOrder}`, content: `Request ${displayOrder}`, displayOrder,
+    sourceType: 'CUSTOMER_CUSTOM', sourceChecklistId: null, reviewStatus,
+    duplicateOfItemId: reviewStatus === 'DUPLICATE' ? 'item-0' : null,
+    duplicateOfItemContent: reviewStatus === 'DUPLICATE' ? 'Request 0' : null,
+  }))
+  setHttpTransport(async () => new Response(JSON.stringify({ success: true, data: {
+    id: 'order', customerName: 'Customer', orderStatus: 'APPROVED', checklistItems: rows,
+  } }), { status: 200 }))
+  try {
+    const detail = await ordersApi.getOrder('order')
+    const brief = await ordersApi.getOrderForMission('order')
+    expect(detail.checklistItems?.map(item => item.reviewStatus)).toEqual(['INCLUDED', 'ADDITIONAL', 'DUPLICATE', 'REJECTED'])
+    expect(brief.checklistItems?.map(item => item.reviewStatus)).toEqual(['INCLUDED', 'ADDITIONAL', 'DUPLICATE', 'REJECTED'])
+    expect(brief.checklistItems?.[2].duplicateOfItemId).toBe('item-0')
+  } finally { resetHttpTransport() }
 })

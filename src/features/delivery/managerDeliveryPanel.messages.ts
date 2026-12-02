@@ -2,15 +2,18 @@ import { defineMessages } from '../../shared/i18n'
 
 export const managerDeliveryPanelMessages = defineMessages({
   vi: {
+    customerFeedback: 'Phản hồi khách hàng',
+    decisionHeading: 'Quyết định xử lý',
+    decisionReasonPlaceholder: 'Nêu căn cứ xác định phạm vi và phương án xử lý…',
+    decisionInstructionsPlaceholder: 'Mô tả nội dung cần chỉnh sửa hoặc thực hiện lại…',
     inspectorPublication:
       'Nghiệm thu viên chọn media và xác nhận nghiệm thu từng nhiệm vụ. Kết quả được tự gửi ngay cho từng nhiệm vụ đã nghiệm thu.',
     loadFailed: 'Không tải được thông tin bàn giao.',
     actionFailed: 'Thao tác thất bại.',
     eyebrow: 'Quy trình bàn giao',
     title: 'Bàn giao kết quả',
-    intro:
-      'Khách xem kết quả, xác nhận và thanh toán để nhận tệp gốc.',
-    revisionTitle: 'khách hàng yêu cầu chỉnh sửa',
+    intro: 'Khách xem kết quả, xác nhận và thanh toán để nhận tệp gốc.',
+    revisionTitle: 'Khách hàng yêu cầu chỉnh sửa',
     processingTitle: 'Chưa thể gửi bản xem trước',
     processingText:
       'Hãy duyệt toàn bộ kết quả nhiệm vụ trước khi gửi cho khách hàng.',
@@ -34,7 +37,7 @@ export const managerDeliveryPanelMessages = defineMessages({
     sendResults: (n: number) => `Gửi kết quả cho khách hàng (${n})`,
     sentTitle: 'Đã gửi kết quả cho khách hàng',
     sentText: 'Đang chờ khách hàng xem và phản hồi kết quả.',
-    acceptedTitle: 'khách hàng đã chấp nhận kết quả',
+    acceptedTitle: 'Khách hàng đã chấp nhận kết quả',
     acceptedText: 'Kiểm tra trạng thái hóa đơn trước khi bàn giao tệp gốc.',
     paymentConfirmed: 'Sẵn sàng bàn giao',
     originalsReady:
@@ -91,6 +94,10 @@ export const managerDeliveryPanelMessages = defineMessages({
       'Một hoặc nhiều checklist có nhiều ảnh/video hơn số lượng tối thiểu. Xác nhận để gửi đúng lựa chọn hiện tại.',
     surplusRequired: 'Xác nhận media dư trước khi gửi.',
     revisionCase: 'Xử lý yêu cầu chỉnh sửa',
+    revisionCaseHelp:
+      'Xem phản hồi và tệp được đánh dấu, sau đó xác định phạm vi và cách xử lý cho từng hạng mục.',
+    pendingRevisionChangesHint:
+      'Hãy xử lý yêu cầu chỉnh sửa và chọn media thay thế/bổ sung ở các mục trên trước khi gửi lại.',
     caseOpen: 'Đang xử lý',
     caseClosed: 'Đã hoàn tất',
     ticket: (code: string) => `Phiếu ${code}`,
@@ -105,23 +112,25 @@ export const managerDeliveryPanelMessages = defineMessages({
     scopeReason: 'Lý do và căn cứ xử lý',
     managerInstructions: 'Hướng dẫn cho đội thực hiện',
     decide: 'Lưu quyết định',
+    openReserveMediaEditor: 'Chọn media dự phòng cho hạng mục này',
     notifyCustomer: 'Thông báo khách hàng ngoài phạm vi',
     decisionSaved: 'Đã lưu quyết định xử lý.',
     outOfScopeNotified: 'Đã gửi thông báo cho khách hàng.',
     waitingForScopeAcknowledgement:
       'Đang chờ khách hàng xác nhận đã nhận phản hồi.',
     scopeAcknowledged: 'Khách hàng đã xác nhận phản hồi ngoài phạm vi.',
-    reworkMission: 'Tạo nhiệm vụ thực hiện lại',
+    reworkMission: 'Kế hoạch thực hiện lại',
     reworkWorkspace: 'Lập kế hoạch thực hiện lại',
     openReworkMission: 'Mở nhiệm vụ thực hiện lại',
     reworkScheduleHelp:
-      'Thống nhất lịch thực hiện lại với khách hàng trước khi tạo nhiệm vụ. Chọn thời gian trong tương lai, bắt đầu và kết thúc trong cùng ngày. Lịch này độc lập với ngày và khung giờ mong muốn của đơn hàng ban đầu.',
+      'Nhiệm vụ nháp được tạo từ các mục đã chọn thực hiện lại. Thống nhất lịch mới với khách hàng, bổ sung lịch bay và nguồn lực trước khi chốt kế hoạch.',
     noRevisionCase: 'Không có yêu cầu chỉnh sửa đang mở.',
     feedbackNote: 'Ghi chú khách hàng',
     feedbackRound: (round: number) => `Đợt kết quả ${round}`,
     flaggedMedia: 'Ảnh/video khách hàng đã đánh dấu',
     customerFlaggedCount: (count: number) => `Khách đánh dấu ${count} media`,
-    noFlaggedMedia: 'Khách hàng phản ánh hạng mục, không đánh dấu ảnh/video cụ thể.',
+    noFlaggedMedia:
+      'Khách hàng phản ánh hạng mục, không đánh dấu ảnh/video cụ thể.',
     flaggedMediaExpired: 'Ảnh/video đã hết thời hạn lưu trữ.',
     reasonCode: 'Lý do',
     loadCaseFailed: 'Không tải được thông tin yêu cầu chỉnh sửa.',
@@ -137,6 +146,10 @@ export const managerDeliveryPanelMessages = defineMessages({
     reloadDraft: 'Tải lại bản mới nhất',
   },
   en: {
+    customerFeedback: 'Customer feedback',
+    decisionHeading: 'Resolution decision',
+    decisionReasonPlaceholder: 'Explain the scope and the proposed resolution…',
+    decisionInstructionsPlaceholder: 'Describe what needs to be corrected or repeated…',
     inspectorPublication:
       'The inspector selects media and confirms each mission. Results are sent automatically after each mission passes inspection.',
     loadFailed: 'Could not load delivery information.',
@@ -227,6 +240,10 @@ export const managerDeliveryPanelMessages = defineMessages({
       'One or more checklists include more media than the minimum. Confirm to publish this exact selection.',
     surplusRequired: 'Confirm surplus media before publishing.',
     revisionCase: 'Handle revision request',
+    revisionCaseHelp:
+      'Step 1: Expand each reported item to review customer feedback, decide scope, and choose a strategy before updating results below.',
+    pendingRevisionChangesHint:
+      'Resolve the revision items and select replacement or new media above before re-sending results.',
     caseOpen: 'In progress',
     caseClosed: 'Completed',
     ticket: (code: string) => `Ticket ${code}`,
@@ -241,24 +258,28 @@ export const managerDeliveryPanelMessages = defineMessages({
     scopeReason: 'Reason and scope basis',
     managerInstructions: 'Instructions for the crew',
     decide: 'Save decision',
+    openReserveMediaEditor: 'Select reserve media for this item',
     notifyCustomer: 'Notify customer about out-of-scope item',
     decisionSaved: 'Handling decision saved.',
     outOfScopeNotified: 'The customer has been notified.',
     waitingForScopeAcknowledgement:
       'Waiting for the customer to acknowledge the response.',
     scopeAcknowledged: 'The customer acknowledged the out-of-scope response.',
-    reworkMission: 'Create rework mission',
+    reworkMission: 'Rework planning',
     reworkWorkspace: 'Plan rework',
     openReworkMission: 'Open rework mission',
     reworkScheduleHelp:
-      'Agree on a new schedule with the customer before creating the mission. Choose a future start and end on the same day. This schedule is independent of the original order’s preferred dates and time slot.',
+      'Draft missions are created from the items approved for rework. Agree on a new schedule with the customer, then set flight times and resources before finalizing the plan.',
     noRevisionCase: 'There is no open revision request.',
     feedbackNote: 'Customer note',
     feedbackRound: (round: number) => `Result round ${round}`,
     flaggedMedia: 'Media flagged by the customer',
-    customerFlaggedCount: (count: number) => `Customer flagged ${count} file(s)`,
-    noFlaggedMedia: 'The customer reported this checklist without flagging specific media.',
-    flaggedMediaExpired: 'This media has reached the end of its retention period.',
+    customerFlaggedCount: (count: number) =>
+      `Customer flagged ${count} file(s)`,
+    noFlaggedMedia:
+      'The customer reported this checklist without flagging specific media.',
+    flaggedMediaExpired:
+      'This media has reached the end of its retention period.',
     reasonCode: 'Reason',
     loadCaseFailed: 'Could not load revision request details.',
     draftSaving: 'Saving delivery draft…',

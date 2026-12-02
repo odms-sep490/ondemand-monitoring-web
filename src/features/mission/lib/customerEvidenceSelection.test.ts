@@ -11,6 +11,7 @@ import type {
 const link = (id: string, mediaType: string, eligible = true) =>
   ({
     evidenceId: id,
+    mediaId: `media-${id}`,
     mediaType,
     eligibleForFinalApproval: eligible,
     selectedForCustomer: true,
@@ -120,4 +121,9 @@ describe('customer evidence selection policy', () => {
       ).toBe(false)
     }
   })
+})
+
+it('does not count two identities with the same file content twice', () => {
+  const copies=[{...link('one','IMAGE'),deliveryIdentity:'sha:same'}, {...link('two','IMAGE'),deliveryIdentity:'sha:same'}]
+  expect(customerSelectionProgress({...item,minimumVideoCount:0,minimumImageCount:2,evidence:copies},['one','two']).valid).toBe(false)
 })

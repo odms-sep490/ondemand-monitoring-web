@@ -1,4 +1,6 @@
-import { Button } from 'antd'
+import { Button, Modal } from 'antd'
+import { QuoteContractPreparation } from '../../contract/QuoteContractPreparation'
+import type { Quote } from '../types'
 import { ChecklistGuidanceEditor } from './components/ChecklistGuidanceEditor'
 import { guidanceMessages } from './guidance.messages'
 import { needsGuidance } from './guidanceHelpers'
@@ -8,6 +10,8 @@ import { ApiError } from '../../../shared/api/httpClient'
 import { useApiQuery } from '../../../shared/hooks/useApiQuery'
 import { useToast } from '../../../shared/components/ui'
 import { useI18n } from '../../../shared/i18n'
+import { ordersApi } from '../../manager/api/ordersApi'
+import { managerHref } from '../../manager/routes'
 import { financeApi } from '../api'
 import { pricingFeedbackMessages } from './pricingFeedback.messages'
 import { pricingMessages } from './pricing.messages'
@@ -17,9 +21,11 @@ import {
   type Draft,
   emptyDraft,
   liveSystemPrice,
+  initialManagerPrice,
   amount,
   approvedPrices,
   priceLimits,
+  isOutsidePriceRange,
   isManagerPriced,
   errorMessage,
   MIN_REASON_LENGTH,
@@ -33,11 +39,15 @@ export function ManagerPricingPanel({
   orderId,
   onApproved,
   onChecklistReviewChanged,
+  onPreparationChange,
+  editRequest = 0,
   approveBlockedReason,
 }: {
   orderId: string
   onApproved?: () => void
   onChecklistReviewChanged?: () => void
+  onPreparationChange?: (preparing: boolean) => void
+  editRequest?: number
   /** Why approving is not allowed yet (approval criteria not met); null/undefined = allowed. */
   approveBlockedReason?: string | null
 }) {
@@ -46,11 +56,14 @@ export function ManagerPricingPanel({
     [orderId],
   )
   const { t: fb } = useI18n(pricingFeedbackMessages)
-  const { t } = useI18n(pricingMessages)
+  const { t, lang } = useI18n(pricingMessages)
   const { t: g } = useI18n(guidanceMessages)
   const [guidanceItem, setGuidanceItem] = useState<PricingChecklistItem | null>(
     null,
   )
+  const [rejectModalOpen, setRejectModalOpen] = useState(false)
+  const [rejectReason, setRejectReason] = useState('')
+  const [rejectingOrder, setRejectingOrder] = useState(false)
   const toast = useToast()
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [busy, setBusy] = useState(false)
@@ -61,13 +74,34 @@ export function ManagerPricingPanel({
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [approvalSucceeded, setApprovalSucceeded] = useState(false)
+  const [preparedQuote, setPreparedQuote] = useState<Quote | null>(null)
+  const [editingQuote, setEditingQuote] = useState(false)
+  useEffect(() => {
+    if (editRequest > 0) {
+      setEditingQuote(true)
+      setPreparedQuote(null)
+    }
+  }, [editRequest])
+  const activeQuote = preparedQuote ?? query.data?.currentQuote
+  const preparingContract = Boolean(
+    !editingQuote &&
+    activeQuote &&
+    ['DRAFT', 'APPROVED'].includes(activeQuote.status),
+  )
+  useEffect(() => {
+    onPreparationChange?.(preparingContract)
+  }, [onPreparationChange, preparingContract])
   const dirtyPriceIds = useRef(new Set<string>())
+  const dirtyPriceReasonIds = useRef(new Set<string>())
   const initializedQuoteKey = useRef<string | null>(null)
 
   useEffect(() => {
     setApprovalSucceeded(false)
+    setPreparedQuote(null)
+    setEditingQuote(false)
     setGuidanceItem(null)
     dirtyPriceIds.current.clear()
+    dirtyPriceReasonIds.current.clear()
     initializedQuoteKey.current = null
     setDraft(emptyDraft)
   }, [orderId])
@@ -80,18 +114,23 @@ export function ManagerPricingPanel({
       : `new:${orderId}`
     setDraft((state) => {
       const prices = { ...state.prices }
+      const priceReasons = { ...state.priceReasons }
       for (const item of query.data!.checklistItems) {
+        if (!dirtyPriceReasonIds.current.has(item.id)) {
+          priceReasons[item.id] = item.managerPriceAdjustmentReason ?? ''
+        }
         if (item.sourceType === 'SERVICE_TEMPLATE') continue
         if (dirtyPriceIds.current.has(item.id)) continue
         prices[item.id] = String(
-          item.managerApprovedAmount ??
-            item.managerQuotedPrice ??
+          initialManagerPrice(
+            item,
             liveSystemPrice(item, query.data!.systemCalculation?.items),
+          ),
         )
       }
       const firstLoad = initializedQuoteKey.current !== quoteKey
       initializedQuoteKey.current = quoteKey
-      if (!firstLoad) return { ...state, prices }
+      if (!firstLoad) return { ...state, prices, priceReasons }
       return {
         ...state,
         packagePrice: String(
@@ -106,6 +145,7 @@ export function ManagerPricingPanel({
         adjustmentType: quote?.adjustmentType ?? 'CORRECTION',
         approvalNote: '',
         prices,
+        priceReasons,
       }
     })
   }, [orderId, query.data])
@@ -122,6 +162,9 @@ export function ManagerPricingPanel({
   ).length
   const checklistCount = query.data?.checklistItems.length ?? 0
   const reviewedCount = checklistCount - pendingReviewCount
+  const rejectedItems = (query.data?.checklistItems ?? []).filter(
+    (item) => item.reviewStatus === 'REJECTED',
+  )
   const reviewComplete = pendingReviewCount === 0
   const systemPrice =
     query.data?.systemCalculation?.systemCalculatedAmount ??
@@ -138,17 +181,32 @@ export function ManagerPricingPanel({
       query.data?.managerMaxDiscountPercent,
       query.data?.managerMaxMarkupPercent,
     )
-  const outOfRangeCount = (query.data?.checklistItems ?? []).filter((item) => {
+  const outOfRangeItems = (query.data?.checklistItems ?? []).filter((item) => {
     if (!isManagerPriced(item)) return false
     const system = liveSystemPrice(item, query.data?.systemCalculation?.items)
     const range = priceRange(system)
     const price = startingPrices[item.id]
-    return (
-      range !== null &&
-      price !== system &&
-      (price < range.min || price > range.max)
-    )
-  }).length
+    return isOutsidePriceRange(price, system, range)
+  })
+  const outOfRangeMissingReasonCount = outOfRangeItems.filter(
+    (item) =>
+      (
+        draft.priceReasons[item.id] ??
+        item.managerPriceAdjustmentReason ??
+        ''
+      ).trim().length < MIN_REASON_LENGTH,
+  ).length
+  const requiresGlobalAdjustmentReason =
+    amount(draft.adjustmentAmount) !== 0 ||
+    (query.data?.checklistItems ?? []).some((item) => {
+      if (!isManagerPriced(item)) return false
+      const system = liveSystemPrice(item, query.data?.systemCalculation?.items)
+      const proposed = startingPrices[item.id]
+      return (
+        proposed !== system &&
+        !isOutsidePriceRange(proposed, system, priceRange(system))
+      )
+    })
   const checklistAdjustment = (query.data?.checklistItems ?? [])
     .filter(isManagerPriced)
     .reduce(
@@ -164,27 +222,39 @@ export function ManagerPricingPanel({
     item: PricingChecklistItem,
     status: ChecklistReviewStatus,
     managerNote = item.managerNote ?? '',
+    duplicateOfItemId = status === 'DUPLICATE' ? item.duplicateOfItemId ?? null : null,
+    force = false,
   ) {
+    const note = managerNote.trim() || null
+    if (
+      accepted ||
+      (!force && duplicateOfItemId === (item.duplicateOfItemId ?? null) &&
+        status === item.reviewStatus &&
+        note === (item.managerNote?.trim() || null))
+    )
+      return
     setError(null)
     try {
       await financeApi.reviewChecklist(orderId, item.id, {
         status,
-        managerNote: managerNote.trim() || null,
+        managerNote: note,
+        ...(status === 'DUPLICATE' ? { duplicateOfItemId } : {}),
         expectedChecklistRevision: query.data?.checklistRevision ?? null,
       })
       toast.success(fb.reviewSaved)
       query.reload()
       onChecklistReviewChanged?.()
+      return true
     } catch (cause) {
       setError(errorMessage(cause))
       toast.error(errorMessage(cause))
+      return false
     }
   }
 
   /** The backend wants a meaningful reason (at least 10 characters) whenever the total differs from the system price. */
   function reasonProblem() {
-    const adjusted =
-      checklistAdjustment !== 0 || amount(draft.adjustmentAmount) !== 0
+    const adjusted = requiresGlobalAdjustmentReason
     const length = draft.adjustmentReason.trim().length
     if (!adjusted || length >= MIN_REASON_LENGTH) return null
     return length === 0
@@ -195,8 +265,43 @@ export function ManagerPricingPanel({
   const missingGuidance = (query.data?.checklistItems ?? []).filter(
     needsGuidance,
   )
-  async function approve() {
-    if (!query.data) return
+  function openRejectOrderModal() {
+    const defaultReason = rejectedItems
+      .map((item) =>
+        item.managerNote?.trim()
+          ? `${item.content}: ${item.managerNote.trim()}`
+          : item.content,
+      )
+      .join('; ')
+    setRejectReason(defaultReason)
+    setRejectModalOpen(true)
+  }
+
+  async function confirmRejectOrder() {
+    const reason = rejectReason.trim()
+    if (!reason || rejectingOrder) return
+    setRejectingOrder(true)
+    try {
+      await ordersApi.submitApproval(orderId, {
+        decision: 'REJECTED',
+        reason,
+      })
+      toast.success(
+        lang === 'en' ? 'Order rejected.' : 'Đã từ chối đơn hàng.',
+      )
+      setRejectModalOpen(false)
+      window.location.hash = managerHref({ screen: 'orderQueue' })
+    } catch (cause) {
+      const msg = errorMessage(cause)
+      setError(msg)
+      toast.error(msg)
+    } finally {
+      setRejectingOrder(false)
+    }
+  }
+
+  async function prepareQuote() {
+    if (!query.data || busy) return
     if (missingGuidance.length) {
       setError(g.pending)
       return
@@ -207,9 +312,9 @@ export function ManagerPricingPanel({
       setError(problem)
       return
     }
-    if (outOfRangeCount > 0) {
+    if (outOfRangeMissingReasonCount > 0) {
       setMessage(null)
-      setError(t.outOfRange(outOfRangeCount))
+      setError(t.outOfRangeReasonMissing(outOfRangeMissingReasonCount))
       return
     }
     if (pendingCustomCount > 0) {
@@ -231,6 +336,11 @@ export function ManagerPricingPanel({
           draft,
           query.data.systemCalculation?.items,
         ),
+        additionalUnitPriceReasons: Object.fromEntries(
+          Object.entries(draft.priceReasons)
+            .map(([id, reason]) => [id, reason.trim()] as const)
+            .filter(([, reason]) => reason.length > 0),
+        ),
         adjustmentReason: draft.adjustmentReason.trim() || null,
         adjustmentType: draft.adjustmentType,
         expectedPricingRevision:
@@ -241,11 +351,9 @@ export function ManagerPricingPanel({
         expectedChecklistRevision: query.data.checklistRevision ?? null,
       })
       dirtyPriceIds.current.clear()
-      await financeApi.approveQuote(orderId, quote.id)
-      setApprovalSucceeded(true)
-      onApproved?.()
-      setMessage(t.approveSuccess)
-      toast.success(fb.quoteApproved)
+      dirtyPriceReasonIds.current.clear()
+      setPreparedQuote(quote)
+      setEditingQuote(false)
       query.reload()
     } catch (cause) {
       setError(errorMessage(cause))
@@ -272,6 +380,36 @@ export function ManagerPricingPanel({
 
   if (query.loading && !query.data) return <PricingLoading />
   if (!query.data) return <PricingLoadError query={query} />
+  const preparationQuote = preparedQuote ?? query.data.currentQuote
+  if (
+    !editingQuote &&
+    preparationQuote &&
+    ['DRAFT', 'APPROVED'].includes(preparationQuote.status)
+  ) {
+    return (
+      <QuoteContractPreparation
+        hideEditAction={Boolean(onPreparationChange)}
+        key={preparationQuote.id}
+        orderId={orderId}
+        quote={preparationQuote}
+        blockedReason={
+          missingGuidance.length ? g.pending : approveBlockedReason
+        }
+        onEdit={() => {
+          setEditingQuote(true)
+          setPreparedQuote(null)
+        }}
+        onSent={() => {
+          setPreparedQuote({ ...preparationQuote, status: 'APPROVED' })
+          setApprovalSucceeded(true)
+          setMessage(t.approveSuccess)
+          toast.success(fb.quoteApproved)
+          onApproved?.()
+          query.reload()
+        }}
+      />
+    )
+  }
   const approved =
     approvalSucceeded || query.data.currentQuote?.status === 'APPROVED'
   const accepted = query.data.currentQuote?.status === 'ACCEPTED_BY_CUSTOMER'
@@ -339,12 +477,39 @@ export function ManagerPricingPanel({
         draft={draft}
         setDraft={setDraft}
         dirtyPriceIds={dirtyPriceIds}
+        dirtyPriceReasonIds={dirtyPriceReasonIds}
         priceRange={priceRange}
         openNote={openNote}
         setOpenNote={setOpenNote}
         data={query.data}
       />
       <div className="finance-sidebar">
+        {rejectedItems.length > 0 && !accepted ? (
+          <div className="odm-or-card finance-rejected-actions" role="status">
+            <strong>
+              {lang === 'en'
+                ? `${rejectedItems.length} custom item(s) rejected`
+                : `Đã từ chối ${rejectedItems.length} hạng mục bổ sung`}
+            </strong>
+            <p>
+              {lang === 'en'
+                ? 'Rejected items are excluded (0 VND). You can update the quote now or reject the entire order immediately.'
+                : 'Hạng mục bị từ chối được tính 0 đ. Bạn có thể cập nhật báo giá ngay hoặc từ chối toàn bộ đơn hàng.'}
+            </p>
+            <div className="finance-rejected-actions-btns">
+              <Button
+                type="primary"
+                loading={busy}
+                onClick={() => void prepareQuote()}
+              >
+                {lang === 'en' ? 'Update quote' : 'Cập nhật báo giá'}
+              </Button>
+              <Button danger onClick={openRejectOrderModal}>
+                {lang === 'en' ? 'Reject order' : 'Từ chối đơn hàng'}
+              </Button>
+            </div>
+          </div>
+        ) : null}
         {!accepted && missingGuidance.length ? (
           <div className="odm-or-card finance-guidance-missing" role="status">
             <p>{g.pending}</p>
@@ -377,14 +542,71 @@ export function ManagerPricingPanel({
           busy={busy}
           approved={approved}
           pendingCustomCount={pendingCustomCount}
-          outOfRangeCount={outOfRangeCount}
+          outOfRangeCount={outOfRangeMissingReasonCount}
+          adjustmentReasonRequired={requiresGlobalAdjustmentReason}
           approveBlockedReason={
             missingGuidance.length ? g.pending : approveBlockedReason
           }
-          approve={approve}
+          approve={prepareQuote}
           data={query.data}
         />
       </div>
+
+      <Modal
+        open={rejectModalOpen}
+        centered
+        destroyOnHidden
+        width={480}
+        title={lang === 'en' ? 'Reject order' : 'Từ chối đơn hàng'}
+        onCancel={() => setRejectModalOpen(false)}
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            <Button
+              disabled={rejectingOrder}
+              onClick={() => setRejectModalOpen(false)}
+            >
+              {lang === 'en' ? 'Cancel' : 'Hủy'}
+            </Button>
+            <Button
+              type="primary"
+              danger
+              loading={rejectingOrder}
+              disabled={!rejectReason.trim()}
+              onClick={() => void confirmRejectOrder()}
+            >
+              {lang === 'en' ? 'Confirm reject order' : 'Xác nhận từ chối đơn'}
+            </Button>
+          </div>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <p style={{ margin: 0, color: '#475569', fontSize: 13 }}>
+            {lang === 'en'
+              ? 'The order will move to REJECTED immediately and notify the customer with this reason.'
+              : 'Đơn hàng sẽ chuyển sang trạng thái Từ chối ngay lập tức và thông báo lý do cho khách hàng.'}
+          </p>
+          <textarea
+            rows={3}
+            maxLength={1000}
+            value={rejectReason}
+            placeholder={
+              lang === 'en'
+                ? 'Enter reason for rejecting this order...'
+                : 'Nhập lý do từ chối đơn hàng...'
+            }
+            onChange={(event) => setRejectReason(event.target.value)}
+            style={{
+              width: '100%',
+              boxSizing: 'border-box',
+              padding: '8px 10px',
+              borderRadius: 9,
+              border: '1px solid #cbd5e1',
+              fontSize: 13,
+              lineHeight: 1.5,
+            }}
+          />
+        </div>
+      </Modal>
     </div>
   )
 }

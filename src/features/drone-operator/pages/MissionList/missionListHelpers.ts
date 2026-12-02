@@ -1,3 +1,4 @@
+import { hasMissionFlightEnded } from '../../lib/missionFlightLifecycle'
 import type { OperatorMission } from '../../types/mission'
 import type { Messages } from './missionListTypes'
 import { operatorHref } from '../../routes'
@@ -67,6 +68,10 @@ export function railStatusTone(status: string) {
 export function railActionFor(mission: OperatorMission, t: Messages) {
   const status = latestMissionStatus(mission)
   const permissions = mission.permissions
+  if (mission.actualEndAt || mission.completedAt) return {
+    label: t.viewResult,
+    href: operatorHref({ screen: 'missionDetail', missionId: mission.id }),
+  }
   if (
     status === 'AWAITING_REVIEW' ||
     status === 'PENDING_REVIEW' ||
@@ -86,7 +91,7 @@ export function railActionFor(mission: OperatorMission, t: Messages) {
   ) {
     return {
       label: t.inspect,
-      href: operatorHref({ screen: 'postflight', missionId: mission.id }),
+      href: operatorHref({ screen: 'missionDetail', missionId: mission.id }),
     }
   }
   if (
@@ -97,7 +102,7 @@ export function railActionFor(mission: OperatorMission, t: Messages) {
   ) {
     return {
       label: t.reviewMedia,
-      href: operatorHref({ screen: 'checklist', missionId: mission.id }),
+      href: operatorHref({ screen: 'missionDetail', missionId: mission.id }),
     }
   }
   if (
@@ -106,7 +111,7 @@ export function railActionFor(mission: OperatorMission, t: Messages) {
   ) {
     return {
       label: t.reviewMedia,
-      href: operatorHref({ screen: 'checklist', missionId: mission.id }),
+      href: operatorHref({ screen: 'missionDetail', missionId: mission.id }),
     }
   }
   if (
@@ -119,14 +124,14 @@ export function railActionFor(mission: OperatorMission, t: Messages) {
     }
   }
   if (
-    permissions?.canControlFlight &&
+    permissions?.canControlFlight && !hasMissionFlightEnded(mission) &&
     (status === 'IN_FLIGHT' ||
       status === 'IN_PROGRESS' ||
       status === 'RETURNING')
   ) {
     return {
       label: t.openCockpit,
-      href: operatorHref({ screen: 'flight', missionId: mission.id }),
+      href: operatorHref({ screen: 'missionDetail', missionId: mission.id }),
     }
   }
   if (
@@ -142,7 +147,7 @@ export function railActionFor(mission: OperatorMission, t: Messages) {
     }
     return {
       label: t.handover,
-      href: operatorHref({ screen: 'handover', missionId: mission.id }),
+      href: operatorHref({ screen: 'missionDetail', missionId: mission.id }),
     }
   }
   if (
@@ -153,7 +158,7 @@ export function railActionFor(mission: OperatorMission, t: Messages) {
   ) {
     return {
       label: t.precheck,
-      href: operatorHref({ screen: 'preflight', missionId: mission.id }),
+      href: operatorHref({ screen: 'missionDetail', missionId: mission.id }),
     }
   }
   if (
@@ -168,7 +173,7 @@ export function railActionFor(mission: OperatorMission, t: Messages) {
   ) {
     return {
       label: t.precheck,
-      href: operatorHref({ screen: 'preflight', missionId: mission.id }),
+      href: operatorHref({ screen: 'missionDetail', missionId: mission.id }),
     }
   }
   return {

@@ -1,5 +1,5 @@
 import { Button, Checkbox } from 'antd'
-import { UnorderedListOutlined } from '@ant-design/icons'
+import { DownOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Icon } from '../../../../shared/components/Icon'
 import { formatVnd } from '../../../../shared/lib/formatVnd'
@@ -30,6 +30,7 @@ export function ChecklistEditor({
   onReload,
   variant = 'full',
   quote = false,
+  expandableRows = false,
 }: {
   checklist: OrderChecklistEditorState
   disabled?: boolean
@@ -38,6 +39,8 @@ export function ChecklistEditor({
   variant?: 'full' | 'compact'
   /** Show the backend-calculated price of the selection (needs an authenticated customer). */
   quote?: boolean
+  /** Show compact rows with progressive disclosure in the create-order checklist. */
+  expandableRows?: boolean
 }) {
   const { t } = useI18n(checklistMessages)
   const { status, rows } = checklist
@@ -48,9 +51,22 @@ export function ChecklistEditor({
     (row) => row.packageItem !== false || row.selected,
   )
   const compact = variant === 'compact'
+  const disclosure = compact && expandableRows
   const showAdvancedToolbar = compact && visibleRows.length > 8
   const ready = status === 'ready'
   const [editingKey, setEditingKey] = useState<string | null>(null)
+  const [touchedContent, setTouchedContent] = useState<Set<string>>(() => new Set())
+  const touchContent = (key: string) =>
+    setTouchedContent((current) => new Set(current).add(key))
+  // An empty new draft still blocks submission, but is not an error before interaction.
+  const showLengthError = rows.some((row) => {
+    const length = normalizeContent(row.content).length
+    return row.selected && (length > 500 || (length === 0 && touchedContent.has(row.key)))
+  })
+  const visibleValidation = checklist.validation === t.length && !showLengthError
+    ? null
+    : checklist.validation
+  const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
   const [query, setQuery] = useState('')
   const [view, setView] = useState<'list' | 'group'>('list')
@@ -132,6 +148,9 @@ export function ChecklistEditor({
     const invalid =
       row.selected && (normalizedLength < 1 || normalizedLength > 500)
     const expanded = !compact || editingKey === row.key || invalid
+    const detailsOpen = disclosure && expandedKey === row.key
+    const toggleDetails = () =>
+      setExpandedKey((current) => (current === row.key ? null : row.key))
     if (hiddenCount && index >= COMPACT_VISIBLE && !expanded) return null
     if (searching && !expanded && !row.content.toLowerCase().includes(needle))
       return null
@@ -173,118 +192,206 @@ export function ChecklistEditor({
       </label>
     )
     const bothTypes = row.requiredEvidenceType === 'IMAGE_AND_VIDEO'
+    const requestedImages = usesMedia(row)
+      ? row.requestedImageCount
+      : row.requiredEvidenceType === 'VIDEO'
+        ? 0
+        : singleEvidenceCount(row)
+    const requestedVideos = usesMedia(row)
+      ? row.requestedVideoCount
+      : row.requiredEvidenceType === 'VIDEO'
+        ? singleEvidenceCount(row)
+        : 0
+
     const evidenceRequirements = (
       <div className="checklist-evidence-requirements">
-        <label>
-          <span className="checklist-evidence-field-label">
-            {t.evidenceTypeLabel}
-          </span>
-          <select
-            value={
-              row.requiredEvidenceType === 'IMAGE_OR_VIDEO'
-                ? 'IMAGE_AND_VIDEO'
-                : row.requiredEvidenceType
-            }
-            disabled={!row.selected}
-            aria-label={t.evidenceType(index + 1)}
-            onChange={(event) =>
-              checklist.change(
-                row.key,
-                withEvidenceType(
-                  row,
-                  event.target.value as RequiredEvidenceType,
-                ),
-              )
-            }
-          >
-            <option value="IMAGE">{t.image}</option>
-            <option value="VIDEO">{t.video}</option>
-            <option value="IMAGE_AND_VIDEO">{t.imageAndVideo}</option>
-          </select>
-        </label>
-        {bothTypes ? (
-          <>
-            {numberInput(
-              t.minimumImagesLabel,
-              row.requestedImageCount,
+        <header className="checklist-evidence-heading">
+          <h4>{t.deliverableRequirements}</h4>
+          <p>{t.requestedQuantityHint}</p>
+        </header>
+        <div className="checklist-evidence-controls">
+          <label>
+            <span className="checklist-evidence-field-label">
+              {t.evidenceTypeLabel}
+            </span>
+            <select
+              value={
+                row.requiredEvidenceType === 'IMAGE_OR_VIDEO'
+                  ? 'IMAGE_AND_VIDEO'
+                  : row.requiredEvidenceType
+              }
+              disabled={!row.selected}
+              aria-label={t.evidenceType(index + 1)}
+              onChange={(event) =>
+                checklist.change(
+                  row.key,
+                  withEvidenceType(
+                    row,
+                    event.target.value as RequiredEvidenceType,
+                  ),
+                )
+              }
+            >
+              <option value="IMAGE">{t.image}</option>
+              <option value="VIDEO">{t.video}</option>
+              <option value="IMAGE_AND_VIDEO">{t.imageAndVideo}</option>
+            </select>
+          </label>
+          {bothTypes ? (
+            <>
+              {numberInput(
+                t.requestedImages,
+                row.requestedImageCount,
+                1,
+                500,
+                (value) =>
+                  checklist.change(row.key, { requestedImageCount: value }),
+              )}
+              {numberInput(
+                t.requestedVideos,
+                row.requestedVideoCount,
+                1,
+                500,
+                (value) =>
+                  checklist.change(row.key, { requestedVideoCount: value }),
+              )}
+            </>
+          ) : (
+            numberInput(
+              row.requiredEvidenceType === 'VIDEO'
+                ? t.requestedVideos
+                : t.requestedImages,
+              singleEvidenceCount(row),
               1,
-              500,
+              usesMedia(row) ? 500 : 50,
               (value) =>
-                checklist.change(row.key, { requestedImageCount: value }),
-            )}
-            {numberInput(
-              t.minimumVideosLabel,
-              row.requestedVideoCount,
-              1,
-              500,
-              (value) =>
-                checklist.change(row.key, { requestedVideoCount: value }),
-            )}
-          </>
-        ) : (
-          numberInput(
-            t.evidenceCountLabel,
-            singleEvidenceCount(row),
-            1,
-            usesMedia(row) ? 500 : 50,
-            (value) =>
-              checklist.change(row.key, withSingleEvidenceCount(row, value)),
-          )
-        )}
+                checklist.change(row.key, withSingleEvidenceCount(row, value)),
+            )
+          )}
+        </div>
         {usesMedia(row) && (
-          <small className="checklist-hint">
-            {t.includedMedia(row.includedImageCount, row.includedVideoCount)}
-            {' · '}
-            {t.extraMedia(
-              extraMedia(row.requestedImageCount, row.includedImageCount),
-              extraMedia(row.requestedVideoCount, row.includedVideoCount),
-            )}
-            {' · '}
-            {t.mediaAcceptanceNote}
-          </small>
+          <dl className="checklist-evidence-breakdown">
+            <div>
+              <dt>{t.includedQuantityTitle}</dt>
+              <dd>
+                {t.mediaQuantity(
+                  row.includedImageCount,
+                  row.includedVideoCount,
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>{t.extraQuantityTitle}</dt>
+              <dd>
+                {t.mediaQuantity(
+                  extraMedia(row.requestedImageCount, row.includedImageCount),
+                  extraMedia(row.requestedVideoCount, row.includedVideoCount),
+                )}
+              </dd>
+            </div>
+          </dl>
         )}
+        <p className="checklist-evidence-acceptance">
+          {requestedImages + requestedVideos > 0
+            ? t.acceptanceFor(t.mediaQuantity(requestedImages, requestedVideos))
+            : t.mediaRequired}
+        </p>
       </div>
     )
     if (!expanded) {
       return (
         <div
-          className={`checklist-row is-compact${row.selected ? ' is-selected' : ' is-removed'}`}
+          className={`checklist-row is-compact${row.selected ? ' is-selected' : ' is-removed'}${detailsOpen ? ' is-expanded' : ''}`}
           key={row.key}
+          onClick={
+            disclosure
+              ? (event) => {
+                  if (
+                    event.target instanceof Element &&
+                    event.target.closest(
+                      'button, input, label, .ant-checkbox-wrapper',
+                    )
+                  )
+                    return
+                  toggleDetails()
+                }
+              : undefined
+          }
         >
           <div className="checklist-row-header">
             {checkbox}
             <span className="checklist-index">
               {String(index + 1).padStart(2, '0')}
             </span>
-            <span
-              id={`checklist-summary-${row.key}`}
-              className="checklist-summary"
-              title={row.content}
-            >
-              {row.content || t.emptyContent}
-              {!row.sourceChecklistId && awaitingManagerQuote(row) && (
-                <span className="checklist-custom-tag is-pending-quote">
-                  {t.onDemandService}
-                </span>
-              )}
-              {row.mandatory && (
-                <span
-                  className="checklist-custom-tag is-mandatory"
-                  title={t.mandatoryHint}
-                >
-                  {t.mandatory}
-                </span>
-              )}
-            </span>
+            {disclosure ? (
+              <button
+                id={`checklist-summary-${row.key}`}
+                type="button"
+                className="checklist-summary checklist-summary-toggle"
+                title={row.content}
+                aria-expanded={detailsOpen}
+                aria-controls={`checklist-details-${row.key}`}
+                onClick={toggleDetails}
+              >
+                {row.content || t.emptyContent}
+                {!row.sourceChecklistId && awaitingManagerQuote(row) && (
+                  <span className="checklist-custom-tag is-pending-quote">
+                    {t.onDemandService}
+                  </span>
+                )}
+                {row.mandatory && (
+                  <span
+                    className="checklist-custom-tag is-mandatory"
+                    title={t.mandatoryHint}
+                  >
+                    {t.mandatory}
+                  </span>
+                )}
+              </button>
+            ) : (
+              <span
+                id={`checklist-summary-${row.key}`}
+                className="checklist-summary"
+                title={row.content}
+              >
+                {row.content || t.emptyContent}
+                {!row.sourceChecklistId && awaitingManagerQuote(row) && (
+                  <span className="checklist-custom-tag is-pending-quote">
+                    {t.onDemandService}
+                  </span>
+                )}
+                {row.mandatory && (
+                  <span
+                    className="checklist-custom-tag is-mandatory"
+                    title={t.mandatoryHint}
+                  >
+                    {t.mandatory}
+                  </span>
+                )}
+              </span>
+            )}
             <span className="checklist-evidence-summary">
-              {row.requiredEvidenceType === 'IMAGE_AND_VIDEO'
-                ? t.imageAndVideoSummary(
-                    row.requestedImageCount,
-                    row.requestedVideoCount,
+              {disclosure
+                ? t.requiredMedia(
+                    usesMedia(row)
+                      ? row.requestedImageCount
+                      : row.requiredEvidenceType === 'VIDEO'
+                        ? 0
+                        : singleEvidenceCount(row),
+                    usesMedia(row)
+                      ? row.requestedVideoCount
+                      : row.requiredEvidenceType === 'VIDEO'
+                        ? singleEvidenceCount(row)
+                        : 0,
                   )
-                : `${singleEvidenceCount(row)} · ${
-                    row.requiredEvidenceType === 'VIDEO' ? t.video : t.image
-                  }`}
+                : row.requiredEvidenceType === 'IMAGE_AND_VIDEO'
+                  ? t.imageAndVideoSummary(
+                      row.requestedImageCount,
+                      row.requestedVideoCount,
+                    )
+                  : `${singleEvidenceCount(row)} · ${
+                      row.requiredEvidenceType === 'VIDEO' ? t.video : t.image
+                    }`}
             </span>
             {(() => {
               const priced = row.selected ? priceOf(row) : undefined
@@ -316,9 +423,13 @@ export function ChecklistEditor({
                 aria-label={t.editRow(row.content)}
                 title={t.edit}
                 disabled={!row.selected}
-                onClick={() => setEditingKey(row.key)}
+                onClick={() => {
+                  if (disclosure) setExpandedKey(row.key)
+                  setEditingKey(row.key)
+                }}
               >
                 <Icon name="edit" width={16} height={16} aria-hidden="true" />
+                {disclosure && <span>{t.edit}</span>}
               </button>
               {!row.sourceChecklistId && (
                 <button
@@ -336,9 +447,45 @@ export function ChecklistEditor({
                   />
                 </button>
               )}
+              {disclosure && (
+                <button
+                  type="button"
+                  className="checklist-icon-btn checklist-disclosure-toggle"
+                  aria-label={
+                    detailsOpen
+                      ? t.hideDetails(row.content)
+                      : t.showDetails(row.content)
+                  }
+                  aria-expanded={detailsOpen}
+                  aria-controls={`checklist-details-${row.key}`}
+                  title={detailsOpen ? t.hideDetailsTitle : t.showDetailsTitle}
+                  onClick={toggleDetails}
+                >
+                  <span>{t.detailsLabel}</span>
+                  <DownOutlined aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
-          {row.sourceChecklistId ? (
+          {disclosure ? (
+            <div
+              id={`checklist-details-${row.key}`}
+              className={`checklist-expandable-details${detailsOpen ? ' is-open' : ''}`}
+              role="region"
+              aria-label={row.content || t.emptyContent}
+              aria-hidden={!detailsOpen}
+              inert={!detailsOpen}
+            >
+              <div className="checklist-expandable-details-inner">
+                {row.sourceChecklistId ? (
+                  <ChecklistGuidance guidance={row} collapsible={false} />
+                ) : awaitingManagerQuote(row) ? (
+                  <small className="checklist-hint">{t.onDemandHint}</small>
+                ) : null}
+                {evidenceRequirements}
+              </div>
+            </div>
+          ) : row.sourceChecklistId ? (
             <div className="checklist-guidance">
               <ChecklistGuidance guidance={row} />
             </div>
@@ -416,22 +563,45 @@ export function ChecklistEditor({
               </button>
             )}
           </div>
-          <label
+          {disclosure && row.sourceChecklistId ? (
+            <ChecklistGuidance guidance={row} collapsible={false} />
+          ) : disclosure && awaitingManagerQuote(row) ? (
+            <small className="checklist-hint">{t.onDemandHint}</small>
+          ) : null}
+          <span
             className="checklist-content-label"
-            htmlFor={`requirement-${row.key}`}
+            id={`requirement-label-${row.key}`}
           >
             {t.content(index + 1)}
-          </label>
-          <textarea
-            id={`requirement-${row.key}`}
-            rows={2}
-            value={row.content}
-            disabled={!row.selected}
-            aria-invalid={row.selected && Boolean(checklist.validation)}
-            onChange={(event) =>
-              checklist.change(row.key, { content: event.target.value })
-            }
-          />
+          </span>
+          {row.sourceChecklistId && row.packageItem !== false ? (
+            <p
+              id={`requirement-${row.key}`}
+              className="checklist-default-content"
+              role="textbox"
+              aria-readonly="true"
+              aria-labelledby={`requirement-label-${row.key}`}
+              tabIndex={0}
+            >
+              {row.originalContent}
+            </p>
+          ) : (
+            <textarea
+              id={`requirement-${row.key}`}
+              aria-labelledby={`requirement-label-${row.key}`}
+              rows={2}
+              value={row.content}
+              disabled={!row.selected}
+              aria-invalid={row.selected && Boolean(visibleValidation) &&
+                (checklist.validation !== t.length ||
+                  (invalid && (normalizedLength > 500 || touchedContent.has(row.key))))}
+              onBlur={() => touchContent(row.key)}
+              onChange={(event) => {
+                touchContent(row.key)
+                checklist.change(row.key, { content: event.target.value })
+              }}
+            />
+          )}
           {evidenceRequirements}
           <span className={`checklist-length${lengthState}`}>
             {length} / 500
@@ -464,7 +634,9 @@ export function ChecklistEditor({
           </>
         }
       >
-        <p className="checklist-hint">{compact ? t.compactHint : t.hint}</p>
+        {!disclosure && (
+          <p className="checklist-hint">{compact ? t.compactHint : t.hint}</p>
+        )}
         {ready && !compact && (
           <p className="checklist-pricing-notice">{t.pricingNotice}</p>
         )}
@@ -604,9 +776,9 @@ export function ChecklistEditor({
             showSummaryTotal={!compact}
           />
         )}
-        {checklist.validation && (
+        {visibleValidation && (
           <p role="alert" className="co-notice is-danger">
-            {checklist.validation}
+            {visibleValidation}
           </p>
         )}
       </Card>

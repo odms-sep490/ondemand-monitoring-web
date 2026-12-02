@@ -63,6 +63,51 @@ afterEach(() => {
 })
 
 describe('Order checklist state and editor', () => {
+  it('keeps expandable compact rows closed until opened and preserves selection and evidence edits', async () => {
+    vi.spyOn(customerApi, 'getServiceChecklist').mockResolvedValue(
+      template().map((item) => ({
+        ...item,
+        description: `${item.content} description`,
+        executionSteps: [`Review ${item.content.toLowerCase()}`],
+      })),
+    )
+    function Editor() {
+      const checklist = useOrderChecklist('A')
+      return (
+        <ChecklistEditor
+          variant="compact"
+          expandableRows
+          checklist={checklist}
+        />
+      )
+    }
+
+    render(<Editor />)
+    await screen.findByText('First')
+    expect(
+      screen.queryByRole('region', { name: 'First' }),
+    ).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở chi tiết: First' }))
+    const details = await screen.findByRole('region', { name: 'First' })
+    expect(within(details).getByText('First description')).toBeInTheDocument()
+    const evidenceCount = screen.getByLabelText('Số ảnh yêu cầu 1')
+    fireEvent.change(evidenceCount, { target: { value: '2' } })
+    expect(evidenceCount).toHaveValue(2)
+
+    fireEvent.click(screen.getByLabelText('Chọn First'))
+    expect(
+      await screen.findByText('1/2 nội dung được chọn'),
+    ).toBeInTheDocument()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Đóng chi tiết: First' }),
+    )
+    expect(
+      screen.queryByRole('region', { name: 'First' }),
+    ).not.toBeInTheDocument()
+  })
+
   it('blocks saving an empty edited checklist and allows a custom-only item', () => {
     const { result } = renderHook(() => useOrderChecklistEdit(undefined, true))
     expect(result.current.valid).toBe(false)
@@ -186,7 +231,7 @@ describe('Order checklist state and editor', () => {
     expect(result.current.valid).toBe(false)
   })
 
-  it('preserves edited sources and custom content but rejects removing every item', async () => {
+  it('omits service default content overrides while preserving custom content', async () => {
     vi.spyOn(customerApi, 'getServiceChecklist').mockResolvedValue(template())
     const { result } = renderHook(() => useOrderChecklist('A'))
     await waitFor(() => expect(result.current.valid).toBe(true))
@@ -203,7 +248,6 @@ describe('Order checklist state and editor', () => {
         expectedChecklistVersion: 3,
         minimumEvidenceCount: 1,
         requiredEvidenceType: 'IMAGE',
-        contentOverride: 'Edited first',
       },
       {
         contentOverride: 'My requirement',
@@ -300,6 +344,33 @@ describe('Order checklist state and editor', () => {
     expect(result.current.selectedCount).toBe(100)
   })
 
+  it.each(['full', 'compact'] as const)('does not flag a new untouched blank row in the %s editor', async (variant) => {
+    vi.spyOn(customerApi, 'getServiceChecklist').mockResolvedValue(template())
+    function Editor() {
+      const checklist = useOrderChecklist('A')
+      return <>
+        <ChecklistEditor variant={variant} checklist={checklist} />
+        <button disabled={!checklist.valid}>Continue draft</button>
+      </>
+    }
+    render(<Editor />)
+    fireEvent.click(await screen.findByRole('button', { name: '+ Thêm nội dung' }))
+    const custom = screen.getByLabelText('Nội dung giám sát 3')
+    if (variant === 'compact') await waitFor(() => expect(custom).toHaveFocus())
+    expect(custom).toHaveAttribute('aria-invalid', 'false')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Continue draft' })).toBeDisabled()
+    fireEvent.blur(custom)
+    expect(custom).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('alert')).toHaveTextContent('500')
+    fireEvent.change(custom, { target: { value: 'Additional construction view' } })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(custom).toHaveAttribute('aria-invalid', 'false')
+    expect(screen.getByRole('button', { name: 'Continue draft' })).toBeEnabled()
+    fireEvent.change(custom, { target: { value: '   ' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('500')
+  })
+
   it('shows a single localized validation alert after deselecting every item', async () => {
     vi.spyOn(customerApi, 'getServiceChecklist').mockResolvedValue(template())
     function Editor() {
@@ -330,17 +401,19 @@ describe('Order checklist state and editor', () => {
       )
     }
     render(<Editor />)
-    const first = await screen.findByLabelText('Nội dung giám sát 1')
-    fireEvent.change(first, { target: { value: 'Edited' } })
+    await screen.findByLabelText('Nội dung giám sát 1')
+    fireEvent.click(screen.getByRole('button', { name: '+ Thêm nội dung' }))
+    const custom = screen.getByLabelText('Nội dung giám sát 3')
+    fireEvent.change(custom, { target: { value: 'Edited custom' } })
     fireEvent.click(screen.getByRole('button', { name: 'Stale' }))
-    expect(first).toHaveValue('Edited')
+    expect(custom).toHaveValue('Edited custom')
     expect(screen.getByText(/Tải lại sẽ bỏ toàn bộ/)).toBeInTheDocument()
     expect(load).toHaveBeenCalledTimes(1)
     fireEvent.click(
       screen.getByRole('button', { name: 'Tải lại danh sách (bỏ chỉnh sửa)' }),
     )
     await waitFor(() =>
-      expect(screen.getByLabelText('Nội dung giám sát 1')).toHaveValue('First'),
+      expect(screen.queryByLabelText('Nội dung giám sát 3')).toBeNull(),
     )
     expect(load).toHaveBeenCalledTimes(2)
   })
@@ -358,14 +431,24 @@ describe('Order checklist state and editor', () => {
       ),
     ).toBeInTheDocument()
     expect(screen.getAllByText(/Mặc định của dịch vụ/)).toHaveLength(2)
-    expect(screen.getByLabelText('Nội dung giám sát 1')).toHaveValue('First')
+    expect(screen.getByLabelText('Nội dung giám sát 1')).toHaveTextContent(
+      'First',
+    )
     fireEvent.click(
       screen.getAllByRole('button', { name: 'Bỏ khỏi yêu cầu' })[0],
     )
-    expect(screen.getByLabelText('Nội dung giám sát 1')).toBeDisabled()
-    expect(screen.getByLabelText('Nội dung giám sát 1')).toHaveValue('First')
+    expect(screen.getByLabelText('Nội dung giám sát 1')).toHaveAttribute(
+      'aria-readonly',
+      'true',
+    )
+    expect(screen.getByLabelText('Nội dung giám sát 1')).toHaveTextContent(
+      'First',
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Thêm lại' }))
-    expect(screen.getByLabelText('Nội dung giám sát 1')).toBeEnabled()
+    expect(screen.getByLabelText('Nội dung giám sát 1')).toHaveAttribute(
+      'aria-readonly',
+      'true',
+    )
     fireEvent.click(screen.getByRole('button', { name: '+ Thêm nội dung' }))
     fireEvent.change(screen.getByLabelText('Nội dung giám sát 3'), {
       target: { value: 'Custom' },
@@ -414,29 +497,25 @@ describe('Order checklist state and editor', () => {
     fireEvent.click(edit)
     const content = screen.getByLabelText('Nội dung giám sát 1')
     expect(content).toHaveFocus()
-    fireEvent.change(content, {
-      target: { value: 'Updated monitoring content' },
-    })
+    expect(content).toHaveAttribute('aria-readonly', 'true')
     fireEvent.click(screen.getByRole('button', { name: 'Xong' }))
 
-    expect(
-      screen.getByRole('button', { name: 'Sửa: Updated monitoring content' }),
-    ).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Sửa: First' })).toHaveFocus()
     fireEvent.click(screen.getByRole('button', { name: 'Dạng nhóm' }))
-    expect(screen.getByText('Updated monitoring content')).toBeInTheDocument()
+    expect(screen.getByText('First')).toBeInTheDocument()
     expect(
       screen.getByRole('checkbox', {
-        name: 'Chọn Updated monitoring content',
+        name: 'Chọn First',
       }),
     ).toBeChecked()
 
     fireEvent.change(
       screen.getByRole('searchbox', { name: 'Tìm nội dung giám sát' }),
       {
-        target: { value: 'Updated' },
+        target: { value: 'First' },
       },
     )
-    expect(screen.getByText('Updated monitoring content')).toBeInTheDocument()
+    expect(screen.getByText('First')).toBeInTheDocument()
     expect(screen.queryByText('Second')).not.toBeInTheDocument()
   })
 
@@ -681,4 +760,41 @@ it('order detail renders stored snapshot in order, read only, without loading cu
   expect(within(region).queryByRole('textbox')).not.toBeInTheDocument()
   expect(within(region).queryByRole('button')).not.toBeInTheDocument()
   expect(load).not.toHaveBeenCalled()
+})
+
+it('explains total requested videos, the included allowance and additional quantity separately', async () => {
+  vi.spyOn(customerApi, 'getServiceChecklist').mockResolvedValue([
+    { ...template()[0], includedImageCount: 0, includedVideoCount: 1 },
+  ])
+  vi.spyOn(customerApi, 'getChecklistCatalog').mockResolvedValue([])
+  function Editor() {
+    const checklist = useOrderChecklist('A')
+    return <ChecklistEditor checklist={checklist} />
+  }
+  render(<Editor />)
+  const quantity = await screen.findByLabelText('Số video yêu cầu 1')
+  const panel = quantity.closest(
+    '.checklist-evidence-requirements',
+  ) as HTMLElement
+  expect(
+    within(panel).getByText('Đã bao gồm trong dịch vụ').nextElementSibling,
+  ).toHaveTextContent('1 video')
+  expect(
+    within(panel).getByText('Bổ sung ngoài định mức').nextElementSibling,
+  ).toHaveTextContent('Không có')
+  expect(
+    within(panel).getByText(
+      'Điều kiện về số lượng khi nghiệm thu: bàn giao đủ 1 video.',
+    ),
+  ).toBeInTheDocument()
+  fireEvent.change(quantity, { target: { value: '3' } })
+  expect(
+    within(panel).getByText('Bổ sung ngoài định mức').nextElementSibling,
+  ).toHaveTextContent('2 video')
+  expect(
+    within(panel).getByText(
+      'Điều kiện về số lượng khi nghiệm thu: bàn giao đủ 3 video.',
+    ),
+  ).toBeInTheDocument()
+  expect(within(panel).queryByText(/0 ảnh/)).not.toBeInTheDocument()
 })

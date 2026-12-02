@@ -1,3 +1,6 @@
+import { Skeleton } from 'antd'
+import { EmptyState, LoadingState } from '../../../../shared/components/odm/StateView'
+import { hasInspectionWorkspaceAccess } from '../../../mission/types/permissions'
 import { withStaffLocalEvidence } from '../../../media/upload/staffEvidencePresentation'
 import { mediaFeedback } from '../../../media/i18n/mediaFeedback'
 import { StaffMediaImportPanel } from './components/StaffMediaImportPanel'
@@ -11,6 +14,7 @@ import { operatorHref } from '../../routes'
 import { QueueStatusPanel } from './components/QueueStatusPanel'
 import type {
   EvidenceCandidate,
+  ChecklistEvidenceRejections,
   MissionChecklistExecution,
 } from '../../../mission/types/checklistExecution'
 import { type LocalMedia } from '../../../media/api/operatorMediaApi'
@@ -40,18 +44,22 @@ import { MediaFileTable } from './components/MediaFileTable'
 import { PreviewLightbox } from './components/PreviewLightbox'
 import { ReworkMissionContextPanel } from './components/ReworkMissionContextPanel'
 
+type WorkspaceOptions = { embedded?: boolean; correctionStage?: 'evidence' | 'review'; inspectionCorrectionId?: string; completionReadiness?: Readonly<Record<string, boolean>>; evidenceRejections?: ChecklistEvidenceRejections; executionIds?: string[]; onBusyChange?: (busy: boolean) => void; onEvidenceChanged?: () => void }
+
 export function UploadMediaPage({
   missionId,
   mode = 'media',
+  ...workspaceOptions
 }: {
   missionId?: string
   mode?: 'checklist' | 'media'
-}) {
+} & WorkspaceOptions) {
   return (
     <UploadMediaContent
       key={missionId ?? 'active'}
       missionId={missionId}
       mode={mode}
+      {...workspaceOptions}
     />
   )
 }
@@ -59,10 +67,18 @@ export function UploadMediaPage({
 function UploadMediaContent({
   missionId: routeMissionId,
   mode,
+  embedded = false,
+  correctionStage,
+  inspectionCorrectionId,
+  completionReadiness,
+  evidenceRejections,
+  executionIds,
+  onBusyChange,
+  onEvidenceChanged,
 }: {
   missionId?: string
   mode: 'checklist' | 'media'
-}) {
+} & WorkspaceOptions) {
   const { t, lang } = useI18n(uploadMediaPageMessages)
   const [fallbackMissionId] = useState(() => getActiveMissionId())
   const missionId = routeMissionId ?? fallbackMissionId
@@ -161,6 +177,7 @@ function UploadMediaContent({
     refreshWorkspace,
   } = useMediaWorkspace({
     missionId,
+    inspectionCorrectionId,
     setBusyId,
     setError,
     uploadedMediaIds,
@@ -204,6 +221,10 @@ function UploadMediaContent({
     permissions.data?.canUploadMedia ? transferEvidenceCandidate : undefined,
     permissions.data?.canUploadMedia ? transferEvidenceBackup : undefined,
   )
+  useEffect(() => {
+    onBusyChange?.(isBusy || queue.busy)
+    return () => onBusyChange?.(false)
+  }, [isBusy, queue.busy, onBusyChange])
   const preparedIdentities = queue.jobs
     .map(
       (job) => `${job.payload.candidate.mediaId}:${job.payload.mediaId ?? ''}`,
@@ -265,6 +286,7 @@ function UploadMediaContent({
           : !successfullyUploadedStatuses.has(remote.status ?? 'UNKNOWN')),
     )
   async function attachTargets(item: LocalMedia, ids: string[]) {
+    if (executionIds && ids.some(id => !executionIds.includes(id))) throw new Error(t.missingChecklistItem)
     if (
       permissions.data?.canUploadMedia !== true &&
       (!item.backendMediaId ||
@@ -297,13 +319,9 @@ function UploadMediaContent({
       urlExpiresAt: null,
       alreadyAttachedExecutionIds: [],
     }
-    for (const id of ids) {
-      const execution = monitoring.data?.checklist.executions.find(
-        (row) => row.id === id,
-      )
-      if (!execution) throw new Error(t.missingChecklistItem)
-      await queue.add(execution, [candidate])
-    }
+    const execution = monitoring.data?.checklist.executions.find(row => row.id === ids[0])
+    if (ids.length !== 1 || !execution) throw new Error(t.missingChecklistItem)
+    await queue.add(execution, [candidate])
   }
   async function detach(executionId: string, mediaId: string) {
     const row = monitoring.data?.checklist.executions.find(
@@ -321,36 +339,76 @@ function UploadMediaContent({
     refreshWorkspace()
   }
   const canReviewMedia =
+    correctionStage !== 'evidence' &&
     actions.known &&
     monitoring.data?.permissions.canAssessMonitoringChecklist === true &&
     !(
       monitoring.data?.result?.approvalStatus === 'APPROVED' &&
       monitoring.data.result.inspectorConfirmed === true
     )
+  const scopedChecklist = monitoring.data?.checklist ? {
+    ...monitoring.data.checklist,
+    executions: monitoring.data.checklist.executions.filter(row => !executionIds || executionIds.includes(row.id)),
+  } : undefined
+  const previousEvidenceVersion = useRef<string | undefined>(undefined)
+  const evidenceVersion = scopedChecklist?.executions.map(row => `${row.id}:${row.version}`).join('|')
+  useEffect(() => {
+    if (evidenceVersion === undefined) return
+    const changed = previousEvidenceVersion.current !== undefined && previousEvidenceVersion.current !== evidenceVersion
+    previousEvidenceVersion.current = evidenceVersion
+    if (changed) onEvidenceChanged?.()
+  }, [evidenceVersion, onEvidenceChanged])
+  const addingCorrectionFiles = correctionStage === 'evidence' && mode === 'media'
+  const serverKnown = (item: LocalMedia) => Boolean(item.backendMediaId || uploadedMediaIds.current[item.localMediaId])
+  const libraryItems = addingCorrectionFiles ? items.filter(serverKnown) : items
+  const libraryVisibleItems = addingCorrectionFiles ? visibleItems.filter(serverKnown) : visibleItems
+  const uploadContextPending = addingCorrectionFiles &&
+    ((!permissions.data && !permissions.error) || (!activeMission.data && !activeMission.error))
+  const uploadContextFailed = addingCorrectionFiles && Boolean(permissions.error || activeMission.error)
+  const retiredDossierRoute = !embedded && mode === 'checklist'
+    && Boolean(activeMission.data?.actualEndAt || activeMission.data?.completedAt)
+  const replacementRoute = hasInspectionWorkspaceAccess(permissions.data) ? 'inspection' : 'missionDetail'
+  useEffect(() => {
+    if (retiredDossierRoute && missionId && !permissions.loading && !permissions.error && permissions.data)
+      window.location.hash = operatorHref({ screen: replacementRoute, missionId })
+  }, [retiredDossierRoute, missionId, permissions.loading, permissions.error, permissions.data, replacementRoute])
+  if (retiredDossierRoute && permissions.error) return <EmptyState title={t.permissionsLoadFailed}
+    action={<button type="button" className="odm-btn" onClick={permissions.reload}>{t.retryTask}</button>} />
+  if (retiredDossierRoute) return <LoadingState />
+
   const checklist = missionId ? (
     <MonitoringChecklistSection
+      completionReadiness={completionReadiness}
+      evidenceRejections={evidenceRejections}
+      canReviewCorrections={monitoring.data?.permissions.canAccessMissionInspection}
+      showInspectionCorrections={!embedded}
+      hideWorkflowPanels={embedded}
+      compact={embedded}
+      hideImplementationHints={embedded}
+      hideAssessment={embedded && !canReviewMedia}
+      assessmentOnly={embedded && canReviewMedia === true}
       missionId={missionId}
-      data={loading ? undefined : withStaffLocalEvidence(monitoring.data?.checklist, items, missionId)}
+      data={loading ? undefined : withStaffLocalEvidence(scopedChecklist, items, missionId)}
       loading={loading || (monitoring.loading && !monitoring.data)}
       error={monitoring.error}
       resultKnown={actions.known}
       resultStatus={monitoring.data?.result?.approvalStatus}
       resultNote={monitoring.data?.result?.reviewNote}
       canExecute={
-        monitoring.data?.permissions.canExecuteMonitoringChecklist &&
+        correctionStage !== 'review' && monitoring.data?.permissions.canExecuteMonitoringChecklist &&
         !queue.busy
       }
       canSelectForCustomer={
-        monitoring.data?.permissions.canAssessMonitoringChecklist === true &&
+        correctionStage !== 'evidence' && monitoring.data?.permissions.canAssessMonitoringChecklist === true &&
         !queue.busy
       }
       canAssess={
-        monitoring.data?.permissions.canAssessMonitoringChecklist === true &&
+        correctionStage !== 'evidence' && monitoring.data?.permissions.canAssessMonitoringChecklist === true &&
         !queue.busy
       }
-      canAttach={monitoring.data?.permissions.canAttachChecklistEvidence}
+      canAttach={correctionStage !== 'review' && monitoring.data?.permissions.canAttachChecklistEvidence}
       canDetach={
-        monitoring.data?.permissions.canDetachChecklistEvidence && !queue.busy
+        correctionStage !== 'review' && monitoring.data?.permissions.canDetachChecklistEvidence && !queue.busy
       }
       refresh={refreshWorkspace}
       loadEvidenceCandidates={loadEvidenceCandidates}
@@ -364,8 +422,8 @@ function UploadMediaContent({
     />
   ) : null
   return (
-    <div className="odm-card upload-media-page" style={{ marginBottom: 0 }}>
-      <FlightStepHeader
+    <div className={`odm-card upload-media-page${embedded ? ' is-embedded' : ''}${addingCorrectionFiles ? ' is-correction-upload' : ''}`} style={{ marginBottom: 0 }}>
+      {!embedded && <FlightStepHeader
         title={mode === 'checklist' ? t.checklistTitle : t.mediaTitle}
         missionId={missionLabel}
         idTitle={missionId ?? undefined}
@@ -373,9 +431,9 @@ function UploadMediaContent({
         right={
           <span className="upload-media-device">{deviceLabel ?? '—'}</span>
         }
-      />
+      />}
       <div className="upload-media-body">
-        <nav className="mission-evidence-nav" aria-label={t.workspaceNav}>
+        {!embedded && <nav className="mission-evidence-nav" aria-label={t.workspaceNav}>
           <div>
             <a
               className={mode === 'checklist' ? 'is-active' : ''}
@@ -398,14 +456,14 @@ function UploadMediaContent({
               {t.mediaTitle}
             </a>
           </div>
-        </nav>
-        <QueueStatusPanel
+        </nav>}
+        {!correctionStage && <QueueStatusPanel
           jobs={queue.jobs}
           retry={queue.retry}
           remove={queue.remove}
           backup={queue.retryBackup}
           onRefresh={refreshWorkspace}
-        />
+        />}
         {missionId && activeMission.data?.purpose === 'REWORK' && !activeMission.data?.inspectionCorrectionId && (
           <ReworkMissionContextPanel missionId={missionId} />
         )}
@@ -424,9 +482,27 @@ function UploadMediaContent({
           checklist
         ) : (
           <section className="upload-media-panel" aria-label={t.mediaTitle}>
-            <p className="upload-media-help">{t.autoAttachHint}</p>
+            {!addingCorrectionFiles && <p className="upload-media-help">{t.autoAttachHint}</p>}
+            {uploadContextPending ? (
+              <section className="staff-media-import upload-media-import-placeholder" role="status" aria-label={t.loadingUploadContext}>
+                <Skeleton active title={{ width: 160 }} paragraph={{ rows: 2 }} />
+                <span className="upload-media-sr">{t.loadingUploadContext}</span>
+              </section>
+            ) : uploadContextFailed ? (
+              <div className="upload-media-notice is-danger" role="alert">
+                {t.uploadContextFailed}
+                <button type="button" className="odm-btn" onClick={() => { permissions.reload(); activeMission.reload() }}>{t.retryTask}</button>
+              </div>
+            ) : canManageMedia && activeMission.data?.deviceId && (
+              <StaffMediaImportPanel disabled={isBusy || queue.busy}
+                capturePolicy={inspectionCorrectionId ? 'DOSSIER_ADJUSTMENT' : 'FLIGHT'}
+                flightStart={activeMission.data.actualStartAt ?? activeMission.data.scheduledStartAt}
+                flightEnd={activeMission.data.actualEndAt ?? activeMission.data.scheduledEndAt}
+                onUpload={uploadStaffFiles} />
+            )}
+            <div className={addingCorrectionFiles ? 'upload-media-correction-library' : undefined}>
             <MediaToolbar
-              items={items}
+              items={libraryItems}
               filter={filter}
               setFilter={setFilter}
               sort={sort}
@@ -434,12 +510,6 @@ function UploadMediaContent({
               view={view}
               setView={setView}
             />
-            {canManageMedia && activeMission.data?.deviceId && (
-              <StaffMediaImportPanel disabled={isBusy || queue.busy}
-                flightStart={activeMission.data.actualStartAt ?? activeMission.data.scheduledStartAt}
-                flightEnd={activeMission.data.actualEndAt ?? activeMission.data.scheduledEndAt}
-                onUpload={uploadStaffFiles} />
-            )}
             {loading && <p role="status">{t.loadingMedia}</p>}
             {Boolean(backend.error) && (
               <p role="alert">
@@ -453,14 +523,14 @@ function UploadMediaContent({
                 </button>
               </p>
             )}
-            {!loading && !visibleItems.length && !remoteItems.length && (
-              <p className="upload-media-empty">{t.emptyMedia}</p>
+            {!loading && !libraryVisibleItems.length && !remoteItems.length && (
+              <p className="upload-media-empty">{addingCorrectionFiles ? t.emptyCorrectionMedia : t.emptyMedia}</p>
             )}
             <div
               className={`upload-media-grid${view === 'list' ? ' is-list' : ''}`}
             >
               {[
-                ...visibleItems.map((item) => {
+                ...libraryVisibleItems.map((item) => {
                   const id = item.backendMediaId ?? uploadedMediaIds.current[item.localMediaId]
                   const remote = (backend.data?.items ?? []).find((media) => media.mediaId === id)
                   return {
@@ -494,6 +564,7 @@ function UploadMediaContent({
                   item={item}
                   canRemoveMedia={canManageMedia}
                   onMediaRemoved={(mediaId) => {
+                    setStatuses(previous => ({ ...previous, [mediaId]: 'REMOVED' }))
                     const remaining = itemsRef.current.filter(entry => entry.backendMediaId !== mediaId)
                     itemsRef.current = remaining
                     setItems(remaining)
@@ -522,10 +593,11 @@ function UploadMediaContent({
                     successfullyUploadedStatuses.has(effectiveStatus(item))
                   }
                   discard={discard}
-                  monitoring={monitoring}
+                  monitoring={scopedChecklist && monitoring.data ? { ...monitoring, data: { ...monitoring.data, checklist: scopedChecklist } } : monitoring}
                   selectedTargets={selectedTargets}
                   setSelectedTargets={setSelectedTargets}
                   attachTargets={attachTargets}
+                  transferContext={missionId && !queue.busy ? { missionId, refresh: refreshWorkspace, forget: queue.forget } : undefined}
                   detachTarget={
                     monitoring.data?.permissions.canDetachChecklistEvidence
                       ? detach
@@ -533,7 +605,9 @@ function UploadMediaContent({
                   }
                   attachFailures={attachFailures}
                   uploadPc={uploadPc}
+                  showChecklistAttachment={!addingCorrectionFiles}
                   automaticAttach
+                  serverOnly={addingCorrectionFiles}
                   reviewMedia={
                     canReviewMedia
                       ? async (mediaId) => {
@@ -582,9 +656,10 @@ function UploadMediaContent({
                 </button>
               </div>
             )}
+            </div>
           </section>
         )}
-        <details className="upload-media-transfer">
+        {!addingCorrectionFiles && (!embedded || mode === 'media') && <details className="upload-media-transfer">
           <summary>{t.transferDetails}</summary>
           <UploadMediaBar
             loadedMedia={loadedMedia}
@@ -607,12 +682,12 @@ function UploadMediaContent({
               files={files}
               busyId={busyId}
               isBusy={isBusy || queue.busy}
-              items={items}
+              items={libraryItems}
               approve={approve}
               effectiveStatus={effectiveStatus}
             />
           )}
-        </details>
+        </details>}
       </div>
       {preview && (
         <PreviewLightbox

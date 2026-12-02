@@ -59,7 +59,12 @@ export const guidanceMessages = defineMessages({
     blocked: 'Hướng dẫn đã khóa hoặc bạn không có quyền chỉnh sửa.',
     pending:
       'Hoàn thiện và xác nhận hướng dẫn yêu cầu bổ sung trước khi phát hành báo giá:',
-    quoteTitle: 'Hướng dẫn thuộc báo giá này',
+    quoteTitle: 'Hướng dẫn thực hiện yêu cầu bổ sung',
+    quoteIntro: 'Quản lý đã làm rõ cách thực hiện và kết quả bàn giao cho từng yêu cầu bổ sung. Vui lòng kiểm tra trước khi chấp nhận báo giá.',
+    quoteDescription: 'Nội dung sẽ thực hiện',
+    quoteSteps: 'Cách thực hiện',
+    quoteInputs: 'Thông tin cần cung cấp',
+    quoteOutputs: 'Kết quả bạn sẽ nhận',
     empty: 'Chưa có hướng dẫn chi tiết',
     quoteMissing:
       'Báo giá chưa có hướng dẫn chi tiết. Vui lòng yêu cầu quản lý bổ sung hướng dẫn và phát hành lại báo giá trước khi chấp nhận.',
@@ -122,7 +127,12 @@ export const guidanceMessages = defineMessages({
     failed: 'Unable to save guidance. Please try again.',
     blocked: 'Guidance is locked or you do not have permission to edit it.',
     pending: 'Complete and confirm custom guidance before issuing the quote:',
-    quoteTitle: 'Guidance included in this quote',
+    quoteTitle: 'Additional request work details',
+    quoteIntro: 'The Manager has clarified the work and deliverables for each additional request. Please review these details before accepting the quote.',
+    quoteDescription: 'Work to be performed',
+    quoteSteps: 'How the work will be done',
+    quoteInputs: 'Information to provide',
+    quoteOutputs: 'What you will receive',
     empty: 'No detailed guidance available',
     quoteMissing:
       'This quote has no detailed guidance. Ask the Manager to complete the guidance and reissue the quote before accepting.',

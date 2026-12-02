@@ -47,7 +47,19 @@ function radiusFromDeliverables(order: OrderCreateResponse) {
   return null
 }
 
-function attachmentsFromDeliverables(order: OrderCreateResponse) {
+function formatAttachmentSize(sizeBytes: number | null): string {
+  if (sizeBytes == null) return 'Không rõ dung lượng'
+  if (sizeBytes < 1024) return `${sizeBytes} B`
+  if (sizeBytes < 1024 * 1024) {
+    return `${(sizeBytes / 1024).toFixed(1).replace(/\.0$/, '')} KB`
+  }
+  return `${(sizeBytes / (1024 * 1024)).toFixed(2).replace(/\.?0+$/, '')} MB`
+}
+
+function filesFromDeliverables(
+  order: OrderCreateResponse,
+  keys: readonly ('areaFiles' | 'customerAttachments')[],
+) {
   const files = new Map<
     string,
     NonNullable<OrderDetail['attachments']>[number]
@@ -55,7 +67,7 @@ function attachmentsFromDeliverables(order: OrderCreateResponse) {
   for (const deliverable of order.deliverables ?? []) {
     const requirement = deliverable.requirement
     if (!requirement) continue
-    for (const key of ['areaFiles', 'customerAttachments'] as const) {
+    for (const key of keys) {
       const candidates = requirement[key]
       if (!Array.isArray(candidates)) continue
       for (const candidate of candidates) {
@@ -67,10 +79,7 @@ function attachmentsFromDeliverables(order: OrderCreateResponse) {
         const sizeBytes = numberValue(file.sizeBytes)
         files.set(`${name}:${url}`, {
           name,
-          sizeLabel:
-            sizeBytes == null
-              ? 'Không rõ dung lượng'
-              : `${(sizeBytes / 1_000_000).toFixed(2)} MB`,
+          sizeLabel: formatAttachmentSize(sizeBytes),
           mimeType:
             typeof file.contentType === 'string'
               ? file.contentType
@@ -120,7 +129,8 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
         label: `${item.deliverableTypeName}${formatRequirement(item.requirement)}`,
       })) ?? null,
     purpose: order.description || null,
-    attachments: attachmentsFromDeliverables(order),
+    attachments: filesFromDeliverables(order, ['customerAttachments']),
+    areaFiles: filesFromDeliverables(order, ['areaFiles']),
     title: order.title,
     description: order.description,
     flightPurpose: order.flightPurpose ?? null,
@@ -160,7 +170,7 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
   }
 }
 
-function toOrderMissionBrief(order: OrderDetail): OrderMissionBrief {
+export function toOrderMissionBrief(order: OrderDetail): OrderMissionBrief {
   return {
     executionPlanRevision: order.executionPlanRevision,
     checklistItems: order.checklistItems,
@@ -301,7 +311,7 @@ export const ordersApi = {
   ): Promise<OrderMissionBrief> {
     return this.getOrder(id, signal)
       .then((order) => {
-        if (purpose === 'REWORK' ? order.status !== 'COMPLETED' : order.status !== 'APPROVED' && order.status !== 'IN_PROGRESS') {
+        if (purpose === 'REWORK' ? !['IN_PROGRESS', 'COMPLETED'].includes(order.status) : order.status !== 'APPROVED' && order.status !== 'IN_PROGRESS') {
           throw new ApiError('Đơn không còn ở trạng thái đã duyệt.', {
             status: 409,
             code: 'MISSION_ORDER_STATUS_INVALID',

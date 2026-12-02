@@ -1,15 +1,22 @@
-import { VideoPoster } from '../../../shared/components/media/VideoThumbnail'
-import { useId, useState } from 'react'
+import { mediaIdentity } from '../lib/evidenceIdentity'
+import { useEffect, useId, useState } from 'react'
 import { Alert, Button, Checkbox, Empty, Tag } from 'antd'
-import { CheckOutlined, PictureOutlined, SendOutlined } from '@ant-design/icons'
+import { CheckOutlined, SendOutlined } from '@ant-design/icons'
 import { useLanguage } from '../../../shared/i18n'
 import { ApiError } from '../../../shared/api/httpClient'
 import { InspectorEvidencePreview } from './InspectorEvidencePreview'
+import { ImageContentAssessment } from './ImageContentAssessment'
+import { EvidenceThumbnail } from './EvidenceThumbnail'
 import { checklistEvidenceApi } from '../api/checklistEvidenceApi'
 import { getUploadMediaStatusLabel } from '../../drone-operator/pages/UploadMedia/uploadMediaHelpers'
 import { customerSelectionProgress } from '../lib/customerEvidenceSelection'
+import {
+  deliverySuggestionMessages,
+  suggestionReason,
+} from './CustomerEvidenceSelection.messages'
 import './CustomerEvidenceSelection.css'
 import type {
+  DeliverySuggestion,
   MissionChecklistEvidence,
   MissionChecklistExecution,
 } from '../types/checklistExecution'
@@ -19,12 +26,14 @@ export function CustomerEvidenceSelection({
   item,
   refresh,
   mutationBusy = false,
+  readOnly = false,
   onDetach,
 }: {
   missionId: string
   item: MissionChecklistExecution
   refresh: () => void
   mutationBusy?: boolean
+  readOnly?: boolean
   onDetach?: (link: MissionChecklistEvidence) => Promise<void>
 }) {
   const selectionId = useId()
@@ -39,6 +48,13 @@ export function CustomerEvidenceSelection({
   const [error, setError] = useState(false)
   const [conflict, setConflict] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [suggestion, setSuggestion] = useState<{
+    context: string
+    result: DeliverySuggestion
+  } | null>(null)
+  const [suggestionBusy, setSuggestionBusy] = useState(false)
+  const [suggestionAttempt, setSuggestionAttempt] = useState(0)
+  const [suggestionError, setSuggestionError] = useState(false)
   const [preview, setPreview] = useState<MissionChecklistEvidence | null>(null)
   const persistedIds = (item.evidence ?? [])
     .filter((link) => link.selectedForCustomer)
@@ -46,15 +62,22 @@ export function CustomerEvidenceSelection({
   const changed =
     ids.length !== persistedIds.length ||
     ids.some((id) => !persistedIds.includes(id))
+  useEffect(() => {
+    if (saved && !changed) {
+      setSaved(false)
+    }
+  }, [saved, changed])
   const progress = customerSelectionProgress(item, ids)
   async function save() {
     if (
+      readOnly ||
       busy ||
       mutationBusy ||
       conflict ||
       saved ||
       !changed ||
-      !progress.valid
+      !progress.valid ||
+      duplicateSelection
     )
       return
     if (
@@ -75,9 +98,15 @@ export function CustomerEvidenceSelection({
         confirmSurplus: progress.surplus,
       })
       setSaved(true)
+      setSuggestion(null)
+      setSuggestionError(false)
       refresh()
     } catch (cause) {
-      setConflict(cause instanceof ApiError && cause.status === 409)
+      setConflict(
+        cause instanceof ApiError &&
+          cause.status === 409 &&
+          (!cause.code || cause.code === 'CONCURRENT_UPDATE'),
+      )
       setError(true)
       refresh()
     } finally {
@@ -85,14 +114,132 @@ export function CustomerEvidenceSelection({
     }
   }
   const links = item.evidence ?? []
-  const selected = links.filter((link) => ids.includes(link.evidenceId))
+  const selected = readOnly
+    ? links
+    : links.filter((link) => ids.includes(link.evidenceId))
   const imageCount = selected.filter(
     (link) => link.mediaType === 'IMAGE',
   ).length
   const videoCount = selected.filter(
     (link) => link.mediaType === 'VIDEO',
   ).length
-  const locked = busy || mutationBusy || conflict || saved
+  const locked = readOnly || busy || mutationBusy || conflict || saved
+  const duplicateSelection = new Set(selected.map(mediaIdentity)).size !== selected.length
+  const failureText = vi
+    ? 'Không thể lưu lựa chọn. Tải lại checklist và kiểm tra điều kiện bằng chứng trước khi thử lại.'
+    : 'Unable to save the selection. Reload the checklist and review the evidence requirements before retrying.'
+  const suggestionText = deliverySuggestionMessages[lang]
+  const needsImageSuggestions =
+    item.evidencePolicyVersion === 3
+      ? (item.minimumImageCount ?? 0) > 0
+      : item.requiredEvidenceType !== 'VIDEO'
+  const showSuggestions =
+    !readOnly &&
+    needsImageSuggestions &&
+    (links.some((link) => link.mediaType === 'IMAGE') || suggestion !== null)
+  const suggestionContext = JSON.stringify([
+    missionId,
+    item.id,
+    item.version,
+    item.evidencePolicyVersion,
+    item.requiredEvidenceType,
+    item.minimumEvidenceCount,
+    item.minimumImageCount,
+    item.minimumVideoCount,
+    links
+      .map((link) =>
+        JSON.stringify([
+          link.evidenceId,
+          link.mediaId,
+          link.version,
+          link.mediaType,
+          link.mediaStatus,
+          link.eligibleForFinalApproval,
+          Boolean(link.selectedForCustomer),
+        ]),
+      )
+      .sort(),
+  ])
+  const staleSuggestion =
+    suggestion !== null &&
+    (suggestion.context !== suggestionContext ||
+      suggestion.result.executionVersion !== item.version ||
+      suggestion.result.candidates.some(
+        ({ evidenceId }) =>
+          !links.some(
+            (link) =>
+              link.evidenceId === evidenceId && link.mediaType === 'IMAGE',
+          ),
+      ) ||
+      suggestion.result.suggestedImageEvidenceIds.some(
+        (id) =>
+          !links.some(
+            (link) =>
+              link.evidenceId === id &&
+              link.mediaType === 'IMAGE' &&
+              link.eligibleForFinalApproval,
+          ),
+      ))
+  const activeSuggestion =
+    showSuggestions && !staleSuggestion ? suggestion?.result : undefined
+  const suggestionById = new Map(
+    activeSuggestion?.candidates.map((candidate) => [
+      candidate.evidenceId,
+      candidate,
+    ]),
+  )
+  const suggestedIds = activeSuggestion?.suggestedImageEvidenceIds
+  const canApplySuggestion =
+    !locked && !suggestionBusy && Boolean(suggestedIds?.length)
+
+  async function requestSuggestion() {
+    if (!showSuggestions || locked || suggestionBusy) return
+    setSuggestionBusy(true)
+    setSuggestionAttempt((attempt) => attempt + 1)
+    setSuggestion(null)
+    setSuggestionError(false)
+    try {
+      const result = await checklistEvidenceApi.getDeliverySuggestion(
+        missionId,
+        item.id,
+      )
+      if (
+        !result ||
+        !Array.isArray(result.suggestedImageEvidenceIds) ||
+        !Array.isArray(result.candidates) ||
+        !Array.isArray(result.warnings) ||
+        !result.candidates.every(
+          (candidate) => candidate && Array.isArray(candidate.reasonCodes),
+        ) ||
+        result.suggestedImageCount !==
+          result.suggestedImageEvidenceIds.length ||
+        new Set(result.suggestedImageEvidenceIds).size !==
+          result.suggestedImageCount
+      ) {
+        setSuggestionError(true)
+        return
+      }
+      setSuggestion({ context: suggestionContext, result })
+    } catch {
+      setSuggestionError(true)
+    } finally {
+      setSuggestionBusy(false)
+    }
+  }
+
+  function applySuggestion() {
+    if (!canApplySuggestion || !suggestedIds) return
+    const videoIds = new Set(
+      links
+        .filter((link) => link.mediaType === 'VIDEO')
+        .map((link) => link.evidenceId),
+    )
+    setIds((current) => [
+      ...suggestedIds,
+      ...current.filter((id) => videoIds.has(id)),
+    ])
+  }
+
   const typeLabel = (video: boolean) => (video ? 'Video' : vi ? 'Ảnh' : 'Image')
   const minimum =
     item.evidencePolicyVersion === 3
@@ -104,40 +251,70 @@ export function CustomerEvidenceSelection({
         : `Minimum ${item.minimumEvidenceCount ?? 0} ${item.requiredEvidenceType === 'IMAGE' ? 'images' : item.requiredEvidenceType === 'VIDEO' ? 'videos' : item.requiredEvidenceType === 'IMAGE_AND_VIDEO' ? 'files, including images and videos' : 'images or videos'}`
   return (
     <section
-      className="customer-evidence-selection"
-      aria-label={vi ? 'Chọn media gửi khách hàng' : 'Select customer media'}
+      className={`customer-evidence-selection${readOnly ? ' is-read-only' : ''}`}
+      aria-label={
+        readOnly
+          ? vi
+            ? 'Ảnh/video bằng chứng'
+            : 'Evidence images and videos'
+          : vi
+            ? 'Chọn media gửi khách hàng'
+            : 'Select customer media'
+      }
     >
       <header className="customer-evidence-selection__header">
         <div>
           <h4>
             <SendOutlined aria-hidden="true" />{' '}
-            {vi
-              ? 'Chọn ảnh/video gửi khách hàng'
-              : 'Select customer images and videos'}
-          </h4>
-          <p>
-            {vi
-              ? 'Chọn các tệp đã duyệt để bàn giao. Tệp không chọn vẫn được giữ dự phòng.'
-              : 'Select approved files for delivery. Unselected files stay in reserve.'}
-          </p>
-        </div>
-        <Tag color={changed ? 'gold' : ids.length ? 'blue' : undefined}>
-          {saved
-            ? vi
-              ? 'Đã lưu'
-              : 'Saved'
-            : changed
+            {readOnly
               ? vi
-                ? 'Chưa lưu'
-                : 'Unsaved changes'
-              : ids.length
+                ? 'Ảnh/video bằng chứng'
+                : 'Evidence images and videos'
+              : vi
+                ? 'Chọn ảnh/video gửi khách hàng'
+                : 'Select customer images and videos'}
+          </h4>
+          {!readOnly && (
+            <p>
+              {vi
+                ? 'Chọn các tệp đã duyệt để bàn giao. Tệp không chọn vẫn được giữ dự phòng.'
+                : 'Select approved files for delivery. Unselected files stay in reserve.'}
+            </p>
+          )}
+        </div>
+        <div className="customer-evidence-selection__header-meta">
+          <Tag
+            color={
+              readOnly
+                ? undefined
+                : changed
+                  ? 'gold'
+                  : ids.length
+                    ? 'blue'
+                    : undefined
+            }
+          >
+            {readOnly
+              ? vi
+                ? 'Chỉ xem'
+                : 'View only'
+              : saved
                 ? vi
                   ? 'Đã lưu'
                   : 'Saved'
-                : vi
-                  ? 'Chưa chọn tệp'
-                  : 'No files selected'}
-        </Tag>
+                : changed
+                  ? vi
+                    ? 'Chưa lưu'
+                    : 'Unsaved changes'
+                  : ids.length
+                    ? vi
+                      ? 'Đã lưu'
+                      : 'Saved'
+                    : vi
+                      ? 'Chưa chọn tệp'
+                      : 'No files selected'}
+          </Tag>
+        </div>
       </header>
       <div
         className="customer-evidence-selection__summary"
@@ -146,13 +323,25 @@ export function CustomerEvidenceSelection({
       >
         <div>
           <span className="customer-evidence-selection__metric-label">
-            {vi ? 'Yêu cầu bàn giao' : 'Delivery requirement'}
+            {readOnly
+              ? vi
+                ? 'Yêu cầu bằng chứng'
+                : 'Evidence requirement'
+              : vi
+                ? 'Yêu cầu bàn giao'
+                : 'Delivery requirement'}
           </span>
           <strong>{minimum}</strong>
         </div>
         <div>
           <span className="customer-evidence-selection__metric-label">
-            {vi ? 'Đang chọn gửi khách' : 'Selected for delivery'}
+            {readOnly
+              ? vi
+                ? 'Đã gắn vào checklist'
+                : 'Attached to checklist'
+              : vi
+                ? 'Đang chọn gửi khách'
+                : 'Selected for delivery'}
           </span>
           <strong>
             {vi
@@ -175,51 +364,147 @@ export function CustomerEvidenceSelection({
               : `Eligible evidence: ${item.eligibleEvidenceCount ?? 0}/${item.minimumEvidenceCount ?? 0}`}
         </div>
       </details>
+      {showSuggestions && (
+        <div className="customer-evidence-selection__suggestion">
+          <div className="customer-evidence-selection__actions">
+            <Button
+              size="small"
+              disabled={locked || suggestionBusy}
+              loading={suggestionBusy}
+              aria-label={suggestionText.request}
+              aria-busy={suggestionBusy}
+              onClick={() => void requestSuggestion()}
+            >
+              {suggestionText.request}
+            </Button>
+            {Boolean(suggestedIds?.length) && (
+              <Button
+                size="small"
+                disabled={!canApplySuggestion}
+                onClick={applySuggestion}
+              >
+                {suggestionText.apply}
+              </Button>
+            )}
+          </div>
+          {Boolean(suggestedIds?.length) && (
+            <div className="customer-evidence-selection__metric-label">
+              {suggestionText.applyHint}
+            </div>
+          )}
+          {suggestionError && (
+            <Alert type="warning" showIcon message={suggestionText.error} />
+          )}
+          {staleSuggestion && (
+            <Alert type="warning" showIcon message={suggestionText.stale} />
+          )}
+          {activeSuggestion && (
+            <Alert
+              className="customer-evidence-selection__suggestion-result"
+              showIcon
+              type={
+                activeSuggestion.suggestedImageCount <
+                  activeSuggestion.requiredImageCount ||
+                activeSuggestion.warnings.length > 0
+                  ? 'warning'
+                  : 'info'
+              }
+              message={suggestionText.count(
+                activeSuggestion.suggestedImageCount,
+                activeSuggestion.requiredImageCount,
+              )}
+              description={
+                activeSuggestion.warnings.length > 0 ||
+                activeSuggestion.suggestedImageCount <
+                  activeSuggestion.requiredImageCount ||
+                activeSuggestion.suggestedImageCount === 0 ? (
+                  <>
+                    {activeSuggestion.warnings.map((code) => (
+                      <div key={code}>{suggestionReason(lang, code)}</div>
+                    ))}
+                    {(activeSuggestion.suggestedImageCount === 0 ||
+                      activeSuggestion.suggestedImageCount <
+                        activeSuggestion.requiredImageCount) && (
+                      <div>{suggestionText.qualityHint}</div>
+                    )}
+                  </>
+                ) : undefined
+              }
+            />
+          )}
+          <ImageContentAssessment
+            missionId={missionId}
+            executionId={item.id}
+            context={JSON.stringify([
+              suggestionContext,
+              suggestionAttempt,
+              lang,
+            ])}
+            suggestion={activeSuggestion}
+            links={links}
+            lang={lang}
+            disabled={locked || suggestionBusy}
+          />
+        </div>
+      )}
       <ul className="customer-evidence-selection__list">
         {links.map((link) => {
-          const checked = ids.includes(link.evidenceId)
+          const recommendation =
+            link.mediaType === 'IMAGE'
+              ? suggestionById.get(link.evidenceId)
+              : undefined
+          const checked = !readOnly && ids.includes(link.evidenceId)
+          const aliasSelected = selected.some(
+            (other) =>
+              other.evidenceId !== link.evidenceId &&
+              mediaIdentity(other) === mediaIdentity(link),
+          )
           const disabled =
-            locked || (!link.eligibleForFinalApproval && !checked)
+            locked ||
+            (!checked && aliasSelected) ||
+            (!link.eligibleForFinalApproval && !checked)
           const state = checked
             ? vi
               ? 'Gửi khách hàng'
               : 'Customer'
             : !link.eligibleForFinalApproval
-              ? vi
-                ? 'Chưa đủ điều kiện'
-                : 'Not eligible'
-              : vi
-                ? 'Dự phòng'
-                : 'Reserve'
+                ? vi
+                  ? 'Chưa đủ điều kiện'
+                  : 'Not eligible'
+                : vi
+                  ? 'Dự phòng'
+                  : 'Reserve'
           return (
             <li
               key={link.evidenceId}
               className={`customer-evidence-selection__row${checked ? ' is-selected' : ''}`}
             >
-              <div className="customer-evidence-selection__choice">
-                <Checkbox
-                  id={`${selectionId}-${link.evidenceId}`}
-                  aria-label={`${link.fileName} · ${state}`}
-                  checked={checked}
-                  disabled={disabled}
-                  onChange={(event) =>
-                    setIds((current) =>
-                      event.target.checked
-                        ? [...current, link.evidenceId]
-                        : current.filter((id) => id !== link.evidenceId),
-                    )
-                  }
-                />
-                <span>
-                  {checked
-                    ? vi
-                      ? 'Đã chọn'
-                      : 'Selected'
-                    : vi
-                      ? 'Chọn gửi khách'
-                      : 'Select for delivery'}
-                </span>
-              </div>
+              {!readOnly && (
+                <div className="customer-evidence-selection__choice">
+                  <Checkbox
+                    id={`${selectionId}-${link.evidenceId}`}
+                    aria-label={`${link.fileName} · ${state}`}
+                    checked={checked}
+                    disabled={disabled}
+                    onChange={(event) =>
+                      setIds((current) =>
+                        event.target.checked
+                          ? [...current, link.evidenceId]
+                          : current.filter((id) => id !== link.evidenceId),
+                      )
+                    }
+                  />
+                  <span>
+                    {checked
+                      ? vi
+                        ? 'Đã chọn'
+                        : 'Selected'
+                      : vi
+                        ? 'Chọn gửi khách'
+                        : 'Select for delivery'}
+                  </span>
+                </div>
+              )}
               <button
                 type="button"
                 className="customer-evidence-selection__thumbnail"
@@ -233,7 +518,9 @@ export function CustomerEvidenceSelection({
               </button>
               <div className="customer-evidence-selection__file">
                 <label
-                  htmlFor={`${selectionId}-${link.evidenceId}`}
+                  htmlFor={
+                    readOnly ? undefined : `${selectionId}-${link.evidenceId}`
+                  }
                   title={link.fileName}
                 >
                   {link.fileName}
@@ -262,23 +549,51 @@ export function CustomerEvidenceSelection({
                     lang,
                   )}
                 </span>
+                {recommendation && (
+                  <div className="customer-evidence-selection__recommendation">
+                    <Tag
+                      color={
+                        {
+                          SUGGESTED: 'blue',
+                          REVIEW: 'orange',
+                          RESERVE: undefined,
+                        }[recommendation.recommendation]
+                      }
+                    >
+                      {
+                        suggestionText.recommendations[
+                          recommendation.recommendation
+                        ]
+                      }
+                    </Tag>
+                    {recommendation.reasonCodes.length > 0 && (
+                      <small>
+                        {recommendation.reasonCodes
+                          .map((code) => suggestionReason(lang, code))
+                          .join(' · ')}
+                      </small>
+                    )}
+                  </div>
+                )}
               </div>
               <div className="customer-evidence-selection__state">
-                <Tag
-                  color={
-                    checked
-                      ? 'blue'
-                      : !link.eligibleForFinalApproval
-                        ? 'orange'
-                        : undefined
-                  }
-                  icon={
-                    checked ? <CheckOutlined aria-hidden="true" /> : undefined
-                  }
-                >
-                  {state}
-                </Tag>
-                {onDetach && (
+                {!readOnly && (
+                  <Tag
+                    color={
+                      checked
+                        ? 'blue'
+                        : !link.eligibleForFinalApproval
+                          ? 'orange'
+                          : undefined
+                    }
+                    icon={
+                      checked ? <CheckOutlined aria-hidden="true" /> : undefined
+                    }
+                  >
+                    {state}
+                  </Tag>
+                )}
+                {!readOnly && onDetach && (
                   <Button
                     size="small"
                     type="text"
@@ -299,6 +614,17 @@ export function CustomerEvidenceSelection({
           )
         })}
       </ul>
+      {!readOnly && duplicateSelection && (
+        <Alert
+          type="warning"
+          showIcon
+          message={
+            vi
+              ? 'Có tệp trùng nội dung trong lựa chọn. Mỗi tệp chỉ được tính một lần.'
+              : 'The selection contains duplicate content. Each file is counted once.'
+          }
+        />
+      )}
       {links.length === 0 && (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -309,57 +635,51 @@ export function CustomerEvidenceSelection({
           }
         />
       )}
-      {error && (
-        <Alert
-          type="error"
-          showIcon
-          message={
-            vi
-              ? 'Không thể lưu lựa chọn. Tải lại danh sách kiểm tra và kiểm tra dữ liệu mới trước khi thử lại.'
-              : 'Unable to save the selection. Reload the checklist and review the latest data before retrying.'
-          }
-        />
-      )}
-      <footer className="customer-evidence-selection__footer">
-        <div className="customer-evidence-selection__feedback">
-          {saved ? (
-            <span role="status">
-              {vi
-                ? 'Đã lưu lựa chọn. Đang tải checklist mới.'
-                : 'Selection saved. Reloading the checklist.'}
-            </span>
-          ) : !progress.valid && links.length > 0 ? (
-            <span className="customer-evidence-selection__warning">
-              {vi
-                ? 'Chọn đủ số lượng ảnh/video tối thiểu trước khi lưu.'
-                : 'Select the minimum required images/videos before saving.'}
-            </span>
-          ) : (
-            <span>
-              {vi
-                ? 'Lựa chọn được áp dụng khi xác nhận nghiệm thu.'
-                : 'Selection applies when the inspection is confirmed.'}
-            </span>
-          )}
-        </div>
-        <div className="customer-evidence-selection__actions">
-          {(conflict || saved) && (
-            <Button size="small" onClick={refresh}>
-              {vi ? 'Tải lại checklist' : 'Reload checklist'}
+      {error && <Alert type="error" showIcon message={failureText} />}
+      {!readOnly && (
+        <footer className="customer-evidence-selection__footer">
+          <div className="customer-evidence-selection__feedback">
+            {saved ? (
+              <span role="status">
+                {vi
+                  ? 'Đã lưu lựa chọn. Đang tải checklist mới.'
+                  : 'Selection saved. Reloading the checklist.'}
+              </span>
+            ) : !progress.valid && links.length > 0 ? (
+              <span className="customer-evidence-selection__warning">
+                {vi
+                  ? 'Chọn đủ số lượng ảnh/video tối thiểu trước khi lưu.'
+                  : 'Select the minimum required images/videos before saving.'}
+              </span>
+            ) : (
+              <span>
+                {vi
+                  ? 'Lựa chọn được áp dụng khi xác nhận nghiệm thu.'
+                  : 'Selection applies when the inspection is confirmed.'}
+              </span>
+            )}
+          </div>
+          <div className="customer-evidence-selection__actions">
+            {(conflict || saved) && (
+              <Button size="small" onClick={refresh}>
+                {vi ? 'Tải lại checklist' : 'Reload checklist'}
+              </Button>
+            )}
+            <Button
+              type="primary"
+              size="small"
+              icon={<CheckOutlined aria-hidden="true" />}
+              loading={busy}
+              disabled={
+                locked || !changed || !progress.valid || duplicateSelection
+              }
+              onClick={() => void save()}
+            >
+              {vi ? 'Lưu lựa chọn gửi khách hàng' : 'Save customer selection'}
             </Button>
-          )}
-          <Button
-            type="primary"
-            size="small"
-            icon={<CheckOutlined aria-hidden="true" />}
-            loading={busy}
-            disabled={locked || !changed || !progress.valid}
-            onClick={() => void save()}
-          >
-            {vi ? 'Lưu lựa chọn gửi khách hàng' : 'Save customer selection'}
-          </Button>
-        </div>
-      </footer>
+          </div>
+        </footer>
+      )}
       {preview && (
         <InspectorEvidencePreview
           key={`${missionId}:${preview.evidenceId}:${preview.mediaId}`}
@@ -371,16 +691,4 @@ export function CustomerEvidenceSelection({
       )}
     </section>
   )
-}
-
-function EvidenceThumbnail({ link }: { link: MissionChecklistEvidence }) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  if (link.mediaType === 'VIDEO')
-    return <VideoPoster poster={link.thumbnailUrl} />
-  const src = link.thumbnailUrl ?? link.previewUrl
-  if (src && src !== failedUrl)
-    return (
-      <img src={src} alt="" loading="lazy" onError={() => setFailedUrl(src)} />
-    )
-  return <PictureOutlined aria-hidden="true" />
 }

@@ -6,6 +6,7 @@ import { env } from '../../../../config/env'
 import { setLanguage } from '../../../../shared/i18n'
 import { ApiError } from '../../../../shared/api/httpClient'
 import { financeApi } from '../../api'
+import { refundApi } from '../../refundApi'
 import { CustomerFinancePanel } from '../CustomerFinancePanel'
 import type { CustomerQuote, Invoice, Payment } from '../../types'
 
@@ -62,7 +63,13 @@ const noMissionPayments = {
 }
 
 beforeEach(() => {
-  vi.spyOn(financeApi, 'getCustomerMissionPaymentAllocations').mockResolvedValue(noMissionPayments)
+  setLanguage('vi')
+  vi.spyOn(refundApi, 'getCustomerOrderRefund').mockResolvedValue(null)
+  vi.spyOn(financeApi, 'getInvoicePayments').mockResolvedValue([])
+  vi.spyOn(
+    financeApi,
+    'getCustomerMissionPaymentAllocations',
+  ).mockResolvedValue(noMissionPayments)
 })
 
 afterEach(() => {
@@ -131,10 +138,30 @@ describe('CustomerFinancePanel', () => {
         'Các khoản thanh toán theo nhiệm vụ sẽ xuất hiện riêng sau khi từng nhiệm vụ được bàn giao.',
       ),
     ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /thanh toán phần còn lại/i })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /thanh toán phần còn lại/i }),
+    ).not.toBeInTheDocument()
   })
 
-  it('shows a handed-over Mission amount, payment history, and an independent retry action', async () => {
+  it('hides Mission payments before deposit even when an incomplete allocation exists', async () => {
+    vi.spyOn(financeApi, 'getQuote').mockResolvedValue(quote)
+    vi.spyOn(financeApi, 'getInvoice').mockResolvedValue(invoice)
+    render(<CustomerFinancePanel orderId="order-1" />)
+    await screen.findByRole('button', { name: 'Thanh toán đặt cọc' })
+    await waitFor(() =>
+      expect(
+        financeApi.getCustomerMissionPaymentAllocations,
+      ).toHaveBeenCalled(),
+    )
+    expect(
+      screen.queryByRole('heading', { name: 'Thanh toán theo nhiệm vụ' }),
+    ).toBeNull()
+    expect(
+      screen.queryByText('Tổng phân bổ thanh toán chưa khớp số dư hóa đơn.'),
+    ).toBeNull()
+  })
+
+  it('retains failed Mission payment history and retries from the shared checkout action', async () => {
     vi.spyOn(financeApi, 'getQuote').mockResolvedValue(quote)
     vi.spyOn(financeApi, 'getInvoice').mockResolvedValue({
       ...invoice,
@@ -142,47 +169,69 @@ describe('CustomerFinancePanel', () => {
       remainingAmount: 3_500_000,
       status: 'PARTIALLY_PAID',
     })
-    vi.spyOn(financeApi, 'getCustomerMissionPaymentAllocations').mockResolvedValue({
+    vi.spyOn(
+      financeApi,
+      'getCustomerMissionPaymentAllocations',
+    ).mockResolvedValue({
       invoiceId: 'invoice-1',
       allocationTargetAmount: 3_500_000,
       allocatedAmount: 3_500_000,
       allocationComplete: true,
-      milestones: [{
-        id: 'milestone-1',
-        missionId: 'mission-1',
-        missionCode: 'MS-101',
-        scopeLabel: 'Khu vực nhà xưởng',
-        amount: 1_000_000,
-        currency: 'VND',
-        status: 'UNPAID',
-        handedOverAt: '2026-11-11T08:00:00Z',
-        paymentExpiresAt: null,
-        payments: [{
-          ...pendingDeposit,
-          id: 'payment-failed',
-          type: 'MISSION_PAYMENT',
-          missionPaymentMilestoneId: 'milestone-1',
+      milestones: [
+        {
+          id: 'milestone-1',
+          missionId: 'mission-1',
+          missionCode: 'MS-101',
+          scopeLabel: 'Khu vực nhà xưởng',
           amount: 1_000_000,
-          status: 'FAILED',
-          transactionReference: 'MISSION-RETRY-1',
-        }],
-      }],
+          currency: 'VND',
+          status: 'UNPAID',
+          handedOverAt: '2026-11-11T08:00:00Z',
+          paymentExpiresAt: null,
+          payments: [
+            {
+              ...pendingDeposit,
+              id: 'payment-failed',
+              type: 'MISSION_PAYMENT',
+              missionPaymentMilestoneId: 'milestone-1',
+              amount: 1_000_000,
+              status: 'FAILED',
+              transactionReference: 'MISSION-RETRY-1',
+            },
+          ],
+        },
+      ],
     })
-    const createPayment = vi.spyOn(financeApi, 'createMissionPayment').mockResolvedValue({
-      ...pendingDeposit,
-      type: 'MISSION_PAYMENT',
-      missionPaymentMilestoneId: 'milestone-1',
-      paymentUrl: null,
-    })
+    const createPayment = vi
+      .spyOn(financeApi, 'createMissionPayment')
+      .mockResolvedValue({
+        ...pendingDeposit,
+        type: 'MISSION_PAYMENT',
+        missionPaymentMilestoneId: 'milestone-1',
+        paymentUrl: null,
+      })
 
     render(<CustomerFinancePanel orderId="order-1" />)
 
     expect(await screen.findByText('Khu vực nhà xưởng')).toBeInTheDocument()
     expect(screen.getByText('MS-101')).toBeInTheDocument()
     expect(screen.getByText('MISSION-RETRY-1')).toBeInTheDocument()
-    const retry = await screen.findByRole('button', { name: 'Thử thanh toán lại' })
+    expect(
+      screen.getByText('Đã có khoản thanh toán nhiệm vụ'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Đang chuẩn bị nhiệm vụ')).toBeNull()
+    const retry = await screen.findByRole('button', { name: /Thanh toán 1\.000\.000/ })
+    expect(screen.getAllByRole('button', { name: /Thanh toán 1\.000\.000/ })).toHaveLength(1)
     fireEvent.click(retry)
-    await waitFor(() => expect(createPayment).toHaveBeenCalledWith('milestone-1'))
+    await waitFor(() => expect(createPayment).toHaveBeenCalledExactlyOnceWith('milestone-1'))
+    // A provider response without a checkout URL must remain retryable and keep history.
+    expect(await screen.findByText('Cổng thanh toán chưa trả về đường dẫn thanh toán.')).toBeInTheDocument()
+    expect(retry).toBeEnabled()
+    expect(screen.getByText('MISSION-RETRY-1')).toBeInTheDocument()
+    fireEvent.click(retry)
+    await waitFor(() => expect(createPayment).toHaveBeenCalledTimes(2))
+    expect(createPayment).toHaveBeenLastCalledWith('milestone-1')
+    await waitFor(() => expect(retry).toBeEnabled())
   })
 
   it('explains when the order has no quote or payment records yet', async () => {
@@ -294,4 +343,36 @@ describe('CustomerFinancePanel', () => {
       ),
     ).toBeInTheDocument()
   })
+})
+
+
+it.each(['all', 'payment'] as const)('prioritizes contract cancellation over an accepted quote in %s', async (section) => {
+  vi.spyOn(financeApi, 'getQuote').mockResolvedValue({ ...quote, status: 'ACCEPTED_BY_CUSTOMER', acceptedAt: '2026-11-29T10:00:00Z' })
+  vi.spyOn(financeApi, 'getInvoice').mockResolvedValue({
+    ...invoice, status: 'CANCELLED', orderCancellationReason: 'MANAGER_REQUEST',
+    contractRequired: true, contractConfirmedAt: null,
+  })
+  render(<CustomerFinancePanel orderId="order-1" section={section} onOpenContract={vi.fn()} />)
+  expect(await screen.findByText('Đơn hàng đã hủy')).toBeInTheDocument()
+  expect(screen.queryByText('Đã chấp nhận báo giá')).toBeNull()
+  expect(screen.queryByText('Chờ quản lý xác nhận hợp đồng trước khi thanh toán tiền cọc.')).toBeNull()
+  expect(screen.queryByText('Còn phải thanh toán')).toBeNull()
+  expect(screen.queryByText(/Tiền cọc 30% cần thanh toán/)).toBeNull()
+  expect(screen.getByText('Không còn khoản phải thanh toán')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Xem hợp đồng' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Thanh toán.*cọc/ })).toBeNull()
+})
+
+it('does not ask for contract verification while a paid cancellation awaits financial review', async () => {
+  vi.spyOn(financeApi, 'getQuote').mockResolvedValue({ ...quote, status: 'ACCEPTED_BY_CUSTOMER' })
+  vi.spyOn(financeApi, 'getInvoice').mockResolvedValue({
+    ...invoice, status: 'PARTIALLY_PAID', paidAmount: 1500000, remainingAmount: 3500000,
+    orderCancellationReason: 'CONTRACT_REVIEW_REQUIRED', contractRequired: true,
+  })
+  render(<CustomerFinancePanel orderId="order-1" onOpenContract={vi.fn()} />)
+  expect(await screen.findByText('Đơn hàng đã hủy')).toBeInTheDocument()
+  expect(screen.queryByText('Đã chấp nhận báo giá')).toBeNull()
+  expect(screen.queryByText('Chờ quản lý xác nhận hợp đồng trước khi thanh toán tiền cọc.')).toBeNull()
+  expect(screen.queryByText('Còn phải thanh toán')).toBeNull()
+  expect(screen.getByText('Đã thanh toán').parentElement).toHaveTextContent('1.500.000')
 })

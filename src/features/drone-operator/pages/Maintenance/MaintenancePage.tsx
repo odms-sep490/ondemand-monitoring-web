@@ -21,7 +21,7 @@ export function MaintenancePage() {
   const user = authSession.getUser()
   const [activeTab, setActiveTab] = useState<
     'MY_TICKETS' | 'ALL_ACTIVE' | 'RESOLVED'
-  >('MY_TICKETS')
+  >('ALL_ACTIVE')
   const [selectedTicket, setSelectedTicket] =
     useState<MaintenanceTicketDto | null>(null)
   const [notes, setNotes] = useState('')
@@ -129,8 +129,8 @@ export function MaintenancePage() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
-            gap: 16,
+            gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
+            gap: 20,
           }}
         >
           {filteredTickets.map((ticket) => (

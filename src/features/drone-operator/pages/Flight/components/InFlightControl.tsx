@@ -3,9 +3,14 @@ import { Button, FormField, Modal } from '../../../../../shared/components/ui'
 import type { Drone, Mission } from '../../../types/omss'
 import { getLanguage, useI18n } from '../../../../../shared/i18n'
 import { useMissionMonitoring } from '../../../../mission/hooks/useMissionMonitoring'
+import { authSession } from '../../../../auth/api/authSession'
 import { inFlightControlMessages } from './InFlightControl.messages'
 import './SatelliteFlightMap.css'
-import { type FlightCommand, type ControlStatus } from '../inFlightTypes'
+import {
+  type FlightCommand,
+  type ControlStatus,
+  type WeatherPreset,
+} from '../inFlightTypes'
 import { controlBaseUrl } from '../inFlightConstants'
 import {
   useRestrictedZones,
@@ -30,7 +35,7 @@ import { GpsCockpitView } from './GpsCockpitView'
 import { MissionControlCamera } from './MissionControlCamera'
 import { isConstructionChecklistMission } from '../planHelpers'
 import { MissionChecklistPanel } from './MissionChecklistPanel'
-import { MissionCapturedMediaPanel } from './MissionCapturedMediaPanel'
+import { MissionCapturedMediaPanel, notifyFlightLocalMediaChanged } from './MissionCapturedMediaPanel'
 
 interface Props {
   normalFlightAllowed?: boolean
@@ -100,10 +105,22 @@ export default function InFlightControl({
   const restrictedZones = useRestrictedZones()
   const restrictedGpsZones = useRestrictedGpsZones()
   const missionId = mission.backendId ?? mission.id
+  // Automatic captures finish before the controller advances the waypoint.
+  // Reuse its existing telemetry stream; local-only files have no S3 event yet.
+  useEffect(() => {
+    if (controlStatus?.missionId !== missionId || !controlStatus.autoPlan) return
+    notifyFlightLocalMediaChanged(missionId)
+  }, [missionId, controlStatus?.missionId, controlStatus?.autoPlan?.currentIndex,
+    controlStatus?.autoPlan?.status, controlStatus?.autoPlan?.active])
   useEffect(() => {
     if (mission.failureRequestedAt) setMissionFailureRequested(true)
   }, [mission.failureRequestedAt])
   const completionMonitoring = useMissionMonitoring(missionId)
+  const completionReload = useRef(completionMonitoring.reload)
+  completionReload.current = completionMonitoring.reload
+  // Evidence mutations only revalidate completion; they never replace the
+  // Flight page or reset its camera, map, and control state.
+  const refreshCompletion = useCallback(() => completionReload.current(), [])
   const completionChecklist = completionMonitoring.data?.checklist
   const hasAssignedChecklist =
     (completionChecklist?.executions.length ?? 0) > 0
@@ -112,6 +129,7 @@ export default function InFlightControl({
     !completionMonitoring.loading &&
     !completionMonitoring.error &&
     hasAssignedChecklist &&
+    completionChecklist?.evidenceQuantity?.ready !== false &&
     completionChecklist?.readyForSubmission === true
   const finishFlightBlockedReason = missionFailureRequested
     ? t.status.failurePending
@@ -121,7 +139,7 @@ export default function InFlightControl({
       ? 'Đang kiểm tra trạng thái checklist và evidence.'
       : completionMonitoring.error
         ? 'Không thể xác minh checklist. Hãy tải lại và thử lại.'
-        : 'Phải hoàn thành từng mục và tải đủ ảnh evidence bắt buộc.'
+        : 'Phải hoàn thành checklist, tải lên và gắn đủ ảnh/video riêng biệt.'
 
   const thermalEnabled = controlStatus?.thermalEnabled === true
   const streamUrl = useMemo(
@@ -150,7 +168,7 @@ export default function InFlightControl({
 
   useControlStatus({ setControlStatus, setIsOnline, setStreamRevision })
 
-  const { sendCommand } = useFlightCommand({
+  const { sendCommand: executeFlightCommand } = useFlightCommand({
     normalFlightAllowed,
     setLastCommand,
     preflightReady,
@@ -163,6 +181,14 @@ export default function InFlightControl({
     onRTB,
     onEmergency,
   })
+  const sendCommand = useCallback(async (...args: Parameters<typeof executeFlightCommand>) => {
+    const [command] = args
+    const session = authSession.capture()
+    await executeFlightCommand(...args)
+    if (command === 'photo' || command === 'video_toggle') {
+      notifyFlightLocalMediaChanged(missionId, session)
+    }
+  }, [executeFlightCommand, missionId])
 
   useCockpitAutomation({
     preflightReady,
@@ -203,6 +229,8 @@ export default function InFlightControl({
     isConstructionChecklist &&
     (autoPlan?.active === true ||
       ['RETURNING', 'LANDING'].includes(autoPlanStatus ?? ''))
+  const [openNoteWeatherPreset, setActiveWeatherPreset] =
+    useState<WeatherPreset>('CLEAR_DAY')
   const handleOnline = useCallback(() => setIsOnline(true), [])
   const handleOffline = useCallback(() => setIsOnline(false), [])
   const handleToggleMore = useCallback(() => setMoreOpen((value) => !value), [])
@@ -249,6 +277,14 @@ export default function InFlightControl({
     setFailureDialogError('')
     setFailureDialogOpen(true)
   }, [failureRequestBusy, missionFailureRequested, onFailureRequested])
+
+  const handleWeatherSelect = useCallback(
+    (preset: WeatherPreset) => {
+      setActiveWeatherPreset(preset)
+      void handleWeatherPreset(preset)
+    },
+    [handleWeatherPreset],
+  )
 
   const handleConfirmMissionFailure = useCallback(async () => {
     if (!onFailureRequested || failureRequestBusy || missionFailureRequested) return
@@ -469,6 +505,7 @@ export default function InFlightControl({
           geofenceTone={geofenceTone}
           geofenceStatus={geofenceStatus}
           geofenceMessage={geofenceMessage}
+          weatherPreset={openNoteWeatherPreset}
         />
 
         <section
@@ -508,13 +545,14 @@ export default function InFlightControl({
         >
           {failureNotice}
           <FlightControls
+            missionId={missionId}
             canFly={normalFlightAllowed && preflightReady}
             busyCommand={busyCommand}
             lidarDetailsOpen={lidarDetailsOpen}
             moreOpen={moreOpen}
             status={controlStatus}
             onCommand={handleCommand}
-            onWeatherPreset={handleWeatherPreset}
+            onWeatherPreset={handleWeatherSelect}
             onToggleMore={handleToggleMore}
             onReviewMedia={handleReviewMedia}
             onFinishFlight={handleFinishFlight}
@@ -533,7 +571,7 @@ export default function InFlightControl({
           <MissionChecklistPanel
             mission={mission}
             progress={displayedProgress}
-            onChecklistChanged={completionMonitoring.reload}
+            onChecklistChanged={refreshCompletion}
           />
         ) : mediaPanelOpen ? (
           <MissionCapturedMediaPanel mission={mission} />

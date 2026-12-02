@@ -1,6 +1,14 @@
 import type { ChecklistGuidanceData } from '../../shared/components/ChecklistGuidance'
 
 export type ChecklistGuidanceSnapshot = {
+  reviews?: Array<{
+    itemId: string
+    content: string
+    status: 'DUPLICATE' | 'REJECTED'
+    managerNote: string | null
+    duplicateOfItemId: string | null
+    duplicateOfItemContent: string | null
+  }>
   schemaVersion: 1
   items: Array<
     ChecklistGuidanceData & {
@@ -36,8 +44,11 @@ export type PricingChecklistItem = ChecklistGuidanceData & {
   displayOrder: number
   sourceType: 'SERVICE_TEMPLATE' | 'CUSTOMER_SELECTED' | 'CUSTOMER_CUSTOM'
   reviewStatus: ChecklistReviewStatus
+  duplicateOfItemId?: string | null
+  duplicateOfItemContent?: string | null
   managerNote: string | null
   managerQuoteRequired: boolean
+  pricingSnapshotVersion?: number
   managerQuotedPrice: number | null
   systemCalculatedPrice?: number | null
   managerPriceAdjustmentReason?: string | null
@@ -103,7 +114,16 @@ export type Quote = {
   checklistRevision?: number
   checklistGuidanceSnapshot?: ChecklistGuidanceSnapshot | null
   items: QuoteItem[]
-  orderCancellationReason?: 'QUOTATION_EXPIRED' | 'DEPOSIT_PAYMENT_EXPIRED' | 'PERMIT_REJECTED' | null
+  orderCancellationReason?:
+    | 'QUOTATION_EXPIRED'
+    | 'DEPOSIT_PAYMENT_EXPIRED'
+    | 'PERMIT_REJECTED'
+    | 'CONTRACT_REVIEW_REQUIRED'
+    | 'CONTRACT_SYSTEM_RESPONSIBILITY'
+    | 'CONTRACT_CUSTOMER_RESPONSIBILITY'
+    | 'MANAGER_REQUEST'
+    | 'CUSTOMER_REQUEST'
+    | null
   pricingPolicyId?: string
   pricingPolicyVersion?: number
   systemCalculatedAmount?: number
@@ -150,7 +170,16 @@ export type CustomerQuote = {
   checklistRevision?: number
   checklistGuidanceSnapshot?: ChecklistGuidanceSnapshot | null
   items: QuoteItem[]
-  orderCancellationReason?: 'QUOTATION_EXPIRED' | 'DEPOSIT_PAYMENT_EXPIRED' | 'PERMIT_REJECTED' | null
+  orderCancellationReason?:
+    | 'QUOTATION_EXPIRED'
+    | 'DEPOSIT_PAYMENT_EXPIRED'
+    | 'PERMIT_REJECTED'
+    | 'CONTRACT_REVIEW_REQUIRED'
+    | 'CONTRACT_SYSTEM_RESPONSIBILITY'
+    | 'CONTRACT_CUSTOMER_RESPONSIBILITY'
+    | 'MANAGER_REQUEST'
+    | 'CUSTOMER_REQUEST'
+    | null
 }
 
 export type PricingBreakdownItem = {
@@ -177,6 +206,7 @@ export type DepositStatus = 'WAITING_DEPOSIT' | 'DEPOSIT_PAID'
 export type Invoice = {
   contractRequired?: boolean
   contractConfirmedAt?: string | null
+  contractSubmittedAt?: string | null
   id: string
   invoiceNumber: string
   orderId: string
@@ -196,7 +226,16 @@ export type Invoice = {
   finalPaymentExpiresAt?: string | null
   /** @deprecated Legacy response field retained for stored response compatibility. */
   finalPaymentStartedAt?: string | null
-  orderCancellationReason?: 'QUOTATION_EXPIRED' | 'DEPOSIT_PAYMENT_EXPIRED' | 'PERMIT_REJECTED' | null
+  orderCancellationReason?:
+    | 'QUOTATION_EXPIRED'
+    | 'DEPOSIT_PAYMENT_EXPIRED'
+    | 'PERMIT_REJECTED'
+    | 'CONTRACT_REVIEW_REQUIRED'
+    | 'CONTRACT_SYSTEM_RESPONSIBILITY'
+    | 'CONTRACT_CUSTOMER_RESPONSIBILITY'
+    | 'MANAGER_REQUEST'
+    | 'CUSTOMER_REQUEST'
+    | null
 }
 
 export type Payment = {
@@ -208,7 +247,13 @@ export type Payment = {
   amount: number
   currency: 'VND'
   status:
-    'PENDING' | 'PROCESSING' | 'SUCCESS' | 'FAILED' | 'CANCELLED' | 'REFUNDED' | 'REQUIRES_REVIEW'
+    | 'PENDING'
+    | 'PROCESSING'
+    | 'SUCCESS'
+    | 'FAILED'
+    | 'CANCELLED'
+    | 'REFUNDED'
+    | 'REQUIRES_REVIEW'
   provider: 'VNPAY' | 'PAYOS'
   paymentUrl: string | null
   transactionReference: string
@@ -217,12 +262,7 @@ export type Payment = {
 }
 
 export type MissionPaymentMilestoneStatus =
-  | 'NOT_YET_DUE'
-  | 'UNPAID'
-  | 'PENDING'
-  | 'EXPIRED'
-  | 'PAID'
-  | 'CANCELLED'
+  'NOT_YET_DUE' | 'UNPAID' | 'PENDING' | 'EXPIRED' | 'PAID' | 'CANCELLED'
 
 export type MissionPaymentMilestone = {
   id: string

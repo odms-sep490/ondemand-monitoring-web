@@ -1,6 +1,8 @@
+import type { ManagerMissionAction } from '../manager/api/missionActionsApi'
 import type { UserRole } from '../auth/types'
 
 export type NotificationType =
+  | 'MANAGER_MISSION_ACTION_REQUIRED'
   | 'ORDER_CONTRACT_ISSUED'
   | 'ORDER_CONTRACT_SUBMITTED'
   | 'ORDER_CONTRACT_CHANGES_REQUESTED'
@@ -15,6 +17,7 @@ export type NotificationType =
   | 'ORDER_COMPLETED'
   | 'ORDER_CANCELLED'
   | 'ORDER_DEPOSIT_PAID'
+  | 'ORDER_DEPOSIT_REQUIRED'
   | 'ORDER_QUOTE_APPROVED'
   | 'ORDER_FINAL_PAYMENT_REQUIRED'
   | 'MISSION_ASSIGNED'
@@ -25,9 +28,18 @@ export type NotificationType =
   | 'MISSION_COMPLETED'
   | 'MISSION_REVIEW_REQUIRED'
   | 'MISSION_WARNING'
+  | 'ORDER_FEEDBACK_REQUESTED'
+  | 'ORDER_FEEDBACK_LOW_RATING'
+  | 'MAINTENANCE_HANDOVER_SENT'
+  | 'MAINTENANCE_RETURN_SUBMITTED'
+  | 'MAINTENANCE_REWORK_REQUIRED'
+  | 'MAINTENANCE_ACCEPTED'
+  | 'MAINTENANCE_QUEUE_AVAILABLE'
+  | 'MAINTENANCE_UNCLAIMED'
   | 'SYSTEM_UPDATE'
 
 export type AppNotification = {
+  action?: ManagerMissionAction | null
   id: string
   type: NotificationType
   entityId: string
@@ -35,6 +47,7 @@ export type AppNotification = {
   reference: string
   createdAt: string
   actorName?: string | null
+  amount?: number | null
 }
 
 export type NotificationFeed = { items: AppNotification[] }

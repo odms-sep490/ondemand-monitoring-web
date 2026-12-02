@@ -28,6 +28,7 @@ export const financeApi = {
     itemId: string,
     body: {
       status: ChecklistReviewStatus
+      duplicateOfItemId?: string | null
       managerNote: string | null
       expectedChecklistRevision?: number | null
     },
@@ -53,6 +54,7 @@ export const financeApi = {
       adjustmentAmount: number
       managerNote: string | null
       additionalUnitPrices: Record<string, number>
+      additionalUnitPriceReasons?: Record<string, string>
       adjustmentReason?: string | null
       adjustmentType?:
         'DISCOUNT' | 'PROMOTION' | 'COMPENSATION' | 'GOODWILL' | 'CORRECTION'
@@ -74,7 +76,7 @@ export const financeApi = {
       { method: 'POST' },
     ),
   getQuote: (orderId: string, signal?: AbortSignal) =>
-    apiRequest<CustomerQuote>(
+    apiRequest<CustomerQuote | null>(
       `/api/orders/${encodeURIComponent(orderId)}/quote`,
       {
         signal,
@@ -88,7 +90,7 @@ export const financeApi = {
   getInvoicePayments: (invoiceId: string, signal?: AbortSignal) =>
     apiRequest<Payment[]>(`/api/invoices/${encodeURIComponent(invoiceId)}/payments`, { signal }),
   getInvoice: (orderId: string, signal?: AbortSignal) =>
-    apiRequest<Invoice>(`/api/orders/${encodeURIComponent(orderId)}/invoice`, {
+    apiRequest<Invoice | null>(`/api/orders/${encodeURIComponent(orderId)}/invoice`, {
       signal,
     }),
   /** Re-checks the order's pending VNPAY payments with VNPAY itself and returns the current invoice. */
@@ -98,7 +100,7 @@ export const financeApi = {
       { method: 'POST' },
     ),
   getManagerInvoice: (orderId: string, signal?: AbortSignal) =>
-    apiRequest<Invoice>(
+    apiRequest<Invoice | null>(
       `/api/manager/orders/${encodeURIComponent(orderId)}/invoice`,
       { signal },
     ),

@@ -29,6 +29,7 @@ describe('Shared Staff upload batch', () => {
     const result = await uploadStaffMediaBatch({
       missionId: 'exact-mission',
       deviceId: 'exact-device',
+      inspectionCorrectionId: 'exact-correction',
       files,
     })
     expect(maximum).toBe(2)
@@ -43,6 +44,7 @@ describe('Shared Staff upload batch', () => {
         undefined,
         item.declaration,
         undefined,
+        'exact-correction',
       ),
     )
   })

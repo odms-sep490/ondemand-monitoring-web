@@ -1,4 +1,7 @@
+import { shouldRefreshOrder } from '../notifications/orderNotificationRefresh'
+import { subscribeNotificationRefresh as onScreenRefresh } from '../notifications/notificationRealtime'
 import { VideoThumbnail } from '../../shared/components/media/VideoThumbnail'
+import { CheckCircleFilled, DownloadOutlined, FileImageOutlined, PictureOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import {
   Alert,
   Button,
@@ -19,10 +22,16 @@ import { useI18n } from '../../shared/i18n'
 import { deliveryApi } from './api'
 import { customerDeliveryPanelMessages } from './customerDeliveryPanel.messages'
 import { CustomerResultReview } from './CustomerResultReview'
+import { formatDeliveryMediaLabel } from './formatDeliveryMediaLabel'
 import { ImagePreview } from '../../shared/components/media/ImagePreview'
 import { DeliveryProgress, DeliveryStatusPill } from './DeliveryProgress'
 import type { Delivery, DeliveryPanelLoadState } from './types'
+import { financeApi } from '../finance/api'
+import { getActionableHandedOverMilestones } from '../finance/missionMilestoneUtils'
+import type { MissionPaymentAllocation } from '../finance/types'
+import { DeliveryMissionPaymentCard } from './DeliveryMissionPaymentCard'
 import './delivery.css'
+import './CustomerDeliveryPanel.css'
 import { MissionDeliveryTabs } from './MissionDeliveryTabs'
 
 type CustomerDeliveryPanelProps = {
@@ -34,6 +43,8 @@ type CustomerDeliveryPanelProps = {
     delivery: Delivery | null,
     state: DeliveryPanelLoadState,
   ) => void
+  onOpenFinance?: () => void
+  onPaymentCompleted?: () => void
 }
 
 export function CustomerDeliveryPanel(props: CustomerDeliveryPanelProps) {
@@ -57,6 +68,8 @@ function ScopedCustomerDeliveryPanel({
   orderId,
   initialDelivery = null,
   onStateChange,
+  onOpenFinance,
+  onPaymentCompleted,
   onOpenPayment,
   missionId,
 }: {
@@ -68,6 +81,8 @@ function ScopedCustomerDeliveryPanel({
     delivery: Delivery | null,
     state: DeliveryPanelLoadState,
   ) => void
+  onOpenFinance?: () => void
+  onPaymentCompleted?: () => void
 }) {
   const { t } = useI18n(customerDeliveryPanelMessages)
   const [notificationApi, notificationHolder] = notification.useNotification()
@@ -84,6 +99,14 @@ function ScopedCustomerDeliveryPanel({
   const [downloadingMediaId, setDownloadingMediaId] = useState<string | null>(
     null,
   )
+  const [downloadingAll, setDownloadingAll] = useState(false)
+  const [missionPayments, setMissionPayments] =
+    useState<MissionPaymentAllocation | null>(null)
+  const [missionPaymentsLoading, setMissionPaymentsLoading] = useState(false)
+  const [payingMilestoneId, setPayingMilestoneId] = useState<string | null>(
+    null,
+  )
+  const [paymentError, setPaymentError] = useState<string | null>(null)
 
   const currentTicket =
     submittedTicket?.orderId === orderId ? submittedTicket : null
@@ -118,6 +141,28 @@ function ScopedCustomerDeliveryPanel({
       })
     } finally {
       setDownloadingMediaId(null)
+    }
+  }
+
+  async function downloadAllOriginals() {
+    if (!delivery) return
+    const downloadableAssets = delivery.assets.filter(
+      (asset) => asset.downloadable,
+    )
+    if (downloadableAssets.length === 0) return
+    setDownloadingAll(true)
+    try {
+      for (const asset of downloadableAssets) {
+        const response = await requestOriginalMediaDownload(asset.id)
+        startOriginalMediaDownload(response.downloadUrl)
+      }
+    } catch {
+      notificationApi.error({
+        placement: 'topRight',
+        message: t.downloadFailed,
+      })
+    } finally {
+      setDownloadingAll(false)
     }
   }
 
@@ -186,17 +231,101 @@ function ScopedCustomerDeliveryPanel({
     [orderId, missionId],
   )
 
+  const isDeliveredStatus = delivery?.deliveryStatus === 'DELIVERED'
+  const deliveryAssetCount = delivery?.assets.length ?? 0
+  const deliveryDownloadableCount =
+    delivery?.assets.filter((asset) => asset.downloadable).length ?? 0
+  const needsMissionPayment = Boolean(
+    delivery &&
+      (delivery.deliveryStatus === 'AWAITING_MISSION_PAYMENT' ||
+        (isDeliveredStatus &&
+          (deliveryAssetCount === 0 ||
+            deliveryDownloadableCount < deliveryAssetCount))),
+  )
+
+  const loadMissionPayments = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!needsMissionPayment) {
+        setMissionPayments(null)
+        setMissionPaymentsLoading(false)
+        return
+      }
+      setMissionPaymentsLoading(true)
+      try {
+        const allocation = await financeApi.getCustomerMissionPaymentAllocations(
+          orderId,
+          signal,
+        )
+        if (!signal?.aborted) setMissionPayments(allocation)
+      } catch {
+        if (!signal?.aborted) setMissionPayments(null)
+      } finally {
+        if (!signal?.aborted) setMissionPaymentsLoading(false)
+      }
+    },
+    [orderId, needsMissionPayment],
+  )
+
+  useEffect(() => {
+    if (!needsMissionPayment) {
+      setMissionPayments(null)
+      setMissionPaymentsLoading(false)
+      return
+    }
+    const controller = new AbortController()
+    void loadMissionPayments(controller.signal)
+    return () => controller.abort()
+  }, [loadMissionPayments, needsMissionPayment])
+
+  async function handlePayMission(milestoneId: string) {
+    setPayingMilestoneId(milestoneId)
+    setPaymentError(null)
+    try {
+      const payment = await financeApi.createMissionPayment(milestoneId)
+      if (!payment.paymentUrl) {
+        throw new Error(t.missionPaymentMissingUrl)
+      }
+      window.location.assign(payment.paymentUrl)
+    } catch (cause) {
+      setPaymentError(
+        cause instanceof Error ? cause.message : t.missionPaymentError,
+      )
+      setPayingMilestoneId(null)
+    }
+  }
+
+  async function handleTestPayMission(milestoneId: string) {
+    setPayingMilestoneId(milestoneId)
+    setPaymentError(null)
+    try {
+      await financeApi.completeTestMissionPayment(milestoneId)
+      await Promise.all([load(false), loadMissionPayments()])
+      onPaymentCompleted?.()
+    } catch (cause) {
+      if (
+        cause instanceof ApiError &&
+        cause.code === 'INVALID_REQUEST' &&
+        cause.message.toLowerCase().includes('test payment is disabled')
+      ) {
+        setPaymentError(t.missionTestPaymentDisabled)
+      } else {
+        setPaymentError(
+          cause instanceof Error ? cause.message : t.missionPaymentError,
+        )
+      }
+    } finally {
+      setPayingMilestoneId(null)
+    }
+  }
+
   useEffect(() => {
     void load()
-    const interval = window.setInterval(() => void load(), 15_000)
-    const refreshWhenVisible = () =>
-      document.visibilityState === 'visible' && void load()
-    document.addEventListener('visibilitychange', refreshWhenVisible)
-    return () => {
-      window.clearInterval(interval)
-      document.removeEventListener('visibilitychange', refreshWhenVisible)
-    }
-  }, [load])
+    return onScreenRefresh((notification, replay) => {
+      if (replay || !shouldRefreshOrder(notification, orderId)) return
+      void load(false)
+      if (needsMissionPayment) void loadMissionPayments()
+    })
+  }, [load, loadMissionPayments, needsMissionPayment, orderId])
 
   useEffect(() => {
     if (!onStateChange) return
@@ -220,7 +349,7 @@ function ScopedCustomerDeliveryPanel({
     return (
       <section
         id="customer-delivery-panel"
-        className="ui-card delivery-shell delivery-customer delivery-empty-state"
+        className="ui-card delivery-shell delivery-customer delivery-customer-results delivery-empty-state"
         aria-labelledby="delivery-title"
         aria-busy={loadState === 'loading'}
         tabIndex={-1}
@@ -228,6 +357,7 @@ function ScopedCustomerDeliveryPanel({
         {notificationHolder}
         <header className="delivery-hero">
           <div className="delivery-hero__copy">
+          <span className="delivery-customer-results__icon" aria-hidden="true"><FileImageOutlined /></span>
             <span className="delivery-eyebrow">{t.eyebrow}</span>
             <h2 id="delivery-title">{t.title}</h2>
             <p>{t.subtitle}</p>
@@ -267,6 +397,8 @@ function ScopedCustomerDeliveryPanel({
   const downloadableCount = delivery.assets.filter(
     (asset) => asset.downloadable,
   ).length
+  const imageCount = delivery.assets.filter(asset => asset.type.toUpperCase().includes('IMAGE')).length
+  const videoCount = delivery.assets.filter(asset => asset.type.toUpperCase().includes('VIDEO')).length
   const hasAssets = delivery.assets.length > 0
   const isDelivered = delivery.deliveryStatus === 'DELIVERED'
   const allOriginalsAvailable =
@@ -275,10 +407,13 @@ function ScopedCustomerDeliveryPanel({
   const acceptedAwaitingPayment = isDelivered && !hasSomeOriginalsAvailable
   const partiallyDownloadable =
     isDelivered && hasSomeOriginalsAvailable && !allOriginalsAvailable
+  const actionableMilestone = needsMissionPayment
+    ? (getActionableHandedOverMilestones(missionPayments, missionId)[0] ?? null)
+    : null
   return (
     <section
       id="customer-delivery-panel"
-      className="ui-card delivery-shell delivery-customer"
+      className="ui-card delivery-shell delivery-customer delivery-customer-results"
       aria-labelledby="delivery-title"
       aria-busy={loadState === 'loading'}
       tabIndex={-1}
@@ -286,6 +421,7 @@ function ScopedCustomerDeliveryPanel({
       {notificationHolder}
       <header className="delivery-hero">
         <div className="delivery-hero__copy">
+          <span className="delivery-customer-results__icon" aria-hidden="true"><FileImageOutlined /></span>
           <span className="delivery-eyebrow">{t.eyebrow}</span>
           <h2 id="delivery-title">{t.title}</h2>
           <p>{t.subtitle}</p>
@@ -316,16 +452,63 @@ function ScopedCustomerDeliveryPanel({
         originalsAvailable={allOriginalsAvailable}
       />
       <div className="delivery-content">
-        {delivery.deliveryStatus === 'AWAITING_MISSION_PAYMENT' ||
-        delivery.deliveryStatus === 'FINAL_PAYMENT_PENDING' ||
-        delivery.deliveryStatus === 'READY_FOR_DELIVERY' ||
-        delivery.deliveryStatus === 'PAYMENT_CONFIRMED' ? (
+        {needsMissionPayment ? (
+          <div className="delivery-status-first">
+            <DeliveryMissionPaymentCard
+              milestone={actionableMilestone}
+              loading={missionPaymentsLoading}
+              isAwaitingConfirmation={
+                delivery.deliveryStatus === 'AWAITING_MISSION_PAYMENT'
+              }
+              partiallyDownloadable={partiallyDownloadable}
+              downloadableCount={downloadableCount}
+              totalAssets={delivery.assets.length}
+              paying={payingMilestoneId !== null}
+              error={paymentError}
+              onPay={(id) => void handlePayMission(id)}
+              onTestPay={(id) => void handleTestPayMission(id)}
+              onOpenFinance={onOpenFinance ?? onOpenPayment}
+            />
+          </div>
+        ) : delivery.deliveryStatus === 'FINAL_PAYMENT_PENDING' ||
+          delivery.deliveryStatus === 'READY_FOR_DELIVERY' ||
+          delivery.deliveryStatus === 'PAYMENT_CONFIRMED' ? (
           <div className="delivery-status-first">
             <StatusBanner
               tone="success"
               title={t.resultsAcceptedTitle}
               text={t.resultsAcceptedText}
             />
+          </div>
+        ) : isDelivered && allOriginalsAvailable ? (
+          <div className="delivery-status-first">
+            <div className="delivery-complete-card" role="status">
+              <div className="delivery-complete-card__main">
+                <span
+                  className="delivery-complete-card__icon"
+                  aria-hidden="true"
+                >
+                  <CheckCircleFilled />
+                </span>
+                <div className="delivery-complete-card__copy">
+                  <strong>{t.deliveredTitle}</strong>
+                  <p>{t.deliveredText(delivery.assets.length)}</p>
+                </div>
+              </div>
+              {downloadableCount > 1 ? (
+                <Button
+                  type="primary"
+                  icon={<DownloadOutlined aria-hidden="true" />}
+                  loading={downloadingAll}
+                  disabled={downloadingMediaId !== null}
+                  onClick={() => void downloadAllOriginals()}
+                >
+                  {downloadingAll
+                    ? t.downloadingAll
+                    : t.downloadAll(downloadableCount)}
+                </Button>
+              ) : null}
+            </div>
           </div>
         ) : null}
         {delivery.assets.length > 0 ? (
@@ -368,16 +551,28 @@ function ScopedCustomerDeliveryPanel({
                     : t.badgePreview}
               </span>
             </div>
+            <div className="delivery-customer-results__counts" aria-label={t.mediaSummary}>
+              <span><PictureOutlined aria-hidden="true" />{t.imageCount(imageCount)}</span>
+              <span><VideoCameraOutlined aria-hidden="true" />{t.videoCount(videoCount)}</span>
+            </div>
             <div className="delivery-grid">
-              {delivery.assets.map((asset) => (
+              {delivery.assets.map((asset, index) => {
+                const isVideo = asset.type.toUpperCase().includes('VIDEO')
+                const label = formatDeliveryMediaLabel(
+                  asset.fileName,
+                  index + 1,
+                  isVideo,
+                  t,
+                )
+                return (
                 <article key={asset.id} className="delivery-asset">
                   {asset.previewUrl ? (
-                    asset.type.toUpperCase().includes('VIDEO') ? (
+                    isVideo ? (
                       <VideoThumbnail
                         poster={asset.thumbnailUrl}
                         src={asset.previewUrl}
                         mediaId={asset.id}
-                        fileName={asset.fileName}
+                        fileName={label}
                         fileSize={asset.size}
                         original={asset.previewStatus !== 'READY'}
                       />
@@ -388,7 +583,7 @@ function ScopedCustomerDeliveryPanel({
                         fileSize={asset.size}
                         original={asset.previewStatus !== 'READY'}
                         previewSrc={asset.previewUrl}
-                        fileName={asset.fileName}
+                        fileName={label}
                       />
                     )
                   ) : (
@@ -401,21 +596,21 @@ function ScopedCustomerDeliveryPanel({
                     </span>
                   )}
                   <div className="delivery-asset__meta">
-                    <strong title={asset.fileName}>{asset.fileName}</strong>
+                    <strong title={label}>{label}</strong>
                     <small>
-                      {asset.type.toUpperCase().includes('VIDEO')
-                        ? t.video
-                        : t.image}{' '}
-                      · {formatBytes(asset.size, t.unknownSize)}
+                      {isVideo ? t.video : t.image} ·{' '}
+                      {formatBytes(asset.size, t.unknownSize)}
                     </small>
                   </div>
                   {asset.downloadable ? (
                     <Button
                       className="delivery-download"
+                      icon={<DownloadOutlined aria-hidden="true" />}
                       loading={downloadingMediaId === asset.id}
                       disabled={
-                        downloadingMediaId !== null &&
-                        downloadingMediaId !== asset.id
+                        downloadingAll ||
+                        (downloadingMediaId !== null &&
+                          downloadingMediaId !== asset.id)
                       }
                       onClick={() => void downloadOriginal(asset.id)}
                     >
@@ -427,7 +622,8 @@ function ScopedCustomerDeliveryPanel({
                     </span>
                   )}
                 </article>
-              ))}
+                )
+              })}
             </div>
           </section>
         ) : null}
@@ -483,35 +679,6 @@ function ScopedCustomerDeliveryPanel({
               </Button>
             )}
           </div>
-        ) : null}
-        {isDelivered ? (
-          allOriginalsAvailable ? (
-            <StatusBanner
-              tone="success"
-              title={t.deliveredTitle}
-              text={t.deliveredText(delivery.assets.length)}
-            />
-          ) : partiallyDownloadable ? (
-            <StatusBanner
-              tone="warning"
-              title={t.partialOriginalsTitle}
-              text={t.partialOriginalsText(
-                downloadableCount,
-                delivery.assets.length,
-              )}
-            />
-          ) : (
-            <StatusBanner
-              tone="warning"
-              title={t.awaitingMissionPaymentTitle}
-              text={t.awaitingMissionPaymentText}
-              action={onOpenPayment ? (
-                <Button type="primary" style={{ color: '#fff' }} onClick={onOpenPayment}>
-                  {t.openPayment}
-                </Button>
-              ) : undefined}
-            />
-          )
         ) : null}
         {error ? (
           <Alert

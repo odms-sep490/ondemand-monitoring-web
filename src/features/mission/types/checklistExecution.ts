@@ -53,6 +53,9 @@ export type MissionChecklistExecution = {
 }
 
 export type MissionChecklistResponse = {
+  evidenceQuantity?: import('../../delivery/deliveryQuantity').DeliveryQuantitySummary | null
+  deliveryQuantity?: import('../../delivery/deliveryQuantity').DeliveryQuantitySummary | null
+
   missionId: string
   legacySnapshot: boolean
   readyForSubmission: boolean
@@ -64,6 +67,9 @@ export type MissionChecklistResponse = {
 }
 
 export type EvidenceBlockingReason =
+  | 'CUSTOMER_MEDIA_ALREADY_SELECTED'
+  | 'DELIVERY_MEDIA_QUANTITY_NOT_MET'
+  | 'EVIDENCE_MEDIA_QUANTITY_NOT_MET'
   | 'EVIDENCE_SOURCE_NOT_ELIGIBLE'
   | 'EVIDENCE_TYPE_NOT_ELIGIBLE'
   | 'MEDIA_REJECTED'
@@ -93,6 +99,7 @@ export type MissionChecklistEvidence = EvidenceEligibility & {
   /** Staff presentation only; not persisted or used to determine eligibility. */
   localPreviewUrl?: string | null
   localThumbnailUrl?: string | null
+  deliveryIdentity?: string
   selectedForCustomer?: boolean
   selectedBy?: string | null
   selectedAt?: string | null
@@ -115,6 +122,9 @@ export type MissionChecklistEvidence = EvidenceEligibility & {
   thumbnailUrl?: string | null
   urlExpiresAt: string | null
 }
+/** Inspector-selected files requiring replacement, scoped to each checklist. */
+export type ChecklistEvidenceRejections = Readonly<Record<string, { mediaIds: readonly string[]; reason: string }>>
+
 export type EvidenceCandidate = EvidenceEligibility & {
   mediaId: string
   fileName: string
@@ -141,6 +151,42 @@ export type EvidenceCandidatePage = {
 }
 export type EvidenceCandidateLoadResult = EvidenceCandidate[] | EvidenceCandidatePage
 export type EvidenceCandidateLoader = (page: number, signal?: AbortSignal) => Promise<EvidenceCandidateLoadResult>
+
+export type DeliverySuggestion = {
+  executionVersion: number
+  /** The server has a configured provider and a supported rubric for this execution. */
+  contentAssessmentAvailable?: boolean
+  policyVersion: string
+  requiredImageCount: number
+  suggestedImageCount: number
+  suggestedImageEvidenceIds: string[]
+  warnings: string[]
+  candidates: {
+    evidenceId: string
+    recommendation: 'SUGGESTED' | 'RESERVE' | 'REVIEW'
+    reasonCodes: string[]
+    qualityCheckId?: string | null
+  }[]
+}
+
+export type ContentAssessmentRequest = {
+  expectedVersion: number
+  language: 'vi' | 'en'
+}
+
+export type ContentAssessmentVerdict = 'MATCH' | 'MISMATCH' | 'UNCERTAIN'
+
+export type ContentAssessment = {
+  executionVersion: number
+  evidenceId: string
+  verdict: ContentAssessmentVerdict
+  criteria: {
+    code: string
+    label: string
+    verdict: ContentAssessmentVerdict
+    observation: string
+  }[]
+}
 
 export type CustomerEvidenceSelectionRequest = {
   expectedVersion: number

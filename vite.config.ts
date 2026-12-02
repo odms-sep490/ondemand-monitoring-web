@@ -4,6 +4,12 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    watch: {
+      // Editors and generators may emit changes before a file is fully written.
+      awaitWriteFinish: { stabilityThreshold: 200, pollInterval: 50 },
+    },
+  },
   resolve: {
     alias: {
       '@noble/hashes/sha2.js': new URL(
@@ -17,6 +23,8 @@ export default defineConfig({
     },
   },
   test: {
+    // Keep jsdom/Ant Design workers within a local 16 GB machine's memory.
+    maxWorkers: 2,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     // antd/leaflet-heavy page tests routinely pass in ~1s alone but exceed the

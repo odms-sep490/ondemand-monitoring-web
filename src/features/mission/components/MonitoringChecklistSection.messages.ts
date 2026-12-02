@@ -2,6 +2,11 @@ import { defineMessages } from '../../../shared/i18n'
 
 export const monitoringChecklistMessages = defineMessages({
   vi: {
+    fulfilledStatus: 'Đã nghiệm thu đạt',
+    fulfilledVia: (code?: string | null) => `Hoàn tất qua nhiệm vụ bổ sung${code ? ` · ${code}` : ''}`,
+    fulfilledHint: 'Kết quả hiện tại sử dụng bằng chứng đã nghiệm thu của nhiệm vụ bổ sung. Xem ảnh/video trong phần Kết quả nhiệm vụ bổ sung.',
+    fulfilledHistory: 'Xem đánh giá và bằng chứng trước khi bổ sung',
+    fulfilledHistoryHint: 'Dữ liệu lần đánh giá trước chỉ để tra cứu, không phải kết quả nghiệm thu hiện tại.',
     evidenceCount: (count: number | string) => `${count} bằng chứng`,
     missing: (count: number) => ` · thiếu ${count}`,
     permissionsUnavailable:
@@ -79,6 +84,7 @@ export const monitoringChecklistMessages = defineMessages({
       'Nghiệm thu công việc thực hiện, không đánh giá tình trạng công trình. Không đạt yêu cầu nghĩa là cần khắc phục trước khi xác nhận nghiệm thu.',
     inspectionNote: 'Ghi chú nghiệm thu',
     inspectionNoteLabel: 'Ghi chú nghiệm thu:',
+    assessmentReasonRequired: 'Vui lòng ghi rõ nội dung chưa đạt để người thực hiện bổ sung.',
     reasonRequired: 'Vui lòng nhập lý do không thể xác minh.',
     maxLength: 'Ghi nhận tối đa 2000 ký tự; lý do tối đa 1000 ký tự.',
     status: 'Trạng thái',
@@ -91,7 +97,8 @@ export const monitoringChecklistMessages = defineMessages({
     inspectionAssessment: 'Đánh giá nghiệm thu',
     observation: 'Ghi nhận thực hiện',
     observationPlaceholder: 'Thêm ghi chú nếu cần...',
-    loadLatest: 'Dùng dữ liệu mới (bỏ chỉnh sửa chưa lưu)',
+    loadLatest: 'Tải dữ liệu mới',
+    loadLatestHint: 'Nội dung chưa lưu sẽ được thay bằng dữ liệu mới nhất.',
     cancel: 'Hủy',
     save: 'Lưu',
     observationLabel: 'Ghi nhận:',
@@ -101,6 +108,11 @@ export const monitoringChecklistMessages = defineMessages({
     cancelEditing: 'Hủy chỉnh sửa',
   },
   en: {
+    fulfilledStatus: 'Accepted',
+    fulfilledVia: (code?: string | null) => `Completed through a supplemental mission${code ? ` · ${code}` : ''}`,
+    fulfilledHint: 'The current result uses evidence accepted in the supplemental mission. See its images/videos under Supplemental mission results.',
+    fulfilledHistory: 'View assessment and evidence before remediation',
+    fulfilledHistoryHint: 'The previous assessment is retained for reference and is not the current acceptance result.',
     evidenceCount: (count: number | string) => `${count} evidence files`,
     missing: (count: number) => ` · missing ${count}`,
     permissionsUnavailable:
@@ -176,6 +188,7 @@ export const monitoringChecklistMessages = defineMessages({
       'Review the work performed, rather than the condition of the facility. Work that does not meet requirements needs correction before acceptance.',
     inspectionNote: 'Inspection note',
     inspectionNoteLabel: 'Inspection note:',
+    assessmentReasonRequired: 'Explain what needs correction so the assigned Staff can address it.',
     reasonRequired: 'Enter a reason why verification is not possible.',
     maxLength:
       'Observations and inspection notes allow up to 2000 characters; reasons allow up to 1000.',
@@ -189,7 +202,8 @@ export const monitoringChecklistMessages = defineMessages({
     inspectionAssessment: 'Inspection assessment',
     observation: 'Work observations',
     observationPlaceholder: 'Add notes if needed...',
-    loadLatest: 'Load latest data (discard unsaved edits)',
+    loadLatest: 'Load latest data',
+    loadLatestHint: 'Replace unsaved changes with the latest data.',
     cancel: 'Cancel',
     save: 'Save',
     observationLabel: 'Observations:',

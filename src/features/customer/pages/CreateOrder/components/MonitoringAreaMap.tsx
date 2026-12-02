@@ -141,7 +141,8 @@ export function MonitoringAreaMap(props: Props) {
     null,
   )
   const layersControl = useRef<L.Control.Layers | null>(null)
-  const hasCenteredOnSelection = useRef(false)
+  const lastCenteredLocationKey = useRef<string | null>(null)
+  const lastCenteredAreaKey = useRef<string | null>(null)
   const propsRef = useRef(props)
   const loadedTileCount = useRef(0)
   const [mapReady, setMapReady] = useState(false)
@@ -598,16 +599,33 @@ export function MonitoringAreaMap(props: Props) {
       }
     }
 
-    // Keep the selected site in view after geocoding without changing the area geometry.
-    if (validLocation && !hasCenteredOnSelection.current) {
-      if (props.area && closed && ring.length >= 5) {
-        const bounds = L.latLngBounds(toLatLngs(ring))
-        if (bounds.isValid()) instance.fitBounds(bounds, { padding: [48, 48] })
-        else instance.setView([lat, lng], 15)
-      } else {
-        instance.setView([lat, lng], 15)
+    // Auto-zoom & center whenever a NEW location is geocoded/selected OR a NEW closed area is drawn.
+    // Fixes the legacy bug where `hasCenteredOnSelection` stayed `true` forever after the first search.
+    const locationKey = validLocation ? `${lat.toFixed(6)},${lng.toFixed(6)}` : null
+    const areaKey =
+      props.area && closed && ring.length >= 4
+        ? `${ring.length}:${ring[0][0].toFixed(5)},${ring[0][1].toFixed(5)}:${ring[Math.floor(ring.length / 2)][0].toFixed(5)},${ring[Math.floor(ring.length / 2)][1].toFixed(5)}`
+        : null
+
+    const areaChanged = Boolean(areaKey && areaKey !== lastCenteredAreaKey.current)
+    const locationChanged = Boolean(locationKey && locationKey !== lastCenteredLocationKey.current)
+
+    if (areaChanged && props.area && closed && ring.length >= 4) {
+      const bounds = L.latLngBounds(toLatLngs(ring))
+      if (bounds.isValid()) {
+        instance.fitBounds(bounds, { padding: [48, 48], maxZoom: 17 })
       }
-      hasCenteredOnSelection.current = true
+      lastCenteredAreaKey.current = areaKey
+      if (locationKey) lastCenteredLocationKey.current = locationKey
+    } else if (locationChanged && validLocation) {
+      if (props.area && closed && ring.length >= 4) {
+        const bounds = L.latLngBounds(toLatLngs(ring))
+        if (bounds.isValid()) instance.fitBounds(bounds, { padding: [48, 48], maxZoom: 17 })
+        else instance.setView([lat, lng], 16)
+      } else {
+        instance.setView([lat, lng], 16)
+      }
+      lastCenteredLocationKey.current = locationKey
     }
   }, [
     mapReady,
@@ -621,6 +639,74 @@ export function MonitoringAreaMap(props: Props) {
     props.interactionMode,
     props.selectedVertex,
   ])
+
+  // Bridge for MiMi GeoAI autonomous map commands (layer switch, zoom, pan, fitBounds)
+  // Operates directly on the existing Leaflet map instance without creating any second map UI.
+  useEffect(() => {
+    if (!mapReady) return
+    const handleMapCommand = (rawEvent: Event) => {
+      const detail = (rawEvent as CustomEvent<{
+        type?: string
+        layer?: 'street' | 'satellite'
+        delta?: number
+        dx?: number
+        dy?: number
+        latitude?: number
+        longitude?: number
+        zoom?: number
+      }>).detail
+      const instance = map.current
+      if (!instance || !detail?.type) return
+
+      if (detail.type === 'set_map_layer' && baseLayers.current) {
+        const { street, satellite } = baseLayers.current
+        if (detail.layer === 'satellite') {
+          if (instance.hasLayer(street)) instance.removeLayer(street)
+          if (!instance.hasLayer(satellite)) satellite.addTo(instance)
+        } else {
+          if (instance.hasLayer(satellite)) instance.removeLayer(satellite)
+          if (!instance.hasLayer(street)) street.addTo(instance)
+        }
+        return
+      }
+
+      if (detail.type === 'zoom_delta' && typeof detail.delta === 'number') {
+        const nextZoom = Math.max(10, Math.min(19, instance.getZoom() + detail.delta))
+        instance.setZoom(nextZoom, { animate: true })
+        return
+      }
+
+      if (detail.type === 'pan_by') {
+        instance.panBy([detail.dx ?? 0, detail.dy ?? 0], { animate: true })
+        return
+      }
+
+      if (detail.type === 'focus_coords' && typeof detail.latitude === 'number' && typeof detail.longitude === 'number') {
+        instance.setView([detail.latitude, detail.longitude], detail.zoom ?? 16, { animate: true })
+        return
+      }
+
+      if (detail.type === 'fit_area') {
+        const current = propsRef.current
+        const ring = current.area?.coordinates[0] ?? []
+        if (ring.length >= 4) {
+          const bounds = L.latLngBounds(toLatLngs(ring))
+          if (bounds.isValid()) {
+            instance.fitBounds(bounds, { padding: [48, 48], maxZoom: 17 })
+            return
+          }
+        }
+        const lat = Number(current.latitude)
+        const lng = Number(current.longitude)
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          instance.setView([lat, lng], 16, { animate: true })
+        }
+      }
+    }
+
+    window.addEventListener('mimi:map-command', handleMapCommand)
+    return () => window.removeEventListener('mimi:map-command', handleMapCommand)
+  }, [mapReady])
 
   return (
     <div className="co-area-map-shell" onClickCapture={handleMapClick}>

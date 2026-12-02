@@ -28,7 +28,7 @@ const rows = [
 afterEach(() => vi.restoreAllMocks())
 
 describe('Media checklist attachment picker', () => {
-  it('keeps selections across search and attaches once using the explicit selection', async () => {
+  it('replaces the selected destination across searches and attaches once', async () => {
     const save = vi.fn().mockResolvedValue(true)
     render(
       <MediaChecklistAttachment
@@ -53,10 +53,10 @@ describe('Media checklist attachment picker', () => {
     )
     expect(save).not.toHaveBeenCalled()
     fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Gắn vào 2 mục' }),
+      within(dialog).getByRole('button', { name: 'Gắn vào 1 mục' }),
     )
     await waitFor(() =>
-      expect(save).toHaveBeenCalledExactlyOnceWith(['a', 'b']),
+      expect(save).toHaveBeenCalledExactlyOnceWith(['b']),
     )
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Đã gắn bằng chứng vào danh sách kiểm tra.',
@@ -83,31 +83,20 @@ describe('Media checklist attachment picker', () => {
     expect(save).not.toHaveBeenCalled()
   })
 
-  it('preserves failed selections for retry and never lets this picker detach existing evidence', async () => {
+  it('preserves the destination after a failed attachment', async () => {
     const save = vi.fn().mockResolvedValue(false)
     render(
       <MediaChecklistAttachment
         fileName="inspection.jpg"
         mediaId="media"
-        executions={[
-          {
-            ...rows[0],
-            evidence: [
-              { mediaId: 'media' },
-            ] as MissionChecklistExecution['evidence'],
-          },
-          rows[1],
-        ]}
+        executions={rows}
         selectedIds={[]}
         disabled={false}
         onSave={save}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Chọn mục danh sách kiểm tra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Gắn vào danh sách kiểm tra' }))
     const dialog = await screen.findByRole('dialog')
-    expect(
-      within(dialog).getByRole('checkbox', { name: /Ghi nhận toàn cảnh/ }),
-    ).toBeDisabled()
     fireEvent.click(
       within(dialog).getByRole('checkbox', { name: /Kiểm tra mái/ }),
     )
@@ -124,7 +113,7 @@ describe('Media checklist attachment picker', () => {
     ).toBeChecked()
     expect(save).toHaveBeenCalledWith(['b'])
   })
-  it('excludes incompatible evidence types from select visible', async () => {
+  it('disables destinations with an incompatible evidence type', async () => {
     const save = vi.fn().mockResolvedValue(true)
     render(
       <MediaChecklistAttachment
@@ -146,9 +135,7 @@ describe('Media checklist attachment picker', () => {
       within(dialog).getByRole('checkbox', { name: /Kiểm tra mái/ }),
     ).toBeDisabled()
     fireEvent.click(
-      within(dialog).getByRole('button', {
-        name: 'Chọn các mục đang hiển thị',
-      }),
+      within(dialog).getByRole('checkbox', { name: /Ghi nhận toàn cảnh/ }),
     )
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Gắn vào 1 mục' }),

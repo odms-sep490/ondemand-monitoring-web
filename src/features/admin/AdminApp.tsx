@@ -31,11 +31,22 @@ const OperatingConfigPage = lazy(() =>
 const OrderCriteriaPage = lazy(() =>
   import('./pages/OperatingConfig/components/OrderCriteriaTab').then((m) => ({ default: m.OrderCriteriaTab })),
 )
+const DeviceCheckCriteriaPage = lazy(() =>
+  import('./pages/DeviceCheckCriteria').then((m) => ({ default: m.DeviceCheckCriteriaPage })),
+)
 const AuditLogPage = lazy(() =>
   import('./pages/AuditLog').then((m) => ({ default: m.AuditLogPage })),
 )
 const RefundManagementPage = lazy(() =>
   import('./pages/Refunds').then((m) => ({ default: m.RefundManagementPage })),
+)
+const AiOperationsPage = lazy(() =>
+  import('./pages/AiOperations').then((m) => ({ default: m.AiOperationsPage })),
+)
+const ResourceLifecyclePage = lazy(() =>
+  import('../resource-lifecycle').then((m) => ({
+    default: m.ResourceLifecyclePage,
+  })),
 )
 
 function useHash(): string {
@@ -74,10 +85,16 @@ function renderScreen(route: AdminRoute, notFoundText: string) {
       return <OperatingConfigPage />
     case 'orderCriteria':
       return <OrderCriteriaPage />
+    case 'deviceCheckCriteria':
+      return <DeviceCheckCriteriaPage />
     case 'auditLog':
       return <AuditLogPage />
     case 'refunds':
       return <RefundManagementPage />
+    case 'resourceLifecycle':
+      return <ResourceLifecyclePage />
+    case 'aiOps':
+      return <AiOperationsPage initialTab={route.tab} />
     default:
       return (
         <div style={{ padding: 40, textAlign: 'center', color: 'var(--tx3)' }}>

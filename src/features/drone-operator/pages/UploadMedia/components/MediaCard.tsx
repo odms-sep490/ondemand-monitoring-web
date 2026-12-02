@@ -5,6 +5,7 @@ import { staffMediaSources } from '../../../../media/upload/staffMediaSources'
 import { MediaInspectionAction } from '../../../../media/components/MediaInspectionAction'
 import { MediaRemovalAction } from '../../../../media/components/MediaRemovalAction'
 import { VideoThumbnail } from '../../../../../shared/components/media/VideoThumbnail'
+import { EvidenceTransferControl } from '../../../../mission/components/EvidenceTransferControl'
 import { MediaChecklistAttachment } from './MediaChecklistAttachment'
 import {
   getUploadMediaTypeLabel,
@@ -43,7 +44,10 @@ export function MediaCard({
   uploadPc,
   attachTargets,
   detachTarget,
+  transferContext,
+  showChecklistAttachment = true,
   automaticAttach = false,
+  serverOnly = false,
   remotePreviewUrl,
   remoteThumbnailUrl,
   reviewMedia,
@@ -74,8 +78,11 @@ export function MediaCard({
   attachFailures: Record<string, string>
   uploadPc: (item: LocalMedia, file: File) => Promise<void>
   attachTargets?: (item: LocalMedia, ids: string[]) => Promise<void>
+  transferContext?: Pick<Parameters<typeof EvidenceTransferControl>[0], 'missionId' | 'refresh' | 'forget'>
   detachTarget?: (executionId: string, mediaId: string) => Promise<void>
+  showChecklistAttachment?: boolean
   automaticAttach?: boolean
+  serverOnly?: boolean
   remotePreviewUrl?: string
   remoteThumbnailUrl?: string
   reviewMedia?: (mediaId: string) => Promise<void>
@@ -83,9 +90,12 @@ export function MediaCard({
   const { t, lang } = useI18n(uploadMediaPageMessages)
   const [failedSources, setFailedSources] = useState<string[]>([])
   const [previewVisible, setPreviewVisible] = useState(false)
-  const sources = staffMediaSources(item, remotePreviewUrl, remoteThumbnailUrl)
+  const sources = staffMediaSources(serverOnly ? { ...item, localAvailable: false } : item, remotePreviewUrl, remoteThumbnailUrl)
   const imageSource = sources.images.find((url) => !failedSources.includes(url))
   const videoSource = sources.videos[0]
+  const canMove = showChecklistAttachment && status !== 'REJECTED' &&
+    monitoring.data?.permissions.canAttachChecklistEvidence === true &&
+    !monitoring.loading && !monitoring.error && transferContext && detachTarget && item.backendMediaId
   return (
     <article
       className={`upload-media-card${isSelected ? ' is-selected' : ''}`}
@@ -167,8 +177,9 @@ export function MediaCard({
         )}
         <div className="upload-media-actions">
           <MediaInspectionAction missionId={item.missionId} mediaId={item.backendMediaId}
-            mediaType={item.mediaType} fileName={item.fileName} localUrl={sources.localPreview} />
-          {onMediaRemoved && <MediaRemovalAction item={item} canRemove={canRemoveMedia} disabled={isBusy} onRemoved={onMediaRemoved} />}
+            mediaType={item.mediaType} fileName={item.fileName} localUrl={sources.localPreview}
+            originalReady={!serverOnly || ['AVAILABLE', 'PENDING_MANAGER_APPROVAL', 'REJECTED'].includes(status)} />
+          {onMediaRemoved && <MediaRemovalAction item={{ ...item, status: status as LocalMedia['status'] }} canRemove={canRemoveMedia} disabled={isBusy} onRemoved={onMediaRemoved} />}
           {reviewMedia &&
             item.backendMediaId &&
             status === 'PENDING_MANAGER_APPROVAL' && (
@@ -209,7 +220,7 @@ export function MediaCard({
                     : t.approveUpload}
               </button>
             )}
-          {item.mediaType === 'IMAGE' &&
+          {!serverOnly && item.mediaType === 'IMAGE' &&
             sources.images.length > 0 && (
               <button
                 type="button"
@@ -221,13 +232,19 @@ export function MediaCard({
                 <span className="upload-media-sr">{t.enlargePreview}</span>
               </button>
             )}
-          {canManageMedia && item.uploadChannel !== 'STAFF_FILE' && (
+          {(canMove || (!serverOnly && canManageMedia && item.uploadChannel !== 'STAFF_FILE')) && (
             <details className="upload-media-more">
               <summary aria-label={t.moreActions} title={t.moreActions}>
                 ⋮
               </summary>
               <div className="upload-media-menu">
-                <button
+            {canMove && transferContext && item.backendMediaId && monitoring.data?.checklist.executions
+              .filter(row => row.evidence?.some(link => link.mediaId === item.backendMediaId))
+              .map(source => <EvidenceTransferControl key={source.id} {...transferContext}
+                source={source} rows={monitoring.data!.checklist.executions} mediaId={item.backendMediaId!}
+                fileName={item.fileName} mediaType={item.mediaType} disabled={isBusy} />)}
+
+                {!serverOnly && canManageMedia && item.uploadChannel !== 'STAFF_FILE' && <button
                   type="button"
                   className="odm-btn"
                   disabled={isBusy || !canDiscard}
@@ -236,15 +253,16 @@ export function MediaCard({
                   {successfullyUploadedStatuses.has(status)
                     ? t.deleteLocal
                     : t.discard}
-                </button>
+                </button>}
               </div>
             </details>
           )}
         </div>
-        {status !== 'REJECTED' &&
+        {showChecklistAttachment && status !== 'REJECTED' &&
           monitoring.data?.permissions.canAttachChecklistEvidence === true &&
           !monitoring.loading &&
           !monitoring.error && (
+            <>
             <MediaChecklistAttachment
               fileName={item.fileName}
               mediaId={item.backendMediaId}
@@ -270,6 +288,7 @@ export function MediaCard({
                 return true
               }}
             />
+            </>
           )}
         {attachFailures[item.localMediaId] && (
           <p role="alert" className="upload-media-notice is-danger">

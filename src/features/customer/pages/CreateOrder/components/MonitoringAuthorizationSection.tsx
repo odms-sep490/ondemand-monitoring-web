@@ -1,11 +1,20 @@
-import { Button, Checkbox, Radio } from 'antd'
-import { SafetyOutlined } from '@ant-design/icons'
-import { useRef, useState } from 'react'
+import { Button, Checkbox, Modal, Radio } from 'antd'
+import {
+  DeleteOutlined,
+  EditOutlined,
+  FilePdfOutlined,
+  FileImageOutlined,
+  FileOutlined,
+  SafetyOutlined,
+  UploadOutlined,
+} from '@ant-design/icons'
+import { useRef, useState, type ReactNode } from 'react'
 
 import { Card } from '../../../components/common/ui'
 
 import { useI18n } from '../../../../../shared/i18n'
 import { monitoringAuthorizationMessages } from './MonitoringAuthorizationSection.messages'
+import './MonitoringAuthorizationSection.css'
 
 import {
   AUTHORIZATION_DOCUMENT_TYPES,
@@ -43,70 +52,139 @@ function newDocument(): MonitoringAuthorizationDocument {
   }
 }
 
+function formatBytes(sizeBytes: number): string {
+  if (!sizeBytes || sizeBytes <= 0) return ''
+  if (sizeBytes < 1024) return `${sizeBytes} B`
+  if (sizeBytes < 1024 * 1024) {
+    return `${(sizeBytes / 1024).toFixed(1).replace(/\.0$/, '')} KB`
+  }
+  return `${(sizeBytes / (1024 * 1024)).toFixed(2).replace(/\.?0+$/, '')} MB`
+}
+
+function fileBadgeType(contentType: string, fileName: string) {
+  const mime = contentType.toLowerCase()
+  const lower = fileName.toLowerCase()
+  if (mime.includes('pdf') || lower.endsWith('.pdf')) return 'pdf'
+  if (
+    mime.startsWith('image/') ||
+    lower.endsWith('.png') ||
+    lower.endsWith('.jpg') ||
+    lower.endsWith('.jpeg')
+  ) {
+    return 'image'
+  }
+  return 'doc'
+}
+
 export function MonitoringAuthorizationSection({
   form,
   errors,
   update,
+  footer,
 }: {
   form: FormState
   errors: FormErrors
   update: UpdateField
+  footer?: ReactNode
 }) {
-  const { t } = useI18n(monitoringAuthorizationMessages)
-  const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({})
-  const fileInputs = useRef<Record<string, HTMLInputElement | null>>({})
+  const { t, lang } = useI18n(monitoringAuthorizationMessages)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [draft, setDraft] = useState<MonitoringAuthorizationDocument>(() =>
+    newDocument(),
+  )
+  const [modalError, setModalError] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const documents = form.monitoringAuthorizationDocuments
 
-  function patchDocument(
-    id: string,
-    patch: Partial<MonitoringAuthorizationDocument>,
-  ) {
-    update(
-      'monitoringAuthorizationDocuments',
-      documents.map((document) =>
-        document.id === id ? { ...document, ...patch } : document,
-      ),
-    )
+  function openAddModal() {
+    setEditingId(null)
+    setDraft(newDocument())
+    setModalError(null)
+    setModalOpen(true)
   }
 
-  async function selectFile(id: string, file?: File) {
+  function openEditModal(document: MonitoringAuthorizationDocument) {
+    setEditingId(document.id)
+    setDraft({ ...document })
+    setModalError(null)
+    setModalOpen(true)
+  }
+
+  function closeModal() {
+    setModalOpen(false)
+    setEditingId(null)
+    setModalError(null)
+  }
+
+  async function selectDraftFile(file?: File) {
     if (!file) return
     if (!ACCEPTED_TYPES.includes(file.type)) {
-      setUploadErrors((current) => ({
-        ...current,
-        [id]: t.unsupportedType,
-      }))
+      setModalError(t.unsupportedType)
       return
     }
     if (file.size > MAX_FILE_BYTES) {
-      setUploadErrors((current) => ({
-        ...current,
-        [id]: t.tooLarge,
-      }))
+      setModalError(t.tooLarge)
       return
     }
     try {
       const dataUrl = await readDataUrl(file, t.readError)
-      patchDocument(id, {
+      setDraft((current) => ({
+        ...current,
         fileName: file.name,
         contentType: file.type,
         sizeBytes: file.size,
         dataUrl,
-        documentName:
-          documents.find((item) => item.id === id)?.documentName || file.name,
-      })
-      setUploadErrors((current) => {
-        const next = { ...current }
-        delete next[id]
-        return next
-      })
-    } catch (cause) {
-      setUploadErrors((current) => ({
-        ...current,
-        [id]: cause instanceof Error ? cause.message : t.readError,
+        documentName: current.documentName.trim() || file.name,
       }))
+      setModalError(null)
+    } catch (cause) {
+      setModalError(cause instanceof Error ? cause.message : t.readError)
     }
   }
+
+  function saveDraft() {
+    if (!draft.fileName || !draft.dataUrl) {
+      setModalError(
+        lang === 'en'
+          ? 'Please choose a PDF, JPG or PNG file before saving.'
+          : 'Vui lòng chọn tệp PDF, JPG hoặc PNG trước khi lưu.',
+      )
+      return
+    }
+    const normalized: MonitoringAuthorizationDocument = {
+      ...draft,
+      documentName: draft.documentName.trim() || draft.fileName,
+      notes: draft.notes.trim(),
+    }
+    if (editingId) {
+      update(
+        'monitoringAuthorizationDocuments',
+        documents.map((item) => (item.id === editingId ? normalized : item)),
+      )
+    } else {
+      update('monitoringAuthorizationDocuments', [...documents, normalized])
+    }
+    closeModal()
+  }
+
+  const modalTitle = editingId
+    ? lang === 'en'
+      ? 'Edit authorization document'
+      : 'Chỉnh sửa tài liệu xác nhận'
+    : lang === 'en'
+      ? 'Add authorization document'
+      : 'Thêm tài liệu xác nhận quyền giám sát'
+
+  const saveLabel = editingId
+    ? lang === 'en'
+      ? 'Save changes'
+      : 'Lưu thay đổi'
+    : lang === 'en'
+      ? 'Add document'
+      : 'Thêm tài liệu'
+
+  const cancelLabel = lang === 'en' ? 'Cancel' : 'Hủy'
 
   return (
     <Card
@@ -188,113 +266,75 @@ export function MonitoringAuthorizationSection({
         <Button
           size="small"
           disabled={documents.length >= MAX_DOCUMENTS}
-          onClick={() =>
-            update('monitoringAuthorizationDocuments', [
-              ...documents,
-              newDocument(),
-            ])
-          }
+          onClick={openAddModal}
         >
           {t.addDocument}
         </Button>
       </div>
 
       {documents.length > 0 ? (
-        <div className="co-authz-documents">
-          {documents.map((document, index) => (
-            <div className="co-authz-document" key={document.id}>
-              <div className="co-authz-document-title">
-                <strong>{t.document(index + 1)}</strong>
-                <button
-                  type="button"
-                  onClick={() =>
-                    update(
-                      'monitoringAuthorizationDocuments',
-                      documents.filter((item) => item.id !== document.id),
-                    )
-                  }
+        <ul className="co-authz-doc-chips">
+          {documents.map((document) => {
+            const badge = fileBadgeType(
+              document.contentType,
+              document.fileName,
+            )
+            const sizeLabel = formatBytes(document.sizeBytes)
+            return (
+              <li className="co-authz-doc-chip" key={document.id}>
+                <span
+                  className={`co-authz-doc-icon is-${badge}`}
+                  aria-hidden="true"
                 >
-                  {t.remove}
-                </button>
-              </div>
-              <div className="co-authz-document-grid">
-                <label>
-                  <span>{t.documentType}</span>
-                  <select
-                    className="co-input"
-                    value={document.documentType}
-                    onChange={(event) =>
-                      patchDocument(document.id, {
-                        documentType: event.target
-                          .value as AuthorizationDocumentType,
-                      })
+                  {badge === 'pdf' ? (
+                    <FilePdfOutlined />
+                  ) : badge === 'image' ? (
+                    <FileImageOutlined />
+                  ) : (
+                    <FileOutlined />
+                  )}
+                </span>
+                <div className="co-authz-doc-info">
+                  <strong title={document.documentName || document.fileName}>
+                    {document.documentName || document.fileName}
+                  </strong>
+                  <span>
+                    {t.documentTypes[document.documentType] ??
+                      t.documentTypes.OTHER}
+                    {sizeLabel ? ` · ${sizeLabel}` : ''}
+                  </span>
+                </div>
+                <div className="co-authz-doc-actions">
+                  <button
+                    type="button"
+                    className="co-authz-doc-btn"
+                    title={lang === 'en' ? 'Edit' : 'Chỉnh sửa'}
+                    aria-label={lang === 'en' ? 'Edit' : 'Chỉnh sửa'}
+                    onClick={() => openEditModal(document)}
+                  >
+                    <EditOutlined />
+                  </button>
+                  <button
+                    type="button"
+                    className="co-authz-doc-btn is-danger"
+                    title={t.remove}
+                    aria-label={t.remove}
+                    onClick={() =>
+                      update(
+                        'monitoringAuthorizationDocuments',
+                        documents.filter((item) => item.id !== document.id),
+                      )
                     }
                   >
-                    {AUTHORIZATION_DOCUMENT_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {t.documentTypes[type]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span>{t.documentName}</span>
-                  <input
-                    className="co-input"
-                    value={document.documentName}
-                    maxLength={160}
-                    onChange={(event) =>
-                      patchDocument(document.id, {
-                        documentName: event.target.value,
-                      })
-                    }
-                  />
-                </label>
-              </div>
-              <label>
-                <span>
-                  {t.notes} <small>{t.optional}</small>
-                </span>
-                <input
-                  className="co-input"
-                  value={document.notes}
-                  maxLength={500}
-                  onChange={(event) =>
-                    patchDocument(document.id, { notes: event.target.value })
-                  }
-                />
-              </label>
-              <input
-                aria-label={t.fileAria(index + 1)}
-                ref={(node) => {
-                  fileInputs.current[document.id] = node
-                }}
-                hidden
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                onChange={(event) => {
-                  void selectFile(document.id, event.target.files?.[0])
-                  event.target.value = ''
-                }}
-              />
-              <div className="co-authz-file">
-                <span>{document.fileName || t.noFile}</span>
-                <button
-                  type="button"
-                  onClick={() => fileInputs.current[document.id]?.click()}
-                >
-                  {document.fileName ? t.replace : t.chooseFile}
-                </button>
-              </div>
-              {uploadErrors[document.id] ? (
-                <div className="ui-field-error">
-                  {uploadErrors[document.id]}
+                    <DeleteOutlined />
+                  </button>
                 </div>
-              ) : null}
-            </div>
-          ))}
-        </div>
+              </li>
+            )
+          })}
+        </ul>
       ) : null}
+
       {errors.monitoringAuthorizationDocuments ? (
         <div className="ui-field-error">
           {errors.monitoringAuthorizationDocuments}
@@ -316,6 +356,127 @@ export function MonitoringAuthorizationSection({
         </div>
       ) : null}
       <p className="co-authz-note">{t.note}</p>
+      {footer}
+
+      <Modal
+        open={modalOpen}
+        centered
+        destroyOnHidden
+        width={520}
+        title={modalTitle}
+        onCancel={closeModal}
+        footer={
+          <div className="co-authz-modal-footer">
+            <Button onClick={closeModal}>{cancelLabel}</Button>
+            <Button type="primary" onClick={saveDraft}>
+              {saveLabel}
+            </Button>
+          </div>
+        }
+      >
+        <div className="co-authz-modal-form">
+          <label className="co-authz-modal-field">
+            <span>{t.documentType}</span>
+            <select
+              className="co-input"
+              value={draft.documentType}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  documentType: event.target.value as AuthorizationDocumentType,
+                }))
+              }
+            >
+              {AUTHORIZATION_DOCUMENT_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {t.documentTypes[type]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="co-authz-modal-field">
+            <span>{t.documentName}</span>
+            <input
+              className="co-input"
+              value={draft.documentName}
+              maxLength={160}
+              placeholder={
+                lang === 'en'
+                  ? 'e.g. Owner consent letter'
+                  : 'VD: Văn bản chấp thuận khu A'
+              }
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  documentName: event.target.value,
+                }))
+              }
+            />
+          </label>
+
+          <label className="co-authz-modal-field">
+            <span>
+              {t.notes} <small>{t.optional}</small>
+            </span>
+            <input
+              className="co-input"
+              value={draft.notes}
+              maxLength={500}
+              placeholder={
+                lang === 'en'
+                  ? 'Additional note for manager review'
+                  : 'Ghi chú thêm cho quản lý khi xác minh'
+              }
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  notes: event.target.value,
+                }))
+              }
+            />
+          </label>
+
+          <div className="co-authz-modal-field">
+            <span>
+              {lang === 'en' ? 'Attachment file' : 'Tệp tài liệu'}{' '}
+              <b aria-hidden="true">*</b>
+            </span>
+            <input
+              aria-label={t.fileAria(documents.length + 1)}
+              ref={fileInputRef}
+              hidden
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+              onChange={(event) => {
+                void selectDraftFile(event.target.files?.[0])
+                event.target.value = ''
+              }}
+            />
+            <div className="co-authz-modal-upload">
+              <div className="co-authz-modal-upload-info">
+                <strong>{draft.fileName || t.noFile}</strong>
+                <span>
+                  {draft.sizeBytes > 0
+                    ? formatBytes(draft.sizeBytes)
+                    : 'PDF, JPG, PNG · ≤ 5 MB'}
+                </span>
+              </div>
+              <Button
+                icon={<UploadOutlined />}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {draft.fileName ? t.replace : t.chooseFile}
+              </Button>
+            </div>
+            {modalError ? (
+              <div className="ui-field-error" role="alert">
+                {modalError}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </Modal>
     </Card>
   )
 }

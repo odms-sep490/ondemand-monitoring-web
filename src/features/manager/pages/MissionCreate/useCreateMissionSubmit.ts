@@ -1,9 +1,14 @@
+import {
+  inspectionCorrectionApi,
+  type InternalCorrectionCreation,
+} from '../../../mission/inspection/inspectionCorrectionApi'
 import { planningPresentationMessages } from '../../components/common/planningPresentation.messages'
 import { missionCreatePageMessages } from './MissionCreatePage.messages'
 import { missionsApi } from '../../api/missionsApi'
 import { managerHref } from '../../routes'
 import { ApiError } from '../../../../shared/api/httpClient'
 import { planningApi } from '../../api/planningApi'
+import { reworkFlightStartAllowed } from '../../lib/reworkFlightSchedule'
 import { planningError } from '../../lib/planningErrors'
 import type { SubmitState } from './createMissionTypes'
 import type { UseApiQueryState } from '../../../../shared/hooks/useApiQuery'
@@ -32,6 +37,7 @@ export function useCreateMissionSubmit({
   setNavigateTo,
   setPlanRevision,
   reworkCase,
+  internalCorrection,
 }: {
   submit: SubmitState
   planQuery: UseApiQueryState<ExecutionPlan>
@@ -49,6 +55,7 @@ export function useCreateMissionSubmit({
   setNavigateTo: Dispatch<SetStateAction<string | null>>
   setPlanRevision: Dispatch<SetStateAction<number>>
   reworkCase?: ResultRevisionCase
+  internalCorrection?: InternalCorrectionCreation
 }) {
   const { t: fb } = useI18n(managerFeedbackMessages)
   const toast = useToast()
@@ -85,8 +92,8 @@ export function useCreateMissionSubmit({
       })
       return
     }
-    if (reworkCase && startDate <= new Date()) {
-      setSubmit({ kind: 'validationFailed', message: t.reworkFutureRequired })
+    if ((reworkCase || internalCorrection) && !reworkFlightStartAllowed(scheduledStart)) {
+      setSubmit({ kind: 'validationFailed', message: t.permitLeadTimeRequired })
       return
     }
     const reworkItems = reworkCase?.items.filter(
@@ -105,7 +112,7 @@ export function useCreateMissionSubmit({
     if (hasChecklistItems && selectedChecklistIds.length === 0) {
       setSubmit({
         kind: 'validationFailed',
-        message: 'Vui lòng chọn ít nhất một hạng mục checklist cho Mission.',
+        message: t.validationChecklistRequired,
       })
       return
     }
@@ -118,7 +125,25 @@ export function useCreateMissionSubmit({
         checklistIds: selectedChecklistIds,
       }
       let mission: { id: string }
-      if (reworkCase && reworkItems) {
+      if (internalCorrection) {
+        const body = {
+          expectedVersion: internalCorrection.correction.version,
+          scopeLabel: intent.scopeLabel,
+          scheduledStartAt: intent.scheduledStart,
+          scheduledEndAt: intent.scheduledEnd,
+        }
+        const fingerprint = JSON.stringify([
+          internalCorrection.correction.id,
+          body,
+        ])
+        if (reworkRequest.current?.fingerprint !== fingerprint)
+          reworkRequest.current = { fingerprint, id: crypto.randomUUID() }
+        mission = await inspectionCorrectionApi.createMission(
+          internalCorrection.sourceMissionId,
+          internalCorrection.correction,
+          { ...body, clientRequestId: reworkRequest.current.id },
+        )
+      } else if (reworkCase && reworkItems) {
         const body = {
           expectedCaseVersion: reworkCase.version,
           scopeLabel: intent.scopeLabel,

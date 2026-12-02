@@ -1,18 +1,39 @@
+import { missionWorkspaceMutation } from '../realtime/missionWorkspaceMutation'
 import { apiRequest } from '../../../shared/api/httpClient'
 import type {
+  ContentAssessment,
+  ContentAssessmentRequest,
   CustomerEvidenceSelectionRequest,
+  DeliverySuggestion,
   EvidenceCandidate,
   MissionChecklistEvidence,
 } from '../types/checklistExecution'
 const root = (missionId: string) =>
   `/api/missions/${encodeURIComponent(missionId)}`
 export const checklistEvidenceApi = {
+  getDeliverySuggestion: (missionId: string, executionId: string) =>
+    apiRequest<DeliverySuggestion>(
+      `${root(missionId)}/checklist-executions/${encodeURIComponent(executionId)}/delivery-suggestion`,
+    ),
+  assessImageContent: (
+    missionId: string,
+    executionId: string,
+    evidenceId: string,
+    body: ContentAssessmentRequest,
+    signal?: AbortSignal,
+  ) =>
+    apiRequest<ContentAssessment>(
+      `${root(missionId)}/checklist-executions/${encodeURIComponent(executionId)}/evidence/${encodeURIComponent(evidenceId)}/content-assessment`,
+      { method: 'POST', body, signal },
+    ),
   selectForCustomer: (
     missionId: string,
     executionId: string,
     body: CustomerEvidenceSelectionRequest,
   ) =>
-    apiRequest<MissionChecklistEvidence[]>(
+    missionWorkspaceMutation<MissionChecklistEvidence[]>(
+      missionId,
+      ['checklist'],
       `${root(missionId)}/checklist-executions/${encodeURIComponent(executionId)}/customer-selection`,
       { method: 'PUT', body },
     ),
@@ -27,7 +48,9 @@ export const checklistEvidenceApi = {
     mediaId: string,
     expectedVersion: number,
   ) =>
-    apiRequest<MissionChecklistEvidence[]>(
+    missionWorkspaceMutation<MissionChecklistEvidence[]>(
+      missionId,
+      ['checklist'],
       `${root(missionId)}/checklist-executions/${encodeURIComponent(executionId)}/evidence/${encodeURIComponent(mediaId)}`,
       { method: 'PUT', body: { expectedVersion } },
     ),
@@ -36,9 +59,22 @@ export const checklistEvidenceApi = {
     mediaId: string,
     targets: { executionId: string; expectedVersion: number }[],
   ) =>
-    apiRequest<MissionChecklistEvidence[]>(
+    missionWorkspaceMutation<MissionChecklistEvidence[]>(
+      missionId,
+      ['checklist'],
       `${root(missionId)}/checklist-evidence/batch`,
       { method: 'POST', body: { mediaId, targets } },
+    ),
+  transfer: (missionId: string, body: {
+    mediaId: string
+    sourceExecutionId: string
+    targetExecutionId: string
+    sourceExpectedVersion: number
+    targetExpectedVersion: number
+  }) =>
+    missionWorkspaceMutation<void>(
+      missionId, ['checklist'], `${root(missionId)}/checklist-evidence/transfer`,
+      { method: 'POST', body },
     ),
   detach: (
     missionId: string,
@@ -46,7 +82,9 @@ export const checklistEvidenceApi = {
     evidenceId: string,
     expectedVersion: number,
   ) =>
-    apiRequest<void>(
+    missionWorkspaceMutation<void>(
+      missionId,
+      ['checklist'],
       `${root(missionId)}/checklist-executions/${encodeURIComponent(executionId)}/evidence/${encodeURIComponent(evidenceId)}`,
       { method: 'DELETE', query: { expectedVersion } },
     ),

@@ -82,7 +82,7 @@ beforeEach(() => {
   })
   vi.spyOn(checklistsApi, 'removeMissionTemplate').mockResolvedValue(undefined)
   vi.spyOn(catalogApi, 'listServices').mockResolvedValue([
-    { id: 's', name: 'Dịch vụ test', basePrice: 3_200_000, isActive: true },
+    { id: 's', name: 'Dịch vụ test', defaultPrice: 3_200_000, isActive: true },
   ])
 })
 afterEach(() => {
@@ -117,6 +117,14 @@ describe('Admin checklist catalog', () => {
         expect.any(AbortSignal),
       ),
     )
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }))
+    await waitFor(() =>
+      expect(checklistsApi.list).toHaveBeenLastCalledWith(
+        '', undefined, 0, expect.any(AbortSignal),
+      ),
+    )
+    expect(screen.getByRole('searchbox')).toHaveValue('')
+    expect(screen.getByRole('combobox')).toHaveValue('')
   })
   it('sends the description and one list entry per non-empty line, in order', async () => {
     render(<ChecklistCatalogPage />)
@@ -140,7 +148,6 @@ describe('Admin checklist catalog', () => {
     await waitFor(() =>
       expect(checklistsApi.create).toHaveBeenCalledWith(
         'Kiểm tra mái',
-        'BASIC',
         expect.objectContaining({
           description: 'Phạm vi kiểm tra mái',
           executionSteps: ['Bay lưới song song', 'Chụp cận'],
@@ -175,21 +182,13 @@ describe('Admin checklist catalog', () => {
     await waitFor(() =>
       expect(checklistsApi.create).toHaveBeenCalledWith(
         'New checklist',
-        'BASIC',
         {
           description: '',
           executionSteps: [],
           inputRequirements: [],
           expectedOutputs: [],
-          altitudePricingEnabled: false,
-          areaPricingEnabled: false,
-          basePrice: 0,
-          includedAltitudeM: 0,
-          includedAreaHa: 0,
           includedImageCount: 0,
-          includedLengthKm: 0,
           includedVideoCount: 0,
-          lengthPricingEnabled: false,
         },
       ),
     )
@@ -238,21 +237,13 @@ describe('Admin checklist catalog', () => {
       expect(checklistsApi.update).toHaveBeenCalledWith(
         'a',
         'Edited',
-        'BASIC',
         {
           description: '',
           executionSteps: [],
           inputRequirements: [],
           expectedOutputs: [],
-          altitudePricingEnabled: false,
-          areaPricingEnabled: false,
-          basePrice: 0,
-          includedAltitudeM: 0,
-          includedAreaHa: 0,
           includedImageCount: 0,
-          includedLengthKm: 0,
           includedVideoCount: 0,
-          lengthPricingEnabled: false,
         },
       ),
     )
@@ -426,9 +417,9 @@ describe('Admin service template', () => {
     expect(await within(picker).findByText(other.content)).toBeInTheDocument()
     expect(within(picker).queryByText(definition.content)).toBeNull()
     expect(within(picker).queryByText('Inactive')).toBeNull()
-    fireEvent.click(within(picker).getByRole('radio', { name: other.content }))
+    fireEvent.click(within(picker).getByRole('checkbox', { name: other.content }))
     fireEvent.click(
-      within(picker).getByRole('button', { name: 'Thêm checklist' }),
+      within(picker).getByRole('button', { name: 'Thêm 1 checklist' }),
     )
     await waitFor(() =>
       expect(checklistsApi.assign).toHaveBeenCalledWith('s', 'b', 1),
@@ -521,7 +512,7 @@ describe('Admin service template', () => {
   })
   it('disables assignment to an inactive service', async () => {
     vi.mocked(catalogApi.listServices).mockResolvedValue([
-      { id: 's', name: 'Dịch vụ test', basePrice: 3_200_000, isActive: false },
+      { id: 's', name: 'Dịch vụ test', defaultPrice: 3_200_000, isActive: false },
     ])
     render(<ServiceChecklistPage serviceId="s" />)
     expect(
@@ -542,8 +533,8 @@ describe('Admin service template', () => {
   })
   it('routes the selector to the chosen service', async () => {
     vi.mocked(catalogApi.listServices).mockResolvedValue([
-      { id: 's', name: 'First', basePrice: 3_200_000, isActive: true },
-      { id: 'second', name: 'Second', basePrice: 4_000_000, isActive: true },
+      { id: 's', name: 'First', defaultPrice: 3_200_000, isActive: true },
+      { id: 'second', name: 'Second', defaultPrice: 4_000_000, isActive: true },
     ])
     render(<ServiceChecklistPage serviceId="s" />)
     await screen.findByText(definition.content)
@@ -678,7 +669,7 @@ describe('Admin checklist visual structure and interaction', () => {
     })
     expect(confirm).toBeDisabled()
     fireEvent.click(
-      await within(modal).findByRole('radio', { name: other.content }),
+      await within(modal).findByRole('checkbox', { name: other.content }),
     )
     expect(checklistsApi.assign).not.toHaveBeenCalled()
     expect(confirm).toBeEnabled()
@@ -713,7 +704,7 @@ describe('Admin checklist visual structure and interaction', () => {
       'aria-describedby',
       'checklist-content-hint',
     )
-    expect(screen.getByRole('button', { name: 'Lưu' })).toHaveClass('odm-btn-p')
+    expect(screen.getByRole('button', { name: 'Lưu' })).toHaveClass('ui-btn', 'is-primary')
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
   })

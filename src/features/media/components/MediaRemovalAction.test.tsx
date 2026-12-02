@@ -17,8 +17,12 @@ describe('Remove mistaken Staff upload', () => {
     expect(operatorMediaApi.removeStaffMedia).toHaveBeenCalledWith('exact-mission','media-1',7,'Chọn nhầm ảnh')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
-  it.each([{...item,staffCreated:false},{...item,version:undefined}])('does not offer removal for a controller origin or an unversioned row', row => {
+  it.each([{...item,status:'UPLOADING' as const},{...item,status:'VALIDATING' as const},{...item,version:undefined}])('does not offer removal for an incomplete upload or an unversioned row', row => {
     const {container}=render(<MediaRemovalAction item={row} canRemove onRemoved={vi.fn()} />);expect(container).toBeEmptyDOMElement()
+  })
+  it('offers the same server removal for an uploaded controller file', () => {
+    render(<MediaRemovalAction item={{ ...item, staffCreated: false, uploadChannel: 'FLIGHT_CONTROLLER' }} canRemove onRemoved={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Gỡ ảnh/video: drone.jpg' })).toBeInTheDocument()
   })
   it('hides removal without backend upload permission', () => {const {container}=render(<MediaRemovalAction item={item} canRemove={false} onRemoved={vi.fn()} />);expect(container).toBeEmptyDOMElement()})
   it('cancel never calls the API', () => {render(<MediaRemovalAction item={item} canRemove onRemoved={vi.fn()} />);open();fireEvent.click(screen.getByRole('button',{name:'Hủy'}));expect(operatorMediaApi.removeStaffMedia).not.toHaveBeenCalled()})

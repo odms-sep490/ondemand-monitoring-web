@@ -63,7 +63,7 @@ describe('OrderDetailPage', () => {
     render(<OrderDetailPage orderId="cus-ord-003" />)
     expect(await screen.findByText('Chi tiết đơn hàng')).toBeInTheDocument()
     expect(
-      screen.getByText('Tuần tra an ninh công trường Sala Riverside'),
+      screen.getByRole('heading', { level: 1, name: /Tuần tra an ninh khu vực.*Sala/ }),
     ).toBeInTheDocument()
   })
 
@@ -136,29 +136,41 @@ describe('OrderDetailPage', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('separates quote review from contract and deposit payment', async () => {
+  it('unifies quote review and payment in one tab while keeping contract separate', async () => {
     vi.spyOn(financeApi, 'getQuote').mockResolvedValue(payableQuote)
     vi.spyOn(financeApi, 'getInvoice').mockResolvedValue(payableInvoice)
     render(<OrderDetailPage orderId="cus-ord-003" />)
-    fireEvent.click(await screen.findByRole('tab', { name: 'Duyệt & báo giá' }))
-    await waitFor(() =>
-      expect(
-        document.querySelector('.customer-quote-body'),
-      ).toBeVisible(),
+    expect(screen.queryByRole('tab', { name: 'Thanh toán' })).toBeNull()
+    fireEvent.click(
+      await screen.findByRole('tab', { name: 'Báo giá & thanh toán' }),
     )
-    expect(document.querySelector('.customer-quote-payment-content')).toBeNull()
+    await waitFor(() =>
+      expect(document.querySelector('.customer-quote-body')).toBeVisible(),
+    )
+    expect(
+      document.querySelector('.customer-quote-payment-content'),
+    ).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Hóa đơn INV-LIVE' })).toBeVisible()
     fireEvent.click(screen.getByRole('tab', { name: 'Hợp đồng' }))
-    expect(await screen.findByText('Đơn hàng này không yêu cầu hợp đồng.')).toBeVisible()
+    expect(
+      await screen.findByText('Đơn hàng này không yêu cầu hợp đồng.'),
+    ).toBeVisible()
     expect(document.querySelector('.customer-invoice-summary')).toBeNull()
     expect(document.querySelector('.customer-quote-body')).toBeNull()
-    fireEvent.click(screen.getByRole('tab', { name: 'Thanh toán' }))
+  })
+
+  it('routes legacy ?tab=payment deep links to the unified quote and payment tab', async () => {
+    window.location.hash = '#/customer/orders/cus-ord-003?tab=payment'
+    vi.spyOn(financeApi, 'getQuote').mockResolvedValue(payableQuote)
+    vi.spyOn(financeApi, 'getInvoice').mockResolvedValue(payableInvoice)
+    render(<OrderDetailPage orderId="cus-ord-003" />)
+    const financeTab = await screen.findByRole('tab', {
+      name: 'Báo giá & thanh toán',
+    })
     await waitFor(() =>
-      expect(
-        document.querySelector('.customer-invoice-standalone'),
-      ).toBeVisible(),
+      expect(financeTab).toHaveAttribute('aria-selected', 'true'),
     )
-    expect(document.querySelector('.customer-quote-body')).toBeNull()
-    expect(document.querySelector('.customer-invoice-summary')).toBeNull()
+    window.location.hash = ''
   })
 
   it('shows a red finance-tab dot until the customer opens the newly approved quote', async () => {
@@ -172,7 +184,7 @@ describe('OrderDetailPage', () => {
     render(<OrderDetailPage orderId="cus-ord-003" />)
 
     const financeTab = await screen.findByRole('tab', {
-      name: 'Duyệt & báo giá',
+      name: 'Báo giá & thanh toán',
     })
     await waitFor(() =>
       expect(financeTab.querySelector('.ant-badge-dot')).toBeInTheDocument(),
@@ -222,49 +234,10 @@ describe('OrderDetailPage', () => {
     expect(hint).toHaveTextContent(/\(.+\)/)
   })
 
-  it('shows the full progress flow for a pending order with the approval step as current', async () => {
+  it('keeps the removed order progress panel off the detail page', async () => {
     render(<OrderDetailPage orderId="cus-ord-003" />)
-    const heading = await screen.findByText('Tiến trình đơn hàng')
-    const list = within(
-      heading.closest('section, .ant-card') as HTMLElement,
-    ).getByRole('list')
-    const steps = within(list).getAllByRole('listitem')
-    expect(steps).toHaveLength(8)
-    expect(within(steps[0]).getByText('Gửi yêu cầu')).toBeInTheDocument()
-    expect(within(steps[1]).getByText('Duyệt đơn')).toBeInTheDocument()
-    expect(steps[1]).toHaveAttribute('aria-current', 'step')
-    expect(within(steps[1]).getByText('Đang chờ duyệt')).toBeInTheDocument()
-    expect(
-      steps.filter((step) => step.hasAttribute('aria-current')),
-    ).toHaveLength(1)
-    expect(within(steps[2]).getByText('Xác nhận báo giá')).toBeInTheDocument()
-    expect(
-      within(steps[3]).getByText('Thanh toán tiền cọc'),
-    ).toBeInTheDocument()
-    expect(
-      within(steps[4]).getByText('Lên lịch & phân công'),
-    ).toBeInTheDocument()
-    expect(
-      within(steps[5]).getByText('Thanh toán theo nhiệm vụ'),
-    ).toBeInTheDocument()
-    expect(steps[7]).toHaveClass('is-upcoming')
-  })
-
-  it('ends a rejected order at a failed step with no upcoming steps', async () => {
-    render(<OrderDetailPage orderId="cus-ord-007" />)
-    const heading = await screen.findByText('Tiến trình đơn hàng')
-    const steps = within(
-      within(heading.closest('section, .ant-card') as HTMLElement).getByRole(
-        'list',
-      ),
-    ).getAllByRole('listitem')
-    expect(steps).toHaveLength(2)
-    expect(steps[1]).toHaveClass('is-failed')
-    expect(within(steps[1]).getByText('Bị từ chối')).toBeInTheDocument()
-    expect(steps.some((step) => step.classList.contains('is-upcoming'))).toBe(
-      false,
-    )
-    expect(steps.some((step) => step.hasAttribute('aria-current'))).toBe(false)
+    await screen.findByText('Chi tiết đơn hàng')
+    expect(screen.queryByText('Tiến trình đơn hàng')).not.toBeInTheDocument()
   })
 
   it('shows an error with retry when the order is missing', async () => {

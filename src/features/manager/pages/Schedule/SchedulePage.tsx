@@ -1,3 +1,4 @@
+import { subscribeNotificationRefresh as onScreenRefresh } from '../../../notifications/notificationRealtime'
 import {
   lazy,
   Suspense,
@@ -136,28 +137,18 @@ export function SchedulePage({
     if (assignmentMissionId) assignmentCandidatesQuery.reload()
   }, [assignmentMissionId, assignmentCandidatesQuery.reload, staffQuery.reload])
 
-  useEffect(() => {
-    let lastSyncAt = Date.now()
-    const syncWhenVisible = () => {
-      if (document.visibilityState !== 'visible') return
-      const now = Date.now()
-      if (now - lastSyncAt < 2_000) return
-      lastSyncAt = now
-      reloadStaff()
-    }
-    const interval = window.setInterval(syncWhenVisible, 30_000)
-    window.addEventListener('focus', syncWhenVisible)
-    document.addEventListener('visibilitychange', syncWhenVisible)
-    return () => {
-      window.clearInterval(interval)
-      window.removeEventListener('focus', syncWhenVisible)
-      document.removeEventListener('visibilitychange', syncWhenVisible)
-    }
-  }, [reloadStaff])
+  useEffect(() => onScreenRefresh((_, replay) => { if (!replay) reloadStaff() }), [reloadStaff])
 
+  const missingScheduleForAssignment = Boolean(
+    assignmentMissionId &&
+    assignmentMission &&
+    !(assignmentMission.scheduledStartAt && assignmentMission.scheduledEndAt),
+  )
   const hasError = Boolean(
     staffQuery.error ||
-    (assignmentMissionId && assignmentCandidatesQuery.error) ||
+    (assignmentMissionId &&
+      !missingScheduleForAssignment &&
+      assignmentCandidatesQuery.error) ||
     missionQuery.error ||
     assignmentMissionQuery.error,
   )

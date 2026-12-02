@@ -2,6 +2,11 @@ import { defineMessages } from '../../../shared/i18n'
 
 export const customerFinanceSectionsMessages = defineMessages({
   vi: {
+    awaitingDepositContractBody:
+      'Nhiệm vụ chỉ được lập kế hoạch sau khi đủ cọc và hợp đồng được xác nhận.',
+    contractVerificationPending: 'Đã nhận cọc · Chờ xác minh hợp đồng',
+    contractVerificationPendingBody:
+      'Bạn không cần thanh toán lại. Nhiệm vụ chỉ được triển khai sau khi hợp đồng được xác nhận.',
     estimated: 'Chi phí dự kiến',
     additional: 'Dịch vụ bổ sung',
     orderTotal: 'Tổng đơn hàng',
@@ -23,6 +28,9 @@ export const customerFinanceSectionsMessages = defineMessages({
     clockLabel: 'Đồng hồ hiển thị giờ hiện tại',
     quoteExpired: 'Báo giá đã hết hạn',
     quoteAccepted: 'Đã chấp nhận báo giá',
+    orderCancelled: 'Đơn hàng đã hủy',
+    cancelledQuoteBody: 'Báo giá được lưu để đối chiếu. Đơn hàng này không tiếp tục ký hợp đồng hoặc thanh toán.',
+    noPaymentDue: 'Không còn khoản phải thanh toán',
     acceptedAt: (value: string) => value,
     noQuoteDeadline: 'Báo giá chưa có thời hạn chấp nhận',
     depositCountdownLabel: 'Còn lại để đặt cọc',
@@ -45,17 +53,40 @@ export const customerFinanceSectionsMessages = defineMessages({
     missionPreparation: 'Đang chuẩn bị nhiệm vụ',
     missionPreparationBody:
       'Các khoản thanh toán theo nhiệm vụ sẽ xuất hiện riêng sau khi từng nhiệm vụ được bàn giao.',
+    missionPaymentsReady: 'Đã có khoản thanh toán nhiệm vụ',
+    missionPaymentsReadyBody:
+      'Vui lòng thanh toán các nhiệm vụ đã bàn giao ở mục "Thanh toán theo nhiệm vụ" bên dưới.',
+    missionPaymentsHandedOverPaid: 'Các nhiệm vụ đã bàn giao đều đã thanh toán',
+    missionPaymentsHandedOverPaidBody:
+      'Các nhiệm vụ tiếp theo sẽ xuất hiện riêng bên dưới sau khi được bàn giao.',
     paymentCompleted: 'Đã hoàn tất thanh toán',
     awaitingResourceConfirmation:
       'Đang chờ nhân sự được phân công xác nhận tài nguyên.',
     payDeposit: 'Thanh toán đặt cọc',
+    payMission: (amount: string) => `Thanh toán ${amount}`,
+    missionDeadlineLabel: 'Thời hạn thanh toán nhiệm vụ',
+    missionDeadlineAt: (value: string) => `Hạn thanh toán: ${value}`,
+    missionExpired: 'Quá hạn thanh toán nhiệm vụ',
+    missionItemTitle: (missionCode?: string | null) =>
+      missionCode
+        ? `Thanh toán nhiệm vụ ${missionCode}`
+        : 'Thanh toán phần còn lại',
+    missionItemNote:
+      'Hoàn tất thanh toán để mở tải toàn bộ ảnh/video gốc đã bàn giao.',
+    currentPaymentDueEyebrow: 'Khoản cần thanh toán hiện tại',
+    depositItemTitle: (percent: number) => `Tiền đặt cọc đơn hàng (${percent}%)`,
+    depositItemOrderTotal: 'Tổng giá trị đơn hàng',
+    depositItemRemainingAfter: 'Phần còn lại sau khi đặt cọc',
+    depositItemMilestoneNote:
+      'Phần còn lại được thanh toán theo từng nhiệm vụ sau khi bàn giao kết quả.',
+    paymentCompletedBody: (amount: string) =>
+      `Đơn hàng đã thanh toán đủ ${amount}. Không còn khoản phí cần thanh toán.`,
     contentFallback: 'Nội dung',
     perOrder: 'Theo đơn hàng',
     priceDetails: 'Chi tiết giá',
     serviceColumn: 'Dịch vụ',
     priceColumn: 'Thành tiền',
     actionsLabel: 'Thời hạn và thao tác',
-    orderProgress: 'Tiến trình đơn hàng',
     summaryLabel: 'Tổng kết chi phí',
     invoiceStatusLabel: 'Hóa đơn',
     depositStatusLabel: 'Cọc',
@@ -74,6 +105,12 @@ export const customerFinanceSectionsMessages = defineMessages({
     } as Record<string, string>,
   },
   en: {
+    awaitingDepositContractBody:
+      'Mission planning requires both sufficient deposit and contract confirmation.',
+    contractVerificationPending:
+      'Deposit received · Contract verification pending',
+    contractVerificationPendingBody:
+      'No repeat payment is needed. Execution unlocks after the contract is confirmed.',
     estimated: 'Estimated cost',
     additional: 'Additional services',
     orderTotal: 'Order total',
@@ -96,6 +133,9 @@ export const customerFinanceSectionsMessages = defineMessages({
     clockLabel: 'Clock shows the current local time',
     quoteExpired: 'Quotation expired',
     quoteAccepted: 'Quote accepted',
+    orderCancelled: 'Order cancelled',
+    cancelledQuoteBody: 'The quote is retained for reference. Contract signing and payment are closed for this order.',
+    noPaymentDue: 'No payment due',
     acceptedAt: (value: string) => value,
     noQuoteDeadline: 'No quote acceptance deadline is available',
     depositCountdownLabel: 'Time left to pay deposit',
@@ -119,17 +159,38 @@ export const customerFinanceSectionsMessages = defineMessages({
     missionPreparation: 'Mission preparation in progress',
     missionPreparationBody:
       'Mission payment items will appear separately after each Mission is handed over.',
+    missionPaymentsReady: 'Mission payment available',
+    missionPaymentsReadyBody:
+      'Pay the handed-over missions in the "Mission payments" section below to unlock originals.',
+    missionPaymentsHandedOverPaid: 'Handed-over missions paid',
+    missionPaymentsHandedOverPaidBody:
+      'Any remaining missions will appear separately below after handover.',
     paymentCompleted: 'Payment completed',
     awaitingResourceConfirmation:
       'Your missions are awaiting confirmation from the assigned staff.',
     payDeposit: 'Pay deposit',
+    payMission: (amount: string) => `Pay ${amount}`,
+    missionDeadlineLabel: 'Mission payment deadline',
+    missionDeadlineAt: (value: string) => `Pay by: ${value}`,
+    missionExpired: 'Mission payment expired',
+    missionItemTitle: (missionCode?: string | null) =>
+      missionCode ? `Mission payment ${missionCode}` : 'Remaining balance',
+    missionItemNote:
+      'Complete payment to unlock original photo and video downloads.',
+    currentPaymentDueEyebrow: 'Current payment due',
+    depositItemTitle: (percent: number) => `Order deposit (${percent}%)`,
+    depositItemOrderTotal: 'Total order value',
+    depositItemRemainingAfter: 'Remaining balance after deposit',
+    depositItemMilestoneNote:
+      'The remaining balance is paid per mission after each handover.',
+    paymentCompletedBody: (amount: string) =>
+      `This order has been paid in full (${amount}). No further payment is due.`,
     contentFallback: 'Content',
     perOrder: 'Per order',
     priceDetails: 'Price details',
     serviceColumn: 'Service',
     priceColumn: 'Amount',
     actionsLabel: 'Deadline and actions',
-    orderProgress: 'Order progress',
     summaryLabel: 'Cost summary',
     invoiceStatusLabel: 'Invoice',
     depositStatusLabel: 'Deposit',

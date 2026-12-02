@@ -1,3 +1,4 @@
+import { subscribeMissionWorkspaceEvents } from '../../../../notifications/notificationRealtime'
 import { useState, useRef, useEffect } from 'react'
 import {
   readStoredPreflightState,
@@ -215,15 +216,14 @@ export function PreflightChecklistPanel({
       setRuntimeStatus(nextRuntimeStatus)
     }
 
-    const timer = window.setInterval(() => {
-      void refreshPersistedCheck()
-    }, 5000)
+    void refreshPersistedCheck()
+    const unsubscribe = subscribeMissionWorkspaceEvents(event => { if (!event || event.missionId === missionId) void refreshPersistedCheck() })
     return () => {
       alive = false
       controller.abort()
-      window.clearInterval(timer)
+      unsubscribe()
     }
-  }, [persistedPreflightId, updatingItem])
+  }, [missionId, persistedPreflightId, updatingItem])
 
   const {
     itemStates,
@@ -301,6 +301,24 @@ export function PreflightChecklistPanel({
       setReplacementRequestingAssignmentKey((current) =>
         current === assignmentKey ? null : current,
       )
+    }
+  }
+
+  // Re-sending is idempotent on the backend: it keeps the existing replacement request
+  // and opens (or reuses) the drone's maintenance ticket in the shared Technical queue.
+  const [maintenanceSent, setMaintenanceSent] = useState(false)
+  async function handleSendToMaintenance() {
+    if (!isFailed || failedItems.length === 0 || replacementRequesting) return
+    setReplacementRequestErrorState(null)
+    try {
+      const reason = failedItems.map((item) => item.label).join(', ').slice(0, 500)
+      await missionApi.requestDeviceReplacement(missionId, reason, deviceAssignmentId)
+      setMaintenanceSent(true)
+    } catch (cause) {
+      setReplacementRequestErrorState({
+        assignmentKey: replacementAssignmentKey,
+        message: cause instanceof Error ? cause.message : t.droneReplacementRequestFailed,
+      })
     }
   }
 
@@ -447,6 +465,7 @@ export function PreflightChecklistPanel({
             replacementRequested={replacementRequested}
             replacementRequestError={replacementRequestError}
             onRequestDroneReplacement={handleRequestDroneReplacement}
+            onSendToMaintenance={maintenanceSent ? undefined : handleSendToMaintenance}
           />
           <PreflightGroupList
             RUNTIME_GROUPS={RUNTIME_GROUPS}

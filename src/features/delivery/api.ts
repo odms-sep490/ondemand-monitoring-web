@@ -97,6 +97,8 @@ export type RevisionRequestResponse = {
 }
 
 export type ChecklistDeliveryAsset = {
+  contentKey?: string
+
   previewStatus?: ResultReviewEvidence['previewStatus']
   roundEvidenceId: string | null
   mediaAssetId: string
@@ -115,6 +117,8 @@ export type ChecklistDeliveryAsset = {
 }
 
 export type ManagerChecklistDelivery = {
+  quantityContext?: import('./deliveryQuantity').DeliveryQuantityContext
+
   orderId: string
   deliveryStatus: string
   deliveryVersion: number | null
@@ -355,9 +359,23 @@ export const deliveryApi = {
       ),
       { method: 'POST', body },
     ),
+  managerEnsureReworkDrafts: (
+    caseId: string,
+    signal?: AbortSignal,
+    replaceTerminal = false,
+  ) =>
+    apiRequest<void>(
+      `/api/manager/result-revision-cases/${enc(caseId)}/ensure-drafts?replaceTerminal=${replaceTerminal}`,
+      { method: 'POST', signal },
+    ),
   managerGetRevisionCase: (orderId: string, signal?: AbortSignal) =>
     apiRequest<ResultRevisionCase>(
       `/api/manager/orders/${enc(orderId)}/result-revision-case`,
+      { signal },
+    ),
+  managerGetRevisionCaseById: (orderId: string, caseId: string, signal?: AbortSignal) =>
+    apiRequest<ResultRevisionCase>(
+      `/api/manager/orders/${enc(orderId)}/result-revision-cases/${enc(caseId)}`,
       { signal },
     ),
   managerDecideRevisionCaseItem: (

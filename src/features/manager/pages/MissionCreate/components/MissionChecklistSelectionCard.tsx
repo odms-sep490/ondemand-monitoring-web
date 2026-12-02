@@ -30,7 +30,8 @@ export function MissionChecklistSelectionCard({
 }: MissionChecklistSelectionCardProps) {
   const { t, lang } = useI18n(missionChecklistSelectionMessages)
   const uncoveredItemIds = plan?.coverage.uncoveredItemIds ?? []
-  const hasUncovered = items.some((item) => uncoveredItemIds.includes(item.id))
+  const hasUncovered = items.some((item) => uncoveredItemIds.includes(item.id) ||
+    !plan?.missions.some(mission => mission.checklistItemIds?.includes(item.id)))
   const showRepeatHint = Boolean(
     plan && items.length > 0 && !hasUncovered && selectedIds.length === 0,
   )
@@ -47,39 +48,40 @@ export function MissionChecklistSelectionCard({
             {t.selectedCount(selectedIds.length, items.length)}
           </span>
         </div>
-        <div className="odm-checklist-quick-actions">
-          <button
-            type="button"
-            className="odm-btn odm-btn-sm"
-            onClick={onSelectAll}
-            disabled={disabled}
-            title={t.selectAllTitle}
-          >
-            {t.selectAll}
-          </button>
-          {hasUncovered && (
-            <button
-              type="button"
-              className="odm-btn odm-btn-sm odm-btn-highlight"
-              onClick={onSelectUncovered}
-              disabled={disabled}
-              title={t.selectUncoveredTitle}
-            >
-              {t.selectUncovered}
-            </button>
-          )}
-          {selectedIds.length > 0 && (
+        {disabled ? (
+          <span className="odm-checklist-locked-badge">{t.lockedScope}</span>
+        ) : (
+          <div className="odm-checklist-quick-actions">
             <button
               type="button"
               className="odm-btn odm-btn-sm"
-              onClick={onDeselectAll}
-              disabled={disabled}
-              title={t.deselectTitle}
+              onClick={onSelectAll}
+              title={t.selectAllTitle}
             >
-              {t.deselect}
+              {t.selectAll}
             </button>
-          )}
-        </div>
+            {hasUncovered && (
+              <button
+                type="button"
+                className="odm-btn odm-btn-sm odm-btn-highlight"
+                onClick={onSelectUncovered}
+                title={t.selectUncoveredTitle}
+              >
+                {t.selectUncovered}
+              </button>
+            )}
+            {selectedIds.length > 0 && (
+              <button
+                type="button"
+                className="odm-btn odm-btn-sm"
+                onClick={onDeselectAll}
+                title={t.deselectTitle}
+              >
+                {t.deselect}
+              </button>
+            )}
+          </div>
+        )}
       </header>
 
       <div className="odm-or-card-body odm-checklist-selection-body">
@@ -96,10 +98,10 @@ export function MissionChecklistSelectionCard({
           <div className="odm-checklist-items-grid mgr-scroll-list">
             {items.map((item) => {
               const isChecked = selectedIds.includes(item.id)
-              const isUncovered = !plan || uncoveredItemIds.includes(item.id)
               const assignedMission = plan?.missions.find((m) =>
                 m.checklistItemIds?.includes(item.id),
               )
+              const isUncovered = !assignedMission || uncoveredItemIds.includes(item.id)
               const assignedScopeLabel = assignedMission?.scopeLabel
                 ? localizePlanningScopeLabel(assignedMission.scopeLabel, lang)
                 : t.otherMission

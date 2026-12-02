@@ -1,4 +1,7 @@
+import * as notificationRealtime from '../../../../notifications/notificationRealtime'
+import { contractApi } from '../../../../contract/contractApi'
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -116,7 +119,50 @@ describe('Manager multi-Mission planning', () => {
     expect(container.querySelector('.mgr-plan-gate')).toBeNull()
   })
 
-  it('shows the per-Mission payment milestones after the plan is finalized', async () => {
+  it('keeps contract verification reachable after the deposit is paid', async () => {
+    vi.mocked(financeApi.getManagerInvoice).mockResolvedValue({
+      id: 'invoice',
+      status: 'PARTIALLY_PAID',
+      paidAmount: 500,
+      depositAmount: 500,
+      remainingAmount: 500,
+      contractRequired: true,
+      contractSubmittedAt: '2026-11-14T04:00:00Z',
+      contractConfirmedAt: null,
+    } as Invoice)
+    vi.spyOn(contractApi, 'get').mockResolvedValue({
+      required: true,
+      id: 'contract',
+      version: 1,
+      invoiceId: 'invoice',
+      status: 'PENDING_VERIFICATION',
+      document: null,
+      submissions: [
+        {
+          id: 'signed',
+          status: 'PENDING',
+          submissionNumber: 1,
+          submittedAt: '2026-11-14T04:00:00Z',
+          document: {
+            fileName: 'signed.pdf',
+            byteSize: 100,
+            sha256: 'a'.repeat(64),
+          },
+        },
+      ],
+    } as never)
+    vi.spyOn(contractApi, 'cancellation').mockResolvedValue(null)
+    render(<OrderMissionPlanningSection orderId="o" />)
+    expect(
+      await screen.findByRole('button', { name: 'Xác nhận hợp đồng' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Tạo thêm nhiệm vụ' }),
+    ).toBeNull()
+    expect(screen.getByText('Chờ xác nhận hợp đồng')).toBeInTheDocument()
+  })
+
+  it('reads existing Mission allocations without recalculating payments when viewing a finalized plan', async () => {
     vi.mocked(planningApi.getExecutionPlan).mockResolvedValue({
       ...plan,
       planStatus: 'FINALIZED',
@@ -141,11 +187,10 @@ describe('Manager multi-Mission planning', () => {
       remainingAmount: 500,
       finalPaymentAllowed: true,
     } as Invoice)
-    // The old "awaiting final payment" banner was replaced by the auto-calculated
-    // per-Mission payment panel.
-    vi.spyOn(
+    const calculate = vi.spyOn(financeApi, 'calculateManagerMissionPaymentAllocations')
+    const readAllocations = vi.spyOn(
       financeApi,
-      'calculateManagerMissionPaymentAllocations',
+      'getManagerMissionPaymentAllocations',
     ).mockResolvedValue({
       invoiceId: 'invoice-awaiting-final-payment',
       allocationTargetAmount: 500,
@@ -169,12 +214,9 @@ describe('Manager multi-Mission planning', () => {
 
     render(<OrderMissionPlanningSection orderId="o" />)
 
-    expect(
-      await screen.findByRole('heading', {
-        name: 'Khoản thanh toán theo nhiệm vụ',
-      }),
-    ).toBeInTheDocument()
-    expect(await screen.findByText('Chưa bàn giao')).toBeInTheDocument()
+    expect(await screen.findByRole('article', { name: 'M1' })).toBeInTheDocument()
+    expect(readAllocations).toHaveBeenCalledWith('o', expect.any(AbortSignal))
+    expect(calculate).not.toHaveBeenCalled()
   })
 
   it('keeps a completed Order Mission card historical with no operational actions', async () => {
@@ -212,9 +254,10 @@ describe('Manager multi-Mission planning', () => {
       '#portal/manager/missions/m1/detail',
     )
     expect(within(card).getByText('Requirement A')).toBeInTheDocument()
-    // A completed Order is read-only: no editing, removal, confirmation,
-    // cancellation or resource-adding controls on the card, and no plan actions.
-    expect(within(card).queryByRole('button')).not.toBeInTheDocument()
+    // Read-only information actions may remain, but operational mutations are forbidden.
+    expect(within(card).queryByRole('button', {
+      name: /Chỉnh sửa|Xóa|Xác nhận|Hủy nhiệm vụ|Thêm thiết bị|Phân công/,
+    })).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Chốt kế hoạch' }),
     ).not.toBeInTheDocument()
@@ -222,7 +265,9 @@ describe('Manager multi-Mission planning', () => {
       screen.queryByRole('button', { name: 'Thêm mới nhiệm vụ' }),
     ).not.toBeInTheDocument()
     expect(
-      within(card).queryByRole('link', { name: /Phân công trong Văn phòng 3D/ }),
+      within(card).queryByRole('link', {
+        name: /Phân công trong Văn phòng 3D/,
+      }),
     ).not.toBeInTheDocument()
     expect(
       within(card).getByRole('link', { name: /Xem trong Văn phòng 3D/ }),
@@ -265,9 +310,7 @@ describe('Manager multi-Mission planning', () => {
     expect(
       screen.getByRole('button', { name: 'Thêm mới nhiệm vụ' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Chốt kế hoạch' }),
-    ).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Chốt kế hoạch' })).toBeEnabled()
   })
   it('keeps the plan unfinalizable while checklist items are uncovered', async () => {
     vi.mocked(planningApi.getExecutionPlan).mockResolvedValue({
@@ -370,7 +413,11 @@ describe('Manager multi-Mission planning', () => {
       }),
     )
     await waitFor(() =>
-      expect(planningApi.finalizeExecutionPlan).toHaveBeenCalledWith('o', 7),
+      expect(planningApi.finalizeExecutionPlan).toHaveBeenCalledWith(
+        'o',
+        7,
+        undefined,
+      ),
     )
     // The finalize action disappears once the refreshed plan is FINALIZED.
     await waitFor(() =>
@@ -406,4 +453,29 @@ describe('Manager multi-Mission planning', () => {
       screen.queryByRole('button', { name: /Tạo Nhiệm vụ thay thế/ }),
     ).not.toBeInTheDocument()
   })
+})
+
+
+it('keeps the payment gate mounted until a manual check or a relevant realtime update, without polling or focus refresh', async () => {
+  let listener: Parameters<typeof notificationRealtime.subscribeNotificationRefresh>[0] | undefined
+  vi.spyOn(notificationRealtime, 'subscribeNotificationRefresh').mockImplementation(callback => {
+    listener = callback
+    return () => undefined
+  })
+  const intervals = vi.spyOn(window, 'setInterval')
+  vi.mocked(financeApi.getManagerInvoice).mockResolvedValue({ id: 'unpaid', paidAmount: 0, depositAmount: 500, remainingAmount: 500 } as Invoice)
+  render(<OrderMissionPlanningSection orderId="o" />)
+  const check = await screen.findByRole('button', { name: 'Kiểm tra thanh toán' })
+  fireEvent(window, new Event('focus'))
+  await act(async () => listener?.({ id: 'other-order', type: 'ORDER_DEPOSIT_PAID', entityId: 'other', reference: '', createdAt: '' }, false))
+  expect(financeApi.getManagerInvoice).toHaveBeenCalledTimes(1)
+  expect(intervals.mock.calls.filter(([, delay]) => Number(delay) >= 1000)).toHaveLength(0)
+  let finish!: (invoice: Invoice) => void
+  vi.mocked(financeApi.getManagerInvoice).mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  act(() => listener?.({ id: 'paid', type: 'ORDER_DEPOSIT_PAID', entityId: 'o', reference: '', createdAt: '' }, false))
+  await waitFor(() => expect(financeApi.getManagerInvoice).toHaveBeenCalledTimes(2))
+  expect(screen.getByRole('button', { name: 'Kiểm tra thanh toán' })).toBe(check)
+  expect(screen.queryByText('Đang tải kế hoạch…')).not.toBeInTheDocument()
+  await act(async () => finish({ id: 'paid', paidAmount: 500, depositAmount: 500, status: 'PAID' } as Invoice))
+  await screen.findByRole('button', { name: 'Chốt kế hoạch' })
 })

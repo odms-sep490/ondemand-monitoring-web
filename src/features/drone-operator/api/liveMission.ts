@@ -16,6 +16,8 @@ export type BackendMission = {
   managerEmail?: string | null
   managerPhone?: string | null
   status: string
+  flightPermitReusedFromMissionId?: string | null
+  flightPermitReplacementRequired?: boolean
   flightPermitStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | null
   flightPermitUpdatedAt?: string | null
   purpose?: 'ORIGINAL' | 'REWORK' | string | null
@@ -43,7 +45,7 @@ export type BackendMission = {
     staffEmail?: string | null
     staffPhone?: string | null
     assignedRole?:
-      'PILOT' | 'OPERATOR' | 'MAINTAINER' | 'INSPECTOR' | string | null
+      'PILOT' | 'OPERATOR' | 'MAINTAINER' | 'INSPECTOR' | 'TECHNICAL' | string | null
     responseStatus?: 'PENDING' | 'ACCEPTED' | 'REJECTED' | string | null
   }>
   deviceAssignments?: Array<{
@@ -71,6 +73,7 @@ export type BackendMission = {
   address?: string | null
   scheduledStartAt?: string | null
   scheduledEndAt?: string | null
+  cockpitUsageStartedAt?: string | null
   actualStartAt?: string | null
   actualEndAt?: string | null
   startedAt?: string | null
@@ -257,6 +260,8 @@ export function toOperatorMission(
     id: source.id,
     missionCode: source.missionCode ?? source.id,
     backendStatus: source.status,
+    flightPermitReusedFromMissionId: source.flightPermitReusedFromMissionId ?? null,
+    flightPermitReplacementRequired: source.flightPermitReplacementRequired ?? false,
     flightPermitStatus: source.flightPermitStatus ?? null,
     flightPermitUpdatedAt: source.flightPermitUpdatedAt ?? null,
     status: operatorStatusForCrewResponse(source.status, myResponseStatus),
@@ -309,10 +314,14 @@ export function toOperatorMission(
     flightStartedAt: source.actualStartAt ?? source.startedAt ?? undefined,
     actualEndAt: source.actualEndAt ?? undefined,
     completedAt: source.completedAt ?? undefined,
+    // Technicians work maintenance from their own queue and are not flight crew.
     acceptedStaffCount: staffAssignments?.filter(
-      (assignment) => assignment.responseStatus === 'ACCEPTED',
+      (assignment) =>
+        assignment.assignedRole !== 'TECHNICAL' && assignment.responseStatus === 'ACCEPTED',
     ).length,
-    assignedStaffCount: staffAssignments?.length,
+    assignedStaffCount: staffAssignments?.filter(
+      (assignment) => assignment.assignedRole !== 'TECHNICAL',
+    ).length,
     rejectReason: source.rejectionReason ?? undefined,
     radiusMeters: source.radiusM ?? source.radiusMeters ?? undefined,
     coverageArea: source.coverageArea ?? null,

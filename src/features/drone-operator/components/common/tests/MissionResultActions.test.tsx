@@ -60,7 +60,7 @@ describe('Exact Mission result actions', () => {
     )
     expect(
       Boolean(
-        screen.queryByRole('button', { name: 'Xác nhận hoàn thành Mission' }),
+        screen.queryByRole('button', { name: 'Xác nhận hoàn thành nhiệm vụ' }),
       ),
     ).toBe(complete)
     expect(
@@ -131,7 +131,7 @@ describe('Exact Mission result actions', () => {
       />,
     )
     expect(
-      screen.getByRole('button', { name: 'Xác nhận hoàn thành Mission' }),
+      screen.getByRole('button', { name: 'Xác nhận hoàn thành nhiệm vụ' }),
     ).toBeDisabled()
     monitoring.data!.result = {
       id: 'r1',
@@ -150,7 +150,7 @@ describe('Exact Mission result actions', () => {
       />,
     )
     expect(
-      screen.queryByRole('button', { name: 'Xác nhận hoàn thành Mission' }),
+      screen.queryByRole('button', { name: 'Xác nhận hoàn thành nhiệm vụ' }),
     ).toBeNull()
     expect(
       screen.queryByRole('button', { name: 'Xác nhận nghiệm thu' }),
@@ -166,7 +166,7 @@ describe('Exact Mission result actions', () => {
     monitoring.data!.checklist.readyForFinalApproval = false
     const state = missionResultActions('m1', 'COMPLETED', monitoring)
     expect(state.submitReady).toBe(false)
-    expect(state.readinessReason).toBe('Còn 1 mục checklist chưa hoàn tất.')
+    expect(state.readinessReason).toBe('Còn 1 mục danh mục kiểm tra chưa hoàn tất.')
   })
   it('localizes a stale generic checklist-not-ready submit error', () => {
     expect(
@@ -224,4 +224,14 @@ describe('Exact Mission result actions', () => {
       ),
     ).toContain('Dữ liệu mới đang được cập nhật')
   })
+})
+
+it('blocks completion despite stale ready flags when distinct Pilot evidence is insufficient', () => {
+  const monitoring=query(true,true)
+  monitoring.data!.checklist.evidenceQuantity={requiredImages: 5,requiredVideos: 1,requiredFiles: 6,
+    distinctImages: 4,distinctVideos: 1,missingImages: 1,missingVideos: 0,missingFiles: 1,checklists: [],ready: false}
+  const state=missionResultActions('m1','IN_PROGRESS',monitoring)
+  expect(state.completeReady).toBe(false)
+  expect(state.submitReady).toBe(false)
+  expect(state.readinessReason).toContain('riêng biệt')
 })

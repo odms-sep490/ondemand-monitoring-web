@@ -1,7 +1,7 @@
 /* Step 4: keep the operational details and authorization visible together. */
 .co-site-details-step {
   display: grid;
-  grid-template-columns: minmax(0, 1.03fr) minmax(0, 0.97fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
   gap: 16px;
   min-width: 0;
@@ -10,6 +10,42 @@
 .co-page .co-site-details-step > .mgr-card {
   min-width: 0;
   height: 100%;
+  min-height: 0;
+}
+
+.co-site-details-step > .co-site-authorization-card {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.co-site-details-step > .mgr-card {
+  container-type: inline-size;
+}
+
+.co-site-details-step > .co-site-authorization-card > .ant-card-body {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.co-site-details-step
+  .co-site-authorization-card
+  > .ant-card-body
+  > *:not(.co-action-dock) {
+  flex: 0 0 auto;
+}
+
+.co-site-details-step .co-site-authorization-card .co-action-dock {
+  width: 100%;
+  margin: auto 0 0;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .co-site-details-step .co-two {
@@ -44,6 +80,35 @@
   box-sizing: border-box;
   padding: 9px 10px;
   line-height: 1.35;
+  width: 100%;
+  margin-inline-end: 0;
+  align-items: center;
+}
+
+.co-site-details-step .co-authz-relationships .ant-radio {
+  flex: 0 0 auto;
+}
+
+.co-site-details-step .co-authz-relationships .ant-radio-wrapper > span:last-child {
+  min-width: 0;
+  padding-inline: 4px 0;
+  overflow-wrap: break-word;
+}
+
+/* Adapt to the card width inside the assistant, not the browser width. */
+@container (max-width: 410px) {
+  .co-site-details-step .co-authz-relationships {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .co-site-details-step .co-authz-docs-head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .co-site-details-step .co-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .co-site-details-step .co-authz-docs-head {
@@ -114,4 +179,84 @@
   .co-site-details-step .co-authz-docs-head .ant-btn {
     white-space: nowrap;
   }
+}
+
+/* Step 4 uses the authorization card's unused lower space for navigation. */
+.co-page .co-site-details-step > .mgr-card .ant-card-head {
+  padding: 12px 16px 0;
+}
+
+.co-page .co-site-details-step > .mgr-card .ant-card-body {
+  padding: 12px 16px 16px;
+}
+
+
+.co-site-files-trigger-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.co-site-files-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.co-site-files-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0 12px 12px;
+}
+
+.co-site-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 8px 4px 10px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  color: #334155;
+}
+
+.co-site-file-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+
+.co-site-file-chip-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.co-site-file-chip-del:hover {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.co-site-files-modal-body {
+  padding-top: 6px;
 }

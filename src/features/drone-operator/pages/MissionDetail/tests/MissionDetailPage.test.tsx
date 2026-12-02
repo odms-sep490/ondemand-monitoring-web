@@ -2,6 +2,8 @@ import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
+import * as auth from '../../../../auth/api/authApi'
+import * as checkData from '../checkData'
 import { setLanguage } from '../../../../../shared/i18n'
 import { MissionDetailPage } from '../MissionDetailPage'
 import { operatorApi } from '../../../api/operatorApi'
@@ -141,7 +143,7 @@ describe('MissionDetailScreen', () => {
       await screen.findByRole('heading', { level: 1, name: 'Mission MS-1' }),
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Hoàn thành Mission' }),
+      screen.queryByRole('button', { name: 'Hoàn thành nhiệm vụ' }),
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('link', { name: 'Mở buồng lái' }),
@@ -219,9 +221,9 @@ describe('MissionDetailScreen', () => {
       expect(screen.queryByText('Cập nhật mục')).toBeNull()
       if (canCompleteMission) {
         expect(
-          await screen.findByText('Mở dữ liệu nghiệm thu'),
+          await screen.findByText('Mở nghiệm thu nhiệm vụ'),
         ).toBeInTheDocument()
-        expect(screen.queryByText('Xác nhận hoàn thành Mission')).toBeNull()
+        expect(screen.queryByText('Xác nhận hoàn thành nhiệm vụ')).toBeNull()
       }
       expect(
         screen.queryByRole('button', { name: 'Xác nhận nghiệm thu' }),
@@ -251,7 +253,7 @@ describe('MissionDetailScreen', () => {
     // Mission detail no longer hosts result actions; it links to the acceptance
     // workspace instead.
     expect(
-      await screen.findByRole('link', { name: 'Mở dữ liệu nghiệm thu' }),
+      await screen.findByRole('link', { name: 'Mở nghiệm thu nhiệm vụ' }),
     ).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Xác nhận nghiệm thu' }),
@@ -319,8 +321,8 @@ describe('MissionDetailScreen', () => {
       .spyOn(missionApi, 'submitMissionResult')
       .mockResolvedValue({} as never)
     render(<MissionDetailPage missionId="m" />)
-    expect(await screen.findByText('Mở dữ liệu nghiệm thu')).toBeInTheDocument()
-    expect(screen.queryByText('Xác nhận hoàn thành Mission')).toBeNull()
+    expect(await screen.findByText('Mở nghiệm thu nhiệm vụ')).toBeInTheDocument()
+    expect(screen.queryByText('Xác nhận hoàn thành nhiệm vụ')).toBeNull()
     expect(complete).not.toHaveBeenCalled()
     expect(submit).not.toHaveBeenCalled()
     expect(
@@ -366,7 +368,7 @@ describe('MissionDetailScreen', () => {
       .mockResolvedValue({} as never)
 
     render(<MissionDetailPage missionId="m" />)
-    expect(await screen.findByText('Mở dữ liệu nghiệm thu')).toBeInTheDocument()
+    expect(await screen.findByText('Mở nghiệm thu nhiệm vụ')).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Xác nhận nghiệm thu' }),
     ).toBeNull()
@@ -427,7 +429,7 @@ describe('MissionDetailScreen', () => {
     expect(
       await screen.findByRole('link', { name: 'Kiểm tra trước bay' }),
     ).toBeInTheDocument()
-    expect(screen.queryByText('Mở dữ liệu nghiệm thu')).not.toBeInTheDocument()
+    expect(screen.queryByText('Mở nghiệm thu nhiệm vụ')).not.toBeInTheDocument()
   })
 
   it('keeps an accepted mission READY and waits for the flight permit before Start', async () => {
@@ -451,11 +453,11 @@ describe('MissionDetailScreen', () => {
       await screen.findAllByText('Chờ quản lý duyệt giấy phép bay'),
     ).not.toHaveLength(0)
     expect(
-      screen.queryByRole('button', { name: 'Bắt đầu Mission' }),
+      screen.queryByRole('button', { name: 'Bắt đầu nhiệm vụ' }),
     ).not.toBeInTheDocument()
     expect(screen.queryByText('Đã chấp nhận')).not.toBeInTheDocument()
     expect(screen.queryByText('Sẵn sàng phân công')).not.toBeInTheDocument()
-    expect(screen.queryByText('Mở dữ liệu nghiệm thu')).not.toBeInTheDocument()
+    expect(screen.queryByText('Mở nghiệm thu nhiệm vụ')).not.toBeInTheDocument()
   })
 
   it('does not show the removed completion button before evidence readiness', async () => {
@@ -479,8 +481,8 @@ describe('MissionDetailScreen', () => {
       .spyOn(missionApi, 'completeMission')
       .mockResolvedValue({} as never)
     render(<MissionDetailPage missionId="m" />)
-    expect(await screen.findByText('Mở dữ liệu nghiệm thu')).toBeInTheDocument()
-    expect(screen.queryByText('Xác nhận hoàn thành Mission')).toBeNull()
+    expect(await screen.findByText('Mở nghiệm thu nhiệm vụ')).toBeInTheDocument()
+    expect(screen.queryByText('Xác nhận hoàn thành nhiệm vụ')).toBeNull()
     expect(complete).not.toHaveBeenCalled()
   })
 
@@ -505,14 +507,14 @@ describe('MissionDetailScreen', () => {
         .spyOn(missionApi, 'submitMissionResult')
         .mockResolvedValue({} as never)
       render(<MissionDetailPage missionId="m" />)
-      await screen.findByRole('link', { name: 'Mở dữ liệu nghiệm thu' })
+      await screen.findByRole('link', { name: 'Mở nghiệm thu nhiệm vụ' })
       expect(
         screen.queryByRole('button', { name: 'Xác nhận nghiệm thu' }),
       ).toBeNull()
       expect(submit).not.toHaveBeenCalled()
       expect(complete).not.toHaveBeenCalled()
       expect(
-        screen.queryByRole('button', { name: 'Xác nhận hoàn thành Mission' }),
+        screen.queryByRole('button', { name: 'Xác nhận hoàn thành nhiệm vụ' }),
       ).toBeNull()
     },
   )
@@ -529,7 +531,8 @@ describe('MissionDetailScreen', () => {
       canUploadMedia: true,
     })
     render(<MissionDetailPage missionId="m" />)
-    await screen.findByRole('link', { name: 'Mở dữ liệu nghiệm thu' })
+    await screen.findByRole('tab', { name: 'Ảnh & video' })
+    expect(screen.queryByRole('link', { name: 'Chuẩn bị hồ sơ nghiệm thu' })).toBeNull()
     expect(
       screen.queryByRole('button', { name: 'Xác nhận nghiệm thu' }),
     ).toBeNull()
@@ -551,9 +554,9 @@ describe('MissionDetailScreen', () => {
     expect(
       await screen.findByRole('tab', { name: 'Ảnh & video' }),
     ).toBeInTheDocument()
-    expect(screen.queryByText('Mở dữ liệu nghiệm thu')).not.toBeInTheDocument()
+    expect(screen.queryByText('Mở nghiệm thu nhiệm vụ')).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Xác nhận hoàn thành Mission' }),
+      screen.queryByRole('button', { name: 'Xác nhận hoàn thành nhiệm vụ' }),
     ).toBeNull()
   })
   it('switches between sibling Missions without borrowing checklist readiness or result state', async () => {
@@ -592,7 +595,7 @@ describe('MissionDetailScreen', () => {
         return {}
       })
     const view = render(<MissionDetailPage missionId="m1" />)
-    await screen.findByRole('link', { name: 'Mở dữ liệu nghiệm thu' })
+    await screen.findByRole('link', { name: 'Mở nghiệm thu nhiệm vụ' })
     expect(
       screen.queryByRole('button', { name: 'Xác nhận nghiệm thu' }),
     ).toBeNull()
@@ -611,7 +614,7 @@ describe('MissionDetailScreen', () => {
       new Error('not found'),
     )
     render(<MissionDetailPage missionId="MSN-1" />)
-    expect(await screen.findByText('Không tải được mission')).toBeTruthy()
+    expect(await screen.findByText('Không tải được nhiệm vụ')).toBeTruthy()
     expect(screen.getByText('Về danh sách')).toBeTruthy()
   })
 
@@ -620,9 +623,63 @@ describe('MissionDetailScreen', () => {
       new Error('not found'),
     )
     render(<MissionDetailPage missionId="MSN-1" />)
-    await screen.findByText('Không tải được mission')
+    await screen.findByText('Không tải được nhiệm vụ')
     act(() => setLanguage('en'))
     expect(await screen.findByText('Could not load the mission')).toBeTruthy()
     expect(screen.getByText('Back to list')).toBeTruthy()
+  })
+})
+
+
+describe('Inspector weather-to-start workflow', () => {
+  it.each(['missing', 'expired'] as const)('checks %s weather, requires explicit confirmation, then starts', async (initial) => {
+    setLanguage('vi')
+    vi.spyOn(operatorApi, 'getMission').mockResolvedValue({
+      ...mission, backendStatus: 'READY', status: 'READY_TO_FLY', myResponseStatus: 'ACCEPTED',
+      deviceAssignmentStatus: 'READY_TO_FLY', flightPermitStatus: 'APPROVED',
+      flightPermitUpdatedAt: new Date(Date.now() - 60000).toISOString(), latitude: 10.8, longitude: 106.7,
+    })
+    vi.spyOn(missionApi, 'getPermissions').mockResolvedValue({ ...noActions, canStartMission: true })
+    const weather = {
+      id: 'weather-qa', status: 'PASS' as const, safeToFly: true, summary: 'Safe',
+      windSpeedMps: 1, windGustMps: 2, precipitationMmH: 0, visibilityKm: 10,
+      temperatureC: 28, humidityPercent: 70, advisories: [], checkedAt: new Date().toISOString(), inspectorAccepted: false,
+    }
+    vi.spyOn(checkData, 'fetchLatestWeatherCheck').mockResolvedValue(initial === 'missing' ? null : {
+      ...weather, checkedAt: new Date(Date.now() - 16 * 60000).toISOString(), inspectorAccepted: true,
+    })
+    const check = vi.spyOn(auth, 'authenticatedFetch').mockImplementation(async (url) => new Response(JSON.stringify({
+      data: String(url).includes('/api/weather/preflight-check') ? weather : null,
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    const accept = vi.spyOn(checkData, 'acceptWeatherCheck').mockResolvedValue({ ...weather, inspectorAccepted: true })
+    const start = vi.spyOn(missionApi, 'startMission').mockResolvedValue({} as never)
+    render(<MissionDetailPage missionId="m" />)
+    fireEvent.click(await screen.findByRole('button', { name: /Kiểm tra (lại )?thời tiết/ }))
+    await waitFor(() => expect(check).toHaveBeenCalledWith(expect.stringContaining('/api/weather/preflight-check'), expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ missionId: 'm', latitude: 10.8, longitude: 106.7 }),
+    })))
+    expect(await screen.findByText('1.0 / 2.0 m/s')).toBeInTheDocument()
+    expect(start).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Bắt đầu nhiệm vụ' })).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận quyết định bay' }))
+    await waitFor(() => expect(accept).toHaveBeenCalledWith('m', 'weather-qa'))
+    const startButton = await screen.findByRole('button', { name: 'Bắt đầu nhiệm vụ' })
+    expect(start).not.toHaveBeenCalled()
+    fireEvent.click(startButton)
+    await waitFor(() => expect(start).toHaveBeenCalledExactlyOnceWith('m'))
+  })
+
+  it('hides weather approval and Start from a crew member without start permission', async () => {
+    setLanguage('vi')
+    vi.spyOn(operatorApi, 'getMission').mockResolvedValue({
+      ...mission, backendStatus: 'READY', status: 'READY_TO_FLY', myResponseStatus: 'ACCEPTED',
+      deviceAssignmentStatus: 'READY_TO_FLY', flightPermitStatus: 'APPROVED',
+    })
+    vi.spyOn(missionApi, 'getPermissions').mockResolvedValue({ ...noActions, canStartMission: false })
+    vi.spyOn(checkData, 'fetchLatestWeatherCheck').mockResolvedValue(null)
+    render(<MissionDetailPage missionId="m" />)
+    await screen.findByRole('heading', { level: 1, name: 'Mission MS-1' })
+    expect(screen.queryByRole('button', { name: 'Xác nhận quyết định bay' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Bắt đầu nhiệm vụ' })).not.toBeInTheDocument()
   })
 })

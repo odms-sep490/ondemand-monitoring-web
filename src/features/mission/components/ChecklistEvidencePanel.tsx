@@ -1,9 +1,11 @@
+import { ConfirmDialog } from '../../../shared/components/ui/ConfirmDialog'
 import { ImagePreview } from '../../../shared/components/media/ImagePreview'
 import { MediaInspectionAction } from '../../media/components/MediaInspectionAction'
 import { evidenceCandidatePage } from '../lib/evidenceCandidatePage'
 import { VideoThumbnail } from '../../../shared/components/media/VideoThumbnail'
 import { getUploadMediaStatusLabel } from '../../drone-operator/pages/UploadMedia/uploadMediaHelpers'
 import { CustomerEvidenceSelection } from './CustomerEvidenceSelection'
+import { EvidenceTransferControl } from './EvidenceTransferControl'
 import { ChecklistEvidencePicker } from './ChecklistEvidencePicker'
 import { getLanguage, useI18n } from '../../../shared/i18n'
 import { checklistEvidencePanelMessages } from './ChecklistEvidencePanel.messages'
@@ -19,6 +21,7 @@ import { operatorHref } from '../../drone-operator/routes'
 import { checklistEvidenceApi } from '../api/checklistEvidenceApi'
 import type {
   EvidenceBlockingReason,
+  ChecklistEvidenceRejections,
   EvidenceCandidate,
   EvidenceCandidateLoader,
   MissionChecklistExecution,
@@ -87,6 +90,10 @@ function MissionEvidencePanel({
   canDetach,
   hideAssessmentRequirement = false,
   canSelectForCustomer = false,
+  inspectionView = false,
+  selectionRows,
+  refreshing = false,
+  rejection,
   refresh,
   loadCandidates,
   attachCandidate,
@@ -100,6 +107,11 @@ function MissionEvidencePanel({
   canDetach: boolean
   hideAssessmentRequirement?: boolean
   canSelectForCustomer?: boolean
+  inspectionView?: boolean
+  selectionRows?: MissionChecklistExecution[]
+  rejection?: ChecklistEvidenceRejections[string]
+  /** Keep the mounted review state while background data is being revalidated. */
+  refreshing?: boolean
   refresh: () => void
   loadCandidates?: EvidenceCandidateLoader
   attachCandidate?: (
@@ -114,20 +126,20 @@ function MissionEvidencePanel({
   /** Flat list layout for narrow side panels: no nested cards, one status per row. */
   compact?: boolean
 }) {
+  const showInspectionGallery = (inspectionView || canSelectForCustomer) && !rejection
   const { lang, t } = useI18n(checklistEvidencePanelMessages)
   const evidenceReason = t.reasons
   const sourceLabel = t.sources as Record<string, string>
+  const isRejected = (link: NonNullable<MissionChecklistExecution['evidence']>[number]) => rejection?.mediaIds.includes(link.mediaId) === true
   async function detachEvidence(
     link: NonNullable<MissionChecklistExecution['evidence']>[number],
   ) {
-    if (
-      !window.confirm(
-        lang === 'vi'
-          ? t.detachConfirm
-          : 'Remove this attachment? S3 cleanup only applies to unused draft files that are not retained in a result.',
-      )
-    )
-      return
+    if (!canDetach || busy || refreshing) return
+    setPendingDetach(link)
+  }
+  async function confirmDetach() {
+    const link = pendingDetach
+    if (!link || !canDetach || busy || refreshing) return
     await act(async () => {
       await checklistEvidenceApi.detach(
         missionId,
@@ -137,12 +149,14 @@ function MissionEvidencePanel({
       )
       await evidenceDetached?.(item.id, link.mediaId)
     })
+    setPendingDetach(null)
   }
   const [candidates, setCandidates] = useState<EvidenceCandidate[] | null>(null)
   const [hasMoreCandidates, setHasMoreCandidates] = useState(false)
   const [page, setPage] = useState(0)
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pendingDetach, setPendingDetach] = useState<NonNullable<MissionChecklistExecution['evidence']>[number] | null>(null)
   const [error, setError] = useState<'ineligible' | 'updateFailed' | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [mediaLoading, setMediaLoading] = useState(false)
@@ -165,7 +179,7 @@ function MissionEvidencePanel({
     setCandidates(null)
   }
   async function act(operation: () => Promise<unknown>) {
-    if (busy) return
+    if (busy || refreshing) return
     setBusy(true)
     setError(null)
     try {
@@ -183,6 +197,7 @@ function MissionEvidencePanel({
     }
   }
   async function load(nextPage: number) {
+    if (refreshing) return
     if (attachCandidates) {
       setPickerOpen(true)
       return
@@ -222,7 +237,7 @@ function MissionEvidencePanel({
     .filter((media) => !needle || media.fileName.toLowerCase().includes(needle))
     .sort((a, b) => Number(b.attachable) - Number(a.attachable))
   const attached = (media: EvidenceCandidate) =>
-    media.alreadyAttachedExecutionIds.includes(item.id) ||
+    Boolean(media.alreadyAttachedExecutionIds.length) ||
     Boolean(item.evidence?.some((link) => link.mediaId === media.mediaId))
   const allAttached = eligible.length > 0 && eligible.every(attached)
   const hasNext = hasMoreCandidates
@@ -244,7 +259,7 @@ function MissionEvidencePanel({
       ?.filter(
         (reason) =>
           (!hideAssessmentRequirement || reason !== 'ASSESSMENT_REQUIRED') &&
-          !(compact && remaining > 0 && reason === 'INSUFFICIENT_EVIDENCE') &&
+          !(compact && remaining > 0 && ['INSUFFICIENT_EVIDENCE', 'EVIDENCE_MEDIA_QUANTITY_NOT_MET', 'EXECUTION_NOT_COMPLETED'].includes(reason)) &&
           !(
             compact && links.some((link) => link.ineligibilityReason === reason)
           ),
@@ -257,7 +272,7 @@ function MissionEvidencePanel({
           return (
             <div key={reason} className="ce-blocker is-sync" role="status">
               <span>{t.assessmentOutOfSync} </span>
-              <button type="button" onClick={refresh} disabled={busy}>
+              <button type="button" onClick={refresh} disabled={busy || refreshing}>
                 {t.reload}{' '}
               </button>
             </div>
@@ -269,9 +284,15 @@ function MissionEvidencePanel({
           </p>
         )
       })
+  const transferAction = (link: NonNullable<MissionChecklistExecution['evidence']>[number]) =>
+    canAttach && canDetach && attachCandidates && selectionRows ? (
+      <EvidenceTransferControl missionId={missionId} mediaId={link.mediaId}
+        mediaType={link.mediaType} fileName={link.fileName} source={item} rows={selectionRows}
+        disabled={busy || refreshing} forget={evidenceDetached} refresh={refresh} />
+    ) : null
   const compactBody = (
     <>
-      {!canSelectForCustomer && (
+      {!showInspectionGallery && (
         <div className="ce-head">
           <div className="ce-title-row">
             <span className="ce-heading">{t.evidence}</span>
@@ -285,12 +306,13 @@ function MissionEvidencePanel({
       {unableToVerify ? (
         <p className="ce-unable-note">{unableExplanation}</p>
       ) : remaining > 0 ? (
-        <p className="ce-remaining">
-          {t.remaining(remaining)}
+        <p className="ce-remaining" role="status">
+          <strong>{t.remaining(remaining)}</strong>
+          <span>{t.addEvidenceHint}</span>
         </p>
       ) : null}
       {renderBlockingReasons()}
-      {!canSelectForCustomer && links.length > 0 && (
+      {!showInspectionGallery && links.length > 0 && (
         <ul className="ce-list">
           {links.map((link) => {
             const status =
@@ -299,14 +321,19 @@ function MissionEvidencePanel({
                 : getUploadMediaStatusLabel(link.mediaStatus ?? 'Legacy', lang)
             const hasMenu = canDetach
             return (
-              <li key={link.evidenceId} className="ce-row">
+              <li key={link.evidenceId} className={`ce-row${isRejected(link) ? ' is-rejected' : ''}`}>
                 <div className="ce-thumb">
                   {(link.localPreviewUrl ?? link.previewUrl) &&
                     (link.mediaType === 'VIDEO' ? (
-                      <VideoThumbnail
-                        src={(link.localPreviewUrl ?? link.previewUrl)!}
-                        poster={link.localPreviewUrl ? link.localThumbnailUrl : link.thumbnailUrl}
+                      <MediaInspectionAction
+                        missionId={missionId}
+                        mediaId={link.mediaId}
+                        mediaType={link.mediaType}
                         fileName={link.fileName}
+                        buttonLabel={`${t.view}: ${link.fileName}`}
+                        localUrl={link.localPreviewUrl}
+                        originalReady={Boolean(link.validatedAt && ['AVAILABLE', 'PENDING_MANAGER_APPROVAL', 'REJECTED'].includes(link.mediaStatus ?? ''))}
+                        thumbnail={{ poster: link.localPreviewUrl ? link.localThumbnailUrl : link.thumbnailUrl }}
                       />
                     ) : (
                       <ImagePreview
@@ -327,9 +354,9 @@ function MissionEvidencePanel({
                   </span>
                   <span
                     title={status}
-                    className={`ce-status${link.eligibleForOperationalReadiness ? '' : ' is-warn'}`}
+                    className={`ce-status${isRejected(link) ? ' is-rejected' : link.eligibleForOperationalReadiness ? '' : ' is-warn'}`}
                   >
-                    {link.ineligibilityReason === 'MEDIA_NOT_VALIDATED'
+                    {isRejected(link) ? t.rejectedByInspector : link.ineligibilityReason === 'MEDIA_NOT_VALIDATED'
                       ? t.notValidated
                       : link.ineligibilityReason === 'MEDIA_APPROVAL_REQUIRED'
                         ? t.awaitingReview
@@ -338,6 +365,7 @@ function MissionEvidencePanel({
                           : status}
                   </span>
                 </div>
+                {isRejected(link) && rejection?.reason && <p className="ce-rejection-reason">{t.inspectorReason}: {rejection.reason}</p>}
                 <div className="ce-actions">
                   <MediaInspectionAction
                     buttonLabel={t.view}
@@ -349,14 +377,17 @@ function MissionEvidencePanel({
                     localUrl={link.localPreviewUrl}
                     originalReady={Boolean(link.validatedAt && ['AVAILABLE', 'PENDING_MANAGER_APPROVAL', 'REJECTED'].includes(link.mediaStatus ?? ''))}
                   />
-                  {hasMenu && (
+                  {isRejected(link) && canDetach && <button type="button" className="ce-detach-rejected"
+                    disabled={busy || refreshing} onClick={() => void detachEvidence(link)}>{t.detachRejected}</button>}
+                  {hasMenu && !isRejected(link) && (
                     <details className="ce-more">
                       <summary aria-label={t.moreActions}>⋮</summary>
                       <div className="ce-menu">
+                        {transferAction(link)}
                         {canDetach && (
                           <button
                             type="button"
-                            disabled={busy}
+                            disabled={busy || refreshing}
                             onClick={() => void detachEvidence(link)}
                           >
                             {t.detach}{' '}
@@ -371,16 +402,16 @@ function MissionEvidencePanel({
           })}
         </ul>
       )}
-      {!canSelectForCustomer &&
+      {!showInspectionGallery &&
         !unableToVerify &&
         configuredRequired > 0 &&
-        have >= configuredRequired && <p className="ce-ok">{t.enough}</p>}
+        have >= configuredRequired && !item.blockingReasons?.includes('EVIDENCE_MEDIA_QUANTITY_NOT_MET') && <p className="ce-ok">{t.enough}</p>}
       {canAttach && (
         <button
           type="button"
           className="ce-add"
           title={t.pickHint}
-          disabled={busy}
+          disabled={busy || refreshing}
           onClick={() => void load(0)}
         >
           <span className="ce-add-icon" aria-hidden="true">
@@ -393,16 +424,26 @@ function MissionEvidencePanel({
   )
   return (
     <section
-      className={`checklist-evidence${compact ? ' is-compact' : ''}${canSelectForCustomer ? ' is-customer-selection' : ''}`}
+      className={`checklist-evidence${compact ? ' is-compact' : ''}${showInspectionGallery ? ' is-customer-selection' : ''}`}
       aria-label={t.evidenceFor(item.content)}
     >
-      {canSelectForCustomer && (
+      {pendingDetach && <ConfirmDialog
+        title={t.detach}
+        description={<><strong style={{ overflowWrap: 'anywhere' }}>{pendingDetach.fileName}</strong><br />{t.detachConfirm}</>}
+        confirmLabel={t.detach}
+        tone="danger"
+        loading={busy || refreshing}
+        onCancel={() => { if (!busy) setPendingDetach(null) }}
+        onConfirm={() => void confirmDetach()}
+      />}
+      {showInspectionGallery && (
         <CustomerEvidenceSelection
+          readOnly={!canSelectForCustomer}
           key={`${item.id}:${item.version}`}
           missionId={missionId}
           item={item}
           refresh={refresh}
-          mutationBusy={busy}
+          mutationBusy={busy || refreshing}
           onDetach={canDetach ? detachEvidence : undefined}
         />
       )}
@@ -410,7 +451,7 @@ function MissionEvidencePanel({
         compactBody
       ) : (
         <>
-          {!canSelectForCustomer &&
+          {!showInspectionGallery &&
             (have !== 0 || configuredRequired !== 0) && (
               <strong>
                 {t.validEvidence} {have} / {configuredRequired} ·{' '}
@@ -425,25 +466,30 @@ function MissionEvidencePanel({
               {t.remaining(remaining)}
             </p>
           )}
-          {!canSelectForCustomer &&
+          {!showInspectionGallery &&
             !unableToVerify &&
             configuredRequired > 0 &&
-            have >= configuredRequired && (
+            have >= configuredRequired && !item.blockingReasons?.includes('EVIDENCE_MEDIA_QUANTITY_NOT_MET') && (
               <p className="ce-ok">{t.enoughValid}</p>
             )}
           {renderBlockingReasons()}
-          {!canSelectForCustomer && (
+          {!showInspectionGallery && (
             <div className="checklist-evidence-grid">
               {item.evidence?.map((link) => (
-                <article key={link.evidenceId}>
+                <article key={link.evidenceId} className={isRejected(link) ? 'is-rejected' : undefined}>
                   <div className="checklist-evidence-thumb">
                     {(link.localPreviewUrl ?? link.previewUrl) &&
                       (link.mediaType === 'VIDEO' ? (
-                        <VideoThumbnail
-                          src={(link.localPreviewUrl ?? link.previewUrl)!}
-                          poster={link.localPreviewUrl ? link.localThumbnailUrl : link.thumbnailUrl}
-                          fileName={link.fileName}
-                        />
+                        <MediaInspectionAction
+                        missionId={missionId}
+                        mediaId={link.mediaId}
+                        mediaType={link.mediaType}
+                        fileName={link.fileName}
+                        buttonLabel={`${t.view}: ${link.fileName}`}
+                        localUrl={link.localPreviewUrl}
+                        originalReady={Boolean(link.validatedAt && ['AVAILABLE', 'PENDING_MANAGER_APPROVAL', 'REJECTED'].includes(link.mediaStatus ?? ''))}
+                        thumbnail={{ poster: link.localPreviewUrl ? link.localThumbnailUrl : link.thumbnailUrl }}
+                      />
                       ) : (
                         <ImagePreview
                           src={(link.localPreviewUrl ?? link.thumbnailUrl ?? link.previewUrl)!}
@@ -489,7 +535,7 @@ function MissionEvidencePanel({
                     <p
                       className={`checklist-evidence-note${link.eligibleForOperationalReadiness ? ' is-ok' : ''}`}
                     >
-                      {link.eligibleForOperationalReadiness
+                      {isRejected(link) ? t.rejectedByInspector : link.eligibleForOperationalReadiness
                         ? t.operationallyReady
                         : link.ineligibilityReason
                           ? evidenceReason[link.ineligibilityReason]
@@ -497,14 +543,16 @@ function MissionEvidencePanel({
                     </p>
                     <div className="checklist-evidence-actions">
                       {canDetach && (
-                        <button
-                          type="button"
-                          className="odm-btn"
-                          disabled={busy}
-                          onClick={() => void detachEvidence(link)}
-                        >
-                          {t.detach}{' '}
-                        </button>
+                        <details className="ce-more">
+                          <summary aria-label={t.moreActions}>⋮</summary>
+                          <div className="ce-menu">
+                            {transferAction(link)}
+                            <button type="button" disabled={busy || refreshing}
+                              onClick={() => void detachEvidence(link)}>
+                              {isRejected(link) ? t.detachRejected : t.detach}
+                            </button>
+                          </div>
+                        </details>
                       )}
                     </div>
                   </div>
@@ -516,7 +564,7 @@ function MissionEvidencePanel({
             <button
               type="button"
               className="odm-btn checklist-evidence-add"
-              disabled={busy || mediaLoading}
+              disabled={busy || refreshing || mediaLoading}
               onClick={() => {
                 setQuery('')
                 void load(0)
@@ -531,12 +579,15 @@ function MissionEvidencePanel({
         <ChecklistEvidencePicker
           missionId={missionId}
           open={pickerOpen}
+          disabled={refreshing}
           requiredType={item.requiredEvidenceType}
           executionId={item.id}
+          executions={selectionRows}
           alreadyAttached={(item.evidence ?? []).map((link) => link.mediaId)}
           loadCandidates={loadCandidates}
           onClose={closePicker}
           onSelect={async (selected) => {
+            if (refreshing) return
             await attachCandidates(selected, item)
             refresh()
           }}
@@ -573,7 +624,7 @@ function MissionEvidencePanel({
                   type="button"
                   className="checklist-picker-close"
                   aria-label={t.close}
-                  disabled={busy}
+                  disabled={busy || refreshing}
                   onClick={closePicker}
                 >
                   ×
@@ -621,7 +672,8 @@ function MissionEvidencePanel({
                   allAttached &&
                   shown.length > 0 && (
                     <p className="checklist-candidates-empty">
-                      {hasNext || page > 0 ? t.pageAttached : t.allAttached}
+                      {shown.some(media => media.alreadyAttachedExecutionIds.some(id => id !== item.id))
+                        ? t.ownedPage : hasNext || page > 0 ? t.pageAttached : t.allAttached}
                     </p>
                   )}
                 <ul className="checklist-candidate-list">
@@ -698,7 +750,7 @@ function MissionEvidencePanel({
                         type="button"
                         className="odm-btn odm-btn-p"
                         disabled={
-                          busy ||
+                          busy || refreshing ||
                           !media.attachable ||
                           attached(media) ||
                           !matchesEvidenceType(
@@ -722,7 +774,7 @@ function MissionEvidencePanel({
                           })
                         }
                       >
-                        {attached(media) ? t.attached : t.attach}
+                        {media.alreadyAttachedExecutionIds.some(id => id !== item.id) ? t.otherOwner : attached(media) ? t.attached : t.attach}
                       </button>
                     </li>
                   ))}
@@ -752,7 +804,7 @@ function MissionEvidencePanel({
                 <button
                   type="button"
                   className="odm-btn"
-                  disabled={busy}
+                  disabled={busy || refreshing}
                   onClick={closePicker}
                 >
                   {t.closePicker}{' '}

@@ -1,9 +1,17 @@
-import { formatTicketTitle } from '../../../../manager/lib/ticketText'
+import {
+  formatIssueType,
+  formatTicketTitle,
+} from '../../../../manager/lib/ticketText'
 import { maintenanceDeviceLabel } from '../maintenanceHelpers'
 import { maintenancePageMessages } from '../MaintenancePage.messages'
 import { useI18n } from '../../../../../shared/i18n'
+import { getTicketSeverityLabel } from '../../../../../shared/lib/statusTone'
+import type { TicketSeverity } from '../../../../../shared/types/domain'
 import type { MaintenanceTicketDto } from '../../../api/maintenanceTicketApi'
 import type { Dispatch, SetStateAction } from 'react'
+import './TicketCard.css'
+
+const BARCODE_WIDTHS = [2, 1, 3, 1, 2, 1, 1, 3, 2, 1, 2]
 
 export function TicketCard({
   ticket,
@@ -14,168 +22,125 @@ export function TicketCard({
   setSelectedTicket: Dispatch<SetStateAction<MaintenanceTicketDto | null>>
   setError: Dispatch<SetStateAction<string | null>>
 }) {
-  const { t, locale } = useI18n(maintenancePageMessages)
+  const { t, locale, lang } = useI18n(maintenancePageMessages)
+  const isResolved = ticket.status === 'RESOLVED' || ticket.status === 'CLOSED'
+  const severity = (ticket.severity || 'MEDIUM').toUpperCase()
+  const themeClass = isResolved
+    ? 'is-resolved'
+    : severity === 'CRITICAL'
+      ? 'is-critical'
+      : severity === 'HIGH'
+        ? 'is-high'
+        : severity === 'LOW'
+          ? 'is-low'
+          : 'is-medium'
+
+  const severityLabel =
+    getTicketSeverityLabel(
+      (ticket.severity || 'MEDIUM') as TicketSeverity,
+      lang,
+    ) ?? t.severityUnknown
+
   return (
-    <div
-      className="odm-card"
-      style={{
-        padding: 18,
-        borderRadius: 12,
-        border: '1px solid var(--mgr-border)',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        gap: 12,
-        background: 'var(--mgr-card)',
-        boxShadow: 'var(--mgr-shadow)',
-      }}
-    >
-      <div>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 10,
-          }}
-        >
-          <span
-            className="odm-mono"
-            style={{
-              fontSize: 12,
-              fontWeight: 700,
-              padding: '2px 8px',
-              borderRadius: 6,
-              background: 'var(--mgr-card-2)',
-              color: 'var(--tx2)',
-            }}
-          >
+    <article className={`mnt-ticket ${themeClass}`}>
+      <div className="mnt-ticket-band" aria-hidden="true" />
+
+      <div className="mnt-ticket-head">
+        <div className="mnt-ticket-serial-group">
+          <span className="mnt-ticket-kicker">
+            <span className="mnt-ticket-kicker-dot" aria-hidden="true" />
+            {lang === 'en' ? 'MAINTENANCE TICKET' : 'PHIẾU BẢO TRÌ'}
+          </span>
+          <span className="mnt-ticket-code" title={ticket.ticketCode}>
             {ticket.ticketCode}
           </span>
-          <span
-            style={{
-              fontSize: 11.5,
-              fontWeight: 600,
-              padding: '2px 8px',
-              borderRadius: 6,
-              background:
-                ticket.severity === 'HIGH' || ticket.severity === 'CRITICAL'
-                  ? 'var(--ui-danger-soft)'
-                  : 'var(--ui-warning-soft)',
-              color:
-                ticket.severity === 'HIGH' || ticket.severity === 'CRITICAL'
-                  ? 'var(--ui-danger-text)'
-                  : 'var(--ui-warning-text)',
-              border: `1px solid ${ticket.severity === 'HIGH' || ticket.severity === 'CRITICAL' ? 'var(--ui-danger)' : 'var(--ui-warning)'}`,
-            }}
-          >
-            {ticket.severity || 'MEDIUM'}
-          </span>
         </div>
+        <span className="mnt-ticket-severity">{severityLabel}</span>
+      </div>
 
-        <h3
-          style={{
-            margin: '0 0 8px',
-            fontSize: 15,
-            fontWeight: 700,
-            color: 'var(--mgr-text)',
-          }}
-        >
+      <div className="mnt-ticket-body">
+        <h3 className="mnt-ticket-title">
           {formatTicketTitle(
-            ticket.description || ticket.issueType || t.defaultIssue,
+            ticket.description ||
+              formatIssueType(ticket.issueType ?? '') ||
+              t.defaultIssue,
+            maintenanceDeviceLabel(ticket),
           )}
         </h3>
 
-        <div
-          style={{
-            fontSize: 13,
-            color: 'var(--mgr-muted)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 6,
-          }}
-        >
-          <div>
-            {t.droneLabel} <b>{maintenanceDeviceLabel(ticket)}</b>
-          </div>
-          <div>
-            {t.technicianLabel}{' '}
-            <b>{ticket.assignedTechnicianName || t.unassigned}</b>
-          </div>
-          {ticket.resolutionNotes && (
-            <div
-              style={{
-                background: 'var(--mgr-card-2)',
-                padding: '8px 10px',
-                borderRadius: 8,
-                marginTop: 4,
-                fontSize: 12.5,
-                border: '1px solid var(--mgr-border)',
-              }}
+        <div className="mnt-ticket-meta-grid">
+          <div className="mnt-ticket-meta-cell">
+            <span className="mnt-ticket-meta-label">
+              {t.droneLabel.replace(/:$/, '')}
+            </span>
+            <span
+              className="mnt-ticket-meta-value is-mono"
+              title={maintenanceDeviceLabel(ticket)}
             >
-              <b style={{ color: 'var(--tx2)' }}>{t.reportLabel}</b>{' '}
-              {ticket.resolutionNotes}
-            </div>
-          )}
+              {maintenanceDeviceLabel(ticket)}
+            </span>
+          </div>
+          <div className="mnt-ticket-meta-cell">
+            <span className="mnt-ticket-meta-label">
+              {t.technicianLabel.replace(/:$/, '')}
+            </span>
+            <span
+              className="mnt-ticket-meta-value"
+              title={ticket.assignedTechnicianName || t.unassigned}
+            >
+              {ticket.assignedTechnicianName || t.unassigned}
+            </span>
+          </div>
         </div>
+
+        {ticket.resolutionNotes && (
+          <div className="mnt-ticket-report">
+            <b>{t.reportLabel}</b> {ticket.resolutionNotes}
+          </div>
+        )}
       </div>
 
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          borderTop: '1px solid var(--mgr-border)',
-          paddingTop: 12,
-        }}
-      >
-        <span style={{ fontSize: 12, color: 'var(--mgr-muted)' }}>
-          {ticket.openedAt
-            ? new Date(ticket.openedAt).toLocaleDateString(locale)
-            : ''}
-        </span>
+      <div className="mnt-ticket-perforation" aria-hidden="true">
+        <div className="mnt-ticket-perforation-line" />
+      </div>
 
-        {ticket.status === 'RESOLVED' || ticket.status === 'CLOSED' ? (
-          <span
-            style={{
-              fontSize: 12.5,
-              fontWeight: 600,
-              color: 'var(--ui-success-text)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <span
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: '50%',
-                background: 'var(--ui-success)',
-                display: 'inline-block',
-              }}
-            />
+      <div className="mnt-ticket-stub">
+        <div className="mnt-ticket-stub-left">
+          <div className="mnt-ticket-barcode" aria-hidden="true">
+            {BARCODE_WIDTHS.map((w, idx) => (
+              <span key={idx} style={{ width: w }} />
+            ))}
+          </div>
+          <div className="mnt-ticket-date">
+            <span className="mnt-ticket-date-label">
+              {lang === 'en' ? 'OPENED' : 'NGÀY MỞ'}
+            </span>
+            <span className="mnt-ticket-date-val">
+              {ticket.openedAt
+                ? new Date(ticket.openedAt).toLocaleDateString(locale)
+                : '—'}
+            </span>
+          </div>
+        </div>
+
+        {isResolved ? (
+          <span className="mnt-ticket-resolved-stamp">
+            <span className="mnt-ticket-resolved-dot" aria-hidden="true" />
             {t.resolved}
           </span>
         ) : (
           <button
             type="button"
-            className="odm-btn odm-btn-p"
+            className="odm-btn odm-btn-p mnt-ticket-cta"
             onClick={() => {
               setSelectedTicket(ticket)
               setError(null)
-            }}
-            style={{
-              fontSize: 12.5,
-              fontWeight: 600,
-              padding: '7px 14px',
-              borderRadius: 8,
             }}
           >
             {t.updateAndRestore}
           </button>
         )}
       </div>
-    </div>
+    </article>
   )
 }

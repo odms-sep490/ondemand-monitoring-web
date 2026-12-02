@@ -205,7 +205,7 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
       order.canEditChecklist !== undefined
         ? Boolean(order.canEditChecklist)
         : (['PENDING', 'NEEDS_INFO'].includes(row.status) &&
-            !(row.status === 'NEEDS_INFO' && order.requestedUpdateScope)) ||
+            !(row.status === 'NEEDS_INFO' && order.requestedUpdateScope && order.requestedUpdateScope !== 'CHECKLIST')) ||
           row.status === 'APPROVED',
     checklistEditBlockedReason: orNull(order.checklistEditBlockedReason),
     coverageArea: orNull(order.coverageArea),

@@ -1,3 +1,4 @@
+import { inspectionCorrectionApi } from '../inspection/inspectionCorrectionApi'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   fireEvent,
@@ -61,6 +62,29 @@ const props = {
 afterEach(() => vi.restoreAllMocks())
 
 describe('MonitoringChecklistSection', () => {
+  it.each([true, false])('only shows the initial loading message without existing data (compact=%s)', (compact) => {
+    const view = render(<MonitoringChecklistSection {...props} compact={compact} loading data={undefined} />)
+    expect(screen.getByText(/Đang tải danh sách kiểm tra/)).toBeInTheDocument()
+    view.rerender(<MonitoringChecklistSection {...props} compact={compact} loading />)
+    expect(screen.queryByText(/Đang tải danh sách kiểm tra/)).toBeNull()
+    expect(screen.getByText(item.content)).toBeInTheDocument()
+  })
+
+  it('keeps the expanded checklist mounted when background refresh temporarily hides correction controls', async () => {
+    vi.spyOn(inspectionCorrectionApi, 'list').mockResolvedValue([])
+    const view = render(<MonitoringChecklistSection {...props} compact />)
+    const row = view.container.querySelector('.mc-row')!
+    const detail = view.container.querySelector('.mc-detail')!
+    expect(detail).not.toBeNull()
+    view.rerender(<MonitoringChecklistSection {...props} compact loading resultKnown={false} />)
+    expect(screen.queryByText(/Đang tải danh sách kiểm tra/)).toBeNull()
+    expect(view.container.querySelector('.mc-row')).toBe(row)
+    expect(view.container.querySelector('.mc-detail')).toBe(detail)
+    view.rerender(<MonitoringChecklistSection {...props} compact />)
+    expect(view.container.querySelector('.mc-detail')).toBe(detail)
+    await waitFor(() => expect(inspectionCorrectionApi.list).toHaveBeenCalled())
+  })
+
   it('renders all accepted guidance sections from the mission response without edit controls', () => {
     render(
       <MonitoringChecklistSection
@@ -244,12 +268,13 @@ describe('MonitoringChecklistSection', () => {
   describe.each([false, true])(
     'customer selection capability, compact=%s',
     (compact) => {
+      const acceptedItem = { ...item, assessmentStatus: 'COMPLIANT' as const }
       const selectionButton = () =>
         screen.queryByRole('button', { name: 'Lưu lựa chọn gửi khách hàng' })
       it('allows reserve correction on an approved unpublished result without unlocking assessment or staff fields', () => {
         render(
           <MonitoringChecklistSection
-            {...props}
+            {...{ ...props, data: { ...data, executions: [acceptedItem] } }}
             compact={compact}
             resultStatus="APPROVED"
             canAssess
@@ -260,7 +285,7 @@ describe('MonitoringChecklistSection', () => {
               ...data,
               executions: [
                 {
-                  ...item,
+                  ...acceptedItem,
                   customerSelectionEditable: true,
                   evidencePolicyVersion: 3,
                   minimumImageCount: 1,
@@ -288,14 +313,16 @@ describe('MonitoringChecklistSection', () => {
       it('trusts the assigned-inspector item capability even when result-level editing permissions are locked', () => {
         render(
           <MonitoringChecklistSection
-            {...props}
+            {...{ ...props, data: { ...data, executions: [acceptedItem] } }}
             compact={compact}
             resultStatus="APPROVED"
             canAssess={false}
             canSelectForCustomer={false}
             data={{
               ...data,
-              executions: [{ ...item, customerSelectionEditable: true }],
+              executions: [
+                { ...acceptedItem, customerSelectionEditable: true },
+              ],
             }}
           />,
         )
@@ -307,14 +334,16 @@ describe('MonitoringChecklistSection', () => {
         (resultStatus) => {
           render(
             <MonitoringChecklistSection
-              {...props}
+              {...{ ...props, data: { ...data, executions: [acceptedItem] } }}
               compact={compact}
               resultStatus={resultStatus}
               canAssess
               canSelectForCustomer
               data={{
                 ...data,
-                executions: [{ ...item, customerSelectionEditable: false }],
+                executions: [
+                  { ...acceptedItem, customerSelectionEditable: false },
+                ],
               }}
             />,
           )
@@ -324,7 +353,7 @@ describe('MonitoringChecklistSection', () => {
       it('uses the normal unlocked inspector fallback only when the item capability is absent', () => {
         const view = render(
           <MonitoringChecklistSection
-            {...props}
+            {...{ ...props, data: { ...data, executions: [acceptedItem] } }}
             compact={compact}
             canAssess
             canSelectForCustomer
@@ -333,7 +362,7 @@ describe('MonitoringChecklistSection', () => {
         expect(selectionButton()).toBeInTheDocument()
         view.rerender(
           <MonitoringChecklistSection
-            {...props}
+            {...{ ...props, data: { ...data, executions: [acceptedItem] } }}
             compact={compact}
             resultStatus="APPROVED"
             canAssess
@@ -347,11 +376,11 @@ describe('MonitoringChecklistSection', () => {
         { loading: true },
         { error: new Error('reload failed') },
       ])(
-        'does not expose stale capability during unknown/error/loading state %j',
+        'blocks mutations during unknown/error/loading state %j',
         (state) => {
           render(
             <MonitoringChecklistSection
-              {...props}
+              {...{ ...props, data: { ...data, executions: [acceptedItem] } }}
               {...state}
               compact={compact}
               resultStatus="APPROVED"
@@ -359,11 +388,14 @@ describe('MonitoringChecklistSection', () => {
               canSelectForCustomer
               data={{
                 ...data,
-                executions: [{ ...item, customerSelectionEditable: true }],
+                executions: [
+                  { ...acceptedItem, customerSelectionEditable: true },
+                ],
               }}
             />,
           )
-          expect(selectionButton()).toBeNull()
+          if ('resultKnown' in state) expect(selectionButton()).toBeNull()
+          else expect(selectionButton()).toBeDisabled()
         },
       )
     },
@@ -380,7 +412,7 @@ describe('MonitoringChecklistSection', () => {
       const save = vi
         .spyOn(checklistExecutionApi, 'updateMissionChecklistExecution')
         .mockResolvedValue({ ...staffItem, version: 8 })
-      render(
+      const view = render(
         <MonitoringChecklistSection
           {...props}
           compact={compact}
@@ -419,6 +451,28 @@ describe('MonitoringChecklistSection', () => {
             expectedVersion: 7,
           }),
         ),
+      )
+      expect(
+        screen.queryByRole('button', { name: 'Lưu lựa chọn gửi khách hàng' }),
+      ).toBeNull()
+      view.rerender(
+        <MonitoringChecklistSection
+          {...props}
+          compact={compact}
+          canAssess
+          canSelectForCustomer
+          data={{
+            ...data,
+            executions: [
+              {
+                ...staffItem,
+                assessmentStatus: 'COMPLIANT',
+                executionStatus: 'COMPLETED',
+                version: 8,
+              },
+            ],
+          }}
+        />,
       )
       expect(
         screen.getByRole('button', { name: 'Lưu lựa chọn gửi khách hàng' }),
@@ -577,6 +631,16 @@ describe('MonitoringChecklistSection', () => {
       target: { value: 'NON_COMPLIANT' },
     })
     fireEvent.click(screen.getByText('Lưu mục'))
+    expect(save).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveClass('mc-note-validation')
+    expect(screen.getByLabelText('Ghi chú nghiệm thu')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Ghi chú nghiệm thu')).toHaveAccessibleDescription('Vui lòng ghi rõ nội dung chưa đạt để người thực hiện bổ sung.')
+    fireEvent.change(screen.getByLabelText('Ghi chú nghiệm thu'), {
+      target: { value: 'The overview image is blurred' },
+    })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByLabelText('Ghi chú nghiệm thu')).toHaveAttribute('aria-invalid', 'false')
+    fireEvent.click(screen.getByText('Lưu mục'))
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith(
         'm',
@@ -652,7 +716,7 @@ describe('MonitoringChecklistSection', () => {
     expect(save).toHaveBeenCalledTimes(1)
     expect(refresh).toHaveBeenCalledOnce()
     fireEvent.click(
-      screen.getByText('Dùng dữ liệu mới (bỏ chỉnh sửa chưa lưu)'),
+      screen.getByText('Tải dữ liệu mới'),
     )
     expect(screen.getByLabelText('Ghi nhận thực hiện')).toHaveValue(
       'Mới từ server',
@@ -726,4 +790,111 @@ describe('MonitoringChecklistSection', () => {
     fireEvent.click(screen.getByText('Thử lại danh sách kiểm tra'))
     expect(refresh).toHaveBeenCalledOnce()
   })
+})
+
+it.each(['NON_COMPLIANT', 'NOT_ASSESSED'] as const)(
+  'never offers customer selection for %s despite a stale editable capability',
+  (assessmentStatus) => {
+    render(
+      <MonitoringChecklistSection
+        {...props}
+        compact
+        canAssess
+        canSelectForCustomer
+        data={{
+          ...data,
+          executions: [
+            { ...item, assessmentStatus, customerSelectionEditable: true },
+          ],
+        }}
+      />,
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Lưu lựa chọn gửi khách hàng' }),
+    ).toBeNull()
+  },
+)
+
+it.each([true, false])('uses correction readiness rather than the old completed status (compact=%s)', compact => {
+  const correctedData = { ...data, executions: [{ ...item, executionStatus: 'COMPLETED' as const, evidenceReady: true }] }
+  const view = renderView(<MonitoringChecklistSection {...props} data={correctedData} compact={compact} hideWorkflowPanels completionReadiness={{ e: false }} />)
+  const row = view.container.querySelector('.mc-row')!
+  expect(row).not.toHaveTextContent('Hoàn thành')
+  expect(view.container.querySelector('.mc-item')).not.toHaveClass('is-done')
+  view.rerender(<MonitoringChecklistSection {...props} data={correctedData} compact={compact} hideWorkflowPanels completionReadiness={{ e: true }} />)
+  expect(view.container.querySelector('.mc-row')).toHaveTextContent('Hoàn thành')
+  expect(view.container.querySelector('.mc-item')).toHaveClass('is-done')
+  view.rerender(<MonitoringChecklistSection {...props} data={{ ...correctedData, executions: [{ ...correctedData.executions[0], evidenceReady: false }] }} compact={compact} hideWorkflowPanels completionReadiness={{ e: true }} />)
+  expect(view.container.querySelector('.mc-row')).not.toHaveTextContent('Hoàn thành')
+})
+
+it('does not count an old accepted assessment as a completed correction', () => {
+  const correctedData = { ...data, executions: [{ ...item, executionStatus: 'COMPLETED' as const, assessmentStatus: 'COMPLIANT' as const, evidenceReady: true }] }
+  const view = renderView(<MonitoringChecklistSection {...props} data={correctedData} compact assessmentOnly hideWorkflowPanels completionReadiness={{ e: false }} />)
+  expect(view.container.querySelector('.mc-count')).toHaveTextContent('0 / 1')
+  expect(view.container.querySelector('.mc-item')).not.toHaveClass('is-done')
+  view.rerender(<MonitoringChecklistSection {...props} data={correctedData} compact assessmentOnly hideWorkflowPanels completionReadiness={{ e: true }} />)
+  expect(view.container.querySelector('.mc-count')).toHaveTextContent('1 / 1')
+  expect(view.container.querySelector('.mc-item')).toHaveClass('is-done')
+  expect(correctedData.executions[0].executionStatus).toBe('COMPLETED')
+})
+
+it.each([false, true])('separates accepted supplemental results from the historical failed assessment (compact=%s)', compact => {
+  const fulfilled = { ...item, executionStatus: 'COMPLETED' as const, assessmentStatus: 'NON_COMPLIANT' as const,
+    assessmentNote: 'Ảnh cũ chưa đạt', fulfilledByMissionId: 'child', fulfilledByMissionCode: 'MS-14297', evidenceReady: true }
+  const view = render(<MonitoringChecklistSection {...props} data={{ ...data, executions: [fulfilled] }} compact={compact} assessmentOnly canAssess canAttach canDetach canSelectForCustomer />)
+  const heading = view.container.querySelector('.mc-row')!
+  expect(heading).toHaveTextContent('Đã nghiệm thu đạt')
+  expect(heading).not.toHaveTextContent('Không đạt yêu cầu')
+  const historical = view.container.querySelector('.mc-fulfillment-history') as HTMLDetailsElement
+  expect(historical.open).toBe(false)
+  expect(within(historical).getByText('Ảnh cũ chưa đạt', { exact: false })).not.toBeVisible()
+  fireEvent.click(within(historical).getByText('Xem đánh giá và bằng chứng trước khi bổ sung'))
+  historical.open = true
+  expect(within(historical).getByText('Ảnh cũ chưa đạt', { exact: false })).toBeVisible()
+  expect(within(historical).queryByRole('button', { name: 'Đánh giá' })).not.toBeInTheDocument()
+  expect(within(historical).queryByRole('button', { name: /Thêm (ảnh|bằng chứng)/ })).not.toBeInTheDocument()
+  expect(fulfilled.assessmentStatus).toBe('NON_COMPLIANT')
+})
+
+describe('distinct evidence in Pilot flight and upload workspaces', () => {
+  const shortfall = {
+    requiredImages: 5, requiredVideos: 1, requiredFiles: 6,
+    distinctImages: 4, distinctVideos: 1, missingImages: 1, missingVideos: 0, missingFiles: 1,
+    checklists: [{ checklistId: item.orderChecklistItemId, missingImages: 1, missingVideos: 0, missingFiles: 1 }], ready: false,
+  }
+  it.each([true, false])('keeps shortages at checklist level without the mission banner (compact=%s)', compact => {
+    render(<MonitoringChecklistSection {...props} compact={compact} hideAssessment canAttach
+      data={{...data, evidenceQuantity: shortfall, executions: [{...item, executionStatus: 'COMPLETED',
+        minimumEvidenceCount: 1, eligibleEvidenceCount: 1, evidenceReady: true, evidenceRequirementSatisfied: true}]}} />)
+    expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()
+    expect(document.querySelector('.delivery-quantity-notice')).toBeNull()
+    expect(screen.queryByText('✓ Đã đủ bằng chứng')).toBeNull()
+    expect(screen.queryByText('✓ Đã đủ bằng chứng hợp lệ')).toBeNull()
+  })
+  it('omits mission quantity banners before Inspector customer selection', () => {
+    render(<MonitoringChecklistSection {...props} canExecute={false} canAssess data={{...data, evidenceQuantity: shortfall,
+      deliveryQuantity: {...shortfall, distinctImages: 0, distinctVideos: 0}}} />)
+    expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()
+    expect(screen.queryByText(/Đã chọn 0\/5 ảnh/)).toBeNull()
+  })
+  it('keeps mission quantity banners hidden as evidence changes', () => {
+    const view=render(<MonitoringChecklistSection {...props} hideAssessment data={{...data, evidenceQuantity: shortfall}} />)
+    expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()
+    view.rerender(<MonitoringChecklistSection {...props} hideAssessment data={{...data, evidenceQuantity: {...shortfall,
+      ready: true, distinctImages: 5, missingImages: 0, missingFiles: 0, checklists: []}}} />)
+    expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()
+  })
+})
+
+
+it.each([true, false])('hides terminal Pilot status editing while keeping unfinished items editable (compact=%s)', compact => {
+  const common = { ...props, compact, completionOnly: true, hideAssessment: true, canAssess: false, canExecute: true }
+  const view = render(<MonitoringChecklistSection {...common}
+    data={{ ...data, executions: [{ ...item, executionStatus: 'COMPLETED' }] }} />)
+  expect(screen.queryByRole('button', { name: /Cập nhật trạng thái|Cập nhật mục/ })).toBeNull()
+  expect(screen.queryByRole('combobox')).toBeNull()
+  view.rerender(<MonitoringChecklistSection {...common}
+    data={{ ...data, executions: [{ ...item, executionStatus: 'IN_PROGRESS' }] }} />)
+  expect(view.container.querySelector(compact ? '.mc-edit' : '.odm-btn')).not.toBeNull()
 })

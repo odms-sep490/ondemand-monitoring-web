@@ -64,6 +64,9 @@ export type ChecklistUpdatePayload = {
 }
 
 export type ChecklistSnapshot = {
+  managerNote?: string | null
+  duplicateOfItemId?: string | null
+  duplicateOfItemContent?: string | null
   guidanceVersion?: number
   guidanceConfirmedVersion?: number | null
   guidanceReady?: boolean
@@ -81,6 +84,9 @@ export type ChecklistSnapshot = {
   expectedOutputs?: string[] | null
   displayOrder: number
   sourceType: 'SERVICE_TEMPLATE' | 'CUSTOMER_SELECTED' | 'CUSTOMER_CUSTOM'
+  reviewStatus?:
+    'PENDING' | 'INCLUDED' | 'ADDITIONAL' | 'DUPLICATE' | 'REJECTED' | null
+  rejectionReason?: string | null
   minimumEvidenceCount?: number
   requiredEvidenceType?: RequiredEvidenceType
   evidencePolicyVersion?: number
@@ -274,7 +280,8 @@ export function serializeChecklistUpdate(
         return {
           existingItemId: row.existingItemId,
           ...evidenceRequirements,
-          ...(content !== normalizeContent(row.originalContent)
+          ...((!row.sourceChecklistId || row.packageItem === false) &&
+          content !== normalizeContent(row.originalContent)
             ? { contentOverride: content }
             : {}),
         }
@@ -286,7 +293,8 @@ export function serializeChecklistUpdate(
         sourceChecklistId: row.sourceChecklistId,
         expectedChecklistVersion: row.version ?? 0,
         ...evidenceRequirements,
-        ...(content !== normalizeContent(row.originalContent)
+        ...((!row.sourceChecklistId || row.packageItem === false) &&
+        content !== normalizeContent(row.originalContent)
           ? { contentOverride: content }
           : {}),
       }
@@ -313,7 +321,8 @@ export function serializeChecklist(rows: ChecklistRow[]): ChecklistInput[] {
         sourceChecklistId: row.sourceChecklistId,
         expectedChecklistVersion: row.version!,
         ...evidenceRequirements,
-        ...(content !== normalizeContent(row.originalContent)
+        ...((!row.sourceChecklistId || row.packageItem === false) &&
+        content !== normalizeContent(row.originalContent)
           ? { contentOverride: content }
           : {}),
       }

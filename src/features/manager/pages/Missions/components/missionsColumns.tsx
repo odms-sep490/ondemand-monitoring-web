@@ -1,9 +1,11 @@
+import { managerMissionActionHref, type ManagerMissionAction } from '../../../api/missionActionsApi'
 import { Button, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 
 import { formatOrderCode } from '../../../components/common/format'
 import { MissionStatusTag } from '../../../components/common/MissionStatusTag'
 import { assignmentReadiness } from '../../../lib/assignmentReadiness'
+import { missionPlanningReturnHref } from '../../../lib/missionPlanningReturn'
 import { managerHref } from '../../../routes'
 import type { MissionCalendarItem } from '../../../types/missions'
 import { formatScheduled, formatStaffSummary } from '../missionsHelpers'
@@ -11,6 +13,7 @@ import type { PageMessages } from '../missionsTypes'
 
 type Options = {
   t: PageMessages
+  actions?: ManagerMissionAction[]
   locale: 'vi-VN' | 'en-US'
 }
 
@@ -19,6 +22,7 @@ const stop = (event: { stopPropagation: () => void }) => event.stopPropagation()
 export function missionsColumns({
   t,
   locale,
+  actions = [],
 }: Options): ColumnsType<MissionCalendarItem> {
   return [
     {
@@ -30,7 +34,10 @@ export function missionsColumns({
           {m.purpose === 'REWORK' && <Tag color="orange">{t.reworkBadge}</Tag>}
           <a
             className="mgr-cell-sub mgr-order-link"
-            href={managerHref({ screen: 'orderReview', orderId: m.orderId })}
+            href={
+              missionPlanningReturnHref(m, m.id, m.orderId) ??
+              managerHref({ screen: 'orderReview', orderId: m.orderId })
+            }
             onClick={stop}
             aria-label={t.openOrderPlanOf(m.missionCode)}
           >
@@ -84,6 +91,7 @@ export function missionsColumns({
         return (
           <span className="mgr-cell-stack">
             <MissionStatusTag mission={m} />
+            {actions.filter(action => action.missionId === m.id).map(action => <Tag key={action.id} color="orange">{t.actionLabels[action.kind]}</Tag>)}
             {currentMainDeviceAssignment?.replacementRequestedAt ? (
               <small
                 className="mgr-cell-sub"
@@ -119,6 +127,7 @@ export function missionsColumns({
       align: 'right',
       render: (_, m) => (
         <span className="mgr-row-actions">
+          {actions.filter(action => action.missionId === m.id).map(action => <Button key={action.id} type="primary" size="small" href={managerMissionActionHref(action)} onClick={stop}>{action.kind === 'CUSTOMER_REVISION' ? t.processRequest : t.planSupplement}</Button>)}
           <Button
             size="small"
             href={managerHref({ screen: 'missionDetail', missionId: m.id })}
@@ -126,7 +135,9 @@ export function missionsColumns({
           >
             {t.view}
           </Button>
-          {assignmentReadiness(m).needsSetup ? (
+          {assignmentReadiness(m).needsSetup && !actions.some(action =>
+            action.missionId === m.id && ['INSPECTION_FLIGHT_PLANNING', 'REWORK_PLANNING'].includes(action.kind),
+          ) ? (
             <Button
               size="small"
               type="primary"

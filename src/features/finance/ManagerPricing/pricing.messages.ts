@@ -2,6 +2,33 @@ import { defineMessages } from '../../../shared/i18n'
 
 export const pricingMessages = defineMessages({
   vi: {
+    reviewRejectionReason: 'Lý do từ chối',
+    reviewCurrentRequest: 'Yêu cầu đang xem xét',
+    reviewDuplicateIntro: 'Liên kết yêu cầu với checklist đã bao gồm nội dung này.',
+    reviewRejectedIntro: 'Ghi rõ lý do không thể thực hiện yêu cầu này.',
+    reviewOptional: 'Không bắt buộc',
+    reviewCustomerVisibility: 'Hiển thị cho khách hàng trong báo giá.',
+    reviewDuplicateReasonPlaceholder: 'Giải thích thêm về nội dung đã được bao gồm…',
+    reviewRejectedReasonPlaceholder: 'Nhập lý do từ chối để khách hàng hiểu rõ…',
+    reviewEdit: 'Chỉnh sửa phân loại',
+    reviewOriginalUnknown: 'Chưa xác định checklist gốc',
+    duplicateTargetInvalid: 'Chọn checklist gốc đã được chấp thuận trong cùng phiên bản đơn hàng.',
+    duplicateOriginalReferenced: 'Checklist này đang được chọn làm mục gốc. Hãy phân loại lại các yêu cầu trùng lặp liên quan trước.',
+    reviewReason: 'Lý do gửi khách hàng',
+    reviewOriginal: 'Checklist gốc đã bao gồm yêu cầu này',
+    reviewSelectOriginal: 'Chọn checklist gốc',
+    reviewConfirm: 'Lưu phân loại',
+    reviewCancel: 'Hủy',
+    reviewExcluded: 'Không tính phí, không phân công riêng.',
+    reviewDuplicateOf: (name: string) => `Trùng lặp với: ${name}`,
+    reviewRejectedReason: (reason: string) => `Từ chối: ${reason}`,
+    reviewDecisions: 'Yêu cầu không thực hiện riêng',
+    reviewDuplicateHint: 'Chọn checklist có nội dung trùng với yêu cầu này. Không đối chiếu loại hoặc số lượng ảnh/video khi phân loại trùng lặp.',
+    correctionRequested: 'Đã yêu cầu khách hàng chỉnh sửa hạng mục bị từ chối.',
+    correctionRequired:
+      'Có hạng mục bị từ chối. Khách hàng cần sửa hoặc bỏ hạng mục rồi gửi duyệt lại; nếu không đồng ý, khách có thể hủy đơn.',
+    sendCorrectionRequest: 'Gửi yêu cầu khách chỉnh sửa',
+    workDetails: 'Hướng dẫn',
     statusAdditional: 'Tính phí bổ sung',
     statusDuplicate: 'Trùng lặp',
     statusRejected: 'Từ chối',
@@ -33,8 +60,8 @@ export const pricingMessages = defineMessages({
     reasonMissing: 'Vui lòng nhập lý do điều chỉnh giá.',
     reasonTooShort: (min: number, length: number) =>
       `Lý do điều chỉnh cần ít nhất ${min} ký tự (hiện có ${length}).`,
-    outOfRange: (n: number) =>
-      `Còn ${n} mục có giá duyệt ngoài khoảng cho phép. Sửa các mục báo đỏ rồi duyệt lại.`,
+    outOfRangeReasonMissing: (n: number) =>
+      `Còn ${n} mục có giá ngoài khoảng đề nghị chưa có lý do đủ rõ.`,
     pendingCustom: (n: number) =>
       `Còn ${n} yêu cầu bổ sung của khách hàng chưa được phân loại.`,
     approveSuccess:
@@ -46,6 +73,8 @@ export const pricingMessages = defineMessages({
 
     summaryAria: 'Tóm tắt báo giá',
     summaryTitle: 'Tóm tắt báo giá',
+    systemPriceSourceHint:
+      'Giá Base Checklist được Backend tính từ giá gốc và diện tích tiêu chuẩn do ADMIN cấu hình.',
     policyVersion: 'Chính sách giá v',
     systemPrice: 'Giá hệ thống',
     adjustment: 'Điều chỉnh',
@@ -54,15 +83,16 @@ export const pricingMessages = defineMessages({
       `Còn ${n} nội dung cần xem xét trước khi duyệt.`,
     adjustmentReasonLabel: 'Lý do điều chỉnh giá',
     adjustmentReasonHint: (min: number) => `(bắt buộc, ít nhất ${min} ký tự)`,
+    adjustmentReasonOptionalHint: ' (không bắt buộc)',
     reasonCounter: (length: number, min: number) =>
       `${length}/${min} ký tự tối thiểu`,
     quoteNoteLabel: 'Ghi chú báo giá (tùy chọn)',
     quoteNotePlaceholder: 'Thêm ghi chú cho báo giá...',
     approveTitlePending:
       'Phân loại các yêu cầu bổ sung trước khi duyệt báo giá',
-    approveTitleOutOfRange: 'Có giá duyệt ngoài khoảng cho phép',
+    approveTitleOutOfRange: 'Ghi lý do cho giá ngoài khoảng đề nghị',
     approved: 'Đã duyệt thành công',
-    approve: 'Duyệt báo giá',
+    approve: 'Tiếp tục chuẩn bị hợp đồng',
 
     reviewTitle: 'Xem xét yêu cầu và báo giá',
     reviewSubtitle: 'Phân loại yêu cầu để chốt báo giá.',
@@ -76,8 +106,8 @@ export const pricingMessages = defineMessages({
     colNote: 'Ghi chú',
 
     differenceLabel: 'Chênh lệch: ',
-    outsideRange: 'Ngoài khoảng cho phép: ',
-    allowedRange: 'Được duyệt: ',
+    outsideRange: 'Ngoài khoảng đề nghị: ',
+    allowedRange: 'Khoảng đề nghị: ',
 
     loadingPricing: 'Đang tải thông tin giá...',
     loadingQuote: 'Đang tải báo giá...',
@@ -95,6 +125,11 @@ export const pricingMessages = defineMessages({
     pending: 'Chưa xem xét',
     systemPriceInline: 'Giá hệ thống: ',
     approvedPriceLabel: 'Giá duyệt',
+    moneyRoundingHint: 'Giá nhập hoặc chỉnh sửa sẽ làm tròn đến 1.000 VND.',
+    priceRangeReasonLabel: (min: number) =>
+      `Lý do không theo khoảng giá hệ thống đề nghị (ít nhất ${min} ký tự)`,
+    priceRangeReasonPlaceholder:
+      'Giải thích vì sao giá này cần nằm ngoài khoảng hệ thống đề nghị…',
     badgeAuto: 'Tự tính',
     badgeAwaitingPrice: 'Chờ duyệt giá',
     badgeReviewed: 'Đã xem xét',
@@ -102,8 +137,39 @@ export const pricingMessages = defineMessages({
     managerNote: 'Ghi chú của quản lý',
     notePlaceholderPending: 'Phân loại nội dung trước',
     notePlaceholderReason: 'Lý do hoặc phạm vi xử lý',
+    rejectionReason: 'Lý do từ chối',
+    rejectionReasonRequired:
+      'Vui lòng nhập lý do từ chối trước khi lưu quyết định.',
   },
   en: {
+    reviewRejectionReason: 'Rejection reason',
+    reviewCurrentRequest: 'Request under review',
+    reviewDuplicateIntro: 'Link this request to the checklist that already covers it.',
+    reviewRejectedIntro: 'Explain why this request cannot be fulfilled.',
+    reviewOptional: 'Optional',
+    reviewCustomerVisibility: 'Shown to the customer in the quote.',
+    reviewDuplicateReasonPlaceholder: 'Explain what is already covered…',
+    reviewRejectedReasonPlaceholder: 'Enter a clear reason for the customer…',
+    reviewEdit: 'Edit classification',
+    reviewOriginalUnknown: 'Original checklist not specified',
+    duplicateTargetInvalid: 'Choose an accepted original checklist in the same order revision.',
+    duplicateOriginalReferenced: 'Other duplicate requests reference this checklist. Reclassify those requests first.',
+    reviewReason: 'Reason shown to the customer',
+    reviewOriginal: 'Original checklist covering this request',
+    reviewSelectOriginal: 'Select original checklist',
+    reviewConfirm: 'Save classification',
+    reviewCancel: 'Cancel',
+    reviewExcluded: 'No separate charge or mission assignment.',
+    reviewDuplicateOf: (name: string) => `Duplicate of: ${name}`,
+    reviewRejectedReason: (reason: string) => `Rejected: ${reason}`,
+    reviewDecisions: 'Requests not performed separately',
+    reviewDuplicateHint: 'Select the checklist with duplicated content. Media types and quantities do not determine duplication.',
+    correctionRequested:
+      'The customer has been asked to revise the rejected checklist.',
+    correctionRequired:
+      'Some checklist items were rejected. The customer must revise or remove them and resubmit, or cancel the order if they disagree.',
+    sendCorrectionRequest: 'Request customer correction',
+    workDetails: 'Guidance',
     statusAdditional: 'Charge as extra',
     statusDuplicate: 'Duplicate',
     statusRejected: 'Rejected',
@@ -135,8 +201,8 @@ export const pricingMessages = defineMessages({
     reasonMissing: 'Please enter the price adjustment reason.',
     reasonTooShort: (min: number, length: number) =>
       `The adjustment reason must be at least ${min} characters (currently ${length}).`,
-    outOfRange: (n: number) =>
-      `${n} item(s) have an approved price outside the allowed range. Fix the items marked in red and approve again.`,
+    outOfRangeReasonMissing: (n: number) =>
+      `${n} item(s) outside the suggested range still need a reason.`,
     pendingCustom: (n: number) =>
       `${n} additional customer request(s) have not been classified yet.`,
     approveSuccess:
@@ -148,6 +214,8 @@ export const pricingMessages = defineMessages({
 
     summaryAria: 'Quote summary',
     summaryTitle: 'Quote summary',
+    systemPriceSourceHint:
+      'System prices use the Base Checklist price and standard area configured by ADMIN.',
     policyVersion: 'Pricing policy v',
     systemPrice: 'System price',
     adjustment: 'Adjustment',
@@ -157,15 +225,16 @@ export const pricingMessages = defineMessages({
     adjustmentReasonLabel: 'Price adjustment reason',
     adjustmentReasonHint: (min: number) =>
       `(required, at least ${min} characters)`,
+    adjustmentReasonOptionalHint: ' (optional)',
     reasonCounter: (length: number, min: number) =>
       `${length}/${min} minimum characters`,
     quoteNoteLabel: 'Quote note (optional)',
     quoteNotePlaceholder: 'Add a note to the quote...',
     approveTitlePending:
       'Classify the additional requests before approving the quote',
-    approveTitleOutOfRange: 'An approved price is outside the allowed range',
+    approveTitleOutOfRange: 'Explain prices outside the suggested range',
     approved: 'Approved successfully',
-    approve: 'Approve quote',
+    approve: 'Continue to contract',
 
     reviewTitle: 'Review requests and quote',
     reviewSubtitle: 'Classify requests to finalize the quote.',
@@ -179,8 +248,8 @@ export const pricingMessages = defineMessages({
     colNote: 'Note',
 
     differenceLabel: 'Difference: ',
-    outsideRange: 'Outside allowed range: ',
-    allowedRange: 'Allowed: ',
+    outsideRange: 'Outside suggested range: ',
+    allowedRange: 'Suggested range: ',
 
     loadingPricing: 'Loading pricing information...',
     loadingQuote: 'Loading quote...',
@@ -198,6 +267,12 @@ export const pricingMessages = defineMessages({
     pending: 'Not reviewed',
     systemPriceInline: 'System price: ',
     approvedPriceLabel: 'Approved price',
+    moneyRoundingHint:
+      'Entered or edited prices round to the nearest 1,000 VND.',
+    priceRangeReasonLabel: (min: number) =>
+      `Reason for going outside the system range (at least ${min} characters)`,
+    priceRangeReasonPlaceholder:
+      'Explain why this price needs to be outside the system suggested range…',
     badgeAuto: 'Auto',
     badgeAwaitingPrice: 'Awaiting price approval',
     badgeReviewed: 'Reviewed',
@@ -205,5 +280,8 @@ export const pricingMessages = defineMessages({
     managerNote: 'Manager note',
     notePlaceholderPending: 'Classify the item first',
     notePlaceholderReason: 'Reason or handling scope',
+    rejectionReason: 'Rejection reason',
+    rejectionReasonRequired:
+      'Enter a rejection reason before saving this decision.',
   },
 })

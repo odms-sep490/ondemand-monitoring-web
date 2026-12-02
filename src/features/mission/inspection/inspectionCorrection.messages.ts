@@ -1,14 +1,62 @@
 import { defineMessages } from '../../../shared/i18n'
 export const inspectionCorrectionMessages = defineMessages({
   vi: {
+    recheckFlight: 'Yêu cầu bay bổ sung',
+    retainedAccepted: 'Đạt · Giữ nguyên',
+    recheckHint: 'Giữ nguyên các mục đã đạt. Chọn hướng xử lý cho các mục còn không đạt.',
+    selectedFailedTypes: (images: number, videos: number) => `Cần thay tối thiểu: ${images} ảnh mới · ${videos} video mới`,
+    reviewTitle: 'Kiểm tra kết quả bổ sung',
+    reviewHint:
+      'Đối chiếu yêu cầu với bằng chứng mới, sau đó ghi nhận kết luận.',
+    reviewDecision: 'Kết luận kiểm tra',
+    receiveSupplement: 'Đồng bộ kết quả đã nghiệm thu',
+    acceptedSupplementHint:
+      'Inspector nhiệm vụ bổ sung đã nghiệm thu. Đồng bộ để ghi nhận yêu cầu đã xử lý và công bố khi đủ điều kiện bàn giao.',
+    sourceRemainingTitle: 'Cần hoàn tất các hạng mục còn lại của nhiệm vụ gốc',
+    sourceRemainingHint: (count: number) =>
+      `Kết quả nhiệm vụ bổ sung đã được tổng hợp. Nhiệm vụ gốc còn ${count} hạng mục cần đánh giá đạt và chọn đủ bằng chứng gửi khách trước khi hoàn tất nghiệm thu.`,
+
+    workflowOpen: 'Mở bổ sung hồ sơ',
+    workflowReview: 'Kiểm tra lại hồ sơ',
+    workflowTrack: 'Xem tiến độ xử lý',
+    workflowStaffHint:
+      'Xem yêu cầu, bổ sung tệp nếu cần và cập nhật bằng chứng trong không gian bổ sung hồ sơ.',
+    workflowWaitingHint:
+      'Yêu cầu đã gửi tới đội thực hiện. Bạn sẽ nhận lại hồ sơ để kiểm tra ngay khi đội thực hiện gửi lại.',
+    workflowReviewHint:
+      'Hồ sơ đã gửi lại. Kiểm tra các mục đã bổ sung trước khi tiếp tục nghiệm thu nhiệm vụ.',
+    workflowReviewHereHint:
+      'Hồ sơ đã gửi lại. Đánh giá lại các mục được bổ sung trong Danh mục công trình bên dưới.',
+    activeOpenSubtitle: 'Đang chờ đội thực hiện cập nhật hồ sơ theo các mục đã yêu cầu.',
+    activeSubmittedSubtitle: 'Hồ sơ bổ sung đã gửi lại và sẵn sàng để kiểm tra.',
+
+    strategy: 'Hướng xử lý yêu cầu',
+    requireFlight: 'Dữ liệu không đủ — yêu cầu bay bổ sung',
+    dossier: 'Điều chỉnh hồ sơ bằng dữ liệu đã có',
+    flight: 'Cần thực hiện chuyến bay bổ sung',
+    dossierHint:
+      'Chọn lại bằng chứng hoặc tải tệp gốc của chuyến bay này, cập nhật danh sách kiểm tra rồi gửi lại để nghiệm thu.',
+    flightHint:
+      'Hệ thống tạo nhiệm vụ nháp cho các mục chưa đạt. Quản lý bổ sung lịch bay, phân công và chốt kế hoạch.',
+    openMedia: 'Bổ sung ảnh/video',
+    openChecklist: 'Điều chỉnh bằng chứng',
     title: 'Yêu cầu bổ sung kết quả',
     subtitle:
       'Inspector nghiệm thu và công bố kết quả trực tiếp cho khách hàng.',
+    composerSubtitle:
+      'Chọn hướng xử lý và ghi rõ nội dung cần khắc phục cho các mục không đạt trước khi gửi.',
+    failedBadge: 'Không đạt',
+    composeSummary: (count: number, modeLabel: string) =>
+      `${count} mục không đạt · ${modeLabel}`,
     inspectorRole: 'Nghiệm thu kết quả',
+    dualRoleGuide:
+      'Bạn có quyền thực hiện cả bổ sung và nghiệm thu trong nhiệm vụ này. Ghi nhận yêu cầu, bổ sung dữ liệu rồi gửi lại để kiểm tra; mỗi bước vẫn được lưu riêng.',
+    reasonHint:
+      'Mô tả phần còn thiếu, góc chụp cần bổ sung hoặc nội dung cần làm lại.',
     staffRole: 'Bổ sung kết quả',
     managerRole: 'Điều phối thực hiện',
     inspectorGuide:
-      'Kiểm tra các mục và bằng chứng đã bổ sung. Khi đạt, xác nhận xử lý yêu cầu rồi hoàn tất nghiệm thu để công bố cho khách hàng.',
+      'Ghi nhận các mục cần bổ sung. Khi dữ liệu được cập nhật, kiểm tra lại và xác nhận đạt trước khi công bố cho khách hàng.',
     staffGuide:
       'Bổ sung ảnh/video và cập nhật đúng các mục bên dưới, sau đó gửi lại cho Inspector kiểm tra.',
     managerGuide:
@@ -28,7 +76,7 @@ export const inspectionCorrectionMessages = defineMessages({
     loadFailed:
       'Không tải được yêu cầu bổ sung. Hãy thử lại trước khi xác nhận kết quả.',
     failed: 'Không thể thực hiện thao tác. Hãy làm mới và thử lại.',
-    notReady: 'Checklist hoặc Mission bổ sung chưa được nghiệm thu đầy đủ.',
+    notReady: 'Checklist hoặc nhiệm vụ bổ sung chưa được nghiệm thu đầy đủ.',
     forbidden: 'Bạn không có quyền thực hiện thao tác này.',
     resourceConflict:
       'Thiết bị hoặc nhân sự chưa sẵn sàng hoặc đang trùng lịch. Hãy kiểm tra lại phân công.',
@@ -37,49 +85,102 @@ export const inspectionCorrectionMessages = defineMessages({
     pending: 'Cần xử lý yêu cầu bổ sung trước khi xác nhận và công bố kết quả.',
     empty: 'Chưa có yêu cầu bổ sung.',
     newRequest: 'Tạo yêu cầu bổ sung',
-    choose: 'Chọn checklist cần bổ sung',
+    choose: 'Các checklist không đạt cần bổ sung',
     reason: 'Nội dung cần bổ sung',
-    media: 'Media liên quan (không bắt buộc)',
-    send: 'Gửi yêu cầu cho Staff',
+    media: 'Tệp chưa đạt cần thay thế',
+    selectFailed: 'Chọn ít nhất một tệp chưa đạt. Số ảnh/video đã chọn là số tệp mới tối thiểu phải thay thế.',
+    noFilesToReplace: 'Mục này chưa có tệp để thay thế. Hãy chọn yêu cầu bay bổ sung nếu thiếu bằng chứng.',
+    send: 'Ghi nhận yêu cầu bổ sung',
     note: 'Ghi chú xử lý',
     resubmit: 'Gửi lại để nghiệm thu',
     resolve: 'Xác nhận đã bổ sung đạt',
     return: 'Yêu cầu sửa tiếp',
     history: 'Lịch sử xử lý',
-    create: 'Lập Mission bổ sung nội bộ',
-    scope: 'Phạm vi Mission bổ sung',
+    create: 'Lập nhiệm vụ bổ sung nội bộ',
+    scope: 'Phạm vi nhiệm vụ bổ sung',
     start: 'Bắt đầu — giờ Việt Nam',
     end: 'Kết thúc — giờ Việt Nam',
-    plan: 'Tạo Mission bổ sung',
+    plan: 'Lập kế hoạch bổ sung',
+    openPlanning: 'Mở kế hoạch nhiệm vụ bổ sung',
     configure: 'Phân công thiết bị và nhân sự',
-    finalize: 'Chốt kế hoạch Mission bổ sung',
-    supplement: 'Mission bổ sung',
+    finalize: 'Chốt kế hoạch nhiệm vụ bổ sung',
+    supplement: 'Nhiệm vụ bổ sung',
     fieldNote:
-      'Chỉ thực hiện lại các checklist trong yêu cầu. Mission gốc giữ nguyên lịch sử; Mission bổ sung có lịch bay và phân công riêng.',
+      'Chỉ thực hiện lại các checklist trong yêu cầu. Nhiệm vụ gốc giữ nguyên lịch sử; nhiệm vụ bổ sung có lịch bay và phân công riêng.',
     confirmPlan: 'Tôi đã kiểm tra checklist, lịch bay, thiết bị và nhân sự.',
     status: {
-      OPEN: 'Chờ Staff bổ sung',
+      OPEN: 'Chờ bổ sung dữ liệu',
       SUBMITTED: 'Chờ Inspector kiểm tra lại',
       RESOLVED: 'Đã xử lý',
     },
     action: {
-      INTERNAL_MISSION_CREATED: 'Manager đã tạo Mission bổ sung',
+      SUPPLEMENT_ACCEPTED: 'Đã nhận kết quả nhiệm vụ bổ sung',
+      INTERNAL_MISSION_CREATED: 'Manager đã tạo nhiệm vụ bổ sung',
       INTERNAL_PLAN_FINALIZED: 'Manager đã chốt kế hoạch bổ sung',
+      FLIGHT_REQUIRED: 'Người thực hiện xác nhận cần bay bổ sung',
       REQUESTED: 'Inspector yêu cầu bổ sung',
-      RESUBMITTED: 'Staff đã gửi lại',
+      RESUBMITTED: 'Đã gửi lại dữ liệu bổ sung',
       RETURNED: 'Inspector yêu cầu sửa tiếp',
       RESOLVED: 'Inspector xác nhận đạt',
     },
     findings:
-      'Kết quả quan sát không tuân thủ được ghi trong nội dung quan sát; yêu cầu bổ sung dùng cho chất lượng hoặc sự đầy đủ của công việc.',
-    completedBy: 'Được bổ sung và nghiệm thu bởi Mission',
+      'Tất cả checklist không đạt được tổng hợp bên dưới. Kiểm tra nội dung và ghi nhận yêu cầu để bắt đầu bổ sung.',
+    completedBy: 'Được bổ sung và nghiệm thu bởi nhiệm vụ',
     number: 'Yêu cầu',
   },
   en: {
+    recheckFlight: 'Request supplemental flight',
+    retainedAccepted: 'Passed · Retained',
+    recheckHint: 'Accepted items remain unchanged. Choose how to address the remaining failed items.',
+    selectedFailedTypes: (images: number, videos: number) => `Minimum replacements: ${images} new images · ${videos} new videos`,
+    reviewTitle: 'Review supplemental results',
+    reviewHint:
+      'Compare the requested corrections with the new evidence, then record your decision.',
+    reviewDecision: 'Review decision',
+    receiveSupplement: 'Synchronize accepted results',
+    acceptedSupplementHint:
+      'The supplemental Inspector has accepted these results. Synchronize them to resolve the request and publish when delivery requirements are met.',
+    sourceRemainingTitle: 'Complete the remaining original mission checklist items',
+    sourceRemainingHint: (count: number) =>
+      `Supplemental mission results have been aggregated. Complete the assessment and customer evidence selection for the remaining ${count} checklist ${count === 1 ? 'item' : 'items'} on this original mission to finish inspection.`,
+
+    workflowOpen: 'Open correction workspace',
+    workflowReview: 'Review corrected dossier',
+    workflowTrack: 'View correction status',
+    workflowStaffHint:
+      'Review the request, add files if needed, update evidence, then resubmit in the dedicated workspace.',
+    workflowWaitingHint:
+      'Corrections have been requested from the crew. You can reinspect once the updated dossier is submitted.',
+    workflowReviewHint:
+      'The corrected dossier has been submitted. Review the updated items before continuing Mission inspection.',
+    workflowReviewHereHint:
+      'The corrected dossier has been submitted. Re-assess the updated items in the checklist section below.',
+    activeOpenSubtitle: 'Waiting for the crew to update and resubmit the requested items.',
+    activeSubmittedSubtitle: 'The updated dossier is ready for reinspection.',
+
+    strategy: 'Correction strategy',
+    requireFlight: 'Insufficient data — request a supplemental flight',
+    dossier: 'Adjust the dossier using existing data',
+    flight: 'Supplemental flight required',
+    dossierHint:
+      'Select other evidence or upload original files from this flight, update the checklist, then resubmit for inspection.',
+    flightHint:
+      'A draft mission is created for the failed items. The Manager sets its schedule, assigns resources and finalizes the plan.',
+    openMedia: 'Add media',
+    openChecklist: 'Adjust evidence',
     title: 'Result correction requests',
     subtitle:
       'The Inspector confirms and publishes results directly to the customer.',
+    composerSubtitle:
+      'Select a handling option and confirm the required fixes for failed checklist items before sending.',
+    failedBadge: 'Failed',
+    composeSummary: (count: number, modeLabel: string) =>
+      `${count} failed ${count === 1 ? 'item' : 'items'} · ${modeLabel}`,
     inspectorRole: 'Result inspection',
+    dualRoleGuide:
+      'You can both correct and inspect this Mission. Record the request, update the evidence, then submit it for review. Each step is recorded separately.',
+    reasonHint:
+      'Describe missing evidence, required camera angles or work that needs to be repeated.',
     staffRole: 'Result corrections',
     managerRole: 'Execution coordination',
     inspectorGuide:
@@ -115,10 +216,12 @@ export const inspectionCorrectionMessages = defineMessages({
       'Resolve the correction request before confirming and publishing the result.',
     empty: 'No correction requests.',
     newRequest: 'Request corrections',
-    choose: 'Select checklist items to correct',
+    choose: 'Failed checklists requiring correction',
     reason: 'Required correction',
-    media: 'Related media (optional)',
-    send: 'Send request to staff',
+    selectFailed: 'Select at least one failed file. The selected image/video counts are the minimum new replacements required.',
+    noFilesToReplace: 'This item has no files to replace. Choose a supplemental flight when evidence is missing.',
+    media: 'Failed files requiring replacement',
+    send: 'Record correction request',
     note: 'Remediation note',
     resubmit: 'Resubmit for inspection',
     resolve: 'Accept the corrections',
@@ -128,7 +231,8 @@ export const inspectionCorrectionMessages = defineMessages({
     scope: 'Supplemental mission scope',
     start: 'Start — Vietnam time',
     end: 'End — Vietnam time',
-    plan: 'Create supplemental mission',
+    plan: 'Plan supplemental mission',
+    openPlanning: 'Open supplemental Mission plan',
     configure: 'Assign equipment and crew',
     finalize: 'Finalize supplemental mission plan',
     supplement: 'Supplemental mission',
@@ -136,20 +240,23 @@ export const inspectionCorrectionMessages = defineMessages({
       'Repeat only the requested checklist scope. The original history is retained; the supplemental mission has its own schedule and crew.',
     confirmPlan: 'I have reviewed the checklist, schedule, equipment and crew.',
     status: {
-      OPEN: 'Awaiting staff corrections',
+      OPEN: 'Awaiting corrections',
       SUBMITTED: 'Awaiting inspector review',
       RESOLVED: 'Resolved',
     },
     action: {
+      SUPPLEMENT_ACCEPTED: 'Supplemental results received',
       INTERNAL_MISSION_CREATED: 'Manager created a supplemental mission',
       INTERNAL_PLAN_FINALIZED: 'Manager finalized the supplemental plan',
+      FLIGHT_REQUIRED:
+        'Flight crew confirmed a supplemental flight is required',
       REQUESTED: 'Inspector requested corrections',
-      RESUBMITTED: 'Staff resubmitted',
+      RESUBMITTED: 'Corrections resubmitted',
       RETURNED: 'Inspector requested further corrections',
       RESOLVED: 'Inspector accepted corrections',
     },
     findings:
-      'Record adverse site findings in observations; use correction requests for work quality or completeness.',
+      'All failed checklists are included below. Review and record the request to begin corrections.',
     completedBy: 'Corrected and inspected by mission',
     number: 'Request',
   },

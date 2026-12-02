@@ -1,3 +1,4 @@
+import { formatVnd } from '../../shared/lib/formatVnd'
 import {
   AlertOutlined,
   CalendarOutlined,
@@ -5,6 +6,7 @@ import {
   DollarCircleOutlined,
   FileTextOutlined,
   TeamOutlined,
+  StarOutlined,
 } from '@ant-design/icons'
 import { useI18n } from '../../shared/i18n'
 import { notificationHref } from './routes'
@@ -12,6 +14,7 @@ import { notificationsMessages } from './notifications.messages'
 import type { AppNotification } from './types'
 
 const iconByType = {
+  MANAGER_MISSION_ACTION_REQUIRED: AlertOutlined,
   ORDER_CONTRACT_ISSUED: FileTextOutlined,
   ORDER_CONTRACT_SUBMITTED: FileTextOutlined,
   ORDER_CONTRACT_CHANGES_REQUESTED: AlertOutlined,
@@ -26,6 +29,7 @@ const iconByType = {
   ORDER_COMPLETED: CheckCircleOutlined,
   ORDER_CANCELLED: AlertOutlined,
   ORDER_DEPOSIT_PAID: DollarCircleOutlined,
+  ORDER_DEPOSIT_REQUIRED: DollarCircleOutlined,
   ORDER_QUOTE_APPROVED: CheckCircleOutlined,
   ORDER_FINAL_PAYMENT_REQUIRED: AlertOutlined,
   MISSION_ASSIGNED: TeamOutlined,
@@ -36,6 +40,14 @@ const iconByType = {
   MISSION_COMPLETED: CheckCircleOutlined,
   MISSION_REVIEW_REQUIRED: FileTextOutlined,
   MISSION_WARNING: AlertOutlined,
+  ORDER_FEEDBACK_REQUESTED: StarOutlined,
+  ORDER_FEEDBACK_LOW_RATING: AlertOutlined,
+  MAINTENANCE_HANDOVER_SENT: TeamOutlined,
+  MAINTENANCE_RETURN_SUBMITTED: FileTextOutlined,
+  MAINTENANCE_REWORK_REQUIRED: AlertOutlined,
+  MAINTENANCE_ACCEPTED: CheckCircleOutlined,
+  MAINTENANCE_QUEUE_AVAILABLE: AlertOutlined,
+  MAINTENANCE_UNCLAIMED: AlertOutlined,
   SYSTEM_UPDATE: FileTextOutlined,
 } as const
 
@@ -44,13 +56,29 @@ export function notificationCopy(
   t: (typeof notificationsMessages)['vi'],
 ) {
   const reference = notification.reference || notification.entityId
+  if (notification.type === 'MANAGER_MISSION_ACTION_REQUIRED') return {
+    title: t.missionActionTitles[notification.action?.kind ?? 'CUSTOMER_REVISION'],
+    description: t.missionActionDescription.replace('{reference}', reference),
+  }
   const copy = {
     ORDER_CONTRACT_ISSUED: [t.contractIssuedTitle, t.contractIssuedDescription],
-    ORDER_CONTRACT_SUBMITTED: [t.contractSubmittedTitle, t.contractSubmittedDescription],
-    ORDER_CONTRACT_CHANGES_REQUESTED: [t.contractChangesTitle, t.contractChangesDescription],
-    ORDER_CONTRACT_CONFIRMED: [t.contractConfirmedTitle, t.contractConfirmedDescription],
+    ORDER_CONTRACT_SUBMITTED: [
+      t.contractSubmittedTitle,
+      t.contractSubmittedDescription,
+    ],
+    ORDER_CONTRACT_CHANGES_REQUESTED: [
+      t.contractChangesTitle,
+      t.contractChangesDescription,
+    ],
+    ORDER_CONTRACT_CONFIRMED: [
+      t.contractConfirmedTitle,
+      t.contractConfirmedDescription,
+    ],
     ORDER_CREATED: [t.orderTitle, t.orderDescription],
-    ORDER_INFORMATION_SUBMITTED: [t.informationSubmittedTitle, t.informationSubmittedDescription],
+    ORDER_INFORMATION_SUBMITTED: [
+      t.informationSubmittedTitle,
+      t.informationSubmittedDescription,
+    ],
     ORDER_UNDER_REVIEW: [t.orderReviewTitle, t.orderReviewDescription],
     ORDER_NEEDS_INFO: [t.orderInfoTitle, t.orderInfoDescription],
     ORDER_APPROVED: [t.orderApprovedTitle, t.orderApprovedDescription],
@@ -59,6 +87,10 @@ export function notificationCopy(
     ORDER_COMPLETED: [t.orderCompletedTitle, t.orderCompletedDescription],
     ORDER_CANCELLED: [t.orderCancelledTitle, t.orderCancelledDescription],
     ORDER_DEPOSIT_PAID: [t.depositPaidTitle, t.depositPaidDescription],
+    ORDER_DEPOSIT_REQUIRED: [
+      t.depositRequiredTitle,
+      t.depositRequiredDescription,
+    ],
     ORDER_QUOTE_APPROVED: [t.quoteApprovedTitle, t.quoteApprovedDescription],
     ORDER_FINAL_PAYMENT_REQUIRED: [
       t.finalPaymentTitle,
@@ -66,21 +98,36 @@ export function notificationCopy(
     ],
     MISSION_DRONE_REPLACED: [t.droneReplacedTitle, t.droneReplacedDescription],
     MISSION_ASSIGNED: [t.assignedTitle, t.assignedDescription],
-    MISSION_STAFF_REPLACEMENT_REQUIRED: [t.staffReplacementTitle, t.staffReplacementDescription],
-    MISSION_DRONE_REPLACEMENT_REQUIRED: [t.droneReplacementTitle, t.droneReplacementDescription],
-    MISSION_STAFF_ACCEPTED: [
-      t.staffAcceptedTitle,
-      t.staffAcceptedDescription,
+    MISSION_STAFF_REPLACEMENT_REQUIRED: [
+      t.staffReplacementTitle,
+      t.staffReplacementDescription,
     ],
+    MISSION_DRONE_REPLACEMENT_REQUIRED: [
+      t.droneReplacementTitle,
+      t.droneReplacementDescription,
+    ],
+    MISSION_STAFF_ACCEPTED: [t.staffAcceptedTitle, t.staffAcceptedDescription],
     MISSION_COMPLETED: [t.completedTitle, t.completedDescription],
     MISSION_REVIEW_REQUIRED: [t.reviewTitle, t.reviewDescription],
     MISSION_WARNING: [t.warningTitle, t.warningDescription],
+    ORDER_FEEDBACK_REQUESTED: [t.feedbackRequestedTitle, t.feedbackRequestedDescription],
+    ORDER_FEEDBACK_LOW_RATING: [t.feedbackLowTitle, t.feedbackLowDescription],
+    MAINTENANCE_HANDOVER_SENT: [t.maintHandoverTitle, t.maintHandoverDescription],
+    MAINTENANCE_RETURN_SUBMITTED: [t.maintReturnTitle, t.maintReturnDescription],
+    MAINTENANCE_REWORK_REQUIRED: [t.maintReworkTitle, t.maintReworkDescription],
+    MAINTENANCE_ACCEPTED: [t.maintAcceptedTitle, t.maintAcceptedDescription],
+    MAINTENANCE_QUEUE_AVAILABLE: [t.maintQueueTitle, t.maintQueueDescription],
+    MAINTENANCE_UNCLAIMED: [t.maintUnclaimedTitle, t.maintUnclaimedDescription],
     SYSTEM_UPDATE: [t.systemTitle, t.systemDescription],
   }[notification.type]
   return {
     title: copy[0],
     description: copy[1]
       .replace('{reference}', reference)
+      .replace(
+        '{amount}',
+        notification.amount != null ? formatVnd(notification.amount) : '',
+      )
       .replace('{actor}', notification.actorName || t.staffFallback),
   }
 }

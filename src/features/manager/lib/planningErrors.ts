@@ -12,6 +12,18 @@ export function planningBlocker(code: string): string {
 }
 
 const backendMessageTranslations: Record<string, string> = {
+  'The rework Mission must be scheduled in the future':
+    'Giờ cất cánh của nhiệm vụ thực hiện lại phải sau thời điểm hiện tại. Vui lòng chọn lại lịch bay.',
+  'Mission schedule is required for availability':
+    'Vui lòng cập nhật lịch bay (giờ bắt đầu và kết thúc) trước khi phân công nhân sự hoặc thiết bị.',
+  'Mission schedule is required':
+    'Vui lòng cập nhật lịch bay cho nhiệm vụ trước khi thực hiện thao tác này.',
+  'Order must contain a valid fixed time window':
+    'Đơn hàng chưa có khung giờ bay hợp lệ để hệ thống gợi ý lịch và nguồn lực.',
+  'Recommendations require a PLANNING mission':
+    'Chỉ tạo được gợi ý lịch và nguồn lực khi nhiệm vụ đang ở trạng thái Đang lập kế hoạch.',
+  'This correction requires dossier adjustments, not a new flight':
+    'Yêu cầu này cần điều chỉnh hồ sơ từ dữ liệu hiện có, không tạo chuyến bay mới.',
   'A Mission must have at least one checklist item':
     'Mỗi nhiệm vụ (Mission) phải được gán ít nhất một hạng mục checklist.',
   'Scheduled start time and scheduled end time must be specified':
@@ -44,19 +56,15 @@ const backendMessageTranslations: Record<string, string> = {
     'Dữ liệu checklist của đơn hàng không hợp lệ.',
 }
 
-export function translateBackendError(error: unknown): string {
-  if (resourceAssignmentConflict(error))
-    return planningBlocker(
-      error instanceof ApiError && error.code === 'STAFF_BUSY_IN_SLOT'
-        ? 'STAFF_BUSY_IN_SLOT'
-        : 'RESOURCE_TIME_CONFLICT',
-    )
-  if (!(error instanceof ApiError)) {
-    if (error instanceof Error) return error.message
-    return 'Không thể kết nối. Giữ nguyên dữ liệu và thử lại sau.'
-  }
+const backendEnglishOverrides: Record<string, string> = {
+  'The rework Mission must be scheduled in the future':
+    'The rework Mission must be scheduled in the future',
+  'Mission schedule is required for availability':
+    'Please set the mission flight schedule (start and end time) before assigning staff or devices.',
+}
 
-  const raw = error.message?.trim() || ''
+function translateRawPlanningMessage(raw: string): string | null {
+  if (!raw) return null
 
   // 1. Time slot pattern
   if (/within customer preferred time slot/i.test(raw)) {
@@ -90,11 +98,41 @@ export function translateBackendError(error: unknown): string {
   }
 
   // 4. Direct or partial match with dictionary
-  for (const [en, vi] of Object.entries(backendMessageTranslations)) {
-    if (raw.toLowerCase().includes(en.toLowerCase())) {
-      return vi
+  if (getLanguage() === 'en') {
+    for (const [key, msg] of Object.entries(backendEnglishOverrides)) {
+      if (raw.toLowerCase().includes(key.toLowerCase())) {
+        return msg
+      }
+    }
+  } else {
+    for (const [en, vi] of Object.entries(backendMessageTranslations)) {
+      if (raw.toLowerCase().includes(en.toLowerCase())) {
+        return vi
+      }
     }
   }
+
+  return null
+}
+
+export function translateBackendError(error: unknown): string {
+  if (resourceAssignmentConflict(error))
+    return planningBlocker(
+      error instanceof ApiError && error.code === 'STAFF_BUSY_IN_SLOT'
+        ? 'STAFF_BUSY_IN_SLOT'
+        : 'RESOURCE_TIME_CONFLICT',
+    )
+  if (!(error instanceof ApiError)) {
+    if (error instanceof Error) {
+      const raw = error.message?.trim() || ''
+      return translateRawPlanningMessage(raw) ?? error.message
+    }
+    return 'Không thể kết nối. Giữ nguyên dữ liệu và thử lại sau.'
+  }
+
+  const raw = error.message?.trim() || ''
+  const translated = translateRawPlanningMessage(raw)
+  if (translated) return translated
 
   // 5. Fallback to code if message is empty or generic
   if (error.code) {
@@ -108,6 +146,35 @@ export function translateBackendError(error: unknown): string {
   }
 
   return raw || 'Thông tin chưa hợp lệ. Vui lòng kiểm tra và thử lại.'
+}
+
+const ROLE_VI: Record<string, string> = {
+  PILOT: 'phi công',
+  OPERATOR: 'điều phối viên',
+  MAINTAINER: 'kỹ thuật viên bảo trì',
+  INSPECTOR: 'giám sát viên',
+}
+
+function localizeFinalizeDetail(raw: string, error: ApiError): string {
+  if (getLanguage() !== 'vi') return raw
+  const short = (id: string) => id.slice(0, 8)
+  const roles = raw.match(/^Mission (\S+) requires ((?:PILOT|OPERATOR|MAINTAINER|INSPECTOR)(?:, | and )?)+$/)
+  if (roles) {
+    const list = raw
+      .replace(/^Mission \S+ requires /, '')
+      .split(/, | and /)
+      .map((r) => ROLE_VI[r] ?? r)
+      .join(', ')
+    return `Nhiệm vụ ${short(roles[1])} cần phân công đủ nhân sự: ${list}.`
+  }
+  const device = raw.match(/^Mission (\S+) requires at least one current MAIN device$/)
+  if (device)
+    return `Nhiệm vụ ${short(device[1])} cần ít nhất một thiết bị chính (MAIN).`
+  if (/^Order requires at least one Mission$/.test(raw))
+    return 'Đơn hàng cần ít nhất một nhiệm vụ.'
+  if (/^Every Mission requires checklist items$/.test(raw))
+    return 'Mỗi nhiệm vụ cần có hạng mục checklist.'
+  return translateBackendError(error)
 }
 
 export function finalizeError(error: unknown): string {
@@ -124,7 +191,8 @@ export function finalizeError(error: unknown): string {
     // Finalize validation often returns INVALID_REQUEST with a useful detail
     // (for example, which required staff role or MAIN device is missing).
     // Keep that detail instead of collapsing every failure into one blocker.
-    if (raw && raw !== error.code && !genericMessages.has(raw)) return raw
+    if (raw && raw !== error.code && !genericMessages.has(raw))
+      return localizeFinalizeDetail(raw, error)
     if (error.code) return planningBlocker(error.code)
     if (raw) return translateBackendError(error)
   }

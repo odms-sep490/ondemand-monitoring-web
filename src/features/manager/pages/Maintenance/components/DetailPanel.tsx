@@ -6,13 +6,15 @@ import { useI18n } from '../../../../../shared/i18n'
 import { formatIssueType, formatTicketDescription, formatTicketTitle } from '../../../lib/ticketText'
 import type { MaintenanceTicket } from '../../../types/maintenance'
 import { mgrPopupContainer } from '../../../components/common/mgrPopupContainer'
+import { formatStamp, handoverState } from '../maintenanceHelpers'
 import { maintenancePageMessages } from '../MaintenancePage.messages'
+import { maintenanceWorkflowMessages } from '../../../../maintenance-workflow/messages'
 import { TicketSeverityTag, TicketStatusTag } from './TicketTags'
 
 export type DetailPanelProps = {
   ticket: MaintenanceTicket
   onClose: () => void
-  onAssignClick: (ticket: MaintenanceTicket) => void
+  onOpenWorkflow?: (ticket: MaintenanceTicket) => void
 }
 
 function CloseIcon({ label }: { label: string }) {
@@ -44,6 +46,8 @@ export function TicketDetailContent({
         <TicketSeverityTag severity={ticket.priority} />
       </div>
 
+      <section className="mgr-ticket-section">
+      {!preview && <h3 className="mgr-ticket-section-title">{t.detail.overview}</h3>}
       <dl className="mgr-ticket-facts">
         <dt className="mgr-ticket-key">{t.detail.device}</dt>
         <dd>
@@ -63,58 +67,70 @@ export function TicketDetailContent({
         )}
         <dt className="mgr-ticket-key">{t.detail.assignedOperator}</dt>
         <dd>
-          {ticket.assignedTo ? (
+          {handoverState(ticket) === 'AWAITING_CLAIM' ? (
+            <b className="mgr-ticket-warn">{t.detail.awaitingClaim}</b>
+          ) : ticket.assignedTo && handoverState(ticket) !== 'NEEDS_HANDOVER' ? (
             <b className="mgr-ticket-ok">{ticket.assignedTo}</b>
           ) : (
             <b className="mgr-ticket-warn">{t.detail.unassigned}</b>
           )}
         </dd>
       </dl>
+      </section>
 
       {ticket.description && (
-        <div>
-          <div className="mgr-ticket-key is-block">{t.detail.description}</div>
+        <section className="mgr-ticket-section">
+          <h3 className="mgr-ticket-section-title">{t.detail.description}</h3>
           <div className="mgr-ticket-text">{formatTicketDescription(ticket.description)}</div>
-        </div>
+        </section>
       )}
 
       {!preview && ticket.resolutionNotes && (
-        <div className="mgr-ticket-resolution">
-          <span className="mgr-ticket-resolution-title">{t.detail.resolutionReport}</span>
+        <section className="mgr-ticket-resolution">
+          <h3 className="mgr-ticket-resolution-title">{t.detail.resolutionReport}</h3>
           <span className="mgr-ticket-resolution-text">{ticket.resolutionNotes}</span>
-        </div>
+        </section>
       )}
 
       {!preview && actions}
 
-      <div className="mgr-ticket-history">
-        {!preview && <div className="mgr-ticket-history-title">{t.detail.history}</div>}
+      <section className="mgr-ticket-history">
+        {!preview && <h3 className="mgr-ticket-section-title">{t.detail.history}</h3>}
         <div className="mgr-ticket-history-row">
           <span className="mgr-ticket-key">{t.detail.createdAt}</span>
-          <span>{new Date(ticket.openedAt).toLocaleString(locale)}</span>
+          <span>{formatStamp(ticket.openedAt, locale)}</span>
         </div>
         {!preview && ticket.resolvedAt && (
           <div className="mgr-ticket-history-row">
             <span className="mgr-ticket-key">{t.detail.resolvedAt}</span>
-            <span>{new Date(ticket.resolvedAt).toLocaleString(locale)}</span>
+            <span>{formatStamp(ticket.resolvedAt, locale)}</span>
           </div>
         )}
-      </div>
+      </section>
     </div>
   )
 }
 
-function PanelBody({ ticket, onAssignClick }: Pick<DetailPanelProps, 'ticket' | 'onAssignClick'>) {
+function PanelBody({
+  ticket,
+  onOpenWorkflow,
+}: Pick<DetailPanelProps, 'ticket' | 'onOpenWorkflow'>) {
   const { t } = useI18n(maintenancePageMessages)
-  const open = ticket.status === 'OPEN' || ticket.status === 'IN_PROGRESS'
+  const { t: wf } = useI18n(maintenanceWorkflowMessages)
   return (
     <TicketDetailContent
       ticket={ticket}
       actions={
         <>
-          {open && (
-            <Button type="primary" size="large" block onClick={() => onAssignClick(ticket)}>
-              {ticket.assignedTo ? t.detail.changeOperator : t.detail.assignOperator}
+          {onOpenWorkflow && (
+            <Button
+              type="primary"
+              size="large"
+              block
+              style={{ marginBottom: 8 }}
+              onClick={() => onOpenWorkflow(ticket)}
+            >
+              {wf.queues.openWorkflow}
             </Button>
           )}
           {ticket.status === 'RESOLVED' && (
@@ -129,7 +145,11 @@ function PanelBody({ ticket, onAssignClick }: Pick<DetailPanelProps, 'ticket' | 
 }
 
 /** Ticket details in a drawer over the page. */
-export function DetailPanel({ ticket, onClose, onAssignClick }: DetailPanelProps) {
+export function DetailPanel({
+  ticket,
+  onClose,
+  onOpenWorkflow,
+}: DetailPanelProps) {
   const { t } = useI18n(maintenancePageMessages)
   const code = <span className="mgr-code mgr-ticket-panel-code">{ticket.code}</span>
   return (
@@ -144,7 +164,10 @@ export function DetailPanel({ ticket, onClose, onAssignClick }: DetailPanelProps
       closeIcon={<CloseIcon label={t.detail.close} />}
       title={code}
     >
-      <PanelBody ticket={ticket} onAssignClick={onAssignClick} />
+      <PanelBody
+        ticket={ticket}
+        onOpenWorkflow={onOpenWorkflow}
+      />
     </Drawer>
   )
 }

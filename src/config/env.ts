@@ -65,10 +65,15 @@ const busyScheduleApiRoutes = parseRealApiRoutes(
 const realApiRoutes = [
   ...parseRealApiRoutes(import.meta.env.VITE_REAL_API_ROUTES),
   ...parseRealApiRoutes('GET /api/manager/missions/*/financial-summary'),
+  ...parseRealApiRoutes('GET /api/missions/*/workspace-version'),
   ...staffLicenseApiRoutes,
   ...depositRefundApiRoutes,
   ...busyScheduleApiRoutes,
   ...notificationApiRoutes,
+  ...parseRealApiRoutes(
+    'GET /api/admin/config/checklist-image-ai,PUT /api/admin/config/checklist-image-ai',
+  ),
+  ...parseRealApiRoutes('GET /api/admin/ai-ops/traces/*'),
 ]
 
 export const env = {

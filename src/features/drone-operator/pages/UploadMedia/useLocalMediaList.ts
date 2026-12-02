@@ -1,3 +1,4 @@
+import { subscribeMissionWorkspace } from '../../../mission/realtime/missionWorkspaceUpdates'
 import { useCallback, useEffect, useRef } from 'react'
 import { flightControlApi } from '../../api/flightControlApi'
 import {
@@ -111,6 +112,10 @@ export function useLocalMediaList({
         })
         setStatuses((previous) => {
           const next = { ...previous, ...refreshedStatuses }
+          // Removal is terminal. A status response started before removal cannot restore the file.
+          for (const [id, status] of Object.entries(previous)) {
+            if (status === 'REMOVED') next[id] = 'REMOVED'
+          }
           return next
         })
         const merged = new Map<string, LocalMedia>(
@@ -137,7 +142,9 @@ export function useLocalMediaList({
             })
           }
         }
-        const nextItems = [...merged.values()]
+        const nextItems = [...merged.values()].filter(item =>
+          (item.backendMediaId ? refreshedStatuses[item.backendMediaId] ?? item.status : item.status) !== 'REMOVED',
+        )
         itemsRef.current = nextItems
         setItems(nextItems)
         setError(null)
@@ -170,8 +177,7 @@ export function useLocalMediaList({
     void refresh()
   }, [refresh])
 
-  // Storage validation finishes in the background, after the upload itself. Keep asking the backend while any file
-  // is still being checked, so "Đang xác thực" turns into "Đã upload" without a manual reload.
+  // Storage validation updates arrive through the Mission workspace media version.
   const stillValidating = items.some((item) => {
     const status = resolveUploadState(
       item.status,
@@ -192,16 +198,10 @@ export function useLocalMediaList({
     wasValidating.current = stillValidating
   }, [stillValidating])
   useEffect(() => {
-    if (!autoRefresh || !stillValidating || !missionId) return
-    const startedAt = Date.now()
-    const timer = window.setInterval(() => {
-      if (Date.now() - startedAt > 3 * 60_000) {
-        window.clearInterval(timer)
-        return
-      }
-      void refresh({ background: true })
-    }, 2500)
-    return () => window.clearInterval(timer)
-  }, [stillValidating, missionId, refresh, autoRefresh])
+    if (!autoRefresh || !missionId) return
+    return subscribeMissionWorkspace(missionId, changed => {
+      if (changed.includes('media')) void refresh({ background: true })
+    })
+  }, [missionId, refresh, autoRefresh])
   return { refresh }
 }

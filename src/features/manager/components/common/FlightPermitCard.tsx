@@ -1,3 +1,5 @@
+import { reworkFlightStartAllowed, reworkMinimumStartInput } from '../../lib/reworkFlightSchedule'
+import { missionCreatePageMessages } from '../../pages/MissionCreate/MissionCreatePage.messages'
 import { useEffect, useState } from 'react'
 import { missionsApi } from '../../api/missionsApi'
 import { ApiError } from '../../../../shared/api/httpClient'
@@ -33,10 +35,14 @@ export function FlightPermitCard({
   showResources?: boolean
 }) {
   const { t } = useI18n(flightPermitCardMessages)
+  const { t: permitCopy } = useI18n(missionCreatePageMessages)
   const { t: fb } = useI18n(managerFeedbackMessages)
   const toast = useToast()
-  const status = mission.flightPermitStatus ?? 'NOT_REQUESTED'
-  const canRequestDepositRefund = refundEligible ??
+  const executionStarted = Boolean(mission.actualStartAt) || ['IN_PROGRESS', 'AWAITING_REVIEW', 'PENDING_REVIEW', 'COMPLETED', 'FAILED', 'CANCELLED'].includes(mission.status)
+  const inheritedPermitNeedsUpload = Boolean(mission.flightPermitReusedFromMissionId) && !executionStarted
+  const status = inheritedPermitNeedsUpload ? 'PENDING' : mission.flightPermitStatus ?? 'NOT_REQUESTED'
+  const canRequestDepositRefund =
+    refundEligible ??
     ((status === 'REJECTED' || orderPermitRejected) && depositPaid)
   const assignedStaff = groupStaffAssignments(
     (mission.staffAssignments ?? []).filter(
@@ -124,12 +130,16 @@ export function FlightPermitCard({
 
   async function save(nextStatus: FlightPermitStatus) {
     setError('')
-    if (nextStatus === 'APPROVED' && !allStaffAccepted) {
+    if (!allStaffAccepted || mission.status === 'PLANNING') {
       setError(t.staffAcceptanceGate(acceptedStaffCount, assignedStaff.length))
       return
     }
     if (!depositPaid) {
       setError(t.permitDepositRequired)
+      return
+    }
+    if (nextStatus === 'APPROVED' && (mission.flightPermitReplacementRequired || inheritedPermitNeedsUpload) && !file) {
+      setError(inheritedPermitNeedsUpload ? t.missionPermitRequired : t.replacementRequired)
       return
     }
     if (nextStatus === 'APPROVED' && !file && !hasSavedPermitFile) {
@@ -207,6 +217,10 @@ export function FlightPermitCard({
         return
       }
     }
+    if (mission.purpose === 'REWORK' && !reworkFlightStartAllowed(newStart, mission.planningFinalizedAt)) {
+      setError(permitCopy.permitLeadTimeRequired)
+      return
+    }
     setBusy(true)
     try {
       await missionsApi.patchSchedule(mission.id, {
@@ -267,14 +281,18 @@ export function FlightPermitCard({
   }
 
   return (() => {
-    const refundHold = refund != null &&
+    const refundHold =
+      refund != null &&
       ['REQUESTED', 'PROCESSING', 'COMPLETED'].includes(refund.status)
     const canEditPermitFile =
       !readOnly &&
+      !executionStarted &&
       !cancelled &&
       !refundHold &&
       (status !== 'APPROVED' || !hasSavedPermitFile) &&
-      depositPaid
+      depositPaid &&
+      allStaffAccepted &&
+      mission.status !== 'PLANNING'
 
     return (
       <section
@@ -293,6 +311,13 @@ export function FlightPermitCard({
         </header>
         <div className="odm-or-card-body odm-flight-permit__body">
           <p className="odm-or-muted odm-flight-permit__intro">{t.intro}</p>
+          {inheritedPermitNeedsUpload ? (
+            <div className="odm-flight-permit__blocked" role="status"><strong>{t.missionPermitRequired}</strong></div>
+          ) : mission.flightPermitReplacementRequired && !executionStarted ? (
+            <div className="odm-flight-permit__blocked" role="status"><strong>{t.replacementRequired}</strong></div>
+          ) : !executionStarted ? (
+            <p className="odm-or-muted">{t.missionPermitHint}</p>
+          ) : null}
           {cancelled ? (
             <div className="odm-flight-permit__blocked" role="status">
               <strong>{t.cancelledNotice}</strong>
@@ -376,7 +401,7 @@ export function FlightPermitCard({
                     value={note}
                     maxLength={1000}
                     rows={3}
-                    disabled={busy || cancelled || !depositPaid}
+                    disabled={busy || cancelled || executionStarted || !depositPaid || !allStaffAccepted || mission.status === 'PLANNING'}
                     readOnly={readOnly}
                     onChange={(event) => setNote(event.target.value)}
                     placeholder={t.notePlaceholder}
@@ -399,7 +424,7 @@ export function FlightPermitCard({
                   <span className="when-closed">
                     {mission.flightPermitFileName
                       ? t.openPermitFile
-                      : t.uploadPermitFile}
+                      : canEditPermitFile ? t.uploadPermitFile : t.permitFileMissing}
                   </span>
                   <span className="when-open">{t.closePermitFile}</span>
                   <span className="odm-disclosure-chevron" aria-hidden="true" />
@@ -484,7 +509,12 @@ export function FlightPermitCard({
               {error}
             </p>
           ) : null}
-          {!cancelled && !refundHold && !readOnly ? (
+          {!cancelled &&
+          !refundHold &&
+          !readOnly &&
+          !executionStarted &&
+          allStaffAccepted &&
+          mission.status !== 'PLANNING' ? (
             <div className="odm-flight-permit__actions">
               {status === 'REJECTED' ? (
                 <>
@@ -506,7 +536,10 @@ export function FlightPermitCard({
                   </Button>
                 </>
               ) : null}
-              {!refund && canRequestDepositRefund && refundLoaded && !refundLoadError ? (
+              {!refund &&
+              canRequestDepositRefund &&
+              refundLoaded &&
+              !refundLoadError ? (
                 <Button
                   className="odm-flight-permit__reject"
                   disabled={busy}
@@ -685,7 +718,8 @@ export function FlightPermitCard({
                     {t.newStart}
                     <input
                       type="datetime-local"
-                      value={newStart}
+                      min={mission.purpose === 'REWORK' ? reworkMinimumStartInput(mission.planningFinalizedAt) : undefined}
+                value={newStart}
                       onChange={(e) => setNewStart(e.target.value)}
                     />
                   </label>
@@ -732,7 +766,11 @@ export function FlightPermitCard({
               </div>
             </div>
           ) : null}
-          {!cancelled && !refundHold && !refund && !readOnly && action === 'refund' ? (
+          {!cancelled &&
+          !refundHold &&
+          !refund &&
+          !readOnly &&
+          action === 'refund' ? (
             <div className="odm-flight-permit__remediation odm-flight-permit__remediation--danger">
               <div
                 role="dialog"

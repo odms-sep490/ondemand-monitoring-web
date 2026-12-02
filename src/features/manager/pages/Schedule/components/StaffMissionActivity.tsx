@@ -1,3 +1,4 @@
+import { subscribeMissionWorkspaceEvents as onMissionEvent } from '../../../../notifications/notificationRealtime'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Alert, Skeleton } from 'antd'
@@ -253,7 +254,6 @@ export function StaffMissionActivity({
 
   useEffect(() => {
     const controller = new AbortController()
-    let refreshTimer: number | undefined
 
     const refresh = async () => {
       const results = await Promise.allSettled([
@@ -272,14 +272,11 @@ export function StaffMissionActivity({
       })
       setHasError(results.some((result) => result.status === 'rejected'))
       setLoading(false)
-      refreshTimer = window.setTimeout(() => void refresh(), 15000)
     }
 
     void refresh()
-    return () => {
-      controller.abort()
-      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer)
-    }
+    const unsubscribe = onMissionEvent(event => { if (!event || event.missionId === missionId) void refresh() })
+    return () => { controller.abort(); unsubscribe() }
   }, [missionId])
 
   const executions = snapshot?.checklist?.executions ?? []

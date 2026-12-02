@@ -20,15 +20,46 @@ import { formatDeviceLabel } from '../../lib/deviceLabel'
 import { missionResultActions } from '../../components/common/MissionResultActions'
 import { missionApi } from '../../../mission/api/missionApi'
 import { uploadMediaPageMessages } from './UploadMediaPage.messages'
-import { useI18n } from '../../../../shared/i18n'
+import { defineMessages, getLanguage, useI18n } from '../../../../shared/i18n'
 import type { Dispatch, SetStateAction, RefObject } from 'react'
 import type { UseApiQueryState } from '../../../../shared/hooks/useApiQuery'
 import type { MissionResult } from '../../../mission/types/mission'
 import type { MissionPermissions } from '../../../mission/types/permissions'
 import type { BackendMission } from '../../api/liveMission'
 
+const mediaWorkspaceMessages = defineMessages({
+  vi: {
+    checklistItemNotInMission: 'Mục checklist không còn thuộc Mission này.',
+    chooseOne: 'Chọn một mục để gắn bằng chứng.',
+    owned: 'Tệp đã gắn vào mục khác. Mở mục đó để chuyển bằng chứng.',
+    attachFailed: 'Không gắn được bằng chứng.',
+    pcBackupUploadFailed: 'Không upload được bản sao PC',
+    filesQueuedForValidation: (count: number) =>
+      `${count} tệp đã được gửi vào luồng xác thực.`,
+    unknownDevice: 'chưa rõ',
+    resultSummary: (code: string, device: string) =>
+      `Mission ${code} đã hoàn thành. Thiết bị: ${device}.`,
+    resultNotes: 'Nghiệm thu viên xác nhận kết quả giám sát.',
+  },
+  en: {
+    checklistItemNotInMission:
+      'The checklist item no longer belongs to this Mission.',
+    chooseOne: 'Choose one checklist item for this file.',
+    owned: 'This file is attached to another item. Open that item to move the evidence.',
+    attachFailed: 'Unable to attach evidence.',
+    pcBackupUploadFailed: 'Unable to upload PC backup copy',
+    filesQueuedForValidation: (count: number) =>
+      `${count} file(s) were sent for validation.`,
+    unknownDevice: 'unknown',
+    resultSummary: (code: string, device: string) =>
+      `Mission ${code} completed. Device: ${device}.`,
+    resultNotes: 'The inspector confirmed the monitoring results.',
+  },
+})
+
 export function useMediaWorkspace({
   missionId,
+  inspectionCorrectionId,
   setBusyId,
   setError,
   uploadedMediaIds,
@@ -56,6 +87,7 @@ export function useMediaWorkspace({
   setUploadInfo,
 }: {
   missionId: string | null
+  inspectionCorrectionId?: string
   setBusyId: Dispatch<SetStateAction<string | null>>
   setError: Dispatch<SetStateAction<string | null>>
   uploadedMediaIds: RefObject<Record<string, string>>
@@ -147,12 +179,16 @@ export function useMediaWorkspace({
       // Fetch fresh package/versions for an explicit attach retry, never re-transfer the file.
       const latest =
         await checklistExecutionApi.getMissionChecklistExecutions(missionId)
-      const targets = ids.map((id) => {
-        const row = latest.executions.find((execution) => execution.id === id)
-        if (!row) throw new Error('Mục checklist không còn thuộc Mission này.')
-        return { executionId: id, expectedVersion: row.version }
-      })
-      await checklistEvidenceApi.batch(missionId, mediaId, targets)
+      if (ids.length !== 1) throw new Error(mediaWorkspaceMessages[getLanguage()].chooseOne)
+      const owners = latest.executions.filter(row => row.evidence?.some(link => link.mediaId === mediaId))
+      if (owners.some(row => row.id !== ids[0])) throw new Error(mediaWorkspaceMessages[getLanguage()].owned)
+      const row = latest.executions.find(execution => execution.id === ids[0])
+      if (!row || row.fulfilledByMissionId)
+        throw new Error(mediaWorkspaceMessages[getLanguage()].checklistItemNotInMission)
+      if (!owners.length)
+        await checklistEvidenceApi.batch(missionId, mediaId, [
+          { executionId: row.id, expectedVersion: row.version },
+        ])
       setAttachFailures((previous) => {
         const next = { ...previous }
         delete next[item.localMediaId]
@@ -163,7 +199,9 @@ export function useMediaWorkspace({
       setAttachFailures((previous) => ({
         ...previous,
         [item.localMediaId]:
-          cause instanceof Error ? cause.message : 'Không gắn được bằng chứng.',
+          cause instanceof Error
+            ? cause.message
+            : mediaWorkspaceMessages[getLanguage()].attachFailed,
       }))
       return false
     } finally {
@@ -352,7 +390,9 @@ export function useMediaWorkspace({
       refreshWorkspace()
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : 'Không upload được bản sao PC',
+        cause instanceof Error
+          ? cause.message
+          : mediaWorkspaceMessages[getLanguage()].pcBackupUploadFailed,
       )
     } finally {
       setBusyId(null)
@@ -365,7 +405,7 @@ export function useMediaWorkspace({
     setError(null)
     setBatchUploading(true)
     try {
-      const { failures } = await uploadStaffMediaBatch({ missionId, deviceId, files: selectedFiles,
+      const { failures } = await uploadStaffMediaBatch({ missionId, deviceId, files: selectedFiles, inspectionCorrectionId,
         onFileStart: index => setBusyId(`staff-file-${index}`),
         onPrepared: async (mediaId, item) => {
           uploadedMediaIds.current[item.localMediaId] = mediaId
@@ -380,7 +420,12 @@ export function useMediaWorkspace({
         },
       })
       if (failures.length) setError(failures.join('\n'))
-      else setUploadInfo(`${selectedFiles.length} tệp đã được gửi vào luồng xác thực.`)
+      else
+        setUploadInfo(
+          mediaWorkspaceMessages[getLanguage()].filesQueuedForValidation(
+            selectedFiles.length,
+          ),
+        )
     } finally {
       setBusyId(null)
       setBatchUploading(false)
@@ -455,6 +500,7 @@ export function useMediaWorkspace({
   )
   const isBusy = !!busyId || batchUploading || completionSubmitting
   const visibleItems = items
+    .filter((item) => effectiveStatus(item) !== 'REMOVED')
     .filter((item) => {
       if (filter === 'all') return true
       const done = successfullyUploadedStatuses.has(effectiveStatus(item))
@@ -466,17 +512,18 @@ export function useMediaWorkspace({
       return sort === 'newest' ? -diff : diff
     })
   function buildMissionResultPayload() {
+    const wsText = mediaWorkspaceMessages[getLanguage()]
     const mission = activeMission.data
     return {
       status: 'COMPLETED' as const,
       startedAt: null,
       endedAt: null,
       completedAt: new Date().toISOString(),
-      summary: [
-        `Mission ${mission?.missionCode ?? missionId} đã hoàn thành.`,
-        `Thiết bị: ${deviceLabel ?? 'chưa rõ'}.`,
-      ].join(' '),
-      notes: 'Nghiệm thu viên xác nhận kết quả giám sát.',
+      summary: wsText.resultSummary(
+        String(mission?.missionCode ?? missionId),
+        deviceLabel ?? wsText.unknownDevice,
+      ),
+      notes: wsText.resultNotes,
     }
   }
 

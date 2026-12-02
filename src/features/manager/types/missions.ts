@@ -27,6 +27,58 @@ export type FlightPermitUpdateRequest = {
   dataUrl?: string | null
 }
 
+/** Normalized AI resource estimate returned for one mission. */
+export type AiResourceEstimateResponse = {
+  orderId: string
+  missionId: string
+  model: string
+  generatedAt: string
+  estimatedStaffCount: number | null
+  staffByRole: { role: string; count: number | null; reason: string | null }[]
+  estimatedDeviceCount: number | null
+  devicesByType: {
+    deviceTypeCode: string
+    count: number | null
+    reason: string | null
+  }[]
+  summary: string | null
+  assumptions: string[]
+}
+
+export type MissionRecommendationRisk = 'LOW' | 'MEDIUM' | 'HIGH'
+export type MissionRecommendationsResponse = {
+  missionId: string
+  searchWindow: { from: string; to: string }
+  fixedTimeWindow: { start: string; end: string; timezone: string }
+  aiEstimation: {
+    minimumSuggestedDevices: number
+    recommendedDevices: number
+    reason: string | null
+    assumptions: string[]
+    warnings: string[]
+    model: string
+    generatedAt: string
+  }
+  recommendations: MissionRecommendationOption[]
+}
+export type MissionRecommendationOption = {
+  id: string
+  date: string
+  availableDeviceCount: number
+  capabilityCompatibleDeviceCount: number
+  availableStaffCount: number
+  recommendedDeviceCount: number
+  deviceShortageCount: number
+  staffShortageCount: number
+  deviceAvailabilityRatio: number
+  staffAvailabilityRatio: number
+  effectiveAvailabilityRatio: number
+  riskLevel: MissionRecommendationRisk
+  requiredCapabilities: string[]
+  deviceCandidates: { id: string; code: string | null; name: string; capabilityCodes: string[] }[]
+  warnings: string[]
+}
+
 export type MissionWaypoint = {
   seq: number
   action: WaypointAction
@@ -61,6 +113,8 @@ export type MissionMediaRequirement =
  * the backend DTO we read.
  */
 export type Mission = {
+  inspectionCorrectionId?: string | null
+  inspectionSourceMissionId?: string | null
   purpose?: 'ORIGINAL' | 'REWORK'
   resultRevisionCaseId?: string | null
   id: string
@@ -68,6 +122,8 @@ export type Mission = {
   orderCode: string | null
   missionCode: string
   status: MissionStatus
+  flightPermitReusedFromMissionId?: string | null
+  flightPermitReplacementRequired?: boolean
   flightPermitStatus?: FlightPermitStatus | null
   flightPermitNote?: string | null
   flightPermitFileName?: string | null
@@ -81,6 +137,7 @@ export type Mission = {
   droneAssignmentId: string | null
   /** PROPOSED — id of the current `mission_operator_assignment` row, needed for release. */
   operatorAssignmentId: string | null
+  planningFinalizedAt?: string | null
   scheduledStartAt: string | null
   scheduledEndAt: string | null
   orderPreferredDateFrom?: string | null
@@ -232,6 +289,8 @@ export type MissionResponse = {
   customerName: string
   missionCode: string
   status: MissionStatus
+  flightPermitReusedFromMissionId?: string | null
+  flightPermitReplacementRequired?: boolean
   flightPermitStatus?: FlightPermitStatus | null
   flightPermitNote?: string | null
   flightPermitFileName?: string | null
@@ -258,6 +317,7 @@ export type MissionResponse = {
   radiusM?: number | null
   coverageArea?: GeoJsonPolygon | null
   address: string | null
+  planningFinalizedAt?: string | null
   scheduledStartAt: string | null
   scheduledEndAt?: string | null
   lastRescheduleReason?: MissionRescheduleReason | null
@@ -288,7 +348,7 @@ export type MissionStaffAssignmentResponse = {
   staffName: string | null
   staffEmail: string | null
   staffPhone: string | null
-  assignedRole: 'PILOT' | 'OPERATOR' | 'MAINTAINER' | 'INSPECTOR'
+  assignedRole: 'PILOT' | 'OPERATOR' | 'MAINTAINER' | 'INSPECTOR' | 'TECHNICAL'
   responseStatus: 'PLANNING' | 'PENDING' | 'ACCEPTED' | 'REJECTED'
   assignedAt: string | null
   respondedAt: string | null

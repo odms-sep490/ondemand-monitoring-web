@@ -1,0 +1,277 @@
+{
+  "version": "16.0.0",
+  "extractedAt": "2026-11-30T15:30:31.690Z",
+  "page": "CreateOrderPage",
+  "fields": [
+    {
+      "field": "serviceId",
+      "step": 1,
+      "section": "service",
+      "controlType": "service_card_grid",
+      "labelVi": "Dịch vụ giám sát",
+      "required": true,
+      "allowedTools": [
+        "select_service",
+        "clear_field",
+        "resolve_option_by_index",
+        "resolve_option_by_name"
+      ],
+      "forbiddenWhenActive": [
+        "flightPurpose",
+        "description",
+        "address",
+        "siteContactName",
+        "preferredDateFrom"
+      ],
+      "dependencies": [
+        "checklist",
+        "pricingEstimate"
+      ]
+    },
+    {
+      "field": "flightPurpose",
+      "step": 1,
+      "section": "purpose",
+      "controlType": "select_dropdown",
+      "labelVi": "Mục đích chuyến bay",
+      "required": true,
+      "options": [
+        {
+          "index": 1,
+          "value": "SURVEY_MONITORING",
+          "labelVi": "Đo đạc, khảo sát, giám sát từ trên cao"
+        },
+        {
+          "index": 2,
+          "value": "AGRICULTURE",
+          "labelVi": "Nông nghiệp"
+        },
+        {
+          "index": 3,
+          "value": "CONSTRUCTION_MONITORING",
+          "labelVi": "Giám sát tiến độ công trình"
+        },
+        {
+          "index": 4,
+          "value": "INDUSTRIAL_INSPECTION",
+          "labelVi": "Kiểm tra nhà xưởng và cơ sở sản xuất"
+        },
+        {
+          "index": 5,
+          "value": "AREA_MONITORING",
+          "labelVi": "Giám sát khu vực"
+        },
+        {
+          "index": 6,
+          "value": "FOREST_MONITORING",
+          "labelVi": "Giám sát tài nguyên rừng"
+        },
+        {
+          "index": 7,
+          "value": "OTHER",
+          "labelVi": "Mục đích khác"
+        }
+      ],
+      "allowedTools": [
+        "select_flight_purpose",
+        "get_flight_purposes",
+        "resolve_option_by_index",
+        "resolve_option_by_name"
+      ],
+      "forbiddenToolsWhenTargeted": [
+        "select_service",
+        "fill_description",
+        "confirm_submission"
+      ],
+      "dependencies": [
+        "otherFlightPurpose"
+      ]
+    },
+    {
+      "field": "otherFlightPurpose",
+      "step": 1,
+      "section": "purpose",
+      "controlType": "text_input",
+      "labelVi": "Mô tả mục đích chuyến bay khác",
+      "required": false,
+      "requiredWhen": {
+        "field": "flightPurpose",
+        "equals": "OTHER"
+      },
+      "allowedTools": [
+        "select_flight_purpose",
+        "update_field",
+        "clear_field"
+      ]
+    },
+    {
+      "field": "description",
+      "step": 1,
+      "section": "description",
+      "controlType": "textarea",
+      "labelVi": "Mô tả yêu cầu giám sát",
+      "required": true,
+      "allowedTools": [
+        "fill_description",
+        "append_description",
+        "clear_field"
+      ],
+      "forbiddenToolsWhenTargeted": [
+        "select_service",
+        "select_flight_purpose"
+      ]
+    },
+    {
+      "field": "attachments",
+      "step": 1,
+      "section": "description",
+      "controlType": "file_upload_modal",
+      "labelVi": "Tệp đính kèm",
+      "required": false,
+      "allowedTools": [
+        "update_field"
+      ]
+    },
+    {
+      "field": "address",
+      "step": 2,
+      "section": "location",
+      "controlType": "map_location_search",
+      "labelVi": "Vị trí giám sát",
+      "required": true,
+      "allowedTools": [
+        "update_field",
+        "clear_field"
+      ],
+      "dependencies": [
+        "latitude",
+        "longitude",
+        "locationStatus",
+        "coverageArea"
+      ]
+    },
+    {
+      "field": "checklist",
+      "step": 3,
+      "section": "checklist",
+      "controlType": "checklist_table",
+      "labelVi": "Nội dung giám sát",
+      "required": true,
+      "allowedTools": [
+        "update_field"
+      ],
+      "dependencies": [
+        "serviceId",
+        "resultFormats"
+      ]
+    },
+    {
+      "field": "resultFormats",
+      "step": 3,
+      "section": "checklist",
+      "controlType": "multi_checkbox",
+      "labelVi": "Định dạng kết quả",
+      "required": true,
+      "options": [
+        "PHOTO",
+        "VIDEO",
+        "PDF_REPORT"
+      ],
+      "allowedTools": [
+        "update_field"
+      ]
+    },
+    {
+      "field": "siteContactName",
+      "step": 4,
+      "section": "contact",
+      "controlType": "text_input",
+      "labelVi": "Người liên hệ tại hiện trường",
+      "required": true,
+      "allowedTools": [
+        "update_field",
+        "clear_field"
+      ]
+    },
+    {
+      "field": "siteContactPhone",
+      "step": 4,
+      "section": "contact",
+      "controlType": "tel_input",
+      "labelVi": "Số điện thoại liên hệ",
+      "required": true,
+      "allowedTools": [
+        "update_field",
+        "clear_field"
+      ]
+    },
+    {
+      "field": "monitoringRelationship",
+      "step": 4,
+      "section": "contact",
+      "controlType": "select_dropdown",
+      "labelVi": "Vai trò với khu vực giám sát",
+      "required": true,
+      "options": [
+        "OWNER",
+        "AUTHORIZED_PERSON",
+        "CONTRACTOR",
+        "MANAGER_OR_SUPERVISOR",
+        "OTHER"
+      ],
+      "allowedTools": [
+        "update_field"
+      ]
+    },
+    {
+      "field": "preferredDateFrom",
+      "step": 5,
+      "section": "schedule",
+      "controlType": "date_picker",
+      "labelVi": "Ngày bắt đầu mong muốn",
+      "required": true,
+      "validation": {
+        "minLeadDays": 7
+      },
+      "allowedTools": [
+        "update_field",
+        "clear_field"
+      ]
+    },
+    {
+      "field": "preferredTimeId",
+      "step": 5,
+      "section": "schedule",
+      "controlType": "select_dropdown",
+      "labelVi": "Khung giờ bay ưu tiên",
+      "required": true,
+      "allowedTools": [
+        "update_field",
+        "resolve_option_by_index",
+        "resolve_option_by_name"
+      ]
+    },
+    {
+      "field": "reviewConfirm",
+      "step": 6,
+      "section": "review",
+      "controlType": "submit_confirmation",
+      "labelVi": "Xác nhận gửi yêu cầu",
+      "required": true,
+      "allowedTools": [
+        "review_request",
+        "confirm_submission"
+      ]
+    }
+  ],
+  "buttons": [
+    "Tiếp tục",
+    "Quay lại",
+    "Xác nhận dịch vụ",
+    "Xác nhận mục đích",
+    "Xác nhận mô tả",
+    "Gửi yêu cầu",
+    "Chọn lại",
+    "Hủy"
+  ]
+}

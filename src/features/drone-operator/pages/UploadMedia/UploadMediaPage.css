@@ -238,7 +238,31 @@
 .upload-media-thumb {
   position: relative;
   aspect-ratio: 16 / 10;
+  flex: 0 0 auto;
+  overflow: hidden;
   background: #0f172a;
+}
+.upload-media-thumb > span,
+.upload-media-thumb > .media-video-thumbnail {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.upload-media-thumb .shared-image-preview,
+.upload-media-thumb .ant-image,
+.upload-media-thumb .ant-image-img,
+.upload-media-thumb .media-video-thumbnail__open,
+.upload-media-thumb .media-video-poster,
+.upload-media-thumb .media-video-poster__image {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+}
+.upload-media-thumb .ant-image-img,
+.upload-media-thumb .media-video-poster__image {
+  object-fit: cover;
 }
 .upload-media-preview {
   display: block;
@@ -342,10 +366,15 @@
 .upload-media-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   width: 100%;
 }
 .upload-media-actions .odm-btn {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   min-height: 34px;
   padding: 4px 12px;
   font-size: 13px;
@@ -792,4 +821,127 @@
 .upload-media-body > .monitoring-checklist {
   max-width: none;
   width: 100%;
+}
+
+/* Keep the correction upload step focused on importing files and browsing media. */
+.upload-media-page.is-correction-upload,
+.upload-media-page.is-correction-upload .upload-media-body {
+  background: transparent;
+}
+.upload-media-page.is-correction-upload .upload-media-body {
+  padding: 0;
+}
+
+.upload-media-page.is-correction-upload .upload-media-panel {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.is-correction-upload .upload-media-correction-library {
+  margin: 0;
+  min-width: 0;
+}
+.is-correction-upload .staff-media-import {
+  margin: 0;
+  padding: 18px;
+}
+.is-correction-upload .staff-media-import .upload-media-staff-picker {
+  box-sizing: border-box;
+  min-height: 48px;
+  margin: 0;
+}
+.is-correction-upload .staff-media-import__hint {
+  margin: 10px 0 0;
+}
+.is-correction-upload .upload-media-grid:not(.is-list) {
+  align-items: stretch;
+}
+.is-correction-upload .upload-media-grid:not(.is-list) .upload-media-thumb {
+  aspect-ratio: 16 / 10;
+}
+.is-correction-upload .upload-media-thumb .ant-image-img,
+.is-correction-upload .upload-media-thumb .media-video-poster__image {
+  aspect-ratio: auto;
+  object-fit: cover;
+}
+.is-correction-upload .upload-media-card-body {
+  flex: 1;
+  align-items: stretch;
+  gap: 7px;
+  padding: 12px;
+}
+.is-correction-upload .upload-media-status {
+  align-self: flex-start;
+}
+.is-correction-upload .upload-media-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 7px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.is-correction-upload .upload-media-actions > :is(button, .ant-btn),
+.is-correction-upload .upload-media-more > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  min-height: 38px;
+  max-height: none;
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+.is-correction-upload .upload-media-actions > button:only-child {
+  grid-column: 1 / -1;
+}
+.is-correction-upload .upload-media-actions > .ant-btn > span {
+  white-space: normal;
+}
+.is-correction-upload .upload-media-more {
+  justify-self: end;
+  width: 38px;
+}
+
+.is-correction-upload .upload-media-card {
+  border-color: var(--ui-border, #dce4ef);
+  background: var(--ui-surface, #fff);
+}
+.is-correction-upload .upload-media-actions {
+  grid-auto-rows: 38px;
+  align-content: start;
+  box-sizing: border-box;
+  height: auto;
+  min-height: 38px;
+  flex: 0 0 auto;
+}
+.is-correction-upload .upload-media-actions > .odm-btn,
+.is-correction-upload .upload-media-more > summary {
+  border: 1px solid var(--ui-border, #dce4ef);
+  color: var(--ui-text, #14294a);
+  background: var(--ui-surface, #fff);
+}
+.is-correction-upload .upload-media-actions > .odm-btn-p {
+  color: var(--ui-on-primary, #fff);
+  border-color: var(--ui-primary, #2563eb);
+  background: var(--ui-primary, #2563eb);
+}
+
+.is-correction-upload .upload-media-import-placeholder {
+  min-height: 180px;
+  box-sizing: border-box;
 }

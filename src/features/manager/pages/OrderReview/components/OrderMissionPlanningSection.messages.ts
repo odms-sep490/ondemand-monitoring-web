@@ -2,6 +2,15 @@ import { defineMessages } from '../../../../../shared/i18n'
 
 export const orderMissionPlanningSectionMessages = defineMessages({
   vi: {
+    restoreDraft: 'Tạo lại bản nháp',
+    automaticDraftHint:
+      'Nhiệm vụ nháp được tạo từ các mục cần thực hiện lại. Bổ sung lịch bay, phân công nhân sự và thiết bị trước khi chốt kế hoạch.',
+    originalMissions: 'Nhiệm vụ gốc',
+    reworkMissions: 'Nhiệm vụ thực hiện lại',
+    derivedMissions: 'Nhiệm vụ phát sinh',
+    derivedHint:
+      'Theo dõi lịch, công việc và nguồn lực của từng nhiệm vụ. Mở lập kế hoạch để điều chỉnh đúng phạm vi yêu cầu.',
+    openDerived: 'Mở kế hoạch riêng',
     openMissionPermit: 'Mở nhiệm vụ',
     backToPlanning: '← Quay lại lập kế hoạch',
     sectionAria: 'Kế hoạch nhiệm vụ của đơn hàng',
@@ -31,8 +40,7 @@ export const orderMissionPlanningSectionMessages = defineMessages({
     closeFormLabel: 'Đóng form',
     createDialogAria: 'Tạo nhiệm vụ trong đơn hàng',
     createHeading: 'Tạo nhiệm vụ mới',
-    createSubtitle:
-      'Đặt tên dễ nhận biết, sau đó kiểm tra thời tiết và chọn lịch bay.',
+    createSubtitle: 'Nhập tên, chọn lịch bay và danh sách công việc.',
     closeCreateAria: 'Đóng form tạo nhiệm vụ',
     replaceCloseTitle: 'Đóng form tạo nhiệm vụ thay thế?',
     replaceDialogAria: (code: string) => `Tạo nhiệm vụ thay thế cho ${code}`,
@@ -52,6 +60,15 @@ export const orderMissionPlanningSectionMessages = defineMessages({
     uncoveredNote: (n: number) => `Còn ${n} công việc chưa được phân công`,
   },
   en: {
+    restoreDraft: 'Recreate draft',
+    automaticDraftHint:
+      'Draft missions are created from the items requiring another flight. Set the flight schedule and assign staff and equipment before finalizing the plan.',
+    originalMissions: 'Original missions',
+    reworkMissions: 'Rework missions',
+    derivedMissions: 'Follow-up missions',
+    derivedHint:
+      'Review each mission schedule, scope and resources. Open planning to edit within its request scope.',
+    openDerived: 'Open scoped plan',
     openMissionPermit: 'Open mission',
     backToPlanning: '← Back to planning',
     sectionAria: 'Order mission planning',
@@ -81,8 +98,7 @@ export const orderMissionPlanningSectionMessages = defineMessages({
     closeFormLabel: 'Close form',
     createDialogAria: 'Create a mission for this order',
     createHeading: 'Create new mission',
-    createSubtitle:
-      'Give it a recognizable name, then check the weather and pick a flight schedule.',
+    createSubtitle: 'Set the name, flight schedule, and tasks.',
     closeCreateAria: 'Close mission creation form',
     replaceCloseTitle: 'Close the replacement mission form?',
     replaceDialogAria: (code: string) =>

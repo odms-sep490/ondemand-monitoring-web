@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { StaffMediaImportPanel } from './StaffMediaImportPanel'
-import { readCaptureTime } from '../../../../media/capture/captureTime'
+import { readCaptureTime, toVietnamInput } from '../../../../media/capture/captureTime'
 vi.mock('../../../../media/capture/captureTime', async original => ({ ...await original<object>(), readCaptureTime: vi.fn() }))
 beforeEach(() => vi.clearAllMocks())
 const window = { flightStart: '2026-11-10T01:00:00Z', flightEnd: '2026-11-10T02:00:00Z' }
@@ -48,6 +48,10 @@ describe('Staff per-file capture confirmation', () => {
     fireEvent.change(screen.getByLabelText('Lý do xác nhận hoặc điều chỉnh thời gian: x.jpg'), { target: { value: 'Đã kiểm tra nhật ký drone' } })
     expect(submit).toBeEnabled()
     fireEvent.change(time, { target: { value: '2026-11-09T08:30' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('Thời gian chụp/quay nằm ngoài khoảng bay cho phép')
+    expect(screen.getByText('Khoảng thời gian chụp/quay cho phép (UTC+7)')).toBeInTheDocument()
+    expect(time).toHaveAttribute('min', '2026-11-10T07:30:00')
+    expect(time).toHaveAttribute('max', '2026-11-10T09:30:00')
     expect(submit).toBeDisabled()
     expect(upload).not.toHaveBeenCalled()
   })
@@ -70,4 +74,40 @@ describe('Staff per-file capture confirmation', () => {
     expect(upload.mock.calls[2][0][0].uploadIntentId).not.toBe(initial)
   })
 
+})
+
+it('distinguishes a future capture time from an out-of-flight-window time', async () => {
+  vi.mocked(readCaptureTime).mockResolvedValue(null)
+  render(<StaffMediaImportPanel disabled={false} onUpload={vi.fn()} />)
+  fireEvent.change(screen.getByLabelText('Thêm ảnh/video từ thẻ nhớ drone'), { target: { files: [new File(['x'], 'future.jpg')] } })
+  const input = await screen.findByLabelText('Thời gian chụp/quay — giờ Việt Nam (UTC+7): future.jpg')
+  fireEvent.change(input, { target: { value: toVietnamInput(new Date(Date.now() + 86400000).toISOString()) } })
+  expect(screen.getByRole('alert')).toHaveTextContent('Thời gian chụp/quay đang ở tương lai')
+  expect(screen.getByRole('button', { name: 'Tải lên các tệp đã xác nhận' })).toBeDisabled()
+})
+
+it('accepts a dossier correction capture outside the old flight while retaining confirmation requirements', async () => {
+  vi.mocked(readCaptureTime).mockResolvedValue(null)
+  const upload = vi.fn().mockResolvedValue(undefined)
+  render(<StaffMediaImportPanel disabled={false} {...window} capturePolicy="DOSSIER_ADJUSTMENT" onUpload={upload} />)
+  fireEvent.change(screen.getByLabelText('Thêm ảnh/video từ thẻ nhớ drone'), { target: { files: [new File(['x'], 'extra.jpg')] } })
+  const time = await screen.findByLabelText('Thời gian chụp/quay — giờ Việt Nam (UTC+7): extra.jpg')
+  fireEvent.change(time, { target: { value: '2026-11-11T09:00' } })
+  const submit = screen.getByRole('button', { name: 'Tải lên các tệp đã xác nhận' })
+  expect(submit).toBeDisabled()
+  expect(time).not.toHaveAttribute('min')
+  expect(screen.queryByText('Khoảng thời gian chụp/quay cho phép (UTC+7)')).not.toBeInTheDocument()
+  expect(screen.getByText(/Bổ sung hồ sơ nghiệm thu: không giới hạn theo giờ bay cũ/)).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Lý do xác nhận hoặc điều chỉnh thời gian: extra.jpg'), { target: { value: 'Bổ sung bằng chứng theo yêu cầu Inspector' } })
+  expect(submit).toBeEnabled()
+  fireEvent.click(submit)
+  await waitFor(() => expect(upload).toHaveBeenCalledWith([expect.objectContaining({ capturedAt: '2026-11-11T02:00:00.000Z' })]))
+})
+
+it('still blocks future timestamps for dossier corrections', async () => {
+  vi.mocked(readCaptureTime).mockResolvedValue({ instant: new Date(Date.now() + 86400000).toISOString(), zone: 'UTC' })
+  render(<StaffMediaImportPanel disabled={false} {...window} capturePolicy="DOSSIER_ADJUSTMENT" onUpload={vi.fn()} />)
+  fireEvent.change(screen.getByLabelText('Thêm ảnh/video từ thẻ nhớ drone'), { target: { files: [new File(['x'], 'future.jpg')] } })
+  expect(await screen.findByRole('alert')).toHaveTextContent('Thời gian chụp/quay đang ở tương lai')
+  expect(screen.getByRole('button', { name: 'Tải lên các tệp đã xác nhận' })).toBeDisabled()
 })

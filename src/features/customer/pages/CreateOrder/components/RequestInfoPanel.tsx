@@ -1,5 +1,12 @@
-import { FormOutlined } from '@ant-design/icons'
-import { InnerCollapse } from '../../../components/common/InnerCollapse'
+import { useState } from 'react'
+import { Button, Modal } from 'antd'
+import {
+  DeleteOutlined,
+  FormOutlined,
+  PaperClipOutlined,
+  PlusOutlined,
+} from '@ant-design/icons'
+import type { CustomerQuoteSelection } from '../../../../../shared/api/checklistPricingApi'
 import { Card, FormField } from '../../../components/common/ui'
 import { useI18n } from '../../../../../shared/i18n'
 import {
@@ -10,6 +17,7 @@ import {
 } from '../../../lib/createOrder/types'
 import { AttachmentsField } from './AttachmentsField'
 import { requestInfoPanelMessages } from './RequestInfoPanel.messages'
+import './RequestInfoPanel.css'
 
 const DESCRIPTION_MAX = 2000
 const FLIGHT_PURPOSE_OPTIONS = [
@@ -21,13 +29,15 @@ const FLIGHT_PURPOSE_OPTIONS = [
   'OTHER',
 ] as const satisfies readonly FlightPurpose[]
 type Props = {
+  selection?: CustomerQuoteSelection | null
   form: FormState
   errors: FormErrors
   update: UpdateField
 }
 
 export function RequestInfoPanel({ form, errors, update }: Props) {
-  const { t } = useI18n(requestInfoPanelMessages)
+  const { t, lang } = useI18n(requestInfoPanelMessages)
+  const [attachmentsOpen, setAttachmentsOpen] = useState(false)
 
   return (
     <Card icon={<FormOutlined />} title={t.cardTitle}>
@@ -95,18 +105,81 @@ export function RequestInfoPanel({ form, errors, update }: Props) {
           {form.description.length} / {DESCRIPTION_MAX}
         </div>
       </div>
-      <InnerCollapse
-        className="co-attachment-details"
-        title={
-          form.attachments.length > 0
-            ? `${t.attachmentsTitle} · ${t.attachmentsCount(form.attachments.length)}`
-            : t.attachmentsTitle
+
+      <div className="co-req-att-wrap">
+        <button
+          type="button"
+          className="co-req-att-trigger"
+          onClick={() => setAttachmentsOpen(true)}
+        >
+          <span className="co-req-att-trigger-left">
+            <PaperClipOutlined aria-hidden="true" />
+            <strong>{t.attachmentsTitle}</strong>
+            {form.attachments.length > 0 && (
+              <span className="co-req-att-count">
+                {t.attachmentsCount(form.attachments.length)}
+              </span>
+            )}
+          </span>
+          <span className="co-req-att-plus" aria-hidden="true">
+            <PlusOutlined />
+          </span>
+        </button>
+
+        {form.attachments.length > 0 && (
+          <ul className="co-req-att-chips">
+            {form.attachments.map((att) => (
+              <li key={att.id} className="co-req-att-chip">
+                {att.dataUrl?.startsWith('data:image/') ? (
+                  <img
+                    src={att.dataUrl}
+                    alt=""
+                    className="co-req-att-chip-thumb"
+                  />
+                ) : (
+                  <PaperClipOutlined aria-hidden="true" />
+                )}
+                <span className="co-req-att-chip-name" title={att.fileName}>
+                  {att.fileName}
+                </span>
+                <button
+                  type="button"
+                  className="co-req-att-chip-del"
+                  aria-label={
+                    lang === 'en' ? `Remove ${att.fileName}` : `Xóa ${att.fileName}`
+                  }
+                  onClick={() =>
+                    update(
+                      'attachments',
+                      form.attachments.filter((item) => item.id !== att.id),
+                    )
+                  }
+                >
+                  <DeleteOutlined />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <Modal
+        open={attachmentsOpen}
+        centered
+        destroyOnHidden
+        width={540}
+        title={t.attachmentsTitle}
+        onCancel={() => setAttachmentsOpen(false)}
+        footer={
+          <Button type="primary" onClick={() => setAttachmentsOpen(false)}>
+            {lang === 'en' ? 'Done' : 'Xong'}
+          </Button>
         }
       >
-        <div className="co-attachment-details-body">
+        <div className="co-req-att-modal-body">
           <AttachmentsField attachments={form.attachments} update={update} />
         </div>
-      </InnerCollapse>
+      </Modal>
     </Card>
   )
 }

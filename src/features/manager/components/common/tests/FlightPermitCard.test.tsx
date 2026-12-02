@@ -12,6 +12,15 @@ const rejectedMission = {
   orderId: 'order-1',
   missionCode: 'MS-001',
   status: 'READY',
+  staffAssignments: [
+    {
+      id: 'pilot-row',
+      staffId: 'pilot',
+      assignedRole: 'PILOT',
+      isCurrent: true,
+      responseStatus: 'ACCEPTED',
+    },
+  ],
   flightPermitStatus: 'REJECTED',
   flightPermitNote: 'Thiếu tài liệu khu vực bay',
   flightPermitResourceHoldUntil: '2026-10-30T01:00:00Z',
@@ -252,7 +261,9 @@ it('reschedules both Order and Mission when the new time is outside the current 
     screen.getByRole('radio', { name: /Dời lịch đơn hàng và nhiệm vụ/ }),
   )
   expect(
-    await screen.findByText('Bước 1 · Cập nhật lịch mong muốn mới của đơn hàng'),
+    await screen.findByText(
+      'Bước 1 · Cập nhật lịch mong muốn mới của đơn hàng',
+    ),
   ).toBeInTheDocument()
   expect(screen.getByRole('option', { name: /Buổi sáng/ })).toBeInTheDocument()
   expect(
@@ -321,4 +332,67 @@ it('blocks permit changes until the Deposit is confirmed', () => {
   expect(screen.queryByLabelText('Chọn tệp giấy phép')).not.toBeInTheDocument()
   for (const button of screen.getAllByRole('button'))
     expect(button).toBeDisabled()
+})
+
+it.each(['PLANNING', 'PENDING', 'REJECTED'])(
+  'blocks every permit mutation while crew response is %s',
+  async (responseStatus) => {
+    const update = vi.spyOn(missionsApi, 'updateFlightPermit')
+    render(
+      <FlightPermitCard
+        mission={{
+          ...rejectedMission,
+          status: 'PENDING_CONFIRMATION',
+          staffAssignments: [
+            {
+              id: 'row',
+              staffId: 'pilot',
+              assignedRole: 'PILOT',
+              isCurrent: true,
+              responseStatus,
+            },
+          ] as MissionResponse['staffAssignments'],
+        }}
+        depositPaid
+        onChanged={vi.fn()}
+      />,
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Bổ sung & gửi duyệt lại' }),
+    ).not.toBeInTheDocument()
+    expect(document.querySelector('textarea')).toBeDisabled()
+    expect(update).not.toHaveBeenCalled()
+  },
+)
+
+
+it('requires a Manager upload for a previously inherited permit', async () => {
+  const update = vi.spyOn(missionsApi, 'updateFlightPermit').mockResolvedValue(rejectedMission)
+  render(<FlightPermitCard mission={{ ...rejectedMission, flightPermitStatus: 'APPROVED', flightPermitReusedFromMissionId: 'original', flightPermitDataUrl: 'data:application/pdf;base64,AA==' }} onChanged={vi.fn()} depositPaid />)
+  expect(screen.getByText(/Cần tải lên giấy phép riêng/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đã được cấp phép' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Cần tải lên giấy phép riêng')
+  expect(update).not.toHaveBeenCalled()
+})
+
+it('explains mission-specific permits for supplemental missions in English', () => {
+  setLanguage('en')
+  render(<FlightPermitCard mission={{ ...rejectedMission, purpose: 'REWORK', flightPermitStatus: 'PENDING' }} onChanged={vi.fn()} depositPaid />)
+  expect(screen.getByText(/Manager must upload and confirm a permit for each mission/)).toBeInTheDocument()
+  expect(screen.queryByText(/reuse.*automatically/i)).not.toBeInTheDocument()
+})
+
+it('requires a new document after the Pilot changes even when the old file remains in history', async () => {
+  const update = vi.spyOn(missionsApi, 'updateFlightPermit').mockResolvedValue(rejectedMission)
+  render(<FlightPermitCard mission={{ ...rejectedMission, flightPermitStatus: 'PENDING', flightPermitReplacementRequired: true, flightPermitDataUrl: 'data:application/pdf;base64,AA==', flightPermitFileName: 'old.pdf' }} onChanged={vi.fn()} depositPaid />)
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đã được cấp phép' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Phi công đã thay đổi')
+  expect(update).not.toHaveBeenCalled()
+})
+
+it('keeps an inherited historical flight read-only without requesting a replacement', () => {
+  render(<FlightPermitCard mission={{ ...rejectedMission, status: 'COMPLETED', flightPermitStatus: 'APPROVED', flightPermitReusedFromMissionId: 'original', flightPermitDataUrl: 'data:application/pdf;base64,AA==' }} onChanged={vi.fn()} depositPaid />)
+  expect(screen.queryByText(/Cần tải lên giấy phép riêng/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', {name: 'Xác nhận đã được cấp phép'})).not.toBeInTheDocument()
+  expect(document.querySelector('textarea')).toBeDisabled()
 })

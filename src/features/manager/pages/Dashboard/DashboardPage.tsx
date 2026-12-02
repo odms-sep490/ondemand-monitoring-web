@@ -1,5 +1,5 @@
-import { Tabs } from 'antd'
-import { useState } from 'react'
+import { Skeleton, Tabs } from 'antd'
+import { lazy, Suspense, useState } from 'react'
 import { StateView } from '../../../../shared/components/odm/StateView'
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import { useI18n } from '../../../../shared/i18n'
@@ -13,19 +13,28 @@ import {
 } from './components/DashboardHeader'
 import { DashboardSkeleton } from './components/DashboardSkeleton'
 import { DashboardFinancePanel } from './components/DashboardFinancePanel'
-import { OperationsSnapshot } from './components/OperationsSnapshot'
 import { KpiRow } from './components/KpiRow'
 import type { DashboardKpiAvailability } from './components/KpiRow'
 import { ActionListCard } from './components/ActionListCard'
 import { RecentOrdersCard } from './components/RecentOrdersCard'
 import { PipelineCard, RecentActivityCard } from './components/SideCards'
-import { AnalyticsCharts } from './components/AnalyticsCharts'
+import {
+  AnalyticsCharts,
+  MissionTrendCard,
+  OrderStatusCard,
+} from './components/AnalyticsCharts'
 import { ReferenceMissionPanel } from './components/ReferenceMissionPanel'
 import { formatDashboardDate } from './dashboardHelpers'
 import type {
   ManagerDashboardData,
   ManagerDashboardResponse,
 } from '../../types/dashboard'
+
+const ResourceLifecyclePage = lazy(() =>
+  import('../../../resource-lifecycle').then((m) => ({
+    default: m.ResourceLifecyclePage,
+  })),
+)
 
 function normalizeDashboard(
   data: ManagerDashboardResponse,
@@ -147,16 +156,28 @@ export function DashboardPage() {
             children: (
               <section className="mgr-dashboard-group">
                 <div className="mgr-group-grid">
-                  <ReferenceMissionPanel missions={response.activeMissions} />
+                  <ReferenceMissionPanel
+                    missions={response.activeMissions}
+                    overview={response.missionOverview}
+                  />
                   <ActionListCard
                     items={data.actionItems.filter(
-                      (item) => item.type === 'ORDER_PENDING',
+                      (item) => item.type !== 'QUOTE_READY',
                     )}
                     itemsAvailable={response.actionItems !== undefined}
                     generatedAt={data.generatedAt}
                   />
                 </div>
-                <OperationsSnapshot data={response} />
+                <div className="mgr-dashboard-overview-charts">
+                  <OrderStatusCard
+                    data={data}
+                    available={response.orderStatusDistribution !== undefined}
+                  />
+                  <MissionTrendCard
+                    data={data}
+                    available={availability.completed}
+                  />
+                </div>
               </section>
             ),
           },
@@ -216,6 +237,18 @@ export function DashboardPage() {
                 activities={data.recentActivities}
                 activitiesAvailable={response.recentActivities !== undefined}
               />
+            ),
+          },
+          {
+            key: 'droneLifecycle',
+            label:
+              lang === 'vi' ? 'Quản lý nguồn lực' : 'Resource management',
+            children: (
+              <section className="mgr-dashboard-group">
+                <Suspense fallback={<Skeleton active paragraph={{ rows: 5 }} />}>
+                  <ResourceLifecyclePage embedded />
+                </Suspense>
+              </section>
             ),
           },
         ]}

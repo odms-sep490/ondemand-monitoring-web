@@ -26,7 +26,6 @@ const shared: ChecklistDefinition = {
   version: 3,
   createdAt: '2026-10-05T00:00:00Z',
   updatedAt: null,
-  basePrice: 200_000,
   includedImageCount: 10,
   includedVideoCount: 1,
   usedByServiceCount: 3,
@@ -44,10 +43,8 @@ const link = (patch: Partial<ServiceChecklist> = {}): ServiceChecklist => ({
   displayOrder: 0,
   version: 4,
   checklistVersion: 3,
-  basePrice: 200_000,
   includedImageCount: 10,
   includedVideoCount: 1,
-  checklistBasePrice: 200_000,
   checklistIncludedImageCount: 10,
   checklistIncludedVideoCount: 1,
   usedByServiceCount: 3,
@@ -79,7 +76,7 @@ beforeEach(() => {
   vi.spyOn(checklistsApi, 'list').mockResolvedValue(page())
   vi.spyOn(checklistsApi, 'get').mockResolvedValue(shared)
   vi.spyOn(checklistsApi, 'update').mockResolvedValue(shared)
-  vi.spyOn(checklistsApi, 'updatePricing').mockResolvedValue(link())
+  vi.spyOn(checklistsApi, 'updateRequirements').mockResolvedValue(link())
   vi.spyOn(checklistsApi, 'template').mockResolvedValue([link()])
   vi.spyOn(checklistsApi, 'fork').mockResolvedValue(link({ checklistId: 'a2' }))
   vi.spyOn(checklistsApi, 'audits').mockResolvedValue({
@@ -131,7 +128,7 @@ beforeEach(() => {
   })
   vi.spyOn(checklistsApi, 'removeMissionTemplate').mockResolvedValue(undefined)
   vi.spyOn(catalogApi, 'listServices').mockResolvedValue([
-    { id: 's', name: 'Dịch vụ test', basePrice: 3_200_000, isActive: true },
+    { id: 's', name: 'Dịch vụ test', defaultPrice: 3_200_000, isActive: true },
   ])
   vi.spyOn(checklistPricingApi, 'defaultPrice').mockRejectedValue(
     new Error('n/a'),
@@ -140,6 +137,155 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks()
   window.location.hash = ''
+})
+
+describe('AI image assessment criteria', () => {
+  async function openEditor() {
+    render(<ChecklistCatalogPage />)
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Sửa checklist' }),
+    )
+    fireEvent.click(screen.getByRole('tab', { name: 'Yêu cầu minh chứng' }))
+  }
+
+  async function saveSharedChecklist() {
+    fireEvent.click(
+      screen.getByLabelText('Tôi hiểu thay đổi này áp dụng cho 3 dịch vụ'),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(checklistsApi.update).toHaveBeenCalledTimes(1))
+    return vi.mocked(checklistsApi.update).mock.calls[0][2]
+  }
+
+  it('keeps the evidence tab open after saving and uses saved criteria as the next baseline', async () => {
+    const criterion = 'Thấy toàn bộ mái'
+    vi.mocked(checklistsApi.update).mockResolvedValue({
+      ...shared,
+      imageAssessmentCriteria: [criterion],
+    })
+    await openEditor()
+    const dialog = screen.getByRole('dialog')
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm tiêu chí' }))
+    fireEvent.change(screen.getByLabelText('Tiêu chí 1'), {
+      target: { value: criterion },
+    })
+    await saveSharedChecklist()
+    expect(await within(dialog).findByRole('status')).toHaveTextContent(
+      'Đã lưu cấu hình checklist.',
+    )
+    expect(screen.getByRole('dialog')).toBe(dialog)
+    expect(
+      screen.getByRole('tab', { name: 'Yêu cầu minh chứng' }),
+    ).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByLabelText('Tiêu chí 1')).toBeVisible()
+    expect(screen.getByLabelText('Tiêu chí 1')).toHaveValue(criterion)
+
+    fireEvent.change(screen.getByLabelText('Số video đã bao gồm'), {
+      target: { value: '2' },
+    })
+    expect(within(dialog).queryByRole('status')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(checklistsApi.update).toHaveBeenCalledTimes(2))
+    expect(vi.mocked(checklistsApi.update).mock.calls[1][2]).not.toHaveProperty(
+      'imageAssessmentCriteria',
+    )
+    expect(await within(dialog).findByRole('status')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('validates criteria, keeps the draft through history, and saves trimmed criteria in order', async () => {
+    await openEditor()
+    const add = screen.getByRole('button', { name: 'Thêm tiêu chí' })
+    fireEvent.click(add)
+    fireEvent.click(add)
+    fireEvent.change(screen.getByLabelText('Tiêu chí 1'), {
+      target: { value: '  Thấy toàn bộ mái  ' },
+    })
+    fireEvent.click(
+      screen.getByLabelText('Tôi hiểu thay đổi này áp dụng cho 3 dịch vụ'),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Nhập tối đa 8 tiêu chí',
+    )
+    expect(checklistsApi.update).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lịch sử thay đổi' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quay lại cấu hình' }))
+    expect(screen.getByLabelText('Tiêu chí 1')).toHaveValue(
+      '  Thấy toàn bộ mái  ',
+    )
+    fireEvent.change(screen.getByLabelText('Tiêu chí 2'), {
+      target: { value: '  Mái không bị che khuất  ' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() =>
+      expect(checklistsApi.update).toHaveBeenCalledWith(
+        'a',
+        shared.content,
+        expect.objectContaining({
+          imageAssessmentCriteria: [
+            'Thấy toàn bộ mái',
+            'Mái không bị che khuất',
+          ],
+        }),
+      ),
+    )
+  })
+
+  it('preserves criteria when switching to video only', async () => {
+    vi.mocked(checklistsApi.list).mockResolvedValue(
+      page([{ ...shared, imageAssessmentCriteria: ['Thấy toàn bộ mái'] }]),
+    )
+    await openEditor()
+    expect(screen.getByLabelText('Tiêu chí 1')).toHaveValue('Thấy toàn bộ mái')
+    fireEvent.change(screen.getByLabelText('Số ảnh đã bao gồm'), {
+      target: { value: '0' },
+    })
+    expect(screen.getByLabelText('Tiêu chí 1')).toHaveValue('Thấy toàn bộ mái')
+    expect(await saveSharedChecklist()).not.toHaveProperty(
+      'imageAssessmentCriteria',
+    )
+  })
+
+  it('switches AI off without removing criteria and restores the draft when switched on', async () => {
+    vi.mocked(checklistsApi.list).mockResolvedValue(
+      page([
+        {
+          ...shared,
+          imageAssessmentEnabled: true,
+          imageAssessmentCriteria: ['Thấy toàn bộ mái'],
+        },
+      ]),
+    )
+    await openEditor()
+    const toggle = screen.getByRole('switch', {
+      name: 'Bật AI đánh giá ảnh cho checklist',
+    })
+    expect(toggle).toBeChecked()
+    fireEvent.click(toggle)
+    expect(screen.getByLabelText('Tiêu chí 1')).toHaveValue('Thấy toàn bộ mái')
+    fireEvent.click(toggle)
+    expect(screen.getByLabelText('Tiêu chí 1')).toHaveValue('Thấy toàn bộ mái')
+    fireEvent.click(toggle)
+    const payload = await saveSharedChecklist()
+    expect(payload).toHaveProperty('imageAssessmentEnabled', false)
+    expect(payload).not.toHaveProperty('imageAssessmentCriteria')
+  })
+
+  it('omits saved criteria when only other checklist settings change', async () => {
+    vi.mocked(checklistsApi.list).mockResolvedValue(
+      page([{ ...shared, imageAssessmentCriteria: ['Thấy toàn bộ mái'] }]),
+    )
+    await openEditor()
+    fireEvent.change(screen.getByLabelText('Số video đã bao gồm'), {
+      target: { value: '2' },
+    })
+    expect(await saveSharedChecklist()).not.toHaveProperty(
+      'imageAssessmentCriteria',
+    )
+  })
 })
 
 describe('Library page', () => {
@@ -234,7 +380,7 @@ describe('Library page', () => {
       await screen.findByText('Sửa nội dung dùng chung'),
     ).toBeInTheDocument()
     expect(screen.getByText(/bởi Admin An/)).toBeInTheDocument()
-    expect(screen.getByText('Giá công việc')).toBeInTheDocument()
+    expect(screen.getByText('Giá Base Checklist')).toBeInTheDocument()
     expect(screen.getByText('200000')).toBeInTheDocument()
     expect(screen.getByText('250000')).toBeInTheDocument()
     expect(checklistsApi.audits).toHaveBeenCalledWith(
@@ -271,7 +417,7 @@ describe('Service configuration page', () => {
     expect(await screen.findByText('Dùng ở 3 dịch vụ')).toBeInTheDocument()
   })
 
-  it('splits the form into a content page and a price page instead of one long scroll', async () => {
+  it('splits the form into content and evidence pages instead of one long scroll', async () => {
     render(<ServiceChecklistPage serviceId="s" />)
     fireEvent.click(await screen.findByRole('button', { name: 'Cấu hình' }))
     const dialog = await screen.findByRole('dialog')
@@ -285,24 +431,14 @@ describe('Service configuration page', () => {
     expect(within(dialog).getByLabelText(/Mô tả chi tiết/)).toHaveValue(
       'Phạm vi kiểm tra mái',
     )
-    // The price page is not on screen until it is opened.
-    expect(
-      within(dialog).getByLabelText('Giá công việc kiểm tra (VND)'),
-    ).not.toBeVisible()
+    // Evidence settings are not on screen until their tab is opened.
+    expect(within(dialog).getByLabelText('Số ảnh đã bao gồm')).not.toBeVisible()
     fireEvent.click(
-      within(dialog).getByRole('tab', { name: 'Giá và định mức' }),
+      within(dialog).getByRole('tab', { name: 'Yêu cầu minh chứng' }),
     )
-    // Both scopes of the same price sit side by side, with labels that tell them apart.
+    expect(within(dialog).getByLabelText('Số ảnh đã bao gồm')).toBeVisible()
     expect(
-      within(dialog).getByLabelText('Giá công việc kiểm tra (VND)'),
-    ).toBeVisible()
-    expect(
-      within(dialog).getByLabelText('Giá công việc kiểm tra (VND)'),
-    ).toHaveValue(200_000)
-    expect(
-      within(dialog).getByLabelText(
-        'Riêng cho dịch vụ này: Giá công việc kiểm tra (VND)',
-      ),
+      within(dialog).getByLabelText('Riêng cho dịch vụ này: Số ảnh đã bao gồm'),
     ).toHaveValue(null)
     expect(within(dialog).getByLabelText(/Mô tả chi tiết/)).not.toBeVisible()
     expect(checklistsApi.get).toHaveBeenCalledWith('a', expect.anything())
@@ -311,7 +447,9 @@ describe('Service configuration page', () => {
   it('takes the admin to the page that has the problem', async () => {
     render(<ServiceChecklistPage serviceId="s" />)
     fireEvent.click(await screen.findByRole('button', { name: 'Cấu hình' }))
-    fireEvent.click(await screen.findByRole('tab', { name: 'Giá và định mức' }))
+    fireEvent.click(
+      await screen.findByRole('tab', { name: 'Yêu cầu minh chứng' }),
+    )
     fireEvent.change(
       screen.getByLabelText('Riêng cho dịch vụ này: Số ảnh đã bao gồm'),
       {
@@ -321,14 +459,14 @@ describe('Service configuration page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(
-      screen.getByRole('tab', { name: 'Giá và định mức', selected: true }),
+      screen.getByRole('tab', { name: 'Yêu cầu minh chứng', selected: true }),
     ).toBeInTheDocument()
     // An empty content jumps back to the content page.
     fireEvent.click(screen.getByRole('tab', { name: 'Nội dung' }))
     fireEvent.change(screen.getByRole('textbox', { name: /^Nội dung/ }), {
       target: { value: '' },
     })
-    fireEvent.click(screen.getByRole('tab', { name: 'Giá và định mức' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Yêu cầu minh chứng' }))
     // The content change touches a shared checklist, so it has to be acknowledged before saving.
     fireEvent.click(
       screen.getByLabelText('Tôi hiểu thay đổi này áp dụng cho 3 dịch vụ'),
@@ -345,16 +483,14 @@ describe('Service configuration page', () => {
     render(<ServiceChecklistPage serviceId="s" />)
     fireEvent.click(await screen.findByRole('button', { name: 'Cấu hình' }))
     fireEvent.change(
-      await screen.findByLabelText(
-        'Riêng cho dịch vụ này: Giá công việc kiểm tra (VND)',
-      ),
-      { target: { value: '700000' } },
+      await screen.findByLabelText('Riêng cho dịch vụ này: Số ảnh đã bao gồm'),
+      { target: { value: '20' } },
     )
     const save = screen.getByRole('button', { name: 'Lưu' })
     expect(save).toBeEnabled()
     fireEvent.click(save)
     await waitFor(() =>
-      expect(checklistsApi.updatePricing).toHaveBeenCalledTimes(1),
+      expect(checklistsApi.updateRequirements).toHaveBeenCalledTimes(1),
     )
     expect(checklistsApi.update).not.toHaveBeenCalled()
   })
@@ -362,12 +498,9 @@ describe('Service configuration page', () => {
   it('asks for acknowledgement before a shared change and saves both parts in order', async () => {
     render(<ServiceChecklistPage serviceId="s" />)
     fireEvent.click(await screen.findByRole('button', { name: 'Cấu hình' }))
-    fireEvent.change(
-      await screen.findByLabelText('Giá công việc kiểm tra (VND)'),
-      {
-        target: { value: '900000' },
-      },
-    )
+    fireEvent.change(await screen.findByLabelText('Số video đã bao gồm'), {
+      target: { value: '5' },
+    })
     fireEvent.change(
       screen.getByLabelText('Riêng cho dịch vụ này: Số ảnh đã bao gồm'),
       { target: { value: '20' } },
@@ -379,18 +512,17 @@ describe('Service configuration page', () => {
     )
     fireEvent.click(save)
     await waitFor(() =>
-      expect(checklistsApi.updatePricing).toHaveBeenCalledTimes(1),
+      expect(checklistsApi.updateRequirements).toHaveBeenCalledTimes(1),
     )
     expect(checklistsApi.update).toHaveBeenCalledWith(
       'a',
       'Kiểm tra mái nhà',
-      'BASIC',
-      expect.objectContaining({ basePrice: 900_000 }),
+      expect.objectContaining({ includedVideoCount: 5 }),
     )
     expect(
       vi.mocked(checklistsApi.update).mock.invocationCallOrder[0],
     ).toBeLessThan(
-      vi.mocked(checklistsApi.updatePricing).mock.invocationCallOrder[0],
+      vi.mocked(checklistsApi.updateRequirements).mock.invocationCallOrder[0],
     )
   })
 

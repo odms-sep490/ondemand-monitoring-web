@@ -236,17 +236,18 @@ describe('ChecklistEditor media inputs', () => {
       return <ChecklistEditor checklist={checklist} />
     }
     render(<Harness />)
-    await screen.findByDisplayValue('Kiểm tra mái')
+    await screen.findByText('Kiểm tra mái')
     expect(
-      screen.getAllByText(
-        /Đã bao gồm: 10 ảnh · 1 video · Bổ sung: 0 ảnh · 0 video/,
-      ).length,
-    ).toBeGreaterThan(0)
-    fireEvent.change(screen.getByLabelText('Số ảnh tối thiểu 1'), {
+      screen.getAllByText('Đã bao gồm trong dịch vụ')[0].nextElementSibling,
+    ).toHaveTextContent('10 ảnh · 1 video')
+    expect(
+      screen.getAllByText('Bổ sung ngoài định mức')[0].nextElementSibling,
+    ).toHaveTextContent('Không có')
+    fireEvent.change(screen.getByLabelText('Số ảnh yêu cầu 1'), {
       target: { value: '30' },
     })
     expect(
-      await screen.findByText(/Bổ sung: 20 ảnh · 0 video/),
+      await screen.findByText('20 ảnh', { exact: true }),
     ).toBeInTheDocument()
     expect(
       screen.getByLabelText(/Chọn|select/i, { selector: '[disabled]' }),
@@ -453,6 +454,7 @@ describe('ChecklistSnapshotCard', () => {
             content: 'Kiểm tra mái phía sau',
             displayOrder: 0,
             sourceType: 'CUSTOMER_CUSTOM',
+            reviewStatus: 'ADDITIONAL',
             pricingStatus: 'ADJUSTED_AND_APPROVED',
             priceAvailable: true,
             approvedPrice: 800_000,
@@ -460,13 +462,43 @@ describe('ChecklistSnapshotCard', () => {
         ]}
       />,
     )
-    expect(screen.getByText(/Dịch vụ bổ sung: 800.000/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/Được chấp nhận · Dịch vụ bổ sung: 800.000/),
+    ).toBeInTheDocument()
     expect(screen.queryByText(/880.000/)).not.toBeInTheDocument()
+  })
+
+  it('shows a rejected decision and reason without presenting a payable amount', () => {
+    render(
+      <ChecklistSnapshotCard
+        items={[
+          {
+            id: 'custom-rejected',
+            sourceChecklistId: null,
+            content: 'Kiểm tra khu vực ngoài phạm vi',
+            displayOrder: 0,
+            sourceType: 'CUSTOMER_CUSTOM',
+            reviewStatus: 'REJECTED',
+            rejectionReason: 'Không thuộc phạm vi dịch vụ hỗ trợ',
+            pricingStatus: 'REJECTED',
+            priceAvailable: false,
+            approvedPrice: null,
+          },
+        ]}
+      />,
+    )
+
+    expect(screen.getByText('Từ chối')).toBeInTheDocument()
+    expect(
+      screen.getByText('Không thuộc phạm vi dịch vụ hỗ trợ'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/0\s?₫/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Dịch vụ bổ sung:/)).not.toBeInTheDocument()
   })
 })
 
 describe('Cost shown where the customer chooses', () => {
-  it('puts the price on each selected row and folds the explanation away', async () => {
+  it('puts the price on each selected row and shows the exact explanation', async () => {
     vi.spyOn(customerApi, 'getServiceChecklist').mockResolvedValue(template())
     vi.spyOn(checklistPricingApi, 'customerQuote').mockResolvedValue(preview)
     function Harness() {
@@ -479,9 +511,11 @@ describe('Cost shown where the customer chooses', () => {
       '.checklist-row',
     )!
     await waitFor(() => expect(row).toHaveTextContent('540.000'))
-    // The explanation is a folded section, free of internal pricing terms.
+    // The exact customer-facing formula is visible with the selected row.
     const details = container.querySelector('details.checklist-quote-details')!
     expect(details).not.toHaveAttribute('open')
+    fireEvent.click(details.querySelector('summary')!)
+    expect(details).toHaveAttribute('open')
     expect(details).not.toHaveTextContent('STANDARD')
     expect(details).not.toHaveTextContent('Hồ sơ giá')
     expect(details).not.toHaveTextContent('Đơn giá')

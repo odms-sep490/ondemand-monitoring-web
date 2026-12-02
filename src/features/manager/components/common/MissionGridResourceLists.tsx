@@ -6,6 +6,7 @@ import type {
 import { STAFF_ROLE_LABELS } from './missionDetailHelpers'
 import { missionGridCardMessages } from './MissionGridCard.messages'
 import { MissionGridDroneSprite } from './MissionGridDroneSprite'
+import { OrderIcon } from './OrderIcon'
 
 type Messages = (typeof missionGridCardMessages)['vi']
 
@@ -32,7 +33,10 @@ export function MissionGridStaffList({
   return (
     <div className="odm-mcard-res-list">
       {staffGroups.length === 0 ? (
-        <p className="odm-mission-meta odm-mcard-note">{t.staffEmpty}</p>
+        <div className="odm-mcard-empty-slot">
+          <OrderIcon name="users" size={16} />
+          <span>{t.staffEmpty}</span>
+        </div>
       ) : (
         staffGroups.map((group) => (
           <div
@@ -40,7 +44,13 @@ export function MissionGridStaffList({
             className="odm-mcard-res-item odm-mcard-res-staff-group"
           >
             <div className="odm-mcard-res-staff-main">
-              <strong>{group.staffName || t.staffUnnamed}</strong>
+              <div className="odm-mcard-staff-identity">
+                <strong>{group.staffName || t.staffUnnamed}</strong>
+                <span className="odm-mcard-staff-response">
+                  {group.assignments.every(a => a.responseStatus === 'ACCEPTED') ? t.staffAccepted
+                    : group.assignments.some(a => a.responseStatus === 'REJECTED') ? t.staffDeclined : t.staffPending}
+                </span>
+              </div>
               <div className="odm-mcard-res-role-list">
                 {group.assignments.map((item) => {
                   const roleName =
@@ -81,7 +91,10 @@ export function MissionGridDeviceList({
   return (
     <div className="odm-mcard-res-list mg-assigned-drone-list">
       {devices.length === 0 ? (
-        <p className="odm-mission-meta odm-mcard-note">{t.deviceEmpty}</p>
+        <div className="odm-mcard-empty-slot">
+          <OrderIcon name="drone" size={16} />
+          <span>{t.deviceEmpty}</span>
+        </div>
       ) : (
         devices.map((dev, idx) => (
           <div

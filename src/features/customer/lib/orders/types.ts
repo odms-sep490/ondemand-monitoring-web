@@ -116,7 +116,7 @@ export type OrderDetailView = OrderRow & {
   latitude: number | null
   longitude: number | null
   rejectReason: string | null
-  requestedUpdateScope: 'LOCATION' | 'ADDITIONAL_INFORMATION' | null
+  requestedUpdateScope: 'LOCATION' | 'ADDITIONAL_INFORMATION' | 'CHECKLIST' | null
   reviewByName: string | null
   reviewAt: string | null
   updatedAt: string | null

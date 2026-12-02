@@ -44,6 +44,7 @@ export function readOrderChecklistSnapshot(
         !(
           ['IMAGE', 'VIDEO', 'IMAGE_AND_VIDEO', 'IMAGE_OR_VIDEO'] as const
         ).includes(entry.requiredEvidenceType as RequiredEvidenceType)) ||
+      (entry.reviewStatus != null && !['PENDING', 'INCLUDED', 'ADDITIONAL', 'DUPLICATE', 'REJECTED'].includes(entry.reviewStatus as string)) ||
       (entry.displayOrder as number) < 0
     )
       return fail()
@@ -67,6 +68,9 @@ export function readOrderChecklistSnapshot(
       displayOrder: entry.displayOrder as number,
       sourceChecklistId: entry.sourceChecklistId as string | null,
       sourceType: entry.sourceType,
+      ...(entry.reviewStatus == null ? {} : { reviewStatus: entry.reviewStatus as NonNullable<OrderChecklistSnapshot['reviewStatus']> }),
+      ...(typeof entry.duplicateOfItemId === 'string' || entry.duplicateOfItemId === null ? { duplicateOfItemId: entry.duplicateOfItemId } : {}),
+      ...(typeof entry.duplicateOfItemContent === 'string' || entry.duplicateOfItemContent === null ? { duplicateOfItemContent: entry.duplicateOfItemContent } : {}),
       ...(entry.minimumEvidenceCount === undefined
         ? {}
         : { minimumEvidenceCount: entry.minimumEvidenceCount as number }),
@@ -88,4 +92,9 @@ export function readOrderChecklistSnapshot(
     checklistItems: items,
     checklistSnapshotAt: timestamp as string | null,
   }
+}
+
+/** Commercially excluded requests remain visible in the Order, but never become mission work. */
+export function isExecutableOrderChecklist(item: Pick<OrderChecklistSnapshot, 'reviewStatus'>): boolean {
+  return item.reviewStatus !== 'DUPLICATE' && item.reviewStatus !== 'REJECTED'
 }
