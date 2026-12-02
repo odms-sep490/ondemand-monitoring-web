@@ -207,7 +207,8 @@ export function useOrderChecklist(
   else if (
     selected.some(
       (row) =>
-        row.includedImageCount + row.includedVideoCount > 0 &&
+        (row.sourceChecklistId === null ||
+          row.includedImageCount + row.includedVideoCount > 0) &&
         row.requestedImageCount + row.requestedVideoCount < 1,
     )
   )
