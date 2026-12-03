@@ -285,7 +285,7 @@ describe('CustomerDeliveryPanel', () => {
       }),
     )
     fireEvent.change(
-      screen.getByLabelText('Note for this checklist item (required)'),
+      screen.getByLabelText('Requested changes'),
       { target: { value: 'Missing images.' } },
     )
     fireEvent.click(

@@ -9,10 +9,11 @@ import { PageHeader } from '../../../../shared/components/ui'
 import { NoFlyZonesTab } from './components/NoFlyZonesTab'
 import { PolicyTab } from './components/PolicyTab'
 import { BaseChecklistPricingTab } from './components/BaseChecklistPricingTab'
+import { CustomerAddedChecklistPricingTab } from './components/CustomerAddedChecklistPricingTab'
 import { baseChecklistPricingApi } from '../../api/baseChecklistPricingApi'
 import { operatingConfigPageMessages } from './OperatingConfigPage.messages'
 
-type Tab = 'policy' | 'pricing' | 'nfz' | 'criteria'
+type Tab = 'policy' | 'pricing' | 'customPricing' | 'nfz' | 'criteria'
 
 export function OperatingConfigPage() {
   const { t } = useI18n(operatingConfigPageMessages)
@@ -29,7 +30,8 @@ export function OperatingConfigPage() {
 
   const counts: Record<Tab, number> = {
     criteria: 0,
-    policy: 0,
+    customPricing: 0,
+    policy: (policyData?.items.length ?? 0) + (weightsData?.items.length ?? 0),
     nfz: nfzData?.items.length ?? 0,
     pricing: pricingData?.length ?? 0,
   }
@@ -37,6 +39,7 @@ export function OperatingConfigPage() {
     { key: 'criteria', label: 'Tiêu chí duyệt đơn' },
     { key: 'policy', label: t.policyTab },
     { key: 'pricing', label: 'Định giá' },
+    { key: 'customPricing', label: t.customPricingTab },
     { key: 'nfz', label: t.nfzTab },
   ]
 
@@ -58,7 +61,7 @@ export function OperatingConfigPage() {
             className={`adm-tab${tab === item.key ? ' is-active' : ''}`}
           >
             {item.label}
-            {(item.key === 'pricing' || item.key === 'nfz') && (
+            {item.key !== 'criteria' && item.key !== 'customPricing' && (
               <span className="adm-tab-count odm-mono">{counts[item.key]}</span>
             )}
           </button>
@@ -67,6 +70,7 @@ export function OperatingConfigPage() {
       {tab === 'criteria' && <OrderCriteriaTab />}
       {tab === 'policy' && <PolicyTab />}
       {tab === 'pricing' && <BaseChecklistPricingTab />}
+      {tab === 'customPricing' && <CustomerAddedChecklistPricingTab />}
       {tab === 'nfz' && <NoFlyZonesTab />}
     </div>
   )

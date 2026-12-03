@@ -58,6 +58,23 @@ describe('legacy evidence queue', () => {
     })
   })
 
+  it('checks ownership after resolving a local capture to its backend id', async () => {
+    vi.spyOn(checklistExecutionApi, 'getMissionChecklistExecutions').mockResolvedValue({
+      executions: [{ id: 'other', evidence: [{ mediaId: 'backend' }] }],
+    } as never)
+    const attach = vi.spyOn(checklistEvidenceApi, 'batch')
+    const move = vi.spyOn(checklistEvidenceApi, 'transfer')
+    const missionId = crypto.randomUUID()
+    const upload: EvidenceTransfer = async (_, prepared) => prepared('backend')
+    const { result } = renderHook(() => useMissionEvidenceQueue(missionId, upload))
+    await act(async () => {
+      await expect(result.current.addAndWait({ id: 'e', version: 1 } as MissionChecklistExecution,
+        [candidate('owned')])).rejects.toMatchObject({ code: 'EVIDENCE_ALREADY_ATTACHED' })
+    })
+    expect(attach).not.toHaveBeenCalled()
+    expect(move).not.toHaveBeenCalled()
+  })
+
   it('rejects addAndWait when the transfer fails', async () => {
     const missionId = crypto.randomUUID()
     const transfer = vi.fn<EvidenceTransfer>(async () => {

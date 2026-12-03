@@ -161,21 +161,23 @@ function OrderPlanningWorkspace({
           correction.items.some((item) => !item.orderChecklistItemId)
         )
           throw new Error(reworkT.internalUnavailable)
-        await inspectionCorrectionApi.ensureDraft(
-          inspectionContext.sourceMissionId,
-          inspectionContext.correctionId,
-          signal,
-        )
+        if (!correction.supplementalMissionId) {
+          await inspectionCorrectionApi.ensureDraft(
+            inspectionContext.sourceMissionId,
+            inspectionContext.correctionId,
+            signal,
+          )
           ;[plan, missions] = await Promise.all([
             planningApi.getExecutionPlan(orderId, signal),
             planningApi.getOrderMissions(orderId, signal),
           ])
-        correction = (
-          await inspectionCorrectionApi.list(
-            inspectionContext.sourceMissionId,
-            signal,
-          )
-        ).find((row) => row.id === inspectionContext.correctionId)!
+          correction = (
+            await inspectionCorrectionApi.list(
+              inspectionContext.sourceMissionId,
+              signal,
+            )
+          ).find((row) => row.id === inspectionContext.correctionId)!
+        }
         const sourceMission =
           missions.find(
             (m) => m.id === inspectionContext.sourceMissionId,
@@ -226,14 +228,18 @@ function OrderPlanningWorkspace({
           revisionCase.orderId !== orderId
         )
           throw new Error(reworkT.reworkUnavailable)
-        if (revisionCase.active && revisionCase.status === 'OPEN') {
+        const missingReworkDraft = revisionCase.items.some(item =>
+          item.scopeDecision === 'IN_SCOPE' && item.strategy === 'REWORK' &&
+          item.status === 'IN_PROGRESS' && !item.assignedReworkMissionId,
+        )
+        if (revisionCase.active && revisionCase.status === 'OPEN' && missingReworkDraft) {
           await deliveryApi.managerEnsureReworkDrafts(reworkCaseId, signal)
-        }
           ;[plan, missions, revisionCase] = await Promise.all([
             planningApi.getExecutionPlan(orderId, signal),
             planningApi.getOrderMissions(orderId, signal),
             deliveryApi.managerGetRevisionCaseById(orderId, reworkCaseId, signal),
           ])
+        }
         if (
           !revisionCase ||
           revisionCase.caseId !== reworkCaseId ||

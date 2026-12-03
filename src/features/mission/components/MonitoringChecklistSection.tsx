@@ -144,6 +144,7 @@ export function monitoringErrorMessage(error: unknown) {
     if (error.code === 'CHECKLIST_EXECUTION_TRANSITION_INVALID')
       return t.transitionInvalid
     if (error.code === 'MISSION_STATUS_INVALID') return t.missionChanged
+    if (error.code === 'EVIDENCE_MEDIA_QUANTITY_NOT_MET') return getLanguage() === 'vi' ? 'Chưa đủ ảnh/video riêng biệt. Hãy chụp/quay và gắn bổ sung trước khi hoàn tất nhiệm vụ.' : 'Capture and attach enough distinct evidence files before finishing.'
     if (error.code === 'CHECKLIST_NOT_READY')
       return error.message.includes('EVIDENCE_TYPE_NOT_ELIGIBLE')
         ? t.typeMismatch
@@ -312,10 +313,16 @@ function MonitoringChecklistContent({
     (item.customerSelectionEditable ??
       (canAssess && canSelectForCustomer && !locked))
   const editable = canEditExecution || canEditAssessment
-  const rows = [...(data?.executions ?? [])].sort(
+  const evidenceShortfalls = new Set(data?.evidenceQuantity?.checklists.map(row => row.checklistId) ?? [])
+  const evidenceStage = hideAssessment || (canExecute || canAttach) && !canAssess && !canSelectForCustomer
+  const rows = [...(data?.executions ?? [])].map(row => evidenceStage && evidenceShortfalls.has(row.orderChecklistItemId) ? {
+    ...row, evidenceReady: false, evidenceRequirementSatisfied: false,
+    blockingReasons: [...(row.blockingReasons ?? []), 'EVIDENCE_MEDIA_QUANTITY_NOT_MET' as const],
+  } : row).sort(
     (a, b) => a.displayOrder - b.displayOrder || a.id.localeCompare(b.id),
   )
-  const displayStatus = (row: MissionChecklistExecution): ChecklistExecutionStatus => completionReadiness
+  const displayStatus = (row: MissionChecklistExecution): ChecklistExecutionStatus => evidenceStage && evidenceShortfalls.has(row.orderChecklistItemId)
+    ? 'IN_PROGRESS' : completionReadiness
     ? completionReadiness[row.id] === true && row.evidenceReady === true && row.executionStatus === 'COMPLETED'
       ? 'COMPLETED' : 'IN_PROGRESS'
     : row.executionStatus
@@ -440,7 +447,7 @@ function MonitoringChecklistContent({
                   : tone === 'is-unable'
                     ? { label: t.nonCompliant, className: 'is-danger' }
                     : null
-                : executionBadge(item.executionStatus)
+                : executionBadge(displayStatus(item))
               const evidenceSummary = item.fulfilledByMissionId ? null : checklistEvidenceSummary(item)
               return (
                 <li
@@ -519,6 +526,7 @@ function MonitoringChecklistContent({
                       />
                       <ChecklistEvidencePanel
                         rejection={evidenceRejections?.[item.id]}
+                      selectionRows={rows}
                       inspectionView={assessmentOnly || canAssess || canSelectForCustomer}
                       canSelectForCustomer={canEditCustomerSelection(item)}
                       refreshing={loading || Boolean(error)}
@@ -732,7 +740,7 @@ function MonitoringChecklistContent({
                 : tone === 'is-unable'
                   ? { label: t.nonCompliant, className: 'is-danger' }
                   : null
-              : executionBadge(item.executionStatus)
+              : executionBadge(displayStatus(item))
             const evidenceSummary = item.fulfilledByMissionId ? null : checklistEvidenceSummary(item)
             return (
               <li
@@ -790,6 +798,7 @@ function MonitoringChecklistContent({
                     />
                     <ChecklistEvidencePanel
                       rejection={evidenceRejections?.[item.id]}
+                      selectionRows={rows}
                       inspectionView={assessmentOnly || canAssess || canSelectForCustomer}
                         canSelectForCustomer={canEditCustomerSelection(item)}
                         refreshing={loading || Boolean(error)}
@@ -851,7 +860,10 @@ function ChecklistExecutionItem({
   assessmentOnly?: boolean
   completeOnAssessment?: boolean
 }) {
-  const editable = canExecute || canAssess
+  const canChangeStatus = allowedExecutionStatuses(item.executionStatus, rejected).some(
+    next => next !== item.executionStatus && (!completionOnly || next === 'COMPLETED'),
+  )
+  const editable = canAssess || (canExecute && (!completionOnly || canChangeStatus))
   const [editing, setEditing] = useState(false)
   const [base, setBase] = useState(item)
   const [status, setStatus] = useState(item.executionStatus)
@@ -1000,7 +1012,7 @@ function ChecklistExecutionItem({
           </header>
         )}
         {error && error !== 'assessmentReasonRequired' && (
-          <p role="alert">
+          <p className="mc-feedback" role="alert">
             {typeof error === 'string'
               ? t[error]
               : monitoringErrorMessage(error.cause)}
@@ -1141,9 +1153,12 @@ function ChecklistExecutionItem({
                   </label>
                 )}
               {conflict && (
-                <button type="button" className="odm-btn" onClick={reset}>
-                  {t.loadLatest}{' '}
-                </button>
+                <div className="mc-conflict">
+                  <span>{t.loadLatestHint}</span>
+                  <button type="button" className="odm-btn mc-reload" onClick={reset}>
+                    {t.loadLatest}
+                  </button>
+                </div>
               )}
               <div className="mc-form-actions">
                 <button
@@ -1205,7 +1220,7 @@ function ChecklistExecutionItem({
         </small>
       )}
       {error && error !== 'assessmentReasonRequired' && (
-        <p role="alert">
+        <p className="mc-feedback" role="alert">
           {typeof error === 'string'
             ? t[error]
             : monitoringErrorMessage(error.cause)}
@@ -1297,9 +1312,12 @@ function ChecklistExecutionItem({
               </label>
             )}
             {conflict && (
-              <button type="button" className="odm-btn" onClick={reset}>
-                {t.loadLatest}{' '}
-              </button>
+              <div className="mc-conflict">
+                  <span>{t.loadLatestHint}</span>
+                  <button type="button" className="odm-btn mc-reload" onClick={reset}>
+                    {t.loadLatest}
+                  </button>
+                </div>
             )}
             <div className="monitoring-actions">
               <button

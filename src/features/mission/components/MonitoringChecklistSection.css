@@ -906,3 +906,26 @@
 .mc-fulfillment-history { padding: 12px 14px; border: 1px solid var(--ui-border, #e2e8f0); border-radius: 9px; }
 .mc-fulfillment-history > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--ui-text-2, #64748b); }
 .mc-fulfillment-history > p { margin: 12px 0; font-size: 12px; line-height: 1.6; color: var(--ui-text-2, #64748b); }
+
+.monitoring-item .mc-feedback {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.mc-conflict {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.mc-conflict span { font-size: 12px; line-height: 1.5; color: #64748b; }
+.mc-conflict .mc-reload { min-height: 34px; white-space: normal; text-align: left; }

@@ -1,6 +1,7 @@
 import { defineMessages } from '../../../../shared/i18n'
 export const missionResultActionsMessages = defineMessages({
   vi: {
+    distinctEvidence: 'Chưa đủ ảnh/video riêng biệt. Hãy chụp/quay và gắn bổ sung trước khi hoàn tất nhiệm vụ.',
     verifying: 'Đang xác nhận danh mục kiểm tra và quyền thao tác.',
     remaining: (count: number) => `Còn ${count} mục danh mục kiểm tra chưa hoàn tất.`,
     unableReason: 'Cần bổ sung lý do cho mục không thể xác minh.',
@@ -43,6 +44,7 @@ export const missionResultActionsMessages = defineMessages({
       'Không thể thực hiện thao tác. Dữ liệu mới đang được cập nhật; vui lòng kiểm tra và thử lại.',
   },
   en: {
+    distinctEvidence: 'Capture and attach enough distinct evidence files before finishing the mission.',
     verifying: 'Checking checklist data and permissions.',
     remaining: (count: number) => `${count} checklist item(s) are incomplete.`,
     unableReason: 'Provide a reason for items that cannot be verified.',

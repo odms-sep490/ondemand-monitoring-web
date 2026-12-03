@@ -102,11 +102,11 @@ export function useMissionActions({
             : 'Phải gắn checklist trước khi có thể hoàn thành chuyến bay.',
         )
       }
-      if (!checklist.readyForSubmission) {
+      if (checklist.evidenceQuantity?.ready === false || !checklist.readyForSubmission) {
         throw new Error(
           getLanguage() === 'en'
-            ? 'Complete every checklist item and upload all required evidence before finishing the flight.'
-            : 'Hãy hoàn thành từng mục checklist và tải đủ ảnh evidence bắt buộc trước khi hoàn thành chuyến bay.',
+            ? 'Complete every checklist item and attach enough distinct validated images/videos before finishing the flight.'
+            : 'Hãy hoàn thành checklist, tải lên và gắn đủ ảnh/video riêng biệt trước khi hoàn thành chuyến bay.',
         )
       }
       await missionApi.markReturning(missionId)

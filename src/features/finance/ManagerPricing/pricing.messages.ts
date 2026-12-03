@@ -82,7 +82,7 @@ export const pricingMessages = defineMessages({
     remainingToReview: (n: number) =>
       `Còn ${n} nội dung cần xem xét trước khi duyệt.`,
     adjustmentReasonLabel: 'Lý do điều chỉnh giá',
-    adjustmentReasonHint: (min: number) => `(bắt buộc, ít nhất ${min} ký tự)`,
+    adjustmentReasonHint: (min: number) => ` (bắt buộc, ít nhất ${min} ký tự)`,
     adjustmentReasonOptionalHint: ' (không bắt buộc)',
     reasonCounter: (length: number, min: number) =>
       `${length}/${min} ký tự tối thiểu`,
@@ -113,7 +113,7 @@ export const pricingMessages = defineMessages({
     loadingQuote: 'Đang tải báo giá...',
 
     breakdownAria: 'Chi tiết giá hệ thống',
-    breakdownTitle: (count: number) => `Chi tiết giá hệ thống · ${count} dòng`,
+    breakdownTitle: (count: number) => `Chi tiết giá hệ t , I need internet.hống · ${count} dòng`,
     breakdownFallbackName: 'Nội dung',
     breakdownOrderLevel: 'Theo đơn hàng',
 

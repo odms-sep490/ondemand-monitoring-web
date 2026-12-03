@@ -43,3 +43,11 @@ describe('customer selection API', () => {
     )
   })
 })
+
+it('posts the versioned transfer and accepts an empty success response', async () => {
+  vi.mocked(apiRequest).mockResolvedValueOnce(undefined)
+  const body = { mediaId: 'media', sourceExecutionId: 'a', targetExecutionId: 'b',
+    sourceExpectedVersion: 4, targetExpectedVersion: 7 }
+  await expect(checklistEvidenceApi.transfer('m/1', body)).resolves.toBeUndefined()
+  expect(apiRequest).toHaveBeenLastCalledWith('/api/missions/m%2F1/checklist-evidence/transfer', { method: 'POST', body })
+})

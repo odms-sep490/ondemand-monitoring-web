@@ -47,6 +47,7 @@ it('exposes customer revisions and supplemental drafts even before the order pla
   expect(within(source).getByRole('link', { name: 'Xử lý yêu cầu' })).toHaveAttribute('href', '#portal/manager/missions/source/detail?tab=result&revision=case')
   const child = screen.getByText('MS-CHILD').closest('tr')!
   expect(within(child).getByRole('link', { name: 'Lập kế hoạch' })).toHaveAttribute('href', '#portal/manager/orders/order/inspection/source/correction')
+  expect(within(child).queryByRole('link', { name: 'Tiếp tục thiết lập' })).not.toBeInTheDocument()
   expect(plan).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Cần xử lý' }))
   await waitFor(() => expect(screen.queryByText('MS-OTHER')).not.toBeInTheDocument())

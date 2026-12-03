@@ -265,10 +265,10 @@
   display: none;
 }
 .image-content-assessment__result {
-  padding: 12px;
   border: 1px solid var(--bd, #dce4ef);
-  border-radius: 8px;
-  background: var(--sf2, #f4f7fb);
+  border-radius: 12px;
+  background: var(--sf, #fff);
+  overflow: hidden;
   overflow-wrap: anywhere;
   font-size: 13px;
 }
@@ -277,21 +277,61 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 16px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--bd, #dce4ef);
+  background: var(--sf2, #f4f7fb);
 }
-.image-content-assessment__verdict .ant-tag {
+.image-content-assessment__result .ant-tag { margin: 0; flex-shrink: 0; }
+.image-content-assessment__result ul.image-content-assessment__criteria {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  list-style: none;
+}
+.image-content-assessment__criteria .image-content-assessment__criterion {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--bd, #dce4ef);
+  border-radius: 9px;
+}
+.image-content-assessment__criterion-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.image-content-assessment__criterion p.image-content-assessment__criterion-label {
   margin: 0;
+  max-width: 90ch;
+  color: var(--tx, #172b4d);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.65;
 }
-.image-content-assessment__result ul {
-  padding-left: 20px;
-}
-.image-content-assessment__result li {
+.image-content-assessment__observation {
+  margin-top: 12px;
   padding-top: 10px;
-  line-height: 1.5;
+  border-top: 1px solid var(--bd, #e2e8f0);
 }
-.image-content-assessment__result li div {
+.image-content-assessment__observation > span {
+  display: block;
+  margin-bottom: 4px;
   color: var(--tx3, #64748b);
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.image-content-assessment__observation p {
+  max-width: 100ch;
+  color: var(--tx2, #475569);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.65;
+}
+@media (max-width: 600px) {
+  .image-content-assessment__criterion-heading { flex-direction: column-reverse; gap: 8px; }
+  .image-content-assessment__result ul.image-content-assessment__criteria { padding: 10px; gap: 10px; }
+  .image-content-assessment__criteria .image-content-assessment__criterion { padding: 12px; }
 }
 @media (max-width: 600px) {
   .image-content-assessment__controls {

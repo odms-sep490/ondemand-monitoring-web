@@ -364,7 +364,8 @@ describe('inspector delivery suggestions', () => {
     pending.resolve(assessment)
     expect(await screen.findByText('Content assessment')).toBeVisible()
     expect(screen.getByText('Uncertain')).toBeVisible()
-    expect(screen.getByText('Viewing angle · Mismatch')).toBeVisible()
+    expect(screen.getByText('Viewing angle')).toBeVisible()
+    expect(screen.getByText('Mismatch')).toBeVisible()
     expect(
       screen
         .getByText(assessment.criteria[0].observation)
@@ -1137,4 +1138,15 @@ it('localizes the read-only gallery in English without delivery controls', () =>
   expect(
     screen.queryByRole('button', { name: 'Save customer selection' }),
   ).toBeNull()
+})
+
+
+it('keeps duplicate-delivery conflicts recoverable without locking the unchanged checklist version', async () => {
+  vi.spyOn(checklistEvidenceApi,'selectForCustomer').mockRejectedValue(new ApiError('duplicate',
+    {status:409,code:'CUSTOMER_MEDIA_ALREADY_SELECTED',method:'PUT',path:'/'}))
+  render(<CustomerEvidenceSelection missionId="m" item={{...item,evidence:[evidence('one')]}} refresh={vi.fn()} />)
+  fireEvent.click(screen.getByRole('checkbox'))
+  fireEvent.click(screen.getByRole('button',{name:'Lưu lựa chọn gửi khách hàng'}))
+  await screen.findByText(/Không thể lưu lựa chọn/)
+  expect(screen.getByRole('checkbox')).toBeEnabled()
 })

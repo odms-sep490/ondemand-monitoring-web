@@ -12,9 +12,8 @@ export function PriceDifference({
   /** Suggested price bounds; null when the policy limits are unknown. */
   range: { min: number; max: number } | null
 }) {
-  const { t, locale } = useI18n(pricingMessages)
+  const { t } = useI18n(pricingMessages)
   const difference = proposed - system
-  const percent = system === 0 ? null : (difference / system) * 100
   const sign = difference > 0 ? '+' : ''
   const outside =
     range !== null &&
@@ -26,11 +25,6 @@ export function PriceDifference({
         {t.differenceLabel}
         {sign}
         {formatVnd(difference)}
-        {percent == null
-          ? ''
-          : ` (${percent > 0 ? '+' : ''}${percent.toLocaleString(locale, {
-              maximumFractionDigits: 4,
-            })}%)`}
       </small>
       {range && (
         <small

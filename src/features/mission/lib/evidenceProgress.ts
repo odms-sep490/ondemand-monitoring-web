@@ -44,7 +44,7 @@ export function evidenceCountLabel(item: Progress, lang: Language = getLanguage(
     const minimumVideos = item.minimumVideoCount ?? 0
     const counts = [
       imageCount !== 0 || minimumImages !== 0
-        ? `${lang === 'vi' ? 'ảnh' : 'images'} ${imageCount}/${minimumImages}`
+        ? `${lang === 'vi' ? 'Ảnh' : 'Images'} ${imageCount}/${minimumImages}`
         : '',
       videoCount !== 0 || minimumVideos !== 0
         ? `video ${videoCount}/${minimumVideos}`
