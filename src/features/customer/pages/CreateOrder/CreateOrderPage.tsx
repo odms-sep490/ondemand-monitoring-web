@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ErrorState, LoadingState } from '../../components/common/StateView'
 import { Modal } from '../../components/common/ui'
 import { useI18n } from '../../../../shared/i18n'
-import { customerHref } from '../../routes'
+import { clearStoredDraft } from '../../lib/createOrder/draftStorage'
 import { ConfirmSubmitModal } from './components/ConfirmSubmitModal'
 import { CreatedSuccess } from './components/CreatedSuccess'
 import { ContentStep } from './components/ContentStep'
@@ -32,10 +32,21 @@ import type { Step } from '../../lib/createOrder/types'
 
 /** Customer wizard: service, location, content, site details, schedule, then confirmation. */
 export function CreateOrderPage() {
+  const [draftVersion, setDraftVersion] = useState(0)
+
+  function restartDraft() {
+    clearStoredDraft()
+    setDraftVersion((version) => version + 1)
+  }
+
+  return <CreateOrderDraft key={draftVersion} onRestart={restartDraft} />
+}
+
+function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
   const pageRef = useRef<HTMLDivElement>(null)
   const confirmTriggerRef = useRef<HTMLElement | null>(null)
-  const leaveTriggerRef = useRef<HTMLButtonElement | null>(null)
-  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false)
+  const restartTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const [restartConfirmOpen, setRestartConfirmOpen] = useState(false)
   const { t } = useI18n(createOrderPageMessages)
   const { f, meta, wizard, submit, service, time, checklist } =
     useCreateOrderWizard()
@@ -96,23 +107,19 @@ export function CreateOrderPage() {
     })
   }
 
-  function openLeaveConfirmation() {
+  function openRestartConfirmation() {
     const activeElement = document.activeElement
-    leaveTriggerRef.current =
+    restartTriggerRef.current =
       activeElement instanceof HTMLButtonElement ? activeElement : null
-    setLeaveConfirmOpen(true)
+    setRestartConfirmOpen(true)
   }
 
-  function closeLeaveConfirmation() {
-    setLeaveConfirmOpen(false)
+  function closeRestartConfirmation() {
+    setRestartConfirmOpen(false)
     window.requestAnimationFrame(() => {
-      const trigger = leaveTriggerRef.current
+      const trigger = restartTriggerRef.current
       if (trigger?.isConnected && !trigger.disabled) trigger.focus()
     })
-  }
-
-  function leaveCreateOrder() {
-    window.location.hash = customerHref({ screen: 'orders' })
   }
 
   useEffect(() => {
@@ -152,7 +159,7 @@ export function CreateOrderPage() {
         summary={stepTwoSummary}
         cancelLabel={t.cancel}
         cancelDisabled={submit.submitting}
-        onCancel={openLeaveConfirmation}
+        onCancel={openRestartConfirmation}
         onBack={wizard.back}
         onNext={wizard.next}
         onSubmit={openSubmitConfirmation}
@@ -364,25 +371,25 @@ export function CreateOrderPage() {
         />
       )}
 
-      {leaveConfirmOpen && (
+      {restartConfirmOpen && (
         <Modal
-          title={t.leaveConfirmTitle}
-          subtitle={t.leaveConfirmSubtitle}
+          title={t.restartConfirmTitle}
+          subtitle={t.restartConfirmSubtitle}
           width={440}
-          onClose={closeLeaveConfirmation}
+          onClose={closeRestartConfirmation}
           footer={
             <>
-              <Button onClick={closeLeaveConfirmation}>
-                {t.stayOnRequest}
+              <Button onClick={closeRestartConfirmation}>
+                {t.keepDraft}
               </Button>
-              <Button type="primary" onClick={leaveCreateOrder}>
-                {t.leaveRequest}
+              <Button type="primary" onClick={onRestart}>
+                {t.restartRequest}
               </Button>
             </>
           }
         >
           <p className="co-notice is-info" role="note">
-            {t.leaveConfirmBody}
+            {t.restartConfirmBody}
           </p>
         </Modal>
       )}

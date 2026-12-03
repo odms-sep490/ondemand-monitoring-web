@@ -50,6 +50,7 @@ import {
 import {
   VoiceActionIdempotencyGuard,
   analyzeUtteranceV10,
+  normalizeVietnamese,
 } from '../../../lib/createOrder/v10VoiceIntelligence'
 import {
   createProactiveMemory,
@@ -60,8 +61,10 @@ import {
   type ActiveFieldContextV16,
 } from '../../../lib/createOrder/mimiV16/activeFieldContextV16'
 import { runMimiV16Turn } from '../../../lib/createOrder/mimiV16/mimiOrchestratorV16'
+import { detectMimiContextIntent } from '../../../lib/createOrder/mimiContextIntent'
 import { captureApplicationStateV20 } from '../../../lib/createOrder/mimiV20/workflowRegistryV20'
 import {
+  computeNextQuestionV20,
   createMimiV20SessionState,
   runMimiV20Turn,
   runWorkflowGuardV20,
@@ -207,6 +210,7 @@ export function MiMiFloatingVoiceAgent({
   const idempotencyRef = useRef(new VoiceActionIdempotencyGuard(5000))
   const proactiveMemoryRef = useRef(createProactiveMemory(true))
   const mimiV16ContextRef = useRef<ActiveFieldContextV16 | null>(null)
+  const awaitingMapAdvanceRef = useRef(false)
   const v20SessionRef = useRef(createMimiV20SessionState())
   const previousServiceRef = useRef<{ id: string; name: string } | null>(null)
   const sessionIdRef = useRef<string | null>(null)
@@ -369,18 +373,7 @@ export function MiMiFloatingVoiceAgent({
         const lastAssistant = [...msgs].reverse().find((m) => m.role === 'assistant' && m.content)
         if (lastAssistant?.content) return { reply: lastAssistant.content.trim(), draftPatch }
       } catch {
-        // Fallback to public landing support LLM when order-conversation LLM is unavailable
-        try {
-          const pub = await apiRequest<{ reply?: string }>('/api/public/assistant/chat', {
-            method: 'POST',
-            body: { message: userText, lang: 'vi', history: [] },
-            signal: ac.signal,
-            timeoutMs: 18_000,
-          })
-          if (pub?.reply) return { reply: pub.reply.trim(), draftPatch }
-        } catch {
-          // Both LLM backends unreachable
-        }
+        // Keep an unavailable order assistant inside the current workflow.
       }
       return {
         reply: 'Dạ hiện tại máy chủ AI tư vấn đang bận một chút á. Bạn vẫn có thể nói lệnh trực tiếp như "chọn kiểm tra nhà xưởng", "mô tả là..." để MiMi điền giúp ngay trên trang nha!',
@@ -603,9 +596,51 @@ export function MiMiFloatingVoiceAgent({
         }
       }
 
+      const currentQuestion = computeNextQuestionV20(captureApplicationStateV20({
+        stateVersion: v20SessionRef.current.stateVersion,
+        step: cur.step,
+        form: cur.form,
+        services: cur.services,
+        checklistValid: cur.checklistValid,
+        skippedOptionalFields: v20SessionRef.current.skippedOptionalFields,
+      }))
+      const intentHint = detectMimiContextIntent(spoken, cur.step, currentQuestion.nextField)
+      const mapCommand = normalizeVietnamese(spoken)
+      const contactCommand = cur.step === 4 && (
+        /^(?:chuyen|qua|sang|quay lai)\b/.test(mapCommand) &&
+        !/\b(?:buoc|truoc|sau|tiep)\b/.test(mapCommand)
+      )
+      const phoneDigits = mapCommand.replace(/[\s.+()-]/g, '')
+      const partialPhone = cur.step === 4 && (
+        /^\d{1,8}$/.test(phoneDigits) ||
+        (/\b(?:doc|noi|nhap) so dien thoai\b/.test(mapCommand) && !/\d/.test(mapCommand))
+      )
+      const mapDone = /\b(?:da |vua )?(?:chon|ve|khoanh)(?: (?:diem|vi tri|vung|khu vuc))? xong\b|\b(?:xong roi|hoan tat|kiem tra (?:lai |giup )?(?:ban do|vi tri|vung))\b/.test(mapCommand)
+      const mapHelp = /\b(?:cach|huong dan|lam sao|the nao)\b.*\b(?:chon|ve|khoanh|ban do)\b/.test(mapCommand)
+      const mapNext = /^(?:(?:cho |giup )?(?:minh |toi |con |em )?)?(?:tiep tuc|tiep theo|sang buoc (?:sau|3|ba)|qua buoc (?:sau|3|ba)|chuyen sang buoc (?:sau|3|ba))(?: (?:di|nhe|nha|a))?$/.test(mapCommand)
+      const mapConfirmed = awaitingMapAdvanceRef.current &&
+        /^(?:ok(?:ay)?|vang|da(?: vang)?|dong y|duoc(?: roi)?|co|uh|u)(?: (?:nhe|nha|a))?$/.test(mapCommand)
+      awaitingMapAdvanceRef.current = false
+
       try {
-        // 1. Explicit Undo (uses DraftHistory snapshot)
-        if (v10.intent === 'UNDO') {
+        if (contactCommand || (intentHint === 'clarify_navigation' && !/\b(?:buoc|ten|lien he)\b/.test(mapCommand))) {
+          reply = `MiMi chưa rõ bạn muốn chuyển sang bước nào. ${currentQuestion.question}`
+        } else if (partialPhone || (intentHint === 'clarify_phone' && !/\d/.test(mapCommand))) {
+          reply = 'MiMi chưa nghe đủ số điện thoại. Bạn đọc lại toàn bộ số của người liên hệ, bắt đầu từ số 0, hoặc nhập trực tiếp vào ô Số điện thoại nhé.'
+        } else if (cur.step === 2 && (mapDone || mapHelp || mapNext || mapConfirmed || (intentHint === 'map_review' && !/\b(?:tim|doi|ban kinh|met|ha)\b|\d/.test(mapCommand)))) {
+          const locationConfirmed = cur.form.locationStatus === 'confirmed' && Boolean(cur.form.locationConfirmedAt)
+          if (!locationConfirmed) {
+            reply = 'Bạn nhập địa chỉ rồi bấm Tìm vị trí và chọn kết quả, hoặc bấm Chọn trên bản đồ rồi chạm vào điểm cần giám sát. Chọn xong, bạn khoanh vùng giám sát nhé.'
+          } else if (!cur.stepValidity[2]) {
+            reply = 'Ở mục Khoanh vùng giám sát, chọn Tự vẽ vùng, Đa giác, Chữ nhật hoặc Hình tròn rồi vẽ trực tiếp trên bản đồ. Hãy để điểm đã chọn nằm trong vùng và kiểm tra diện tích hiển thị. Xong rồi bạn nói “đã chọn xong” để MiMi kiểm tra nhé.'
+          } else if (mapNext || mapConfirmed) {
+            applyStepUpdate(3)
+            reply = 'Đã sang bước 3: Nội dung giám sát. Bạn có thể chọn các hạng mục cần giám sát ở bước này.'
+          } else {
+            awaitingMapAdvanceRef.current = true
+            reply = 'MiMi đã kiểm tra vị trí và vùng giám sát hợp lệ. Bạn muốn sang bước 3: Nội dung giám sát không?'
+          }
+        } else if (v10.intent === 'UNDO') {
           const restored = draftHistoryRef.current.undo()
           if (restored.ok) {
             effectiveForm = restored.form
@@ -1058,6 +1093,8 @@ export function MiMiFloatingVoiceAgent({
               if (executed.form !== effectiveForm) applyFormUpdate(executed.form)
               const okSummary = executed.results.find((r) => r.ok && r.message)?.message
               reply = okSummary ? `${okSummary}. ${proactive.reply}` : proactive.reply
+            } else if (!currentQuestion.stepComplete) {
+              reply = `MiMi chưa nghe rõ. ${currentQuestion.question}`
             } else {
               const llm = await callSupportLlm(spoken)
               if (Object.keys(llm.draftPatch).length > 0) {
@@ -1413,6 +1450,7 @@ export function MiMiFloatingVoiceAgent({
   const stopConversation = () => {
     stopListening()
     stopAudio()
+    awaitingMapAdvanceRef.current = false
     stateMachineRef.current.resetToIdle()
     setVoiceState('IDLE')
     setMinimized(false)

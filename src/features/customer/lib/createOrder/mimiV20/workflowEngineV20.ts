@@ -252,7 +252,7 @@ export function runWorkflowGuardV20(input: WorkflowGuardInputV20): WorkflowGuard
   const forbiddenTextRe = WRONG_STEP_REPLY_PATTERNS[snapshot.currentStep]
   if (
     !allowCrossStepNavigation &&
-    snapshot.currentStepMissingRequired.length > 0 &&
+    (snapshot.currentStep === 2 || snapshot.currentStepMissingRequired.length > 0) &&
     forbiddenTextRe &&
     forbiddenTextRe.test(proposedReply)
   ) {
