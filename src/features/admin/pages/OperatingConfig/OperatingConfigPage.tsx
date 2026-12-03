@@ -31,7 +31,7 @@ export function OperatingConfigPage() {
   const counts: Record<Tab, number> = {
     criteria: 0,
     customPricing: 0,
-    policy: (policyData?.items.length ?? 0) + (weightsData?.items.length ?? 0),
+    policy: 0,
     nfz: nfzData?.items.length ?? 0,
     pricing: pricingData?.length ?? 0,
   }
@@ -61,7 +61,7 @@ export function OperatingConfigPage() {
             className={`adm-tab${tab === item.key ? ' is-active' : ''}`}
           >
             {item.label}
-            {item.key !== 'criteria' && item.key !== 'customPricing' && (
+            {(item.key === 'pricing' || item.key === 'nfz') && (
               <span className="adm-tab-count odm-mono">{counts[item.key]}</span>
             )}
           </button>
