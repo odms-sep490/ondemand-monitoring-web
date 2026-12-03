@@ -17,6 +17,7 @@ export function QuoteSummary({
   pendingReviewCount,
   draft,
   accepted,
+  readOnly = false,
   setDraft,
   error,
   message,
@@ -36,6 +37,7 @@ export function QuoteSummary({
   pendingReviewCount: number
   draft: Draft
   accepted: boolean
+  readOnly?: boolean
   setDraft: Dispatch<SetStateAction<Draft>>
   error: string | null
   message: string | null
@@ -102,7 +104,7 @@ export function QuoteSummary({
               <textarea
                 rows={3}
                 value={draft.adjustmentReason}
-                disabled={accepted}
+                disabled={accepted || readOnly}
                 aria-invalid={
                   adjustmentReasonRequired &&
                   draft.adjustmentReason.trim().length < MIN_REASON_LENGTH
@@ -129,7 +131,7 @@ export function QuoteSummary({
               maxLength={500}
               placeholder={t.quoteNotePlaceholder}
               value={draft.managerNote}
-              disabled={accepted}
+              disabled={accepted || readOnly}
               onChange={(event) =>
                 setDraft((state) => ({
                   ...state,
@@ -153,7 +155,7 @@ export function QuoteSummary({
               {message}
             </p>
           ) : null}
-          {!accepted ? (
+          {!accepted && !readOnly ? (
             <div className="finance-actions">
               <Button
                 id="manager-approve-quote"

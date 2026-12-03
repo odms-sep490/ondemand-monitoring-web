@@ -58,6 +58,8 @@ export function FlightPermitCard({
     mission.status === 'CANCELLED' || mission.orderStatus === 'CANCELLED'
   const [note, setNote] = useState(mission.flightPermitNote ?? '')
   const [file, setFile] = useState<File | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [previewKind, setPreviewKind] = useState<'pdf' | 'image' | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [action, setAction] = useState<'reschedule' | 'refund' | null>(null)
@@ -91,6 +93,95 @@ export function FlightPermitCard({
     setNote(mission.flightPermitNote ?? '')
     setFile(null)
   }, [mission.id, mission.flightPermitNote])
+
+  useEffect(() => {
+    if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+      setPreviewUrl(null)
+      setPreviewKind(null)
+      return
+    }
+    let cancelled = false
+    let createdBlobUrl: string | null = null
+
+    const detectKind = (contentType?: string | null, fileName?: string | null, rawUrl?: string | null): 'pdf' | 'image' | null => {
+      const ct = (contentType ?? '').toLowerCase()
+      const fn = (fileName ?? '').toLowerCase()
+      const u = (rawUrl ?? '').toLowerCase()
+      if (ct.includes('pdf') || fn.endsWith('.pdf') || u.startsWith('data:application/pdf')) return 'pdf'
+      if (ct.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/.test(fn) || u.startsWith('data:image/')) return 'image'
+      return null
+    }
+
+    if (file) {
+      const kind = detectKind(file.type, file.name)
+      if (!kind) {
+        setPreviewUrl(null)
+        setPreviewKind(null)
+        return
+      }
+      createdBlobUrl = URL.createObjectURL(file)
+      setPreviewUrl(createdBlobUrl)
+      setPreviewKind(kind)
+      return () => {
+        if (createdBlobUrl && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(createdBlobUrl)
+      }
+    }
+
+    const savedUrl = mission.flightPermitDataUrl?.trim()
+    if (!savedUrl) {
+      setPreviewUrl(null)
+      setPreviewKind(null)
+      return
+    }
+
+    const kind = detectKind(mission.flightPermitContentType, mission.flightPermitFileName, savedUrl)
+    if (!kind) {
+      setPreviewUrl(null)
+      setPreviewKind(null)
+      return
+    }
+
+    if (kind === 'image' && savedUrl.startsWith('data:image/')) {
+      setPreviewUrl(savedUrl)
+      setPreviewKind('image')
+      return
+    }
+
+    void (async () => {
+      try {
+        let blob: Blob
+        if (savedUrl.startsWith('data:')) {
+          const commaIdx = savedUrl.indexOf(',')
+          if (commaIdx < 0) return
+          const b64 = savedUrl.slice(commaIdx + 1)
+          const binary = atob(b64)
+          const bytes = new Uint8Array(binary.length)
+          for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
+          blob = new Blob([bytes], { type: kind === 'pdf' ? 'application/pdf' : (mission.flightPermitContentType || 'image/png') })
+        } else {
+          const res = await fetch(savedUrl)
+          if (!res.ok || cancelled) return
+          const buf = await res.arrayBuffer()
+          if (cancelled || buf.byteLength === 0) return
+          blob = new Blob([buf], { type: kind === 'pdf' ? 'application/pdf' : (mission.flightPermitContentType || 'image/png') })
+        }
+        if (cancelled) return
+        createdBlobUrl = URL.createObjectURL(blob)
+        setPreviewUrl(createdBlobUrl)
+        setPreviewKind(kind)
+      } catch {
+        if (!cancelled) {
+          setPreviewUrl(null)
+          setPreviewKind(null)
+        }
+      }
+    })()
+
+    return () => {
+      cancelled = true
+      if (createdBlobUrl && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(createdBlobUrl)
+    }
+  }, [file, mission.flightPermitDataUrl, mission.flightPermitContentType, mission.flightPermitFileName])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -500,6 +591,41 @@ export function FlightPermitCard({
                 ) : null}
                 {!hasSavedPermitFile && !file ? (
                   <small className="odm-or-muted">{t.permitFileRequired}</small>
+                ) : null}
+                {previewUrl && previewKind === 'pdf' ? (
+                  <div
+                    style={{
+                      marginTop: 12,
+                      border: '1px solid #e2e8f0',
+                      borderRadius: 12,
+                      overflow: 'hidden',
+                      background: '#f8fafc',
+                    }}
+                  >
+                    <iframe
+                      src={`${previewUrl}#toolbar=1&navpanes=0`}
+                      title={file?.name ?? mission.flightPermitFileName ?? 'Flight permit PDF'}
+                      style={{ display: 'block', width: '100%', height: 520, border: 0 }}
+                    />
+                  </div>
+                ) : null}
+                {previewUrl && previewKind === 'image' ? (
+                  <div
+                    style={{
+                      marginTop: 12,
+                      border: '1px solid #e2e8f0',
+                      borderRadius: 12,
+                      overflow: 'hidden',
+                      background: '#f8fafc',
+                      padding: 8,
+                    }}
+                  >
+                    <img
+                      src={previewUrl}
+                      alt={file?.name ?? mission.flightPermitFileName ?? 'Flight permit'}
+                      style={{ display: 'block', maxWidth: '100%', maxHeight: 520, margin: '0 auto', borderRadius: 8 }}
+                    />
+                  </div>
                 ) : null}
               </div>
             </details>

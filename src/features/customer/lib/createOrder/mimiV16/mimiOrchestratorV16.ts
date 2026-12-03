@@ -198,7 +198,22 @@ export function runMimiV16Turn(
     return res
   }
 
-  switch (detection.intent) {
+  // Defer Step-1 service consultation & recommendation confirmation to V15 Proactive Advisor
+  // when no service has been selected yet so multi-turn recommendation memory works seamlessly.
+  const normV16 = detection.accentFreeTranscript
+  const isUnselectedStep1Consultation =
+    currentStep === 1 &&
+    !currentForm.serviceId &&
+    (/\b(tu van|goi y|nen chon|phu hop|goi nao|dich vu nao|chua biet chon|so sanh|khac nhau|re nhat|mac nhat|dat nhat|gioi thieu cac goi|co may goi|co nhung dich vu nao)\b/.test(
+      normV16,
+    ) ||
+      /^(u|uh|uk|ok|duoc|dong y|chot|chon di|chon luon|chon goi do|chon goi nay|lay goi do|lay goi nay|chon giup minh|chon cai do|chon cai nay)\b/.test(
+        normV16,
+      ))
+
+  if (isUnselectedStep1Consultation) {
+    handled = false
+  } else switch (detection.intent) {
     case 'CONTEXT_STATEMENT': {
       // Never mutate! Read real form state and inspect what is filled vs missing.
       runTool('get_form_state')

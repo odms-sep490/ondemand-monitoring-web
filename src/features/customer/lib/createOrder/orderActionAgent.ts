@@ -609,7 +609,7 @@ const PURPOSE_KEYWORDS: Array<[FlightPurpose, RegExp]> = [
   ['INDUSTRIAL_INSPECTION', /\b(kiem tra nha xuong|co so san xuat|kiem tra cong nghiep|hien trang mai)\b/],
   ['AGRICULTURE', /\b(nong nghiep|cay trong|mua mang|canh tac)\b/],
   ['FOREST_MONITORING', /\b(tai nguyen rung|giam sat rung|bao ve rung)\b/],
-  ['SURVEY_MONITORING', /\b(do dac|khao sat)\b/],
+  ['SURVEY_MONITORING', /\b(do dac|khao sat|giam sat (?:tu |o )?tren cao|tren cao)\b/],
   ['AREA_MONITORING', /\b(giam sat khu vuc|hien trang tu tren cao|kiem tra hien trang)\b/],
 ]
 

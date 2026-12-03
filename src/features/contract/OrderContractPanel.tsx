@@ -7,6 +7,7 @@ import {
   CheckOutlined,
 } from '@ant-design/icons'
 import { ApiError } from '../../shared/api/httpClient'
+import { authSession } from '../auth/api/authApi'
 import { useApiQuery } from '../../shared/hooks/useApiQuery'
 import { useI18n } from '../../shared/i18n'
 import { subscribeNotificationRefresh } from '../notifications/notificationRealtime'
@@ -60,6 +61,8 @@ function ContractContent({
   const data = query.data
   const manager = mode === 'manager'
   const [file, setFile] = useState<File | null>(null)
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null)
+  const [savedPreviewUrl, setSavedPreviewUrl] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [reasonOpen, setReasonOpen] = useState(false)
   const [checkedVersion, setCheckedVersion] = useState<number | null>(null)
@@ -100,6 +103,53 @@ function ContractContent({
     setReason('')
     setReasonOpen(false)
   }, [data?.version])
+  useEffect(() => {
+    if (!file || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+      setLocalPreviewUrl(null)
+      return
+    }
+    const objectUrl = URL.createObjectURL(file)
+    setLocalPreviewUrl(objectUrl)
+    return () => {
+      if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(objectUrl)
+    }
+  }, [file])
+  useEffect(() => {
+    if (!data?.document || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+      setSavedPreviewUrl(null)
+      return
+    }
+    let cancelled = false
+    let createdBlobUrl: string | null = null
+    void contractApi
+      .download(orderId, undefined, quoteId)
+      .then(async (result) => {
+        if (cancelled) return
+        const resolved = new URL(result.url, window.location.origin)
+        if (!['https:', 'http:'].includes(resolved.protocol)) return
+        const sameOrigin = resolved.origin === window.location.origin
+        const token = sameOrigin ? authSession.getAccessToken() : null
+        const res = await fetch(resolved.href, {
+          credentials: sameOrigin ? 'include' : 'omit',
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        })
+        if (!res.ok || cancelled) return
+        const buf = await res.arrayBuffer()
+        if (cancelled || buf.byteLength === 0) return
+        const pdfBlob = new Blob([buf], { type: 'application/pdf' })
+        createdBlobUrl = URL.createObjectURL(pdfBlob)
+        setSavedPreviewUrl(createdBlobUrl)
+      })
+      .catch(() => {
+        if (!cancelled) setSavedPreviewUrl(null)
+      })
+    return () => {
+      cancelled = true
+      if (createdBlobUrl && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(createdBlobUrl)
+      }
+    }
+  }, [orderId, quoteId, data?.id, data?.version, data?.document?.fileName])
   function message(cause: unknown) {
     return cause instanceof ApiError
       ? cause.status === 413
@@ -262,20 +312,31 @@ function ContractContent({
         <Alert type="info" showIcon message={t.acceptFirst} />
       )}
       {data.document && (
-        <div className="order-contract-panel__document">
-          <FilePdfOutlined aria-hidden />
-          <span title={data.document.fileName}>
-            {data.document.fileName}
-            <small>{Math.ceil(data.document.byteSize / 1024)} KB</small>
-          </span>
-          <Button
-            icon={<DownloadOutlined aria-hidden />}
-            disabled={disabled}
-            onClick={() => void download()}
-          >
-            {t.download}
-          </Button>
-        </div>
+        <>
+          <div className="order-contract-panel__document">
+            <FilePdfOutlined aria-hidden />
+            <span title={data.document.fileName}>
+              {data.document.fileName}
+              <small>{Math.ceil(data.document.byteSize / 1024)} KB</small>
+            </span>
+            <Button
+              icon={<DownloadOutlined aria-hidden />}
+              disabled={disabled}
+              onClick={() => void download()}
+            >
+              {t.download}
+            </Button>
+          </div>
+          {savedPreviewUrl && !localPreviewUrl && (
+            <div className="order-contract-panel__preview">
+              <iframe
+                src={`${savedPreviewUrl}#toolbar=1&navpanes=0`}
+                title={data.document.fileName}
+                className="order-contract-panel__pdf-frame"
+              />
+            </div>
+          )}
+        </>
       )}
       {data.status === 'PENDING_VERIFICATION' && !manager && (
         <Alert type="info" showIcon message={t.pending} />
@@ -346,6 +407,15 @@ function ContractContent({
               {file ? t.changeFile : t.chooseFile}
             </Button>
           </div>
+          {file && localPreviewUrl && (
+            <div className="order-contract-panel__preview">
+              <iframe
+                src={`${localPreviewUrl}#toolbar=1&navpanes=0`}
+                title={file.name}
+                className="order-contract-panel__pdf-frame"
+              />
+            </div>
+          )}
           {canSubmit && (
             <Checkbox
               checked={checked}
