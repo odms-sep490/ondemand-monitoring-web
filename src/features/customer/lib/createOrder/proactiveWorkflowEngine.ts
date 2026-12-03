@@ -133,6 +133,7 @@ export interface ProactiveSessionMemory {
   lastAskedFieldId: string | null
   askedCountByField: Record<string, number>
   previousServiceId: string | null
+  recommendedServiceId: string | null
   lastConfirmedUploadPrompted: boolean
   autoAdvance: boolean
 }
@@ -145,6 +146,7 @@ export function createProactiveMemory(autoAdvance = true): ProactiveSessionMemor
     lastAskedFieldId: null,
     askedCountByField: {},
     previousServiceId: null,
+    recommendedServiceId: null,
     lastConfirmedUploadPrompted: false,
     autoAdvance,
   }
@@ -655,7 +657,7 @@ function inferFlightPurposeFromText(norm: string): FlightPurpose | null {
   if (/\b(rung|lam nghiep|tham thuc vat|bao ve rung)\b/.test(norm)) {
     return 'FOREST_MONITORING'
   }
-  if (/\b(khao sat|do dac|ban do|dia hinh)\b/.test(norm)) {
+  if (/\b(khao sat|do dac|ban do|dia hinh|tren cao|tu tren cao|o tren cao)\b/.test(norm)) {
     return 'SURVEY_MONITORING'
   }
   if (/\b(khu vuc|hien trang|quan sat tong the|toan khu)\b/.test(norm)) {
@@ -813,6 +815,14 @@ export function processProactiveTurn(
   const slotsBefore = buildWorkflowSlots(ctx)
   const progressBefore = computeProgress(slotsBefore)
 
+  // Clear stale lastAskedFieldId whenever user has moved to a different step (e.g. manual click to Step 2)
+  if (memory.lastAskedFieldId) {
+    const askedSlot = slotsBefore.find((s) => s.fieldId === memory.lastAskedFieldId)
+    if (askedSlot && askedSlot.step !== nextStep) {
+      memory.lastAskedFieldId = null
+    }
+  }
+
   // 0. Pause / Stop conversation
   if (/^(dung lai|tam dung|thoi dung|dung hoi thoai|im lang|nghi chut|thoi du roi)$/.test(norm)) {
     memory.conversationState = 'PAUSED'
@@ -863,10 +873,123 @@ export function processProactiveTurn(
     }
   }
 
-  // 2. Undecided / Needs Consultation
-  if (/(khong biet chon|nen chon dich vu nao|tu van giup|goi nao phu hop|ban chon giup|de xuat dich vu)/.test(norm)) {
+  // 2a. Confirming a previously recommended service during Step-1 consultation
+  if (
+    nextStep === 1 &&
+    !nextForm.serviceId &&
+    memory.recommendedServiceId &&
+    /^(u|uh|uk|ok|duoc|dong y|chot|chon di|chon luon|chon goi do|chon goi nay|lay goi do|lay goi nay|chon giup minh|chon cai do|chon cai nay|toi chon goi do|toi chon goi nay|em chon goi do|minh chon goi do)\b/.test(
+      norm,
+    )
+  ) {
+    const recSvc = ctx.services.find((s) => s.id === memory.recommendedServiceId)
+    if (recSvc) {
+      nextForm.serviceId = recSvc.id
+      memory.recommendedServiceId = null
+      extractedSlots.serviceId = recSvc.id
+      uiActions.push({
+        fieldId: 'serviceId',
+        actionType: 'SELECT_SERVICE',
+        previousValue: '',
+        newValue: recSvc.id,
+        targetSelector: '.co-service-grid, .co-service-card',
+        verified: true,
+      })
+      const slotsAfter = buildWorkflowSlots({ ...ctx, form: nextForm, step: nextStep })
+      const progressAfter = computeProgress(slotsAfter)
+      const nextSlotAfter = pickNextQuestionSlot(slotsAfter, nextStep)
+      memory.lastAskedFieldId = nextSlotAfter?.fieldId ?? 'flightPurpose'
+      memory.conversationState = 'ASKING_FIELD'
+      const followUp = nextSlotAfter
+        ? askQuestionText(nextSlotAfter, memory)
+        : 'Tiếp theo mình chọn mục đích chuyến bay để ghi vào hồ sơ xin phép bay nha!'
+      return {
+        intent: 'SELECT_RECOMMENDED_SERVICE',
+        conversationState: 'ASKING_FIELD',
+        extractedSlots,
+        uiActions,
+        nextForm,
+        nextStep,
+        reply: `Dạ, MiMi đã chọn gói ${recSvc.name} rồi nè! ${followUp}`,
+        nextQuestionFieldId: nextSlotAfter?.fieldId ?? 'flightPurpose',
+        highlightSelector: nextSlotAfter?.targetSelector ?? '#co-flight-purpose',
+        validationPassed: true,
+        progressPercent: progressAfter.percent,
+        completedRequiredCount: progressAfter.completed,
+        totalRequiredCount: progressAfter.total,
+      }
+    }
+  }
+
+  // 2b. Undecided / Needs Consultation / Need-Based Recommendation (NEVER auto-ticks without confirmation!)
+  const isConsultationCue =
+    /(khong biet chon|chua biet chon|nen chon|tu van|goi y|goi nao|dich vu nao|phu hop|ban chon giup|de xuat dich vu|gioi thieu cac goi|co may goi|co nhung dich vu nao|re nhat|mac nhat|dat nhat|so sanh|khac nhau)/.test(
+      norm,
+    ) ||
+    (nextStep === 1 &&
+      !nextForm.serviceId &&
+      /\?/.test(spoken) &&
+      !/(gia bao nhieu|chi phi)/.test(norm))
+
+  if (isConsultationCue) {
     const nextSlot = pickNextQuestionSlot(slotsBefore, nextStep)
     memory.conversationState = 'ASKING_CLARIFICATION'
+
+    // Cheapest / most expensive inquiry
+    if (/(re nhat|thap nhat|tiet kiem)/.test(norm) && ctx.services.length > 0) {
+      const sorted = [...ctx.services]
+        .filter((s) => typeof s.defaultPrice === 'number' && s.defaultPrice > 0)
+        .sort((a, b) => (a.defaultPrice ?? 0) - (b.defaultPrice ?? 0))
+      const cheapest = sorted[0] ?? ctx.services[0]
+      memory.recommendedServiceId = cheapest.id
+      return {
+        intent: 'CONSULTATION',
+        conversationState: 'ASKING_CLARIFICATION',
+        extractedSlots,
+        uiActions,
+        nextForm,
+        nextStep,
+        reply: `Gói có giá tham khảo tốt nhất hiện tại là ${cheapest.name} (${formatVnd(cheapest.defaultPrice)})${cheapest.description ? ` — ${cheapest.description}` : ''}. Bạn muốn MiMi chọn gói ${cheapest.name} này cho bạn luôn không?`,
+        nextQuestionFieldId: 'serviceId',
+        highlightSelector: '.co-service-grid',
+        validationPassed: true,
+        progressPercent: progressBefore.percent,
+        completedRequiredCount: progressBefore.completed,
+        totalRequiredCount: progressBefore.total,
+      }
+    }
+
+    // Need-based recommendation: infer best-fit service from user's described need WITHOUT auto-selecting
+    const suggested = inferServiceFromText(norm, ctx.services, memory.previousServiceId, nextForm.serviceId).service
+    if (suggested && !/(so sanh|khac nhau|co may goi|co nhung dich vu nao|gioi thieu cac goi)/.test(norm)) {
+      memory.recommendedServiceId = suggested.id
+      const priceStr = typeof suggested.defaultPrice === 'number' && suggested.defaultPrice > 0
+        ? ` (giá tham khảo ${formatVnd(suggested.defaultPrice)})`
+        : ''
+      const descStr = suggested.description ? ` — ${suggested.description}` : ''
+      return {
+        intent: 'CONSULTATION',
+        conversationState: 'ASKING_CLARIFICATION',
+        extractedSlots,
+        uiActions,
+        nextForm,
+        nextStep,
+        reply: `Với nhu cầu của bạn, MiMi gợi ý gói ${suggested.name}${priceStr}${descStr}. Bạn muốn MiMi chọn gói ${suggested.name} này cho bạn luôn không?`,
+        nextQuestionFieldId: 'serviceId',
+        highlightSelector: '.co-service-grid',
+        validationPassed: true,
+        progressPercent: progressBefore.percent,
+        completedRequiredCount: progressBefore.completed,
+        totalRequiredCount: progressBefore.total,
+      }
+    }
+
+    const catalogSummary = ctx.services.length > 0
+      ? ctx.services
+          .map((s) => `${s.name}${typeof s.defaultPrice === 'number' && s.defaultPrice > 0 ? ` (${formatVnd(s.defaultPrice)})` : ''}`)
+          .join('; ')
+      : 'Kiểm tra nhà xưởng, Giám sát khu vực, Giám sát rừng, Giám sát công trình'
+
     return {
       intent: 'CONSULTATION',
       conversationState: 'ASKING_CLARIFICATION',
@@ -874,8 +997,7 @@ export function processProactiveTurn(
       uiActions,
       nextForm,
       nextStep,
-      reply:
-        'Bạn chưa cần quyết định ngay đâu, MiMi gợi ý nhanh nha: nếu kiểm tra mái hoặc kết cấu thì chọn Kiểm tra nhà xưởng; theo dõi tiến độ xây dựng thì chọn Giám sát công trình; quan sát tổng thể thì chọn Giám sát khu vực; còn theo dõi cây xanh/lâm nghiệp thì chọn Giám sát rừng. Bạn đang nghiêng về nhu cầu nào nè?',
+      reply: `Hiện hệ thống có ${ctx.services.length || 4} gói: ${catalogSummary}. MiMi gợi ý nhanh nha: kiểm tra mái/kết cấu thì chọn Kiểm tra nhà xưởng; theo dõi tiến độ xây dựng thì chọn Giám sát công trình; quan sát tổng thể mặt bằng thì chọn Giám sát khu vực; theo dõi cây xanh/lâm nghiệp thì chọn Giám sát rừng. Bạn đang muốn bay để làm gì để MiMi tư vấn sát hơn nha?`,
       nextQuestionFieldId: nextSlot?.fieldId ?? 'serviceId',
       highlightSelector: '.co-service-grid',
       validationPassed: true,
@@ -1129,17 +1251,17 @@ export function processProactiveTurn(
     }
   }
 
-  // 7c. Flight purpose extraction (explicit OR contextual when asking flightPurpose)
+  // 7c. Flight purpose extraction (explicit OR contextual when asking flightPurpose on Step 1)
   const inferredPurpose = inferFlightPurposeFromText(norm)
-  const mentionsPurpose = /(muc dich|phuc vu|de theo doi|de kiem tra|de khao sat|de giam sat|thi cong|nha xuong|khao sat|nong nghiep|rung|khu vuc)/.test(norm)
+  const mentionsPurpose = /(muc dich|phuc vu|de theo doi|de kiem tra|de khao sat|de giam sat|thi cong|nha xuong|khao sat|nong nghiep|rung|khu vuc|tren cao)/.test(norm)
   if (
     inferredPurpose &&
-    (mentionsPurpose || memory.lastAskedFieldId === 'flightPurpose' || !nextForm.flightPurpose)
+    (mentionsPurpose || (nextStep === 1 && memory.lastAskedFieldId === 'flightPurpose') || !nextForm.flightPurpose)
   ) {
-    // Only auto-set flightPurpose when user explicitly spoke about purpose OR answered flightPurpose question
+    // Only auto-set flightPurpose when user explicitly spoke about purpose OR answered flightPurpose question on Step 1
     const explicitPurposeCue =
-      memory.lastAskedFieldId === 'flightPurpose' ||
-      /(muc dich|phuc vu|de theo doi|de kiem tra|de khao sat|de giam sat|khao sat|do dac|nong nghiep)/.test(norm)
+      (nextStep === 1 && memory.lastAskedFieldId === 'flightPurpose') ||
+      /(muc dich|phuc vu|de theo doi|de kiem tra|de khao sat|de giam sat|khao sat|do dac|nong nghiep|tren cao)/.test(norm)
     if (explicitPurposeCue && inferredPurpose !== nextForm.flightPurpose) {
       const prevPurpose = nextForm.flightPurpose
       nextForm.flightPurpose = inferredPurpose
@@ -1155,7 +1277,13 @@ export function processProactiveTurn(
       })
       confirmations.push(`chọn mục đích ${FLIGHT_PURPOSE_LABELS_VI[inferredPurpose]}`)
     }
-  } else if (memory.lastAskedFieldId === 'flightPurpose' && !inferredPurpose && confirmations.length === 0 && !/^(tiep tuc|qua buoc)/.test(norm)) {
+  } else if (
+    nextStep === 1 &&
+    memory.lastAskedFieldId === 'flightPurpose' &&
+    !inferredPurpose &&
+    confirmations.length === 0 &&
+    !/^(tiep tuc|qua buoc|chon roi|xong roi)/.test(norm)
+  ) {
     // User answered flightPurpose with something not in the 7 valid options — never invent fake option!
     memory.conversationState = 'ASKING_CLARIFICATION'
     return {
@@ -1295,7 +1423,7 @@ export function processProactiveTurn(
   const progressAfter = computeProgress(slotsAfter)
 
   const wantsAdvance =
-    /^(tiep tuc|qua buoc|buoc tiep theo|sang buoc|next|di tiep|xong|xong roi|da xong|xong nha|xong nhe|xong ne|xong buoc nay|duoc roi|ok|oke|okie|chot buoc nay|hoan thanh buoc nay|sang buoc sau|qua buoc sau)\b/.test(
+    /^(tiep tuc|qua buoc|buoc tiep theo|sang buoc|next|di tiep|xong|xong roi|da xong|xong nha|xong nhe|xong ne|xong buoc nay|chon roi|da chon|ve roi|khoanh roi|dien roi|duoc roi|ok|oke|okie|chot buoc nay|hoan thanh buoc nay|sang buoc sau|qua buoc sau)\b/.test(
       norm,
     )
   const step1RequiredOk = Boolean(nextForm.serviceId) && Boolean(nextForm.flightPurpose) && (nextForm.flightPurpose !== 'OTHER' || Boolean(nextForm.otherFlightPurpose.trim()))

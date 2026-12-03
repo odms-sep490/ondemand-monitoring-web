@@ -1,4 +1,5 @@
 import { CancelledOrderContractPanel } from '../../../contract/CancelledOrderContractPanel'
+import { CancelledOrderRefundStatus } from './components/CancelledOrderRefundStatus'
 import { useEffect, useRef, useState } from 'react'
 
 import { ApiError, apiRequest } from '../../../../shared/api/httpClient'
@@ -269,10 +270,13 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
         }}
       />
       {order.status === 'CANCELLED' && (
-        <CancelledOrderContractPanel
-          orderId={order.id}
-          onUpdated={orderQuery.reload}
-        />
+        <>
+          <CancelledOrderRefundStatus key={order.id} orderId={order.id} />
+          <CancelledOrderContractPanel
+            orderId={order.id}
+            onUpdated={orderQuery.reload}
+          />
+        </>
       )}
       {waitingForCustomerInfo ? (
         <div

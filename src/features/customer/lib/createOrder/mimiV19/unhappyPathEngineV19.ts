@@ -712,7 +712,11 @@ export function runMimiV19Turn(rawUtterance: string, ctx: V19RuntimeContext): V1
   }
 
   // ── 10. CHANGE SERVICE UNHAPPY CASES (Cross-step Backtracking + Dependency Check + Auto-Resume) ──
+  const isServiceConsultationQuestion =
+    /(\?|\b(tu van|goi y|nen chon|phu hop|goi nao|dich vu nao|bao nhieu|gia|so sanh|khac nhau|co tot khong|la gi|re nhat|mac nhat|dat nhat|chua biet chon)\b)/.test(norm)
+
   if (
+    !isServiceConsultationQuestion &&
     /\b(doi sang|thoi doi sang|chon lai|doi qua|lay dich vu|chon goi|muon doi loai giam sat|bo cai vua chon|doi dich vu)\b/.test(norm) &&
     !/\b(dia chi|ngay|gio|thu |tuan |muc dich|so dien thoai)\b/.test(norm)
   ) {
@@ -773,9 +777,12 @@ export function runMimiV19Turn(rawUtterance: string, ctx: V19RuntimeContext): V1
         changedFields: ['serviceId'],
         reason: 'change_service_v19',
       })
+      const wasEmptyService = !form.serviceId
       const resumeNote = shouldResume
         ? ` Mục đích bay cũ vẫn phù hợp nên mình tiếp tục Bước ${currentStep} luôn nghen!`
-        : ''
+        : wasEmptyService && currentStep === 1 && !nextForm.flightPurpose
+          ? ' Tiếp theo mình chọn mục đích chuyến bay để ghi vào hồ sơ xin phép bay nha — bạn chọn mục đích nào ạ?'
+          : ''
       return makeResult({
         handled: true,
         intent: currentStep !== 1 ? 'BACKTRACK' : 'CHANGE_MIND',
@@ -787,7 +794,9 @@ export function runMimiV19Turn(rawUtterance: string, ctx: V19RuntimeContext): V1
         changedFields: ['serviceId'],
         dependencyImpacts: [impact],
         cancelledPendingSubmission: Boolean(ctx.awaitingSubmitConfirmation),
-        reply: `Dạ, MiMi đã đổi sang ${matchedSvc.name} rồi nha.${resumeNote}`,
+        reply: wasEmptyService
+          ? `Dạ, MiMi đã chọn dịch vụ ${matchedSvc.name} rồi nè!${resumeNote}`
+          : `Dạ, MiMi đã đổi sang ${matchedSvc.name} rồi nha.${resumeNote}`,
       })
     }
 

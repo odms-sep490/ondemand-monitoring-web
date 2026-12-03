@@ -27,15 +27,19 @@ export function ReviewStagePricing({
   const { t } = useI18n(reviewStagePricingMessages)
   const [preparingContract, setPreparingContract] = useState(false)
   const [editRequest, setEditRequest] = useState(0)
+  const orderClosed = order.status === 'CANCELLED' || order.status === 'REJECTED'
+  const effectiveReadOnly = readOnly || orderClosed
   return (
     <div
       className="odm-or-review-stage odm-or-pricing-stage"
       aria-label={t.checklistAndQuote}
     >
-      <ReadOnlyScope on={readOnly}>
+      <ReadOnlyScope on={effectiveReadOnly}>
         <section className="odm-or-review-section">
           <ManagerPricingPanel
             orderId={order.id}
+            orderStatus={order.status}
+            readOnly={effectiveReadOnly}
             onPreparationChange={setPreparingContract}
             editRequest={editRequest}
             onApproved={handleApproved}

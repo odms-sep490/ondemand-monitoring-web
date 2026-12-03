@@ -19,6 +19,7 @@ import {
 } from '../../../../customer/api/customerApi'
 import { contractApi } from '../../../../contract/contractApi'
 import { financeApi } from '../../../../finance/api'
+import { refundApi, type RefundResponse } from '../../../../finance/refundApi'
 import type { Quote } from '../../../../finance/types'
 import type { OrderDetail } from '../../../types/orders'
 import type { OrderReadiness } from '../../../types/readiness'
@@ -194,6 +195,33 @@ afterEach(() => {
 })
 
 describe('OrderReviewPage', () => {
+  it('shows the refund request and amount on a cancelled order', async () => {
+    mockHappyPath()
+    vi.mocked(ordersApi.getOrder).mockResolvedValue({ ...order, status: 'CANCELLED' })
+    vi.spyOn(contractApi, 'cancellation').mockResolvedValue(null)
+    const refund = vi.spyOn(refundApi, 'getManagerOrderRefund').mockResolvedValue({
+      status: 'REQUESTED',
+      refundableAmount: 300000,
+    } as RefundResponse)
+
+    render(<OrderReviewPage orderId={order.id} />)
+
+    expect(await screen.findByText('Đã yêu cầu hoàn tiền')).toBeInTheDocument()
+    expect(screen.getByText('Đang chờ quản trị viên xử lý.')).toBeInTheDocument()
+    expect(refund).toHaveBeenCalledWith(order.id, expect.any(AbortSignal))
+  })
+
+  it('reports when a cancelled order has no refund request', async () => {
+    mockHappyPath()
+    vi.mocked(ordersApi.getOrder).mockResolvedValue({ ...order, status: 'CANCELLED' })
+    vi.spyOn(contractApi, 'cancellation').mockResolvedValue(null)
+    vi.spyOn(refundApi, 'getManagerOrderRefund').mockResolvedValue(null)
+
+    render(<OrderReviewPage orderId={order.id} />)
+
+    expect(await screen.findByText('Chưa có yêu cầu hoàn cọc cho đơn hàng này.')).toBeInTheDocument()
+  })
+
   it('keeps an unresolved contract cancellation actionable after a full page reload', async () => {
     mockHappyPath()
     mockPricing()

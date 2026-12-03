@@ -23,6 +23,7 @@ import {
   startBrowserRecognition,
   type BrowserRecognitionSession,
 } from '../../../../../shared/lib/browserSpeechRecognition'
+import { MimiStreamingVoiceClient } from '../../../../../shared/lib/streamingVoiceClient'
 import {
   classifyElevenLabsError,
   MIMI_VOICE_STATE_LABEL_VI,
@@ -32,6 +33,9 @@ import {
   type MiMiVoiceState,
 } from '../../../../../shared/lib/mimiVoiceV14'
 import { splitVietnameseSentences } from '../../../../../shared/lib/realtimeVoiceEngine'
+import { MimiTurnTracer } from '../../../../../shared/lib/mimiPerfTracer'
+import { routeWithMimiLlm } from '../../../lib/createOrder/mimiV27/mimiLlmRouterClient'
+import { tryHybridFastPath } from '../../../lib/createOrder/mimiV27/hybridFastPathRouter'
 import { AIAnimatedMascot, type AIMascotState } from './AIAnimatedMascot'
 import type { FormState, Step } from '../../../lib/createOrder/types'
 import {
@@ -80,6 +84,10 @@ import {
   type ConversationMemoryV22,
 } from '../../../lib/createOrder/mimiV22/intelligentBrainV22'
 import { answerVoiceGuard, normalizeSpoken, rejectFreeTextBleed } from '../../../lib/createOrder/voiceGuards'
+import {
+  MiMiVoiceDiagnosticsPanel,
+  type MiMiDiagnosticsSnapshot,
+} from './MiMiVoiceDiagnosticsPanel'
 import './MiMiFloatingVoiceAgent.css'
 
 export interface MiMiFloatingVoiceAgentProps {
@@ -127,6 +135,51 @@ export function MiMiFloatingVoiceAgent({
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [typedInput, setTypedInput] = useState('')
   const [speechAnalyser, setSpeechAnalyser] = useState<AnalyserNode | null>(null)
+  const [showDiagnostics, setShowDiagnostics] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return new URLSearchParams(window.location.search).get('mimiDiag') === '1'
+  })
+  const [diag, setDiag] = useState<MiMiDiagnosticsSnapshot>({
+    micPermission: 'unknown',
+    inputVolumeRms: 0,
+    vadState: 'IDLE',
+    wsStatus: 'BROWSER_SR',
+    partialTranscript: '',
+    finalTranscript: '',
+    activeAsrModel: 'PhoWhisper-small + whisper-tiny',
+    gpuStatus: 'RTX 3050 CUDA FP16',
+    llmLatencyMs: null,
+    currentTool: 'NONE',
+    ttsPlaybackState: 'IDLE',
+    ttsFirstAudibleMs: null,
+    bargeInCount: 0,
+    totalResponseLatencyMs: null,
+  })
+
+  // Dev-only Ctrl+Shift+D shortcut to toggle MiMi Voice Diagnostics Mode
+  useEffect(() => {
+    if (typeof window === 'undefined' || !import.meta.env.DEV) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault()
+        setShowDiagnostics((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  // Query real microphone permission state when diagnostics is open
+  useEffect(() => {
+    if (!showDiagnostics || typeof navigator === 'undefined' || !navigator.permissions?.query) return
+    navigator.permissions
+      .query({ name: 'microphone' as PermissionName })
+      .then((res) => {
+        const mapped = res.state === 'granted' || res.state === 'denied' || res.state === 'prompt' ? res.state : 'unknown'
+        setDiag((d) => ({ ...d, micPermission: mapped }))
+      })
+      .catch(() => {})
+  }, [showDiagnostics])
 
   const stateMachineRef = useRef(new MiMiVoiceStateMachine())
   const pendingGeoDisambiguationRef = useRef<PendingGeoDisambiguation | null>(null)
@@ -147,6 +200,8 @@ export function MiMiFloatingVoiceAgent({
   activeRef.current = active
   const mutedRef = useRef(muted)
   mutedRef.current = muted
+  const historyRef = useRef(history)
+  historyRef.current = history
 
   const draftHistoryRef = useRef(new DraftHistory())
   const idempotencyRef = useRef(new VoiceActionIdempotencyGuard(5000))
@@ -157,6 +212,10 @@ export function MiMiFloatingVoiceAgent({
   const sessionIdRef = useRef<string | null>(null)
   const sessionRevisionRef = useRef<number>(0)
   const recognitionRef = useRef<BrowserRecognitionSession | null>(null)
+  const streamingClientRef = useRef<MimiStreamingVoiceClient | null>(null)
+  const streamingActiveRef = useRef(false)
+  const speculativeAbortRef = useRef<AbortController | null>(null)
+  const speculativeQueryRef = useRef<string>('')
   const ttsAbortRef = useRef<AbortController | null>(null)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const activeSourceRef = useRef<AudioBufferSourceNode | null>(null)
@@ -208,6 +267,13 @@ export function MiMiFloatingVoiceAgent({
     if (silenceTimerRef.current !== undefined) {
       window.clearTimeout(silenceTimerRef.current)
       silenceTimerRef.current = undefined
+    }
+    if (streamingClientRef.current) {
+      const client = streamingClientRef.current
+      streamingClientRef.current = null
+      streamingActiveRef.current = false
+      void client.stop()
+      setDiag((d) => ({ ...d, wsStatus: 'DISCONNECTED', vadState: 'IDLE', inputVolumeRms: 0 }))
     }
     if (recognitionRef.current) {
       try {
@@ -347,9 +413,12 @@ export function MiMiFloatingVoiceAgent({
       const controller = new AbortController()
       ttsAbortRef.current = controller
       setMachineState('SPEAKING')
+      streamingClientRef.current?.setTtsPlaying(true)
+      const ttsStartedAt = performance.now()
+      setDiag((d) => ({ ...d, ttsPlaybackState: 'FETCHING' }))
 
       try {
-        const chunks = splitVietnameseSentences(clean, 140)
+        const chunks = splitVietnameseSentences(clean, 95)
         if (!chunks.length) return
         const sid = await ensureSpeechSessionId(controller.signal)
         if (controller.signal.aborted || !stateMachineRef.current.isCurrentTurn(turnToken) || !activeRef.current) {
@@ -413,6 +482,12 @@ export function MiMiFloatingVoiceAgent({
                 if (activeSourceRef.current === src) activeSourceRef.current = null
                 resolve()
               }
+              if (i === 0) {
+                const firstAudibleMs = Math.max(1, Math.round(performance.now() - ttsStartedAt))
+                setDiag((d) => ({ ...d, ttsPlaybackState: 'PLAYING', ttsFirstAudibleMs: firstAudibleMs }))
+                const w = window as unknown as { __MIMI_TTS_METRICS__?: Array<{ ts: number; firstAudibleMs: number; chunks: number }> }
+                w.__MIMI_TTS_METRICS__ = [...(w.__MIMI_TTS_METRICS__ ?? []), { ts: Date.now(), firstAudibleMs, chunks: chunks.length }]
+              }
               src.start(0)
             })
           } else {
@@ -425,6 +500,12 @@ export function MiMiFloatingVoiceAgent({
                 if (activeHtmlAudioRef.current === el) activeHtmlAudioRef.current = null
                 resolve()
               }
+              el.onplaying = () => {
+                if (i === 0) {
+                  const firstAudibleMs = Math.max(1, Math.round(performance.now() - ttsStartedAt))
+                  setDiag((d) => ({ ...d, ttsPlaybackState: 'PLAYING', ttsFirstAudibleMs: firstAudibleMs }))
+                }
+              }
               el.onended = done
               el.onerror = done
               void el.play().catch(done)
@@ -436,13 +517,16 @@ export function MiMiFloatingVoiceAgent({
           const info = classifyElevenLabsError(err)
           setVoiceError(info.message)
           setMachineState('ERROR', info.message)
+          setDiag((d) => ({ ...d, ttsPlaybackState: 'ERROR' }))
         }
       } finally {
         if (ttsAbortRef.current === controller) {
           ttsAbortRef.current = null
           setSpeechAnalyser(null)
+          streamingClientRef.current?.setTtsPlaying(false)
+          setDiag((d) => ({ ...d, ttsPlaybackState: 'IDLE' }))
           if (stateMachineRef.current.getState() === 'SPEAKING') {
-            setMachineState('IDLE')
+            setMachineState(streamingActiveRef.current ? 'LISTENING' : 'IDLE')
           }
           onFinished?.()
         }
@@ -490,6 +574,8 @@ export function MiMiFloatingVoiceAgent({
         utteranceId,
       })
 
+      const turnTracer = new MimiTurnTracer(heard)
+      turnTracer.mark('stt_final_transcript')
       let reply = ''
       let guardReply: string | null = null
       let executedActionId: DirectUiActionId | undefined
@@ -504,6 +590,10 @@ export function MiMiFloatingVoiceAgent({
         draftHistoryRef.current.record(effectiveForm, next)
         effectiveForm = next
         cur.setForm(() => next)
+        turnTracer.mark('ui_state_updated')
+        if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+          window.requestAnimationFrame(() => turnTracer.mark('ui_rendered'))
+        }
       }
       const applyStepUpdate = (next: Step) => {
         if (bleedRejected) return
@@ -528,8 +618,214 @@ export function MiMiFloatingVoiceAgent({
         } else if ((guardReply = answerVoiceGuard(spoken, cur.checklistActions)) !== null) {
           reply = guardReply
         } else {
-          // 1a-00. V22 Contextual STT Correction, Short-Answer, Strict Mutation Guard, Location & Verify-Before-Response
+          // 0a. Confidence-Aware Hybrid Fast-Path (< 1ms) for simple, unambiguous deterministic commands.
+          // Ambiguous, multi-intent, contextual, consultation, date-parsing, and submit commands ALWAYS route to DeepSeek.
           setMachineState('EXECUTING')
+          const fastAction = tryHybridFastPath(spoken, {
+            form: cur.form,
+            step: cur.step,
+            preferredTimes: cur.preferredTimes,
+            services: cur.services,
+          })
+
+          if (fastAction) {
+            const fpStart = performance.now()
+            turnTracer.mark('tool_exec_started')
+            if (fastAction.kind === 'OPEN_MAP') {
+              applyStepUpdate(fastAction.targetStep)
+              highlightRealUiTarget('.co-map-shell, .leaflet-container')
+              reply = fastAction.reply
+            } else if (fastAction.kind === 'GO_BACK') {
+              applyStepUpdate(fastAction.targetStep)
+              reply = fastAction.reply
+            } else if (fastAction.kind === 'UNDO') {
+              const restored = draftHistoryRef.current.undo()
+              if (restored.ok) {
+                applyFormUpdate({ ...restored.form })
+                executedActionId = 'UNDO_LAST_ACTION'
+                reply = fastAction.reply
+              } else {
+                reply = 'Dạ, chưa có thao tác trước đó để hoàn tác ạ.'
+              }
+            } else if (fastAction.kind === 'SELECT_TIME_SLOT') {
+              const nextForm: FormState = { ...cur.form, preferredTimeId: fastAction.preferredTimeId }
+              applyFormUpdate(nextForm)
+              reply = fastAction.reply
+            } else if (fastAction.kind === 'CLEAR_FIELD') {
+              const nextForm: FormState = { ...cur.form }
+              ;(nextForm as unknown as Record<string, unknown>)[fastAction.field] = ''
+              applyFormUpdate(nextForm)
+              reply = fastAction.reply
+            } else if (fastAction.kind === 'DRAW_SHAPE') {
+              const shapeVi =
+                fastAction.shape === 'POLYGON'
+                  ? 'đa giác'
+                  : fastAction.shape === 'RECTANGLE'
+                    ? 'hình chữ nhật'
+                    : 'hình tròn'
+              const geoCmd = fastAction.radiusM ? `vẽ ${shapeVi} bán kính ${fastAction.radiusM} mét` : `vẽ ${shapeVi}`
+              const geoRes = await executeGeoVoiceCommand(geoCmd, {
+                form: cur.form,
+                step: cur.step,
+                pendingDisambiguation: pendingGeoDisambiguationRef.current,
+              })
+              if (geoRes.mutated && geoRes.nextForm !== cur.form) {
+                applyFormUpdate(geoRes.nextForm)
+                reply = fastAction.reply
+              } else {
+                // Ensure selected shape mode is persisted in FormState and reflected on map
+                applyFormUpdate({ ...cur.form, coverageAreaShape: fastAction.shape })
+                if (cur.step !== 2) applyStepUpdate(2)
+                reply = fastAction.reply
+              }
+            } else if (fastAction.kind === 'REVIEW_ORDER' || fastAction.kind === 'NEGATE_SUBMIT') {
+              reply = fastAction.reply
+            }
+            const fpMs = Math.max(1, Math.round(performance.now() - fpStart))
+            turnTracer.mark('tool_exec_completed')
+            setDiag((d) => ({
+              ...d,
+              finalTranscript: spoken,
+              llmLatencyMs: fpMs,
+              currentTool: `FAST_PATH:${fastAction.kind}`,
+              totalResponseLatencyMs: fpMs,
+            }))
+          } else {
+          // 0b. Unified LLM-First System & Route Brain (DeepSeek streaming JSON router)
+          const recentHistory = historyRef.current.slice(-6).map((t) => ({
+            role: (t.role === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
+            content: t.text,
+          }))
+          turnTracer.mark('llm_request_started')
+          const llmRoute = await routeWithMimiLlm({
+            utterance: spoken,
+            currentStep: cur.step,
+            form: cur.form,
+            services: cur.services,
+            preferredTimes: cur.preferredTimes,
+            history: recentHistory,
+            traceId: turnTracer.record.traceId,
+          })
+
+          if (llmRoute && llmRoute.handled) {
+            turnTracer.mark('llm_first_token')
+            turnTracer.mark('llm_first_sentence')
+            turnTracer.setProviderMeta({
+              provider: llmRoute.provider ?? 'deepseek',
+              model: llmRoute.model,
+              backendElapsedMs: llmRoute.elapsedMs,
+              backendTtftMs: llmRoute.ttftMs,
+            })
+            turnTracer.mark('tool_exec_started')
+            let nextForm: FormState = { ...cur.form }
+            let mutatedByLlm = false
+
+            // Handle undoLastAction via real DraftHistory snapshot stack
+            if (llmRoute.undoLastAction) {
+              const restored = draftHistoryRef.current.undo()
+              if (restored.ok) {
+                nextForm = { ...restored.form }
+                mutatedByLlm = true
+                executedActionId = 'UNDO_LAST_ACTION'
+              }
+            }
+
+            // Handle selective clearFields without wiping unrelated form state
+            if (Array.isArray(llmRoute.clearFields) && llmRoute.clearFields.length > 0) {
+              for (const fieldKey of llmRoute.clearFields) {
+                if (fieldKey in nextForm) {
+                  ;(nextForm as unknown as Record<string, unknown>)[fieldKey] = ''
+                  mutatedByLlm = true
+                }
+              }
+            }
+
+            const patch = llmRoute.draftPatch ?? {}
+            if (Object.keys(patch).length > 0) {
+              nextForm = { ...nextForm, ...patch }
+              mutatedByLlm = true
+            }
+
+            // Execute map action via existing GeoAI/map tool if requested by LLM
+            if (llmRoute.mapAction && llmRoute.mapAction.type !== 'NONE') {
+              let geoCmd = ''
+              if (llmRoute.mapAction.type === 'SEARCH_PLACE' && llmRoute.mapAction.query) {
+                geoCmd = `tìm ${llmRoute.mapAction.query}`
+              } else if (llmRoute.mapAction.type === 'CLEAR_AREA') {
+                geoCmd = 'xóa vùng'
+              } else if (llmRoute.mapAction.type === 'DRAW_AREA') {
+                const shapeVi =
+                  llmRoute.mapAction.shape === 'RECTANGLE'
+                    ? 'hình chữ nhật'
+                    : llmRoute.mapAction.shape === 'POLYGON'
+                      ? 'đa giác'
+                      : 'hình tròn'
+                if (typeof llmRoute.mapAction.areaHa === 'number' && llmRoute.mapAction.areaHa > 0) {
+                  geoCmd = `khoanh ${shapeVi} ${llmRoute.mapAction.areaHa} hecta`
+                } else if (typeof llmRoute.mapAction.radiusM === 'number' && llmRoute.mapAction.radiusM > 0) {
+                  geoCmd = `vẽ ${shapeVi} bán kính ${llmRoute.mapAction.radiusM} mét`
+                } else {
+                  geoCmd = `vẽ ${shapeVi}`
+                }
+              }
+              if (geoCmd) {
+                const geoRes = await executeGeoVoiceCommand(geoCmd, {
+                  form: nextForm,
+                  step: cur.step,
+                  pendingDisambiguation: pendingGeoDisambiguationRef.current,
+                })
+                if (geoRes.pendingDisambiguation !== undefined) {
+                  pendingGeoDisambiguationRef.current = geoRes.pendingDisambiguation
+                }
+                if (geoRes.mutated && geoRes.nextForm !== nextForm) {
+                  nextForm = geoRes.nextForm
+                  mutatedByLlm = true
+                }
+              }
+            }
+
+            // Execute checklist action if requested by LLM
+            if (llmRoute.checklistAction && llmRoute.checklistAction.type !== 'NONE' && cur.checklistActions) {
+              if (llmRoute.checklistAction.type === 'SELECT_ALL') {
+                cur.checklistActions.checklistSelectAll?.()
+              } else if (llmRoute.checklistAction.type === 'CLEAR_ALL') {
+                cur.checklistActions.checklistClearAll?.()
+              } else if (llmRoute.checklistAction.type === 'TOGGLE_ITEM' && llmRoute.checklistAction.itemName) {
+                cur.checklistActions.checklistToggleItem?.(undefined, llmRoute.checklistAction.itemName, true)
+              }
+            }
+
+            if (mutatedByLlm) {
+              applyFormUpdate(nextForm)
+              turnTracer.mark('ui_state_updated')
+              requestAnimationFrame(() => turnTracer.mark('ui_rendered'))
+            }
+            turnTracer.mark('tool_exec_completed')
+            setDiag((d) => ({
+              ...d,
+              finalTranscript: spoken,
+              llmLatencyMs: llmRoute.elapsedMs ?? null,
+              currentTool: `${llmRoute.intent}${llmRoute.undoLastAction ? ':UNDO' : ''}${llmRoute.validateForm ? ':VALIDATE' : ''}${llmRoute.reviewOrder ? ':REVIEW' : ''}`,
+              totalResponseLatencyMs: llmRoute.elapsedMs ?? null,
+            }))
+
+            // Execute step navigation requested by LLM
+            if (llmRoute.navigation === 'NEXT_STEP' && cur.step < 6) {
+              applyStepUpdate((cur.step + 1) as Step)
+            } else if (llmRoute.navigation === 'PREV_STEP' && cur.step > 1) {
+              applyStepUpdate((cur.step - 1) as Step)
+            } else if (llmRoute.navigation === 'GOTO_STEP' && llmRoute.targetStep) {
+              applyStepUpdate(llmRoute.targetStep)
+            }
+
+            if (llmRoute.openSubmitConfirm) {
+              executedActionId = 'REQUEST_FINAL_CONFIRMATION'
+              window.setTimeout(() => onRequestFinalConfirm(), mutatedByLlm ? 120 : 0)
+            }
+
+            reply = llmRoute.reply
+          } else {
+          // 1a-00. Offline Fallback: V22 Contextual STT Correction, Short-Answer, Strict Mutation Guard, Location & Verify-Before-Response
           const v22 = runMimiV22Turn(spoken, {
             form: cur.form,
             currentStep: cur.step,
@@ -778,6 +1074,8 @@ export function MiMiFloatingVoiceAgent({
           }
           }
           }
+          }
+          }
         }
       } catch (err) {
         console.error('[MiMi] handleUtterance error:', err)
@@ -824,12 +1122,17 @@ export function MiMiFloatingVoiceAgent({
         { id: `a-${Date.now() + 1}`, role: 'assistant', text: reply, actionId: executedActionId },
       ])
 
+      turnTracer.mark('tts_request_started')
       await speakWithMiMi(reply, () => {
+        turnTracer.mark('audio_playback_completed')
         // Continuous hands-free conversation: reactivate microphone automatically unless paused
         if (shouldResumeMic && activeRef.current && !mutedRef.current) {
           window.setTimeout(() => {
-            if (activeRef.current && !mutedRef.current) startListeningRef.current()
-          }, 220)
+            if (activeRef.current && !mutedRef.current) {
+              turnTracer.mark('listening_resumed')
+              startListeningRef.current()
+            }
+          }, 60)
         }
       })
     },
@@ -837,88 +1140,205 @@ export function MiMiFloatingVoiceAgent({
   )
 
   const startListening = useCallback(() => {
+    // If continuous AudioWorklet + GPU WebSocket STT is already open, stay hands-free without restarting mic!
+    if (streamingClientRef.current && streamingActiveRef.current) {
+      streamingClientRef.current.setTtsPlaying(false)
+      setMachineState('LISTENING')
+      return
+    }
     stopAudio(true)
     stopListening()
     setVoiceError('')
-    let latest = ''
-    let dispatched = false
-    let watchdogTimer: number | undefined
 
-    const dispatchFinalTranscript = (text: string) => {
-      if (dispatched) return
-      dispatched = true
-      if (silenceTimerRef.current !== undefined) {
-        window.clearTimeout(silenceTimerRef.current)
-        silenceTimerRef.current = undefined
-      }
-      if (watchdogTimer !== undefined) {
-        window.clearTimeout(watchdogTimer)
-        watchdogTimer = undefined
-      }
-      recognitionRef.current = null
-      const resolved = text.trim()
-      if (resolved && activeRef.current) {
-        void handleUtterance(resolved, `voice-${Date.now()}-${++utteranceSeqRef.current}`)
-      } else if (stateMachineRef.current.getState() === 'LISTENING' || stateMachineRef.current.getState() === 'TRANSCRIBING') {
-        setMachineState('IDLE')
-      }
-    }
+    const startBrowserFallback = () => {
+      let latest = ''
+      let dispatched = false
+      let watchdogTimer: number | undefined
 
-    const session = startBrowserRecognition({
-      onTranscript: (spoken) => {
-        const clean = spoken.trim()
-        if (!clean || dispatched) return
-        stopAudio(true)
-        setMachineState('TRANSCRIBING')
-        latest = clean
-        setLiveTranscript(clean)
-        if (silenceTimerRef.current !== undefined) window.clearTimeout(silenceTimerRef.current)
-        if (watchdogTimer !== undefined) window.clearTimeout(watchdogTimer)
-        silenceTimerRef.current = window.setTimeout(() => {
-          const rec = recognitionRef.current
-          rec?.stop()
-          // Watchdog: Chrome Web Speech API sometimes drops onend after stop() — force-dispatch within 700ms so UI NEVER freezes on "Đang nhận dạng..."
-          watchdogTimer = window.setTimeout(() => {
-            if (!dispatched) {
-              rec?.abort()
-              dispatchFinalTranscript(latest)
-            }
-          }, 700)
-        }, 900)
-      },
-      onEnd: (finalText) => {
-        dispatchFinalTranscript(finalText || latest)
-      },
-      onError: (err) => {
-        if (err === 'aborted' || err === 'no-speech') {
-          if (latest && !dispatched) {
-            dispatchFinalTranscript(latest)
-          }
-          return
+      const dispatchFinalTranscript = (text: string) => {
+        if (dispatched) return
+        dispatched = true
+        if (silenceTimerRef.current !== undefined) {
+          window.clearTimeout(silenceTimerRef.current)
+          silenceTimerRef.current = undefined
         }
-        if (watchdogTimer !== undefined) window.clearTimeout(watchdogTimer)
+        if (watchdogTimer !== undefined) {
+          window.clearTimeout(watchdogTimer)
+          watchdogTimer = undefined
+        }
         recognitionRef.current = null
-        if (err === 'not-allowed' || err === 'audio-capture') {
-          const msg = 'Không mở được micro. Bạn có thể cấp quyền micro hoặc nhập nhanh bên dưới.'
-          setVoiceError(msg)
-          setMachineState('ERROR', msg)
-        } else if (FALLBACK_ERRORS.has(err)) {
-          const msg = 'Trình duyệt không hỗ trợ nhận dạng giọng nói trực tiếp. Bạn có thể gõ lệnh cho MiMi bên dưới.'
-          setVoiceError(msg)
-          setMachineState('ERROR', msg)
-        } else {
+        const resolved = text.trim()
+        if (resolved && activeRef.current) {
+          void handleUtterance(resolved, `voice-${Date.now()}-${++utteranceSeqRef.current}`)
+        } else if (stateMachineRef.current.getState() === 'LISTENING' || stateMachineRef.current.getState() === 'TRANSCRIBING') {
           setMachineState('IDLE')
         }
-      },
-    })
-    if (!session) {
-      const msg = 'Trình duyệt chưa hỗ trợ Web Speech API. Bạn có thể gõ lệnh trực tiếp bên dưới.'
-      setVoiceError(msg)
-      setMachineState('ERROR', msg)
+      }
+
+      const session = startBrowserRecognition({
+        onTranscript: (spoken) => {
+          const clean = spoken.trim()
+          if (!clean || dispatched) return
+          stopAudio(true)
+          setMachineState('TRANSCRIBING')
+          latest = clean
+          setLiveTranscript(clean)
+          if (silenceTimerRef.current !== undefined) window.clearTimeout(silenceTimerRef.current)
+          if (watchdogTimer !== undefined) window.clearTimeout(watchdogTimer)
+          silenceTimerRef.current = window.setTimeout(() => {
+            const rec = recognitionRef.current
+            rec?.stop()
+            watchdogTimer = window.setTimeout(() => {
+              if (!dispatched) {
+                rec?.abort()
+                dispatchFinalTranscript(latest)
+              }
+            }, 700)
+          }, 900)
+        },
+        onEnd: (finalText) => {
+          dispatchFinalTranscript(finalText || latest)
+        },
+        onError: (err) => {
+          if (err === 'aborted' || err === 'no-speech') {
+            if (latest && !dispatched) {
+              dispatchFinalTranscript(latest)
+            }
+            return
+          }
+          if (watchdogTimer !== undefined) window.clearTimeout(watchdogTimer)
+          recognitionRef.current = null
+          if (err === 'not-allowed' || err === 'audio-capture') {
+            const msg = 'Không mở được micro. Bạn có thể cấp quyền micro hoặc nhập nhanh bên dưới.'
+            setVoiceError(msg)
+            setMachineState('ERROR', msg)
+          } else if (FALLBACK_ERRORS.has(err)) {
+            const msg = 'Trình duyệt không hỗ trợ nhận dạng giọng nói trực tiếp. Bạn có thể gõ lệnh cho MiMi bên dưới.'
+            setVoiceError(msg)
+            setMachineState('ERROR', msg)
+          } else {
+            setMachineState('IDLE')
+          }
+        },
+      })
+      if (!session) {
+        const msg = 'Trình duyệt chưa hỗ trợ Web Speech API. Bạn có thể gõ lệnh trực tiếp bên dưới.'
+        setVoiceError(msg)
+        setMachineState('ERROR', msg)
+        return
+      }
+      recognitionRef.current = session
+      setDiag((d) => ({ ...d, wsStatus: 'BROWSER_SR' }))
+      ;(window as unknown as { __MIMI_PIPELINE_MODE__?: string }).__MIMI_PIPELINE_MODE__ = 'browser_speech_fallback'
+      setMachineState('LISTENING')
+    }
+
+    // Primary Production Pipeline: Continuous AudioWorklet PCM16 + WebSocket -> Silero VAD v6 -> RTX 3050 Two-Stage ASR
+    const canStreamWs =
+      typeof window !== 'undefined' &&
+      typeof WebSocket !== 'undefined' &&
+      typeof navigator !== 'undefined' &&
+      Boolean(navigator.mediaDevices?.getUserMedia) &&
+      typeof AudioContext !== 'undefined'
+
+    if (!canStreamWs) {
+      startBrowserFallback()
       return
     }
-    recognitionRef.current = session
-    setMachineState('LISTENING')
+
+    const wsUrl =
+      (import.meta.env.VITE_MIMI_STT_WS_URL as string | undefined)?.trim() ||
+      'ws://127.0.0.1:8766/ws/voice-stt'
+
+    setDiag((d) => ({ ...d, wsStatus: 'CONNECTING' }))
+    const client = new MimiStreamingVoiceClient(wsUrl, {
+      onReady: (meta) => {
+        setDiag((d) => ({
+          ...d,
+          wsStatus: 'CONNECTED',
+          activeAsrModel: meta.model.includes('PhoWhisper') ? 'PhoWhisper-small + whisper-tiny' : meta.model,
+          gpuStatus: meta.device === 'cuda' ? 'RTX 3050 CUDA FP16' : 'CPU INT8 Fallback',
+        }))
+        ;(window as unknown as { __MIMI_PIPELINE_MODE__?: string }).__MIMI_PIPELINE_MODE__ = 'streaming_ws_gpu'
+      },
+      onRmsLevel: (rms) => {
+        setDiag((d) => (Math.abs(d.inputVolumeRms - rms) > 0.015 ? { ...d, inputVolumeRms: rms } : d))
+      },
+      onStateChange: (st) => {
+        if (st === 'SPEECH_DETECTED') {
+          setDiag((d) => ({ ...d, vadState: 'SPEECH' }))
+        } else if (st === 'LISTENING' || st === 'IDLE') {
+          setDiag((d) => ({ ...d, vadState: 'IDLE' }))
+        } else if (st === 'RECOVERING') {
+          setDiag((d) => ({ ...d, wsStatus: 'CONNECTING' }))
+        }
+      },
+      onPartialTranscript: (ev) => {
+        if (!activeRef.current) return
+        setLiveTranscript(ev.text)
+        setMachineState('TRANSCRIBING')
+        setDiag((d) => ({ ...d, partialTranscript: ev.text }))
+        // Speculative Processing (reversible only — NEVER mutates form state or submits orders!)
+        if (ev.stablePartial && ev.text.length >= 6) {
+          const locMatch = ev.text.match(/(?:trường fpt|fpt university|nhà văn hóa sinh viên|khu công nghệ cao|quận \d+|thủ đức|cát lái)/i)
+          const q = locMatch?.[0]?.trim()
+          if (q && q.toLowerCase() !== speculativeQueryRef.current.toLowerCase()) {
+            speculativeAbortRef.current?.abort()
+            const ctrl = new AbortController()
+            speculativeAbortRef.current = ctrl
+            speculativeQueryRef.current = q
+            void apiRequest(`/api/geocoding/search?q=${encodeURIComponent(q)}`, {
+              method: 'GET',
+              signal: ctrl.signal,
+              timeoutMs: 3000,
+            }).catch(() => {})
+          }
+        }
+      },
+      onFinalTranscript: (ev) => {
+        if (!activeRef.current) return
+        const resolved = ev.text.trim()
+        if (!resolved) return
+        // Cancel speculative prefetch if final transcript diverges
+        if (speculativeQueryRef.current && !resolved.toLowerCase().includes(speculativeQueryRef.current.toLowerCase())) {
+          speculativeAbortRef.current?.abort()
+          speculativeAbortRef.current = null
+          speculativeQueryRef.current = ''
+        }
+        setLiveTranscript(resolved)
+        setDiag((d) => ({ ...d, finalTranscript: resolved, vadState: 'SILENCE' }))
+        void handleUtterance(resolved, ev.utteranceId || `ws-${Date.now()}-${++utteranceSeqRef.current}`)
+      },
+      onBargeInDetected: () => {
+        stopAudio(true)
+        setDiag((d) => ({ ...d, bargeInCount: d.bargeInCount + 1, ttsPlaybackState: 'INTERRUPTED' }))
+      },
+      onError: (err) => {
+        setVoiceError(err)
+      },
+    })
+
+    streamingClientRef.current = client
+    void client
+      .start()
+      .then(() => {
+        if (!activeRef.current) {
+          void client.stop()
+          return
+        }
+        streamingActiveRef.current = true
+        setDiag((d) => ({ ...d, wsStatus: 'CONNECTED', micPermission: 'granted' }))
+        ;(window as unknown as { __MIMI_PIPELINE_MODE__?: string }).__MIMI_PIPELINE_MODE__ = 'streaming_ws_gpu'
+        setMachineState('LISTENING')
+      })
+      .catch((err) => {
+        console.error('[MiMi-Streaming] start failed, falling back to browser SR:', err)
+        if (streamingClientRef.current === client) {
+          streamingClientRef.current = null
+          streamingActiveRef.current = false
+        }
+        startBrowserFallback()
+      })
   }, [handleUtterance, setMachineState, stopAudio, stopListening])
 
   startListeningRef.current = startListening
@@ -950,14 +1370,14 @@ export function MiMiFloatingVoiceAgent({
         'Kiểm tra nhà xưởng, Giám sát khu vực, Giám sát rừng, Giám sát công trình'
       if (!cur.form.serviceId) {
         startWithIntro(
-          `Chào bạn nè! Trước tiên mình chọn dịch vụ giám sát nha, hiện có 4 gói: ${names}. Bạn muốn chọn gói nào trước nè?`,
+          `Chào bạn nè! Hiện chưa có dịch vụ nào được chọn. Hệ thống có ${cur.services.length || 4} gói: ${names}. Bạn có thể nói nhu cầu bay để MiMi tư vấn gói phù hợp, hoặc nói tên gói bạn muốn chọn nha!`,
           '.co-service-grid',
         )
         return
       }
-      if (!cur.form.flightPurpose || cur.form.flightPurpose === 'SURVEY_MONITORING') {
+      if (!cur.form.flightPurpose) {
         startWithIntro(
-          'Chào bạn nè! Tiếp theo mình chọn mục đích chuyến bay để ghi vào hồ sơ xin phép bay nha! Nếu theo dõi xây dựng thì chọn Giám sát tiến độ công trình; kiểm tra mái hoặc nhà máy thì chọn Kiểm tra nhà xưởng và cơ sở sản xuất; đo đạc bản đồ thì chọn Đo đạc khảo sát từ trên cao; quan sát mặt bằng thì chọn Giám sát khu vực; ngoài ra còn có Giám sát tài nguyên rừng, Nông nghiệp hoặc Mục đích khác. Bạn chọn mục đích nào nè?',
+          'Dạ, tiếp theo mình chọn mục đích chuyến bay để ghi vào giấy phép bay nha! Bạn muốn giám sát tiến độ công trình, kiểm tra nhà xưởng, đo đạc khảo sát từ trên cao, giám sát khu vực, giám sát rừng, nông nghiệp hay mục đích khác ạ?',
           '#co-flight-purpose, select[aria-label*="Mục đích"]',
         )
         return
@@ -1205,6 +1625,13 @@ export function MiMiFloatingVoiceAgent({
             </div>
           )}
         </section>
+      )}
+      {import.meta.env.DEV && (
+        <MiMiVoiceDiagnosticsPanel
+          visible={showDiagnostics}
+          onClose={() => setShowDiagnostics(false)}
+          snapshot={diag}
+        />
       )}
     </div>
   )
