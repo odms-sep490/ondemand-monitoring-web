@@ -37,7 +37,6 @@ export type OrderAgentSession = {
   revision: number
   expiresAt: string
   state: {
-    descriptionReview?: import('../../pages/CreateOrder/components/MissionDescriptionAssistant').MissionDescriptionReview
     messages: Array<{
       role: 'user' | 'assistant'
       content: string

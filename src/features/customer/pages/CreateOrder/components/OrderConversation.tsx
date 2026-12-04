@@ -42,7 +42,6 @@ import { isValidCoverageArea } from '../../../lib/createOrder/coverageGeometry'
 import './OrderConversation.css'
 import { OrderAssistantLauncher } from './OrderAssistantLauncher'
 import { requestInfoPanelMessages } from './RequestInfoPanel.messages'
-import { MissionDescriptionAssistant } from './MissionDescriptionAssistant'
 import { AIAnimatedMascot, type AIMascotState } from './AIAnimatedMascot'
 import {
   MASCOT_STATUS_LABEL,
@@ -1488,14 +1487,6 @@ export function OrderConversation(p: Props) {
         currentServiceId: live.current.form.serviceId,
         hasFlightPurpose: Boolean(live.current.form.flightPurpose),
         hasDescription: Boolean(live.current.form.description.trim()),
-        hasActiveDescriptionQuestion: Boolean(
-          session?.state.descriptionReview?.serviceId === live.current.form.serviceId &&
-            session?.state.descriptionReview?.nextQuestion,
-        ),
-        hasGeneratedDescription: Boolean(
-          session?.state.descriptionReview?.serviceId === live.current.form.serviceId &&
-            session?.state.descriptionReview?.generatedDescription,
-        ),
         awaitingSubmitConfirm: Boolean(
           (memoryStore.current.snapshot as { awaitingSubmitConfirm?: boolean }).awaitingSubmitConfirm,
         ),
@@ -1783,58 +1774,17 @@ export function OrderConversation(p: Props) {
         a.type === 'clarify_description' ||
         a.type === 'improve_description',
     )
-    if (descEval && session && live.current.form.serviceId) {
-      const descText = live.current.form.description.trim()
-      if (!descText) {
-        results.push({
-          action: descEval,
-          ok: false,
-          message: 'Chưa có mô tả nhiệm vụ để đánh giá. Anh/chị nói nội dung cần giám sát giúp em nhé.',
-        })
-      } else {
-        const reviewAction = descEval.type === 'improve_description' ? 'generate' : 'review'
-        const reviewAnswer =
-          descEval.type === 'clarify_description'
-            ? descEval.answer
-            : descEval.type === 'improve_description' && descEval.mode === 'shorten'
-              ? 'Hãy rút gọn mô tả ngắn gọn, súc tích hơn.'
-              : ''
-        results.push({
-          action: descEval,
-          ok: true,
-          message:
-            reviewAction === 'generate'
-              ? 'Đang hoàn thiện bản mô tả chuyên nghiệp cho anh/chị…'
-              : 'Đang đánh giá mô tả nhiệm vụ…',
-        })
-        void perform(async () => {
-          const value = await request(`${base}/${session.id}/description-review`, {
-            revision: session.revision,
-            serviceId: live.current.form.serviceId,
-            originalText: session.state.descriptionReview?.originalText ?? descText,
-            answer: reviewAnswer,
-            action: reviewAction,
-          })
-          if (dialogOpen.current && sessionId.current === value.id) {
-            setSession(value)
-            setResponseReceived(true)
-            const reviewData = value.state.descriptionReview
-            const nextMsg = reviewData?.nextQuestion?.trim()
-              ? reviewData.nextQuestion.trim()
-              : reviewData?.generatedDescription?.trim()
-                ? `Em đã hoàn thiện mô tả: "${reviewData.generatedDescription.trim()}". Anh/chị nói "Áp dụng đi" để đưa vào đơn nhé.`
-                : 'Đã đánh giá xong mô tả nhiệm vụ.'
-            appendLocalTurn(spoken, nextMsg)
-            void speak(nextMsg, value.id)
-          }
-        })
-      }
+    if (descEval) {
+      // AI description review was retired; the customer edits the description directly.
+      results.push({
+        action: descEval,
+        ok: false,
+        message: 'Em không còn hỗ trợ đánh giá hay viết lại mô tả. Anh/chị chỉnh trực tiếp nội dung mô tả giúp em nhé.',
+      })
     }
 
     if (plan.actions.some((a) => a.type === 'apply_description')) {
-      const generated = session?.state.descriptionReview?.generatedDescription?.trim()
-      const currentDesc = live.current.form.description.trim()
-      const finalDesc = generated || currentDesc
+      const finalDesc = live.current.form.description.trim()
       if (!finalDesc) {
         results.push({
           action: { type: 'apply_description' },
@@ -2452,38 +2402,6 @@ export function OrderConversation(p: Props) {
                 <Button type="primary" disabled={busy || !p.form.flightPurpose || (p.form.flightPurpose === 'OTHER' && !p.form.otherFlightPurpose.trim())} onClick={(event) => { const purposeLabel = p.form.flightPurpose === 'OTHER' ? p.form.otherFlightPurpose : requestInfoPanelMessages.vi.flightPurposes[p.form.flightPurpose as FlightPurpose]; dispatchRobotEvent('REQUIREMENT_CONFIRMED'); launchFlyingChip('purpose', purposeLabel, event.currentTarget); setEditingPurpose(false); setEditingDescription(true); void send(false, 'Mục đích chuyến bay của tôi: ' + purposeLabel, flowInstruction(1, undefined, { ...p.form, description: '' })) }}>Xác nhận mục đích</Button>
               </Space> : !descriptionBeforeMap && <p>{guidance[nextStep]}</p>}
               {descriptionBeforeMap ? <Input.TextArea aria-label="Mô tả yêu cầu giám sát" maxLength={2000} autoSize={{ minRows: 2, maxRows: 4 }} placeholder="Nhập khu vực và việc cần làm…" value={p.form.description} onChange={e => p.setForm(current => ({ ...current, description: e.target.value }))} /> : !purposeBeforeMap && <Button type="primary" aria-label={nextStepLabel} onClick={()=>openStep(nextStep)}>{nextStepLabel}</Button>}
-              {descriptionBeforeMap && session && <MissionDescriptionAssistant
-                key={session.id + ':' + p.form.serviceId}
-                serviceId={p.form.serviceId} description={p.form.description} session={session} busy={busy}
-                onRobotEvent={dispatchRobotEvent}
-                review={async body => {
-                  if (operationActive.current) return
-                  let failure: unknown
-                  await perform(async () => {
-                    try {
-                      const value = await request(`${base}/${session.id}/description-review`, {
-                        revision: session.revision, serviceId: p.form.serviceId, ...body,
-                      })
-                      if (dialogOpen.current && sessionId.current === value.id) {
-                        setSession(value)
-                        setResponseReceived(true)
-                        const reviewData = value.state.descriptionReview
-                        const spokenText = reviewData?.nextQuestion?.trim()
-                          ? reviewData.nextQuestion.trim()
-                          : reviewData?.generatedDescription?.trim()
-                            ? 'Em đã hoàn thiện bản mô tả yêu cầu. Anh/chị xem lại và bấm Áp dụng vào đơn nếu phù hợp nhé.'
-                            : ''
-                        if (spokenText) void speak(spokenText, value.id)
-                      }
-                    } catch (cause) { failure = cause; throw cause }
-                  })
-                  if (failure) throw failure
-                }}
-                onApply={description => {
-                  p.setForm(current => applyConfirmedAgentChanges(current, { description }))
-                  launchFlyingChip('description', 'Mô tả nhiệm vụ')
-                }}
-              />}
               {descriptionBeforeMap && <div className="order-chat-active-choice-footer">
                 <Space wrap>
                   <Button disabled={busy || !p.form.description.trim()} onClick={() => {

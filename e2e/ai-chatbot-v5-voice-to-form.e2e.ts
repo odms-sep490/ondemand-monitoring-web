@@ -46,34 +46,6 @@ async function openAuthenticatedWizard(page: Page) {
     })
   })
 
-  await page.route('**/api/customer/order-conversations/*/description-review', async (route) => {
-    const body = route.request().postDataJSON() as { action?: string; originalText?: string }
-    const isGenerate = body?.action === 'generate'
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        id: 'e2e-v5-session',
-        revision: isGenerate ? 3 : 2,
-        expiresAt: '2099-01-01T00:00:00Z',
-        state: {
-          messages: [],
-          confirmedFields: {},
-          pendingChanges: {},
-          readyForReview: false,
-          descriptionReview: {
-            serviceId: 'svc-001',
-            originalText: body?.originalText ?? '',
-            nextQuestion: isGenerate ? undefined : 'Anh/chị cần tập trung vào khu vực mái hay mặt dựng?',
-            generatedDescription: isGenerate
-              ? 'Bay drone khảo sát toàn cảnh công trình tại Đại học FPT cơ sở TP.HCM, kiểm tra hiện trạng mái, hàng rào và ghi nhận tiến độ thi công.'
-              : undefined,
-          },
-        },
-      }),
-    })
-  })
-
   await page.route('**/api/geocoding/search**', async (route) => {
     await route.fulfill({
       status: 200,
@@ -141,9 +113,7 @@ test('AI Chatbot V5 drives real CreateOrder DOM inputs end-to-end via Vietnamese
   await sendChat(page, 'Thêm kiểm tra hàng rào vào mô tả')
   await expect(descTextarea).toHaveValue(/kiểm tra hàng rào/i)
 
-  // 3c. 4-stage refinement via voice: improve -> apply
-  await sendChat(page, 'Viết mô tả chuyên nghiệp hơn')
-  await expect(page.getByText(/Em đã hoàn thiện mô tả/i)).toBeVisible()
+  // 3c. Apply the customer's own description (AI rewrite was retired)
   await sendChat(page, 'Áp dụng đi')
 
   // 4. Location search via real geocoding API -> populates real Map Editor searchbox

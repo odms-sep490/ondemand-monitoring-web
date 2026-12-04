@@ -142,10 +142,10 @@ describe('LandingPage', () => {
     expect(document.title).toContain('Drone inspection, delivered on record')
   })
 
-  it('keeps the support assistant available', () => {
+  it('does not render the AI support assistant', () => {
     render(<LandingPage />)
     expect(
-      screen.getByRole('button', { name: 'Trợ lý OnDemand Monitor' }),
-    ).toBeInTheDocument()
+      screen.queryByRole('button', { name: 'Trợ lý OnDemand Monitor' }),
+    ).not.toBeInTheDocument()
   })
 })

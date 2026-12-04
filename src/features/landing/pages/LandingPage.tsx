@@ -4,7 +4,6 @@ import { Icon, type IconName } from '../../../shared/components/Icon'
 import { LanguageToggle } from '../../../shared/components/LanguageToggle'
 import { useI18n } from '../../../shared/i18n'
 import { authSession } from '../../auth/api/authApi'
-import { ChatbotWidget } from '../components/ChatbotWidget'
 import { CinematicDroneHero } from '../components/CinematicDroneHero'
 import { InspectionComparisonSection } from '../components/InspectionComparisonSection'
 import { InteractiveServiceShowcase } from '../components/InteractiveServiceShowcase'
@@ -486,7 +485,6 @@ export function LandingPage() {
         </div>
       </footer>
 
-      <ChatbotWidget />
     </div>
   )
 }

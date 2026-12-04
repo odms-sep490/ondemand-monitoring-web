@@ -8,14 +8,8 @@ export const ADMIN_ROOT = '#portal/admin'
 const AI_OPS_TABS = new Set<AiOpsTab>([
   'overview',
   'models',
-  'services',
   'tracing',
-  'evaluation',
-  'supervisor',
   'promptLab',
-  'security',
-  'audit',
-  'incidents',
 ])
 
 export type AdminRoute =

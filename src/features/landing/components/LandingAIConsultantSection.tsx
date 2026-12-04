@@ -15,7 +15,7 @@ type Props = {
 }
 
 /**
- * Introduces the real OnDemand Monitor AI Consultant (OrderConversation + MissionDescriptionAssistant)
+ * Introduces the real OnDemand Monitor AI Consultant (OrderConversation)
  * using the authentic robot mascot and linking straight into the real create-request flow.
  */
 export function LandingAIConsultantSection({
