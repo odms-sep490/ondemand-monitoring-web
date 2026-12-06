@@ -113,7 +113,7 @@ export function useFlightCommand({
       const constructionChecklist = isConstructionChecklistMission(
         mission.serviceLabel,
       )
-      const constructionAltitudeM = Math.max(
+      const missionAltitudeM = Math.max(
         10,
         Math.min(
           120,
@@ -124,7 +124,7 @@ export function useFlightCommand({
       )
       const routePoints = (
         command === 'auto_plan_start' && constructionChecklist
-          ? buildConstructionChecklistWaypoints(constructionAltitudeM)
+          ? buildConstructionChecklistWaypoints(missionAltitudeM)
           : (mission.routePoints ?? [])
       )
         .slice()
@@ -140,7 +140,8 @@ export function useFlightCommand({
           // Bind on the ground too (takeoff), so the session already belongs to this
           // mission before the drone is airborne and "Fly to point" never needs a mid-air switch.
           // Photo / video also bind on demand instead of failing when the status poll is stale.
-          (command === 'gps_target_start' ||
+          (command === 'auto_plan_start' ||
+            command === 'gps_target_start' ||
             command === 'auto_plan_start' ||
             command === 'takeoff' ||
             command === 'photo' ||
@@ -155,14 +156,6 @@ export function useFlightCommand({
           )
           await flightControlApi.bindSession(missionKey, drone.id)
         }
-        const currentAltitudeM =
-          controlStatus?.positionGps?.relativeAltitudeM ??
-          controlStatus?.altitudeM
-        const targetAltitudeM =
-          typeof currentAltitudeM === 'number' &&
-          Number.isFinite(currentAltitudeM)
-            ? Math.max(8, Math.min(50, currentAltitudeM))
-            : 25
         if (command === 'photo') {
           setLastCommand(getLanguage() === 'en' ? 'Capturing photo...' : 'Đang chụp ảnh...')
         }
@@ -195,13 +188,13 @@ export function useFlightCommand({
                   missionId: missionKey,
                   latitude: target.latitude,
                   longitude: target.longitude,
-                  relativeAltitudeM: targetAltitudeM,
+                  relativeAltitudeM: missionAltitudeM,
                   speedMps: GPS_TARGET_CRUISE_SPEED_MPS,
                   routeWaypoints: routeWaypoints.map((point, index) => ({
                     sequence: index,
                     latitude: point.latitude,
                     longitude: point.longitude,
-                    relativeAltitudeM: targetAltitudeM,
+                    relativeAltitudeM: missionAltitudeM,
                   })),
                 }
               : {}),
@@ -267,7 +260,6 @@ export function useFlightCommand({
     },
     [
       controlStatus?.deviceId,
-      controlStatus?.altitudeM,
       controlStatus?.missionId,
       controlStatus?.positionGps,
       drone.id,

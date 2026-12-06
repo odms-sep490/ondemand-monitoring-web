@@ -12,13 +12,14 @@ vi.mock('../../../../shared/i18n', () => ({
 }))
 
 type Options = Parameters<typeof useFlightCommand>[0]
-const setup = () => {
+const setup = (overrides: Partial<Options> = {}) => {
   const options: Options = {
     normalFlightAllowed: true, preflightReady: true,
     mission: { id: 'mission', backendId: 'mission', serviceLabel: 'Inspection', lat: 10.8, lng: 106.7 } as Options['mission'],
     controlStatus: { missionId: 'mission', deviceId: 'device' } as Options['controlStatus'],
     drone: { id: 'device' } as Options['drone'], restrictedGpsZones: [],
     setLastCommand: vi.fn(), setBusyCommand: vi.fn(), setIsOnline: vi.fn(), onRTB: vi.fn(), onEmergency: vi.fn(),
+    ...overrides,
   }
   return { options, ...renderHook(() => useFlightCommand(options)) }
 }
@@ -27,6 +28,27 @@ beforeEach(() => {
   vi.mocked(missionApi.getPermissions).mockResolvedValue({ canControlFlight: true } as Awaited<ReturnType<typeof missionApi.getPermissions>>)
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.resetAllMocks() })
+
+it.each([35, 60])('sends the order altitude %i m for the GPS route', async (altitude) => {
+  const request = vi.fn().mockResolvedValue(new Response('{}', { status: 202 }))
+  vi.stubGlobal('fetch', request)
+  const { result } = setup({
+    mission: {
+      id: 'mission', maxAltitudeM: altitude, lat: 10.7769, lng: 106.7009,
+    } as Options['mission'],
+    controlStatus: {
+      missionId: 'mission', deviceId: 'device',
+      positionGps: { latitude: 10.775, longitude: 106.703, relativeAltitudeM: 8 },
+    } as Options['controlStatus'],
+  })
+  await act(() => result.current.sendCommand('gps_target_start'))
+  expect(request).toHaveBeenCalledOnce()
+  const body = JSON.parse(request.mock.calls[0][1].body)
+  expect(body.relativeAltitudeM).toBe(altitude)
+  expect(body.routeWaypoints.length).toBeGreaterThan(0)
+  expect(body.routeWaypoints.every((point: { relativeAltitudeM: number }) =>
+    point.relativeAltitudeM === altitude)).toBe(true)
+})
 
 describe('photo capture command completion', () => {
   it('keeps capture busy and suppresses repeated clicks until the saved-photo response', async () => {
