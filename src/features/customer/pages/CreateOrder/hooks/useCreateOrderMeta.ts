@@ -2,6 +2,7 @@ import { useEffect, type Dispatch, type SetStateAction } from 'react'
 
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
 import { customerApi } from '../../../api/customerApi'
+import { todayPlus } from '../../../lib/createOrder/format'
 import type { FormState } from '../../../lib/createOrder/types'
 
 /**
@@ -24,6 +25,26 @@ export function useCreateOrderMeta(
   )
   const services = base.data?.services ?? []
   const preferredTimes = base.data?.times ?? []
+
+  const scheduleSettings = useApiQuery(
+    (signal) => customerApi.getFlightScheduleSettings(signal),
+    [],
+  )
+
+  useEffect(() => {
+    const days = scheduleSettings.data?.minimumNoticeDays
+    if (days == null || !Number.isInteger(days) || days < 1 || days > 365) return
+    setForm((current) => {
+      const oldDefault = todayPlus(current.minimumNoticeDays || 7)
+      const nextDefault = todayPlus(days)
+      return {
+        ...current,
+        minimumNoticeDays: days,
+        preferredDateFrom: current.preferredDateFrom === oldDefault ? nextDefault : current.preferredDateFrom,
+        preferredDateTo: current.preferredDateTo === oldDefault ? nextDefault : current.preferredDateTo,
+      }
+    })
+  }, [scheduleSettings.data, setForm])
 
   const deliverablesQuery = useApiQuery(
     (signal) =>

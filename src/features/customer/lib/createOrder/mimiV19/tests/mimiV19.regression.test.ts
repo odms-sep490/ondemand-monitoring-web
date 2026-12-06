@@ -33,7 +33,6 @@ const PREFERRED_TIMES = [
 
 function makeSeedForm(overrides: Partial<FormState> = {}): FormState {
   return {
-    title: '',
     flightPurpose: 'CONSTRUCTION_MONITORING',
     otherFlightPurpose: '',
     description: 'Giám sát công trình theo bốn hướng Đông, Tây, Nam và Bắc.',
@@ -53,7 +52,6 @@ function makeSeedForm(overrides: Partial<FormState> = {}): FormState {
     monitoringAuthorizationConfirmed: true,
     monitoringAuthorizationDocuments: [],
     altitudeM: 60,
-    estimatedLengthM: '',
     siteContactName: 'Nguyễn Văn A',
     siteContactPhone: '0901234567',
     accessNotes: '',
@@ -66,10 +64,6 @@ function makeSeedForm(overrides: Partial<FormState> = {}): FormState {
     preferredDateFrom: '2026-12-20',
     preferredDateTo: '',
     preferredTimeId: 'slot-morning',
-    recurrenceType: 'NONE',
-    recurrenceOccurrences: 1,
-    weatherFallback: 'AUTO_RESCHEDULE',
-    resultDeadline: '',
     deliverableTypeId: '',
     mediaType: 'IMAGE',
     quantity: 1,
@@ -84,8 +78,8 @@ function makeSeedForm(overrides: Partial<FormState> = {}): FormState {
 }
 
 describe('MiMi AI V19 — Global Field Registry & Dynamic Progress', () => {
-  it('registers all 32 real form fields across all 6 workflow steps', () => {
-    expect(GLOBAL_FIELD_REGISTRY_V19.length).toBe(32)
+  it('registers all 28 real form fields across all 6 workflow steps', () => {
+    expect(GLOBAL_FIELD_REGISTRY_V19.length).toBe(28)
     const stepsCovered = new Set(GLOBAL_FIELD_REGISTRY_V19.map((f) => f.stepId))
     expect([...stepsCovered].sort()).toEqual([1, 2, 3, 4, 5, 6])
   })

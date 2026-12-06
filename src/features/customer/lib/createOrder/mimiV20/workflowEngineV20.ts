@@ -1134,7 +1134,8 @@ export function runMimiV20Turn(params: {
       return d && m && y ? `${d}/${m}/${y}` : iso
     }
     const today = new Date()
-    const minValidDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7)
+    const noticeDays = currentForm.minimumNoticeDays || 7
+    const minValidDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + noticeDays)
     const minIso = toIso(minValidDate)
 
     // Base year/month inherited from current preferredDateFrom (or minValidDate) for bare day numbers like "ngày 30"
@@ -1184,7 +1185,7 @@ export function runMimiV20Turn(params: {
           return finalize(
             true,
             'STEP5_DATE_TOO_SOON',
-            `Ngày sớm nhất cần đặt trước tối thiểu 7 ngày (từ ${formatVnDate(minIso)} trở đi). Bạn chọn lại giúp MiMi nha!`,
+            `Ngày sớm nhất cần đặt trước tối thiểu ${noticeDays} ngày (từ ${formatVnDate(minIso)} trở đi). Bạn chọn lại giúp MiMi nha!`,
             'preferredDateFrom',
           )
         }
@@ -1226,7 +1227,7 @@ export function runMimiV20Turn(params: {
             return finalize(
               true,
               'STEP5_DATE_TOO_SOON',
-              `Theo quy định xin phép bay, ngày bay cần đặt trước tối thiểu 7 ngày (sớm nhất là ${formatVnDate(minIso)}). Bạn chọn từ ngày ${formatVnDate(minIso)} trở đi giúp MiMi nha!`,
+              `Theo quy định xin phép bay, ngày bay cần đặt trước tối thiểu ${noticeDays} ngày (sớm nhất là ${formatVnDate(minIso)}). Bạn chọn từ ngày ${formatVnDate(minIso)} trở đi giúp MiMi nha!`,
               'preferredDateFrom',
             )
           }

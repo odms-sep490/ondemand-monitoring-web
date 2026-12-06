@@ -104,11 +104,10 @@ export type OrderDetail = {
   purpose: string | null
   attachments: OrderAttachment[] | null
   areaFiles?: OrderAttachment[] | null
-  title?: string | null
   description?: string | null
   flightPurpose?: string | null
+  otherFlightPurpose?: string | null
   altitudeM?: number | null
-  estimatedLengthM?: number | null
   siteContactName?: string | null
   siteContactPhone?: string | null
   accessNotes?: string | null
@@ -121,10 +120,6 @@ export type OrderDetail = {
   permitDocuments?: OrderPermitDocument[] | null
   permitRequired?: boolean | null
   permitZoneName?: string | null
-  recurrenceType?: string | null
-  recurrenceOccurrences?: number | null
-  weatherFallback?: string | null
-  resultDeadline?: string | null
   resultFormats?: string[] | null
   deliveryMethods?: string[] | null
   dataRetentionDays?: number | null
@@ -229,14 +224,13 @@ export type OrderCreateResponse = {
   customerCompanyName?: string | null
   customerCitizenIdentificationNumber?: string | null
   customerCompanyTaxCode?: string | null
-  title: string
   serviceId: string
   serviceName: string
   serviceDescription?: string | null
   description: string
   flightPurpose?: string | null
+  otherFlightPurpose?: string | null
   altitudeM?: number | null
-  estimatedLengthM?: number | null
   siteContactName?: string | null
   siteContactPhone?: string | null
   accessNotes?: string | null
@@ -258,10 +252,6 @@ export type OrderCreateResponse = {
   preferredDateTo: string
   preferredTimeId: string
   preferredTimeName: string
-  recurrenceType?: string | null
-  recurrenceOccurrences?: number | null
-  weatherFallback?: string | null
-  resultDeadline?: string | null
   resultFormats?: string[] | null
   deliveryMethods?: string[] | null
   dataRetentionDays?: number | null

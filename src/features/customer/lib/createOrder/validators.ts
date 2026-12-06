@@ -5,7 +5,6 @@ import { isValidCoverageArea } from './coverageGeometry'
 
 export const ALTITUDE_MIN = 10
 export const ALTITUDE_MAX = 120
-const LENGTH_MAX = 100_000
 const PHONE_PATTERN = /^[+0-9 ().-]{8,20}$/
 
 export type ValidationMessages = {
@@ -18,21 +17,17 @@ export type ValidationMessages = {
   outsideZone: string
   blockedZone: (zoneNames: string) => string
   serviceId: string
-  title: string
   flightPurpose: string
   preferredDateFrom: string
   preferredDateTooSoon: string
   preferredDateTo: string
   preferredDateOrder: string
   preferredTimeId: string
-  resultDeadline: string
-  recurrenceOccurrences: string
   deliverableTypeId: string
   resultFormats: string
   deliveryMethods: string
   termsAccepted: string
   altitudeM: string
-  estimatedLengthM: string
   siteContactPhone: string
   siteContactName: string
   siteContactPhoneRequired: string
@@ -56,7 +51,7 @@ export type LocationCheck = {
 
 /**
  * Cumulative validation: step N also checks every earlier step.
- * Steps: 1 service + title, 2 location, 3 monitoring content (validated by the
+ * Steps: 1 service, 2 location, 3 monitoring content (validated by the
  * checklist hook), 4 site details and authorization, 5 schedule, 6 deliverables.
  */
 export function validateStep(
@@ -119,10 +114,6 @@ export function validateStep(
     ) {
       errors.altitudeM = msg.altitudeM
     }
-    const length = form.estimatedLengthM.trim()
-    if (length && !(Number(length) > 0 && Number(length) <= LENGTH_MAX)) {
-      errors.estimatedLengthM = msg.estimatedLengthM
-    }
     const phone = form.siteContactPhone.trim()
     if (!form.siteContactName.trim())
       errors.siteContactName = msg.siteContactName
@@ -174,7 +165,7 @@ export function validateStep(
   if (targetStep >= 5) {
     if (!form.preferredDateFrom)
       errors.preferredDateFrom = msg.preferredDateFrom
-    else if (form.preferredDateFrom < todayPlus(7)) {
+    else if (form.preferredDateFrom < todayPlus(form.minimumNoticeDays || 7)) {
       errors.preferredDateFrom = msg.preferredDateTooSoon
     }
     if (!form.preferredDateTo) errors.preferredDateTo = msg.preferredDateTo

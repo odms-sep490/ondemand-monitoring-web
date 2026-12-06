@@ -342,7 +342,6 @@ export function executeToolV16(
       const field = typeof args.field === 'string' ? args.field : ''
       const value = args.value
       const allowed = new Set<string>([
-        'title',
         'address',
         'siteContactName',
         'siteContactPhone',

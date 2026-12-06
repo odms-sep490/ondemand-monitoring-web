@@ -136,7 +136,6 @@ export function RefundManagementPage() {
         !query ||
         [
           refund.orderCode,
-          refund.orderTitle,
           refund.customerName,
           refund.customerEmail,
         ]
@@ -597,7 +596,7 @@ export function RefundManagementPage() {
                   }}
                 >
                   <span className="adm-refunds__row-top">
-                    <strong>{refund.orderCode || refund.orderTitle}</strong>
+                    <strong>{refund.orderCode}</strong>
                     <em data-status={refund.status}>
                       {t.status[refund.status]}
                     </em>
@@ -624,8 +623,7 @@ export function RefundManagementPage() {
                   <h2>
                     <FileTextOutlined aria-hidden="true" /> {t.selected}
                   </h2>
-                  <strong>{selected.orderCode || selected.orderTitle}</strong>
-                  <p>{selected.orderTitle}</p>
+                  <strong>{selected.orderCode}</strong>
                 </div>
                 <em data-status={selected.status}>
                   {t.status[selected.status]}
@@ -1273,7 +1271,7 @@ export function RefundManagementPage() {
         >
           <p>
             {selected
-              ? `${selected.orderCode || selected.orderTitle} · ${money(selected.refundableAmount)}`
+              ? `${selected.orderCode} · ${money(selected.refundableAmount)}`
               : ''}
           </p>
         </Modal>

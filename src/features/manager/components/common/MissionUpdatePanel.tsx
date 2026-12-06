@@ -387,7 +387,6 @@ export function MissionUpdatePanel({
                       readOnly
                       value={
                         mission.scopeLabel ||
-                        mission.orderTitle ||
                         tu.scopeFallback
                       }
                     />

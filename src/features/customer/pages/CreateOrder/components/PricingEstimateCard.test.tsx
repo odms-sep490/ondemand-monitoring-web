@@ -224,7 +224,6 @@ describe('PricingEstimateCard', () => {
       complete: true,
       warnings: [],
       quotePending: false,
-      occurrences: 1,
     })
 
     expect(estimate).toMatchObject({

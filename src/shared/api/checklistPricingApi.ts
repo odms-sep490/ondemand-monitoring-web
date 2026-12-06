@@ -58,8 +58,6 @@ export type ServicePricePreview = {
   quotePending: boolean
   /** Order-level extras priced by the policy. */
   addOns?: PriceAddOn[]
-  /** How many times the work is carried out; every figure already includes it. Absent or 1 for a single visit. */
-  occurrences?: number
 }
 
 /** Customer input is choices and quantities only; the backend owns every price. */
@@ -73,10 +71,7 @@ export type CustomerQuoteItem = {
 export type ChecklistQuoteContext = {
   orderId?: string
   areaHa?: number
-  lengthKm?: number
   altitudeM?: number
-  /** Number of visits of a repeating order; the quote is multiplied by it. */
-  occurrences?: number
   /** Order-level deliverables selected in the current form. */
   resultFormats?: string[]
   permitStatus?: 'NONE' | 'HAVE_PERMIT' | 'NEED_SUPPORT'

@@ -4,7 +4,7 @@ import { useI18n } from '../../../../../shared/i18n'
 import { cancelOrderModalMessages } from './CancelOrderModal.messages'
 
 type Props = {
-  orderTitle: string
+  orderCode: string
   cancelling: boolean
   error: string | null
   onConfirm: () => void
@@ -12,7 +12,7 @@ type Props = {
 }
 
 /** Confirms cancellation before manager review begins. */
-export function CancelOrderModal({ orderTitle, cancelling, error, onConfirm, onClose }: Props) {
+export function CancelOrderModal({ orderCode, cancelling, error, onConfirm, onClose }: Props) {
   const { t } = useI18n(cancelOrderModalMessages)
 
   const footer = (
@@ -36,7 +36,7 @@ export function CancelOrderModal({ orderTitle, cancelling, error, onConfirm, onC
       onClose={() => !cancelling && onClose()}
       footer={footer}
     >
-      <p className="od-modal-text">{t.body(orderTitle)}</p>
+      <p className="od-modal-text">{t.body(orderCode)}</p>
       {error && (
         <div className="od-notice is-danger" role="alert">
           {error}

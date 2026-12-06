@@ -172,15 +172,28 @@ function mergeCatalogMetadata(
   ]
 }
 
+/**
+ * @param targetServiceId When set and different from the order's service, the checklist is re-picked from that
+ * service: only the customer's own items are carried over and the new service's package items start selected.
+ */
 export function useOrderChecklistEdit(
   order: OrderDetailView | undefined,
   enabled: boolean,
+  targetServiceId?: string,
 ) {
   const { t } = useI18n(checklistMessages)
-  const serviceId = order?.serviceId ?? ''
-  const initialRows = useMemo(
+  const serviceId = targetServiceId || order?.serviceId || ''
+  const serviceChanged = Boolean(order && serviceId && serviceId !== order.serviceId)
+  const snapshotRows = useMemo(
     () => snapshotToChecklistRows(order?.checklistItems ?? []),
     [order?.checklistItems],
+  )
+  const initialRows = useMemo(
+    () =>
+      serviceChanged
+        ? snapshotRows.filter((row) => row.sourceChecklistId === null)
+        : snapshotRows,
+    [serviceChanged, snapshotRows],
   )
   const [rows, setRows] = useState<ChecklistRow[]>(initialRows)
   const [status, setStatus] = useState<
@@ -213,6 +226,7 @@ export function useOrderChecklistEdit(
     if (!enabled || !serviceId) return
     const controller = new AbortController()
     let active = true
+    if (serviceChanged) setStatus('loading')
     Promise.allSettled([
       customerApi.getServiceChecklist(serviceId, controller.signal),
       customerApi.getChecklistCatalog(controller.signal),
@@ -221,14 +235,25 @@ export function useOrderChecklistEdit(
       const template = tplRes.status === 'fulfilled' ? tplRes.value : []
       const catalog = catRes.status === 'fulfilled' ? catRes.value : []
       setCatalogCache({ template, catalog })
-      setRows((current) => mergeCatalogMetadata(current, template, catalog))
+      if (serviceChanged) {
+        // Fresh pick for the new service: its package items start selected.
+        setRows(
+          mergeCatalogMetadata(initialRows, template, catalog).map((row) =>
+            row.packageItem && row.existingItemId === null
+              ? { ...row, selected: true }
+              : row,
+          ),
+        )
+      } else {
+        setRows((current) => mergeCatalogMetadata(current, template, catalog))
+      }
       setStatus('ready')
     })
     return () => {
       active = false
       controller.abort()
     }
-  }, [enabled, reloadCounter, serviceId])
+  }, [enabled, initialRows, reloadCounter, serviceChanged, serviceId])
 
   const reset = useCallback(() => {
     setRows(
@@ -309,18 +334,10 @@ export function useOrderChecklistEdit(
       order.radiusM && order.radiusM > 0
         ? Number(((Math.PI * order.radiusM * order.radiusM) / 10000).toFixed(1))
         : undefined
-    const occurrences =
-      order.recurrenceType &&
-      order.recurrenceType !== 'NONE' &&
-      (order.recurrenceOccurrences ?? 1) > 1
-        ? order.recurrenceOccurrences!
-        : 1
     return {
       orderId: order.id,
       areaHa: areaHa && areaHa > 0 ? areaHa : undefined,
-      lengthKm: Number(order.estimatedLengthM || 0) / 1000,
       altitudeM: Number.isFinite(order.altitudeM) ? (order.altitudeM ?? 0) : 0,
-      occurrences,
       resultFormats: order.resultFormats,
       permitStatus:
         (order.permitStatus as
@@ -358,7 +375,7 @@ export function useOrderChecklistEdit(
     () => JSON.stringify(serializeChecklistUpdate(rows)),
     [rows],
   )
-  const isDirty = currentSerialized !== initialSerialized
+  const isDirty = serviceChanged || currentSerialized !== initialSerialized
 
   function change(
     key: string,
@@ -389,6 +406,7 @@ export function useOrderChecklistEdit(
     validation,
     error: status === 'error' ? checklistError(error, true) : null,
     serviceId,
+    serviceChanged,
     selectedCount: selected.length,
     mediaTotals: mediaTotals(rows),
     totalCount: rows.filter((row) => row.packageItem !== false || row.selected)
@@ -454,6 +472,7 @@ export function useOrderChecklistEdit(
       return {
         expectedRevision: order?.checklistRevision ?? 1,
         items: serializeChecklistUpdate(rows),
+        ...(serviceChanged ? { serviceId } : {}),
       }
     },
   }

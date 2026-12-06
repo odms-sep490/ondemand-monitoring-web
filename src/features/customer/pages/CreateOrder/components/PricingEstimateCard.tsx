@@ -126,9 +126,6 @@ export function PricingEstimateCard({
             <strong>{t.additionalPending(additionalChecklists.length)}</strong>
           </div>
         )}
-        {(estimate.occurrences ?? 1) > 1 && (
-          <p className="co-hint">{t.occurrences(estimate.occurrences ?? 1)}</p>
-        )}
         <div className="co-money-row co-money-total">
           <span>{t.total}</span>
           <span>{formatMoney(estimate.totalPrice, locale)}</span>

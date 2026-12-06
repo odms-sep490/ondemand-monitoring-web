@@ -32,8 +32,7 @@ export function MissionHistoryTable({ rows }: { rows: MissionRow[] }) {
       className: 'cus-hide-md',
       render: (_, row) => (
         <span className="mgr-cell-stack">
-          <span>{row.orderTitle}</span>
-          {row.address && <span className="mgr-cell-sub">{row.address}</span>}
+          <span>{row.address ?? row.code}</span>
         </span>
       ),
     },

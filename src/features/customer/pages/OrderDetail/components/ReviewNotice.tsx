@@ -1,7 +1,7 @@
 import { Button, Checkbox } from 'antd'
 import { useRef, useState } from 'react'
 
-import { ApiError, apiRequest } from '../../../../../shared/api/httpClient'
+import { apiRequest } from '../../../../../shared/api/httpClient'
 import { useI18n } from '../../../../../shared/i18n'
 import { fmtDateTime } from '../../../lib/orderStatus'
 import type { OrderDetailView } from '../../../lib/orders/types'
@@ -41,7 +41,7 @@ export function ReviewNotice({
   onInformationSubmitted?: () => void
   onReviewChecklist?: () => void
 }) {
-  const { t, locale } = useI18n(reviewNoticeMessages)
+  const { t, locale, lang } = useI18n(reviewNoticeMessages)
   const [information, setInformation] = useState('')
   const [siteContactName, setSiteContactName] = useState(
     order.siteContactName ?? '',
@@ -107,7 +107,7 @@ export function ReviewNotice({
       onInformationSubmitted?.()
     } catch (cause) {
       setError(
-        cause instanceof ApiError || cause instanceof Error
+        lang !== 'vi' && cause instanceof Error
           ? cause.message
           : t.sendFailed,
       )
@@ -147,7 +147,7 @@ export function ReviewNotice({
       ])
     } catch (cause) {
       setError(
-        cause instanceof Error && cause.message !== 'READ_FAILED'
+        lang !== 'vi' && cause instanceof Error && cause.message !== 'READ_FAILED'
           ? cause.message
           : t.readError,
       )

@@ -503,7 +503,7 @@ export function buildWorkflowSlots(ctx: WorkflowRuntimeContext): WorkflowSlot[] 
       validationRules: ['required', 'at_least_7_days_ahead'],
       availableOptions: [],
       dependencies: [],
-      questionTemplate: 'Bạn muốn đặt lịch bay từ ngày nào nè? (Lưu ý đặt trước ít nhất 7 ngày để xin phép bay nha)',
+      questionTemplate: 'Bạn muốn đặt lịch bay từ ngày nào nè?',
       altQuestionTemplate: 'Ngày bắt đầu bay dự kiến của bạn là ngày mấy vậy?',
       targetSelector: 'input[name="preferredDateFrom"], #co-date-from',
       completionStatus: form.preferredDateFrom ? 'completed' : 'missing',

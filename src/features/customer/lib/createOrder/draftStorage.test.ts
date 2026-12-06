@@ -80,7 +80,7 @@ describe('create-order location draft', () => {
     const form = {
       ...createDefaultForm(),
       deliveryMethods: ['EMAIL'] as const,
-      dataRetentionDays: 90 as const,
+      dataRetentionDays: 30 as const,
     }
     window.localStorage.setItem(
       CREATE_ORDER_DRAFT_STORAGE_KEY,
@@ -89,7 +89,7 @@ describe('create-order location draft', () => {
 
     expect(readStoredDraft()?.form).toMatchObject({
       deliveryMethods: ['EMAIL'],
-      dataRetentionDays: 90,
+      dataRetentionDays: 30,
     })
   })
 

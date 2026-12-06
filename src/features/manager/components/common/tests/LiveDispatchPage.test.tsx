@@ -31,7 +31,6 @@ describe('LiveDispatchPage', () => {
       id: 'mission-1',
       missionCode: 'MS-1',
       status: 'PLANNING',
-      orderTitle: 'Chụp ảnh',
       scheduledStartAt: '2026-10-10T03:00:00Z',
       scheduledEndAt: '2026-10-10T04:00:00Z',
     } as Mission
@@ -101,7 +100,6 @@ describe('LiveDispatchPage', () => {
       id: 'mission-1',
       missionCode: 'MS-1',
       status: 'PLANNING',
-      orderTitle: 'Chụp ảnh',
       scheduledStartAt: '2026-10-10T03:00:00Z',
       scheduledEndAt: '2026-10-10T04:00:00Z',
     } as Mission
@@ -153,7 +151,6 @@ describe('LiveDispatchPage', () => {
       id: 'mission-1',
       missionCode: 'MS-1',
       status: 'PLANNING',
-      orderTitle: 'Chụp ảnh',
       scheduledStartAt: '2026-10-10T03:00:00Z',
       scheduledEndAt: '2026-10-10T04:00:00Z',
     } as Mission

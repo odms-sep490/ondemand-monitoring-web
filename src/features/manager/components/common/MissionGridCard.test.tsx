@@ -17,7 +17,6 @@ import { MissionGridCard } from './MissionGridCard'
 const mission = {
   id: 'mission-1',
   orderId: 'order-1',
-  orderTitle: 'Roof inspection',
   customerName: 'Customer One',
   missionCode: 'MS-001',
   status: 'PLANNING',

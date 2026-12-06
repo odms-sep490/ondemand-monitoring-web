@@ -18,10 +18,6 @@ export function OrderTermsLink() {
       footer={<Button onClick={() => setOpen(false)}>{t.close}</Button>} width={720}>
       <p>{terms.termsLabel}</p>
       <p>{terms.termsPrivacyNotice}</p>
-      <ul style={{ paddingInlineStart: 20, lineHeight: 1.7 }}>
-        {[terms.commitmentUse, terms.commitmentRetention, terms.commitmentResponsibility, terms.commitmentPermit, terms.commitmentPrivacy].map(content =>
-          <li key={content} style={{ marginBottom: 12 }}>{content}</li>)}
-      </ul>
     </Modal>
   </>
 }

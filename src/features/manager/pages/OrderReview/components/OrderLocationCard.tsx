@@ -145,11 +145,13 @@ export function OrderLocationCard({
   order,
   t,
   showAreaAddress = false,
+  showAreaFiles = showAreaAddress,
   overview = false,
 }: {
   order: OrderDetail
   t: OrderReviewMessages
   showAreaAddress?: boolean
+  showAreaFiles?: boolean
   /** Adds the schedule and location summary composition used in order intake. */
   overview?: boolean
 }) {
@@ -335,7 +337,7 @@ export function OrderLocationCard({
           </span>
         </div>
       ) : null}
-      {showAreaAddress && order.areaFiles && order.areaFiles.length > 0 ? (
+      {showAreaFiles && order.areaFiles && order.areaFiles.length > 0 ? (
         <div className="odm-or-location-area-files">
           <OrderAreaFilesSection
             areaFiles={order.areaFiles}

@@ -445,7 +445,7 @@ export function MissionGridCard({
               {mission.missionCode || t.mission}
             </a>
           </strong>
-          <span>{mission.scopeLabel || mission.orderTitle || t.orderScope}</span>
+          <span>{mission.scopeLabel || t.orderScope}</span>
           {(sourceMission || mission.inspectionSourceMissionId || mission.resultRevisionCaseId) && (
             <div className="odm-mcard-origin">
               <span>{t.originLabel}</span>

@@ -4,7 +4,6 @@ import type { OrderStatus } from '../../../shared/types/domain'
 export type CustomerOrderItem = {
   id: string
   orderCode: string
-  title: string
   addressText: string | null
   preferredDate: string
   preferredTimeLabel: string | null

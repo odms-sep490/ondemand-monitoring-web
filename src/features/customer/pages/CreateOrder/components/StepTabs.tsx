@@ -16,9 +16,8 @@ export function StepTabs({ step, reached = step, labels, onSelect }: Props) {
   const { t } = useI18n(stepTabsMessages)
   return (
     <div className="co-steps">
-      {/* On phones the dots drop their titles, so the position is also written out. */}
+      {/* Keep the active title visible when the tabs collapse on phones. */}
       <p className="co-steps-progress">
-        {t.progress(step, STEPS.length)} &middot;{' '}
         <strong>{labels[step]}</strong>
       </p>
       <nav className="co-tabs" aria-label={t.ariaLabel}>

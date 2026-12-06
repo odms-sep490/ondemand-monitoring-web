@@ -2,11 +2,10 @@ import { defineMessages } from '../../../../../shared/i18n'
 
 export const areaFilesFieldMessages = defineMessages({
   vi: {
-    label: 'KML, GeoJSON, bản vẽ',
+    label: 'Tệp khu vực (tùy chọn)',
     drop: 'Kéo thả tệp hoặc',
     choose: 'chọn tệp',
-    meta: 'Hỗ trợ: KML, GeoJSON, PDF, DXF, ảnh bản vẽ. Tối đa 5 tệp, mỗi tệp 5 MB.',
-    hint: 'Với tệp KML hoặc GeoJSON, hệ thống sẽ tự đặt vị trí, bán kính và chiều dài theo tệp.',
+    meta: 'Hỗ trợ: KML, GeoJSON, PDF, DXF, ảnh bản vẽ. Tối đa 5 tệp.',
     applied: (name: string) => `Đã áp dụng vị trí từ ${name}.`,
     unreadable: (name: string) => `Không đọc được tọa độ trong ${name}. Tệp vẫn được đính kèm.`,
     tooLarge: (name: string) => `${name} vượt quá 5 MB.`,
@@ -15,11 +14,10 @@ export const areaFilesFieldMessages = defineMessages({
     removeNamed: (name: string) => `Xóa tệp ${name}`,
   },
   en: {
-    label: 'KML, GeoJSON, drawings',
+    label: 'Area files (optional)',
     drop: 'Drag and drop files or',
     choose: 'choose files',
-    meta: 'Supported: KML, GeoJSON, PDF, DXF, drawing images. Up to 5 files, 5 MB each.',
-    hint: 'For KML or GeoJSON files, the location, radius and length are filled in from the file.',
+    meta: 'Supported: KML, GeoJSON, PDF, DXF, drawing images. Up to 5 files.',
     applied: (name: string) => `Location applied from ${name}.`,
     unreadable: (name: string) => `Could not read coordinates in ${name}. The file is still attached.`,
     tooLarge: (name: string) => `${name} is larger than 5 MB.`,

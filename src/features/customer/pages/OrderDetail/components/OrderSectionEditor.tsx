@@ -1,12 +1,71 @@
-import { Alert, Button, Checkbox, Input, Select } from 'antd'
-import { useState } from 'react'
+import { UploadOutlined } from '@ant-design/icons'
+import { Alert, Button, Input, Modal, Select } from 'antd'
+import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../../../../shared/i18n'
+import { AttachmentsField } from '../../CreateOrder/components/AttachmentsField'
+import { AreaFilesField } from '../../CreateOrder/components/AreaFilesField'
+import type { CustomerOrderAttachment } from '../../../lib/createOrder/types'
 import { orderSectionEditorMessages } from './OrderSectionEditor.messages'
+import { monitoringAuthorizationMessages } from '../../CreateOrder/components/MonitoringAuthorizationSection.messages'
+import '../../CreateOrder/components/MonitoringAuthorizationSection.css'
+import {
+  AUTHORIZATION_DOCUMENT_TYPES,
+  type AuthorizationDocumentType,
+} from '../../../lib/createOrder/types'
 import { apiRequest } from '../../../../../shared/api/httpClient'
+import { customerApi, type ServiceOption } from '../../../api/customerApi'
+import { ChecklistEditor } from '../../../components/checklist/ChecklistEditor'
+import { checklistError } from '../../../lib/checklist/errors'
+import { useOrderChecklistEdit } from '../../../lib/checklist/useOrderChecklistEdit'
+import { localizeServiceName } from '../../../lib/i18n/serviceNames'
 import type { OrderDetailView } from '../../../lib/orders/types'
 
 export type EditableOrderSection =
-  'general' | 'scope' | 'site' | 'permit' | 'result' | 'description'
+  'general' | 'scope' | 'site' | 'result' | 'description'
+
+/** Optional site file, sent in the shape of BE `OrderAuthorizationDocument`. */
+type SiteDocument = {
+  id: string
+  documentType: AuthorizationDocumentType
+  otherDocumentType?: string
+  documentName: string
+  notes: string
+  fileName: string
+  contentType: string
+  sizeBytes: number
+  dataUrl: string
+}
+
+function purposeMatches(input: string, labels: string[]) {
+  const query = input.trim().toLowerCase()
+  return labels.some((label) => label.toLowerCase().includes(query))
+}
+
+function emptyDocument(): SiteDocument {
+  return {
+    id: crypto.randomUUID(),
+    documentType: 'OWNER_CONSENT',
+    documentName: '',
+    notes: '',
+    fileName: '',
+    contentType: '',
+    sizeBytes: 0,
+    dataUrl: '',
+  }
+}
+
+const MAX_FILE_BYTES = 5 * 1024 * 1024
+const MAX_FILES = 10
+const ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
+
+function readAsDataUrl(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result ?? ''))
+    reader.onerror = () => reject(new Error('READ_FAILED'))
+    reader.readAsDataURL(file)
+  })
+}
 
 const Field = ({
   label,
@@ -32,86 +91,173 @@ export function OrderSectionEditor({
   onCancel: () => void
   onSaved: () => void
 }) {
-  const { t } = useI18n(orderSectionEditorMessages)
+  const { t, lang } = useI18n(orderSectionEditorMessages)
+  const general = section === 'general'
+  const canChangeService =
+    general && order.canEditChecklist && !order.checklistEditBlockedReason
+  const [services, setServices] = useState<ServiceOption[]>([])
+  const [serviceId, setServiceId] = useState(order.serviceId ?? '')
+  const serviceChanged = Boolean(serviceId) && serviceId !== order.serviceId
+  const checklist = useOrderChecklistEdit(order, serviceChanged, serviceId)
+  useEffect(() => {
+    if (!canChangeService) return
+    const controller = new AbortController()
+    customerApi
+      .listServices(controller.signal)
+      .then(setServices)
+      .catch(() => setServices([]))
+    return () => controller.abort()
+  }, [canChangeService])
+  const serviceOptions = services.map((service) => ({
+    value: service.id,
+    label: localizeServiceName(service.id, lang, service.name),
+  }))
+  if (order.serviceId && !services.some((service) => service.id === order.serviceId))
+    serviceOptions.unshift({
+      value: order.serviceId,
+      label: localizeServiceName(order.serviceId, lang, order.serviceName ?? order.serviceId),
+    })
   const [draft, setDraft] = useState<Record<string, string | boolean>>({
-    title: order.title,
-    address: order.address ?? '',
     preferredDateFrom: order.dateFrom ?? '',
     preferredDateTo: order.dateTo ?? '',
-    resultDeadline: order.resultDeadline ?? '',
     flightPurpose: order.flightPurpose ?? 'SURVEY_MONITORING',
+    otherFlightPurpose: order.otherFlightPurpose ?? '',
     altitudeM: order.altitudeM?.toString() ?? '',
-    estimatedLengthM: order.estimatedLengthM?.toString() ?? '',
-    recurrenceType: order.recurrenceType ?? 'NONE',
-    recurrenceOccurrences: order.recurrenceOccurrences?.toString() ?? '',
     siteContactName: order.siteContactName ?? '',
     siteContactPhone: order.siteContactPhone ?? '',
     accessNotes: order.accessNotes ?? '',
     monitoringRelationship: order.monitoringRelationship ?? '',
-    weatherFallback: order.weatherFallback ?? 'CONTACT_CUSTOMER',
-    monitoringAuthorizationConfirmed: order.monitoringAuthorizationConfirmed,
-    permitStatus: order.permitStatus ?? '',
-    permitNumber: order.permitNumber ?? '',
-    permitExpiresOn: order.permitExpiresOn ?? '',
     resultFormats: order.resultFormats.join(','),
     deliveryMethods: order.deliveryMethods.join(','),
-    dataRetentionDays: order.dataRetentionDays?.toString() ?? '90',
+    dataRetentionDays: '30',
     description: order.description ?? '',
   })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [files, setFiles] = useState<SiteDocument[]>([])
+  const [attachments, setAttachments] = useState<CustomerOrderAttachment[]>([])
+  const [areaFiles, setAreaFiles] = useState<CustomerOrderAttachment[]>([])
+  const fileInput = useRef<HTMLInputElement | null>(null)
+  const [removedDocumentIds, setRemovedDocumentIds] = useState<string[]>([])
+  const [removedAreaFileNames, setRemovedAreaFileNames] = useState<string[]>([])
+  const existingFiles = order.monitoringAuthorizationDocuments.filter(
+    (file) => !removedDocumentIds.includes(file.id),
+  )
+  const existingAreaFileNames = (order.areaFileNames ?? []).filter(
+    (name) => !removedAreaFileNames.includes(name),
+  )
   const set = (key: string, value: string | boolean) =>
     setDraft((current) => ({ ...current, [key]: value }))
   const text = (key: string) => String(draft[key] ?? '')
 
+  const { t: az } = useI18n(monitoringAuthorizationMessages)
+  const [purposeSearch, setPurposeSearch] = useState('')
+  const [docModalOpen, setDocModalOpen] = useState(false)
+  const [docDraft, setDocDraft] = useState<SiteDocument>(() => emptyDocument())
+  const [docError, setDocError] = useState<string | null>(null)
+
+  function openDocModal() {
+    setDocDraft(emptyDocument())
+    setDocError(null)
+    setDocModalOpen(true)
+  }
+
+  async function pickDocFile(file?: File) {
+    if (!file) return
+    if (!ACCEPTED_TYPES.includes(file.type)) return setDocError(t.badFileType)
+    if (file.size > MAX_FILE_BYTES) return setDocError(t.fileTooBig)
+    try {
+      const dataUrl = await readAsDataUrl(file)
+      setDocDraft((current) => ({
+        ...current,
+        fileName: file.name,
+        contentType: file.type,
+        sizeBytes: file.size,
+        dataUrl,
+        documentName: current.documentName.trim() || file.name,
+      }))
+      setDocError(null)
+    } catch {
+      setDocError(t.readError)
+    }
+  }
+
+  function saveDoc() {
+    if (!docDraft.dataUrl) return setDocError(t.chooseFileFirst)
+    if (existingFiles.length + files.length >= MAX_FILES)
+      return setDocError(t.tooManyFiles)
+    setFiles((current) => [
+      ...current,
+      {
+        ...docDraft,
+        otherDocumentType: docDraft.documentType === 'OTHER'
+          ? docDraft.otherDocumentType?.trim()
+          : undefined,
+        documentName: docDraft.documentName.trim() || docDraft.fileName,
+        notes: docDraft.notes.trim(),
+      },
+    ])
+    setDocModalOpen(false)
+  }
+
   async function save() {
+    const start = text('preferredDateFrom')
+    const end = text('preferredDateTo')
+    if (section === 'general' && start && end && end < start) {
+      setError(t.endBeforeStart)
+      return
+    }
+    if (
+      section === 'scope' &&
+      text('flightPurpose') === 'OTHER' &&
+      !text('otherFlightPurpose').trim()
+    ) {
+      setError(t.otherPurposeRequired)
+      return
+    }
+    if (serviceChanged && !checklist.valid) {
+      setError(checklist.validation ?? t.checklistNotReady)
+      return
+    }
     setBusy(true)
     setError('')
+    if (serviceChanged) {
+      try {
+        await customerApi.updateOrderChecklist(order.id, checklist.serializeUpdate())
+      } catch (cause) {
+        setError(checklistError(cause))
+        setBusy(false)
+        return
+      }
+    }
     const keys: Record<EditableOrderSection, string[]> = {
       general: [
-        'title',
-        'address',
         'preferredDateFrom',
         'preferredDateTo',
-        'resultDeadline',
       ],
       scope: [
         'flightPurpose',
+        'otherFlightPurpose',
         'altitudeM',
-        'estimatedLengthM',
-        'recurrenceType',
-        'recurrenceOccurrences',
       ],
       site: [
         'siteContactName',
         'siteContactPhone',
         'accessNotes',
         'monitoringRelationship',
-        'weatherFallback',
       ],
-      permit: [
-        'monitoringAuthorizationConfirmed',
-        'permitStatus',
-        'permitNumber',
-        'permitExpiresOn',
-      ],
-      result: ['resultFormats', 'deliveryMethods', 'dataRetentionDays'],
+      result: ['resultFormats', 'deliveryMethods'],
       description: ['description'],
     }
     const numeric = new Set([
       'altitudeM',
-      'estimatedLengthM',
-      'recurrenceOccurrences',
       'dataRetentionDays',
     ])
     const arrays = new Set(['resultFormats', 'deliveryMethods'])
     const omitWhenBlank = new Set([
       'monitoringRelationship',
-      'permitStatus',
-      'permitExpiresOn',
       'preferredDateFrom',
       'preferredDateTo',
-      'resultDeadline',
     ])
     const body: Record<string, unknown> = {}
     for (const key of keys[section]) {
@@ -125,6 +271,29 @@ export function OrderSectionEditor({
           .filter(Boolean)
       else body[key] = value
     }
+    if (section === 'site' && files.length > 0) {
+      body.monitoringAuthorizationDocuments = files
+    }
+    if (section === 'site' && areaFiles.length > 0) {
+      body.areaFiles = areaFiles
+    }
+    if (section === 'site' && removedAreaFileNames.length > 0) {
+      body.removedAreaFileNames = removedAreaFileNames
+    }
+    if (section === 'site' && removedDocumentIds.length > 0) {
+      body.removedAuthorizationDocumentIds = removedDocumentIds
+    }
+    if (section === 'description' && attachments.length > 0) {
+      body.customerAttachments = attachments
+    }
+    if (
+      general &&
+      body.preferredDateFrom === (order.dateFrom ?? undefined) &&
+      body.preferredDateTo === (order.dateTo ?? undefined)
+    ) {
+      // Only the service changed; nothing left to PATCH.
+      if (serviceChanged) return onSaved()
+    }
     try {
       await apiRequest(`/api/orders/${encodeURIComponent(order.id)}`, {
         method: 'PATCH',
@@ -132,7 +301,7 @@ export function OrderSectionEditor({
       })
       onSaved()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t.saveFailed)
+      setError(lang !== 'vi' && cause instanceof Error ? cause.message : t.saveFailed)
       setBusy(false)
     }
   }
@@ -141,18 +310,19 @@ export function OrderSectionEditor({
     <div className="od-inline-editor">
       {section === 'general' && (
         <>
-          <Field label={t.title}>
-            <Input
-              value={text('title')}
-              onChange={(e) => set('title', e.target.value)}
-            />
-          </Field>
-          <Field label={t.address}>
-            <Input
-              value={text('address')}
-              onChange={(e) => set('address', e.target.value)}
-            />
-          </Field>
+          {canChangeService ? (
+            <Field label={t.service}>
+              <Select
+                className="od-inline-select"
+                value={serviceId || undefined}
+                onChange={(value: string) => setServiceId(value)}
+                options={serviceOptions}
+                disabled={busy}
+                showSearch
+                optionFilterProp="label"
+              />
+            </Field>
+          ) : null}
           <Field label={t.dateFrom}>
             <Input
               type="date"
@@ -167,13 +337,17 @@ export function OrderSectionEditor({
               onChange={(e) => set('preferredDateTo', e.target.value)}
             />
           </Field>
-          <Field label={t.resultDeadline}>
-            <Input
-              type="date"
-              value={text('resultDeadline')}
-              onChange={(e) => set('resultDeadline', e.target.value)}
-            />
-          </Field>
+          {serviceChanged ? (
+            <section className="od-inline-checklist" aria-label={t.newChecklist}>
+              <Alert type="info" showIcon message={t.serviceChangeHint} />
+              <ChecklistEditor
+                checklist={checklist}
+                disabled={busy}
+                variant="compact"
+                quote
+              />
+            </section>
+          ) : null}
         </>
       )}
       {section === 'scope' && (
@@ -181,13 +355,41 @@ export function OrderSectionEditor({
           <Field label={t.flightPurpose}>
             <Select
               className="od-inline-select"
+              showSearch
               value={text('flightPurpose')}
-              onChange={(value) => set('flightPurpose', value)}
+              searchValue={purposeSearch}
+              onSearch={setPurposeSearch}
+              placeholder={t.purposePlaceholder}
+              notFoundContent={t.purposeTypeHint}
+              filterOption={(input, option) =>
+                option?.value === 'OTHER' ||
+                String(option?.label ?? '')
+                  .toLowerCase()
+                  .includes(input.toLowerCase())
+              }
+              onSelect={(value: string) => {
+                set('flightPurpose', value)
+                if (value === 'OTHER' && purposeSearch.trim())
+                  set('otherFlightPurpose', purposeSearch.trim().slice(0, 200))
+                else if (value !== 'OTHER') set('otherFlightPurpose', '')
+                setPurposeSearch('')
+              }}
               options={[
                 { value: 'SURVEY_MONITORING', label: t.optSurvey },
                 { value: 'AGRICULTURE', label: t.optAgri },
                 { value: 'CONSTRUCTION_MONITORING', label: t.optConstruction },
                 { value: 'INDUSTRIAL_INSPECTION', label: t.optIndustrial },
+                ...(purposeSearch.trim() &&
+                !purposeMatches(purposeSearch, [
+                  t.optSurvey,
+                  t.optAgri,
+                  t.optConstruction,
+                  t.optIndustrial,
+                ])
+                  ? [{ value: 'OTHER', label: t.otherPurposeOption(purposeSearch.trim()) }]
+                  : text('flightPurpose') === 'OTHER'
+                    ? [{ value: 'OTHER', label: text('otherFlightPurpose') || t.optOther }]
+                    : []),
               ]}
             />
           </Field>
@@ -200,37 +402,6 @@ export function OrderSectionEditor({
               onChange={(e) => set('altitudeM', e.target.value)}
             />
           </Field>
-          <Field label={t.length}>
-            <Input
-              type="number"
-              min="1"
-              value={text('estimatedLengthM')}
-              onChange={(e) => set('estimatedLengthM', e.target.value)}
-            />
-          </Field>
-          <Field label={t.recurrence}>
-            <Select
-              className="od-inline-select"
-              value={text('recurrenceType')}
-              onChange={(value) => set('recurrenceType', value)}
-              options={[
-                { value: 'NONE', label: t.optNone },
-                { value: 'WEEKLY', label: t.optWeekly },
-                { value: 'MONTHLY', label: t.optMonthly },
-              ]}
-            />
-          </Field>
-          {text('recurrenceType') !== 'NONE' && (
-            <Field label={t.times}>
-              <Input
-                type="number"
-                min="2"
-                max="52"
-                value={text('recurrenceOccurrences')}
-                onChange={(e) => set('recurrenceOccurrences', e.target.value)}
-              />
-            </Field>
-          )}
         </>
       )}
       {section === 'site' && (
@@ -269,56 +440,182 @@ export function OrderSectionEditor({
               ]}
             />
           </Field>
-          <Field label={t.fallback}>
-            <Select
-              className="od-inline-select"
-              value={text('weatherFallback')}
-              onChange={(value) => set('weatherFallback', value)}
-              options={[
-                { value: 'AUTO_RESCHEDULE', label: t.optAuto },
-                { value: 'CONTACT_CUSTOMER', label: t.optContact },
-                { value: 'CANCEL_ORDER', label: t.optCancelOrder },
-              ]}
-            />
-          </Field>
-        </>
-      )}
-      {section === 'permit' && (
-        <>
-          <Checkbox
-            className="od-inline-check"
-            checked={Boolean(draft.monitoringAuthorizationConfirmed)}
-            onChange={(e) =>
-              set('monitoringAuthorizationConfirmed', e.target.checked)
-            }
-          >
-            {t.authz}
-          </Checkbox>
-          <Field label={t.permitStatus}>
-            <Select
-              className="od-inline-select"
-              value={text('permitStatus')}
-              onChange={(value) => set('permitStatus', value)}
-              options={[
-                { value: '', label: '—' },
-                { value: 'HAVE_PERMIT', label: t.optHave },
-                { value: 'NEED_SUPPORT', label: t.optNeed },
-              ]}
-            />
-          </Field>
-          <Field label={t.permitNumber}>
-            <Input
-              value={text('permitNumber')}
-              onChange={(e) => set('permitNumber', e.target.value)}
-            />
-          </Field>
-          <Field label={t.permitExpiry}>
-            <Input
-              type="date"
-              value={text('permitExpiresOn')}
-              onChange={(e) => set('permitExpiresOn', e.target.value)}
-            />
-          </Field>
+          <div className="od-inline-files od-inline-upload">
+            <AreaFilesField files={areaFiles} onChange={setAreaFiles} />
+            {existingAreaFileNames.length > 0 && (
+              <ul>
+                {existingAreaFileNames.map((name) => (
+                  <li key={name}>
+                    <span title={name}>{name}</span>
+                    <button type="button" disabled={busy} aria-label={t.removeFile(name)}
+                      onClick={() => setRemovedAreaFileNames((current) => [...current, name])}>
+                      {t.removeSavedFile}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <section className="od-inline-files" aria-label={t.files}>
+            <div>
+              <strong>{t.files}</strong>
+              <small>{t.filesHint}</small>
+            </div>
+            {existingFiles.length > 0 && (
+              <ul>
+                {existingFiles.map((file) => (
+                  <li key={file.id}>
+                    <span>{file.documentName || file.fileName}</span>
+                    <button type="button" disabled={busy} aria-label={t.removeFile(file.documentName || file.fileName)}
+                      onClick={() => setRemovedDocumentIds((current) => [...current, file.id])}>
+                      {t.removeSavedFile}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {files.length > 0 && (
+              <ul>
+                {files.map((file) => (
+                  <li key={file.id}>
+                    <span>{file.fileName}</span>
+                    <button
+                      type="button"
+                      aria-label={t.removeFile(file.fileName)}
+                      onClick={() =>
+                        setFiles((current) => current.filter((item) => item.id !== file.id))
+                      }
+                    >
+                      {t.remove}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Button
+              disabled={existingFiles.length + files.length >= MAX_FILES}
+              onClick={openDocModal}
+            >
+              {t.addFile}
+            </Button>
+            <Modal
+              open={docModalOpen}
+              centered
+              destroyOnHidden
+              width={520}
+              title={t.addModalTitle}
+              onCancel={() => setDocModalOpen(false)}
+              footer={
+                <div className="co-authz-modal-footer">
+                  <Button onClick={() => setDocModalOpen(false)}>{t.cancel}</Button>
+                  <Button type="primary" onClick={saveDoc}>
+                    {t.addModalSave}
+                  </Button>
+                </div>
+              }
+            >
+              <div className="co-authz-modal-form">
+                <label className="co-authz-modal-field">
+                  <span>{az.documentType}</span>
+                  <select
+                    className="co-input"
+                    value={docDraft.documentType}
+                    onChange={(event) =>
+                      setDocDraft((current) => ({
+                        ...current,
+                        documentType: event.target.value as AuthorizationDocumentType,
+                      }))
+                    }
+                  >
+                    {AUTHORIZATION_DOCUMENT_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {az.documentTypes[type]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {docDraft.documentType === 'OTHER' && (
+                  <label className="co-authz-modal-field">
+                    <span>{t.otherDocumentType}</span>
+                    <input
+                      className="co-input"
+                      value={docDraft.otherDocumentType ?? ''}
+                      maxLength={120}
+                      onChange={(event) =>
+                        setDocDraft((current) => ({ ...current, otherDocumentType: event.target.value }))
+                      }
+                    />
+                  </label>
+                )}
+                <label className="co-authz-modal-field">
+                  <span>{az.documentName}</span>
+                  <input
+                    className="co-input"
+                    value={docDraft.documentName}
+                    maxLength={160}
+                    onChange={(event) =>
+                      setDocDraft((current) => ({
+                        ...current,
+                        documentName: event.target.value,
+                      }))
+                    }
+                  />
+                </label>
+                <label className="co-authz-modal-field">
+                  <span>
+                    {az.notes} <small>{az.optional}</small>
+                  </span>
+                  <input
+                    className="co-input"
+                    value={docDraft.notes}
+                    maxLength={500}
+                    onChange={(event) =>
+                      setDocDraft((current) => ({
+                        ...current,
+                        notes: event.target.value,
+                      }))
+                    }
+                  />
+                </label>
+                <div className="co-authz-modal-field">
+                  <span>
+                    {t.fileLabel} <b aria-hidden="true">*</b>
+                  </span>
+                  <input
+                    ref={fileInput}
+                    hidden
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                    onChange={(event) => {
+                      void pickDocFile(event.target.files?.[0])
+                      event.target.value = ''
+                    }}
+                  />
+                  <div className="co-authz-modal-upload">
+                    <div className="co-authz-modal-upload-info">
+                      <strong>{docDraft.fileName || az.noFile}</strong>
+                      <span>
+                        {docDraft.sizeBytes > 0
+                          ? `${(docDraft.sizeBytes / 1024).toFixed(0)} KB`
+                          : 'PDF, JPG, PNG'}
+                      </span>
+                    </div>
+                    <Button
+                      icon={<UploadOutlined />}
+                      onClick={() => fileInput.current?.click()}
+                    >
+                      {docDraft.fileName ? az.replace : az.chooseFile}
+                    </Button>
+                  </div>
+                  {docError ? (
+                    <div className="ui-field-error" role="alert">
+                      {docError}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            </Modal>
+          </section>
         </>
       )}
       {section === 'result' && (
@@ -340,24 +637,31 @@ export function OrderSectionEditor({
               className="od-inline-select"
               value={text('dataRetentionDays')}
               onChange={(value) => set('dataRetentionDays', value)}
-              options={[
-                { value: '30', label: t.days(30) },
-                { value: '90', label: t.days(90) },
-                { value: '180', label: t.days(180) },
-                { value: '365', label: t.days(365) },
-              ]}
+              disabled
+              options={[{ value: '30', label: t.days(30) }]}
             />
           </Field>
         </>
       )}
       {section === 'description' && (
-        <Field label={t.description}>
-          <Input.TextArea
-            rows={5}
-            value={text('description')}
-            onChange={(e) => set('description', e.target.value)}
-          />
-        </Field>
+        <>
+          <Field label={t.description}>
+            <Input.TextArea
+              rows={5}
+              maxLength={2000}
+              value={text('description')}
+              onChange={(e) => set('description', e.target.value)}
+            />
+          </Field>
+          <div className="od-inline-files od-inline-upload">
+            <AttachmentsField
+              attachments={attachments}
+              update={(field, value) => {
+                if (field === 'attachments') setAttachments(value as CustomerOrderAttachment[])
+              }}
+            />
+          </div>
+        </>
       )}
       {error && (
         <Alert

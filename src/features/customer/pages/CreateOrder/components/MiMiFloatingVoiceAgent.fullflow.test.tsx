@@ -73,7 +73,6 @@ const PREFERRED_TIMES = [
 
 function makeEmptyForm(): FormState {
   return {
-    title: '',
     flightPurpose: '',
     otherFlightPurpose: '',
     description: '',
@@ -93,7 +92,6 @@ function makeEmptyForm(): FormState {
     monitoringAuthorizationConfirmed: false,
     monitoringAuthorizationDocuments: [],
     altitudeM: 60,
-    estimatedLengthM: '',
     siteContactName: '',
     siteContactPhone: '',
     accessNotes: '',
@@ -106,10 +104,6 @@ function makeEmptyForm(): FormState {
     preferredDateFrom: '2026-12-20',
     preferredDateTo: '',
     preferredTimeId: 'slot-morning',
-    recurrenceType: 'NONE',
-    recurrenceOccurrences: 1,
-    weatherFallback: 'AUTO_RESCHEDULE',
-    resultDeadline: '',
     deliverableTypeId: '',
     mediaType: 'IMAGE',
     quantity: 1,

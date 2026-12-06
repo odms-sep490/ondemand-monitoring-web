@@ -7,7 +7,7 @@ import { DeliverablesCard } from './DeliverablesCard'
 import { DeliveryOptionsCard } from './DeliveryOptionsCard'
 
 describe('DeliveryOptionsCard review variant', () => {
-  it('shows checklist quantities as read-only and keeps PDF, channel and retention editable', () => {
+  it('shows checklist quantities as read-only and keeps PDF and channel editable with fixed 30-day retention', () => {
     const update = vi.fn()
     const form: FormState = {
       ...createDefaultForm(),
@@ -58,7 +58,7 @@ describe('DeliveryOptionsCard review variant', () => {
     expect(
       screen.queryByText(/Ảnh và video tự động theo checklist/),
     ).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Thời hạn lưu trữ dữ liệu')).toHaveValue('30')
+    expect(screen.getByLabelText('Thời hạn lưu trữ dữ liệu')).toHaveValue('30 ngày')
     expect(
       screen.queryByText('Điều khoản và cam kết bảo mật'),
     ).not.toBeInTheDocument()

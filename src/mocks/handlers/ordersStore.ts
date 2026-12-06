@@ -43,7 +43,6 @@ export type SeedOrder = {
   // features/manager/types/orders.ts `OrderCreateResponse`).
   customerId?: string
   customerName?: string
-  title?: string
   serviceId?: string
   description?: string
   address?: string

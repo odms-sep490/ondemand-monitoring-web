@@ -16,7 +16,6 @@ export const CREATE_ORDER_DRAFT_STORAGE_KEY = 'odm.customer.createOrderDraft.v2'
 
 export function createDefaultForm(): FormState {
   return {
-    title: '',
     flightPurpose: 'SURVEY_MONITORING',
     otherFlightPurpose: '',
     description: '',
@@ -36,7 +35,6 @@ export function createDefaultForm(): FormState {
     monitoringAuthorizationConfirmed: false,
     monitoringAuthorizationDocuments: [],
     altitudeM: 60,
-    estimatedLengthM: '',
     siteContactName: '',
     siteContactPhone: '',
     accessNotes: '',
@@ -48,11 +46,8 @@ export function createDefaultForm(): FormState {
     serviceId: '',
     preferredDateFrom: todayPlus(7),
     preferredDateTo: todayPlus(7),
+    minimumNoticeDays: 7,
     preferredTimeId: '',
-    recurrenceType: 'NONE',
-    recurrenceOccurrences: 4,
-    weatherFallback: 'CONTACT_CUSTOMER',
-    resultDeadline: '',
     deliverableTypeId: '',
     mediaType: 'IMAGE',
     quantity: 10,
@@ -83,10 +78,14 @@ export function readStoredDraft(): StoredCreateOrderDraft | null {
     if (!raw) return null
     const draft = JSON.parse(raw) as StoredCreateOrderDraft
     if (!draft.form) return draft
+    const storedForm = { ...draft.form } as FormState & {
+      estimatedLengthM?: string
+    }
+    delete storedForm.estimatedLengthM
     return {
       ...draft,
       form: {
-        ...draft.form,
+        ...storedForm,
         // Drafts saved before permit evidence existed have neither field.
         flightPurpose:
           draft.form.flightPurpose === 'AGRICULTURE'

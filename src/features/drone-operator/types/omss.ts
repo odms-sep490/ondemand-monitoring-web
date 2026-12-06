@@ -70,7 +70,6 @@ export interface Mission {
   failureRequestedAt?: string | null
   failureReason?: string | null
   orderRef: string
-  orderTitle?: string
   title: string
   serviceLabel?: string
   state: MissionState

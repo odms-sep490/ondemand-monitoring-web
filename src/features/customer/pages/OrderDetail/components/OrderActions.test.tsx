@@ -12,7 +12,6 @@ it('lets the customer confirm cancellation instead of accepting the requested ch
   const updated = vi.fn()
   const order = {
     id: 'order-1',
-    title: 'Roof inspection',
     status: 'NEEDS_INFO',
     requestedUpdateScope: 'CHECKLIST',
   } as OrderDetailView

@@ -846,8 +846,85 @@
 
 .od-inline-check,
 .od-inline-error,
+.od-inline-files,
+.od-inline-checklist,
 .od-inline-actions {
   grid-column: 1 / -1;
+}
+
+.od-inline-checklist {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.od-inline-files {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.od-inline-files > div {
+  display: grid;
+  gap: 2px;
+}
+
+.od-inline-files.od-inline-upload {
+  justify-items: stretch;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+}
+
+.od-inline-upload .co-hint {
+  margin: 4px 0 8px;
+}
+
+.od-inline-files > div strong {
+  font-size: 13px;
+}
+
+.od-inline-files small {
+  color: var(--ui-text-3);
+  font-size: 12px;
+}
+
+.od-inline-files ul {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.od-inline-files li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface-2, var(--ui-surface));
+}
+
+.od-inline-files li span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.od-inline-files li button {
+  border: 0;
+  background: transparent;
+  color: var(--ui-danger-text);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
 }
 
 .od-inline-check {
@@ -877,6 +954,8 @@
   .od-inline-edit-field:has(textarea),
   .od-inline-check,
   .od-inline-error,
+  .od-inline-files,
+  .od-inline-checklist,
   .od-inline-actions {
     grid-column: 1;
   }
@@ -1212,11 +1291,36 @@
   line-height: 1.35;
 }
 
+.od-order-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.od-order-summary-head .od-info-edit {
+  height: auto;
+  padding: 0;
+}
+
+.od-order-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 14px;
+}
+
 .od-order-summary dl {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px 18px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px 24px;
   margin: 0;
+}
+
+.od-order-summary-editor {
+  padding-top: 14px;
+  border-top: 1px solid var(--ui-border);
 }
 
 .od-order-summary-item {

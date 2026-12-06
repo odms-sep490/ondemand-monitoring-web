@@ -1,46 +1,34 @@
 import { OrderCriteriaTab } from './components/OrderCriteriaTab'
+import { FlightScheduleTab } from './components/FlightScheduleTab'
 import { useState } from 'react'
 
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import { useI18n } from '../../../../shared/i18n'
-import { adminApi } from '../../api/adminApi'
 import { MockDataBadge } from '../../../../shared/components/ui'
 import { PageHeader } from '../../../../shared/components/ui'
-import { NoFlyZonesTab } from './components/NoFlyZonesTab'
 import { PolicyTab } from './components/PolicyTab'
 import { BaseChecklistPricingTab } from './components/BaseChecklistPricingTab'
 import { CustomerAddedChecklistPricingTab } from './components/CustomerAddedChecklistPricingTab'
 import { baseChecklistPricingApi } from '../../api/baseChecklistPricingApi'
 import { operatingConfigPageMessages } from './OperatingConfigPage.messages'
 
-type Tab = 'policy' | 'pricing' | 'customPricing' | 'nfz' | 'criteria'
+type Tab = 'policy' | 'pricing' | 'customPricing' | 'criteria' | 'schedule'
 
 export function OperatingConfigPage() {
   const { t } = useI18n(operatingConfigPageMessages)
   const [tab, setTab] = useState<Tab>('policy')
-  const { data: nfzData } = useApiQuery(
-    (signal) => adminApi.listNoFlyZones(signal),
-    [],
-  )
 
   const { data: pricingData } = useApiQuery(
     (signal) => baseChecklistPricingApi.list(signal),
     [],
   )
 
-  const counts: Record<Tab, number> = {
-    criteria: 0,
-    customPricing: 0,
-    policy: 0,
-    nfz: nfzData?.items.length ?? 0,
-    pricing: pricingData?.length ?? 0,
-  }
   const tabs: Array<{ key: Tab; label: string }> = [
     { key: 'criteria', label: 'Tiêu chí duyệt đơn' },
     { key: 'policy', label: t.policyTab },
+    { key: 'schedule', label: t.scheduleTab },
     { key: 'pricing', label: 'Định giá' },
     { key: 'customPricing', label: t.customPricingTab },
-    { key: 'nfz', label: t.nfzTab },
   ]
 
   return (
@@ -61,17 +49,19 @@ export function OperatingConfigPage() {
             className={`adm-tab${tab === item.key ? ' is-active' : ''}`}
           >
             {item.label}
-            {(item.key === 'pricing' || item.key === 'nfz') && (
-              <span className="adm-tab-count odm-mono">{counts[item.key]}</span>
+            {item.key === 'pricing' && (
+              <span className="adm-tab-count odm-mono">
+                {pricingData?.length ?? 0}
+              </span>
             )}
           </button>
         ))}
       </div>
       {tab === 'criteria' && <OrderCriteriaTab />}
       {tab === 'policy' && <PolicyTab />}
+      {tab === 'schedule' && <FlightScheduleTab />}
       {tab === 'pricing' && <BaseChecklistPricingTab />}
       {tab === 'customPricing' && <CustomerAddedChecklistPricingTab />}
-      {tab === 'nfz' && <NoFlyZonesTab />}
     </div>
   )
 }

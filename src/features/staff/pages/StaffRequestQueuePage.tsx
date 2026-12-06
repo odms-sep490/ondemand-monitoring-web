@@ -75,7 +75,7 @@ export function StaffRequestQueuePage() {
                 }}
               >
                 <th style={{ padding: '12px 8px' }}>{t.orderId}</th>
-                <th style={{ padding: '12px 8px' }}>{t.orderTitle}</th>
+                <th style={{ padding: '12px 8px' }}>{t.orderCode}</th>
                 <th style={{ padding: '12px 8px' }}>{t.customer}</th>
                 <th style={{ padding: '12px 8px' }}>{t.preferredDate}</th>
                 <th style={{ padding: '12px 8px' }}>{t.location}</th>
@@ -94,7 +94,7 @@ export function StaffRequestQueuePage() {
                     {order.id}
                   </td>
                   <td style={{ padding: '12px 8px' }}>
-                    <strong>{order.title}</strong>
+                    <strong>{order.orderCode ?? order.id}</strong>
                     <div style={{ fontSize: 12, color: 'var(--text-3)' }}>
                       {order.serviceName}
                     </div>

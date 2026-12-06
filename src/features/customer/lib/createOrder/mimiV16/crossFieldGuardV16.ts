@@ -79,7 +79,6 @@ export const TOOL_WRITABLE_FIELDS: Record<MimiToolName, readonly (keyof FormStat
     'preferredTimeId',
   ],
   update_field: [
-    'title',
     'flightPurpose',
     'otherFlightPurpose',
     'description',

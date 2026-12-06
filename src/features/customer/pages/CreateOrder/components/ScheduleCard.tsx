@@ -19,7 +19,7 @@ type Props = {
 export function ScheduleCard({ form, errors, update, preferredTimes }: Props) {
   const { t, lang } = useI18n(scheduleCardMessages)
   const { t: pageT } = useI18n(createOrderPageMessages)
-  const earliestFlightDate = todayPlus(7)
+  const earliestFlightDate = todayPlus(form.minimumNoticeDays || 7)
   const dateTooSoon =
     Boolean(form.preferredDateFrom) &&
     form.preferredDateFrom < earliestFlightDate
@@ -28,10 +28,9 @@ export function ScheduleCard({ form, errors, update, preferredTimes }: Props) {
     (dateTooSoon ? pageT.validation.preferredDateTooSoon : undefined)
   return (
     <Card icon={<CalendarOutlined />} title={t.cardTitle}>
-      <p className="co-hint">{t.dateRangeHint}</p>
       <div className="co-notice is-info co-mt" role="note">
         <strong>{t.advanceNoticeTitle}</strong>
-        <span>{t.advanceNoticeBody}</span>
+        <span>{t.advanceNoticeBody(form.minimumNoticeDays || 7)}</span>
       </div>
       <div className="co-two co-mt">
         <FormField id="co-from" label={t.startDate} required error={startDateError}>

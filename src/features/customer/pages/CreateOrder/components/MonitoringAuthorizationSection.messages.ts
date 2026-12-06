@@ -27,7 +27,7 @@ export const monitoringAuthorizationMessages = defineMessages({
     otherRelationshipLabel: 'Mô tả quan hệ khác',
     otherRelationshipPlaceholder: 'Nhập quan hệ cụ thể của bạn với khu vực',
     docsTitle: 'Tài liệu xác nhận quyền giám sát',
-    docsHint: 'Không bắt buộc · có thể thêm nhiều tệp',
+    docsHint: 'Không bắt buộc',
     addDocument: '+ Thêm tài liệu',
     document: (n: number) => `Tài liệu ${n}`,
     remove: 'Xóa',
@@ -70,7 +70,7 @@ export const monitoringAuthorizationMessages = defineMessages({
     otherRelationshipPlaceholder:
       'Enter your specific relationship to the area',
     docsTitle: 'Documents proving the right to monitor',
-    docsHint: 'Optional · multiple files allowed',
+    docsHint: 'Optional',
     addDocument: '+ Add document',
     document: (n: number) => `Document ${n}`,
     remove: 'Remove',

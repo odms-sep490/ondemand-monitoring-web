@@ -214,7 +214,7 @@ export function StaffAssignmentPage() {
                         {t.missionId}
                       </div>
                       <h3 style={{ margin: '4px 0 6px' }}>
-                        {m.orderTitle ?? m.id}
+                        {m.missionCode ?? m.id}
                       </h3>
                       <div style={{ color: 'var(--text-3)', fontSize: 13 }}>
                         {m.id} · {m.customerName}

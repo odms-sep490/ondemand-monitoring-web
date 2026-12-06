@@ -6,7 +6,6 @@ export type OrderRow = {
   id: string
   /** Short display code derived from the (uuid) id. */
   code: string
-  title: string
   address: string | null
   dateFrom: string | null
   dateTo: string | null
@@ -14,8 +13,6 @@ export type OrderRow = {
   timeName: string | null
   serviceId: string | null
   serviceName: string | null
-  recurrenceType?: 'NONE' | 'WEEKLY' | 'MONTHLY' | null
-  recurrenceOccurrences?: number | null
   status: OrderStatus
   radiusM: number | null
   createdAt: string | null
@@ -78,8 +75,8 @@ export type OrderDetailView = OrderRow & {
   coverageArea: Record<string, unknown> | null
   description: string | null
   flightPurpose: string | null
+  otherFlightPurpose: string | null
   altitudeM: number | null
-  estimatedLengthM: number | null
   siteContactName: string | null
   siteContactPhone: string | null
   accessNotes: string | null
@@ -94,6 +91,7 @@ export type OrderDetailView = OrderRow & {
   monitoringAuthorizationDocuments: Array<{
     id: string
     documentName: string
+    otherDocumentType?: string
     fileName: string
     notes?: string
   }>
@@ -103,10 +101,6 @@ export type OrderDetailView = OrderRow & {
   permitDocuments: Array<{ id: string; fileName: string }>
   permitRequired: boolean | null
   permitZoneName: string | null
-  recurrenceType: string | null
-  recurrenceOccurrences: number | null
-  weatherFallback: string | null
-  resultDeadline: string | null
   resultFormats: string[]
   deliveryMethods: string[]
   dataRetentionDays: number | null
@@ -121,6 +115,8 @@ export type OrderDetailView = OrderRow & {
   reviewAt: string | null
   updatedAt: string | null
   deliverables: DeliverableView[]
+  attachmentNames?: string[]
+  areaFileNames?: string[]
   timeline: OrderTimelineEvent[]
 }
 

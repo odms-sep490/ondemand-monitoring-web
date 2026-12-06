@@ -86,20 +86,15 @@ export type MonitoringAuthorizationDocument = CustomerOrderAttachment & {
   documentName: string
   notes: string
 }
-export type RecurrenceType = 'NONE' | 'WEEKLY' | 'MONTHLY'
-/** What to do when a flight cannot go ahead (weather, equipment, access, permit, safety). */
-export type WeatherFallback =
-  'AUTO_RESCHEDULE' | 'CONTACT_CUSTOMER' | 'CANCEL_ORDER'
 
 export const RESULT_FORMATS = ['PHOTO', 'VIDEO', 'PDF_REPORT'] as const
 export type ResultFormat = (typeof RESULT_FORMATS)[number]
 export const DELIVERY_METHODS = ['DOWNLOAD', 'EMAIL'] as const
 export type DeliveryMethod = (typeof DELIVERY_METHODS)[number]
-export const RETENTION_DAYS = [30, 90, 180, 365] as const
+export const RETENTION_DAYS = [30] as const
 export type RetentionDays = (typeof RETENTION_DAYS)[number]
 
 export type FormState = {
-  title: string
   /** Printed as the flight purpose on the flight-permit application. */
   flightPurpose: FlightPurpose | ''
   /** Free-text detail required when `flightPurpose` is OTHER. */
@@ -125,8 +120,6 @@ export type FormState = {
   monitoringAuthorizationConfirmed: boolean
   monitoringAuthorizationDocuments: MonitoringAuthorizationDocument[]
   altitudeM: number
-  /** Optional estimated length in metres (roads, runways, pipelines). */
-  estimatedLengthM: string
   siteContactName: string
   siteContactPhone: string
   accessNotes: string
@@ -140,15 +133,10 @@ export type FormState = {
   areaFiles: CustomerOrderAttachment[]
   serviceId: string
   preferredDateFrom: string
+  minimumNoticeDays?: number
   preferredDateTo: string
   preferredTimeId: string
-  recurrenceType: RecurrenceType
-  /** Total number of flights when the request repeats (2-52). */
-  recurrenceOccurrences: number
   /** One answer for every reason a flight might not go ahead. */
-  weatherFallback: WeatherFallback
-  /** ISO date by which the result is needed; empty = no deadline. */
-  resultDeadline: string
   deliverableTypeId: string
   mediaType: 'IMAGE' | 'VIDEO'
   quantity: number

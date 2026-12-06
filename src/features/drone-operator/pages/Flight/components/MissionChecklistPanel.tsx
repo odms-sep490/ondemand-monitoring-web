@@ -150,7 +150,7 @@ function MissionChecklistContent({
     >
       <GlassPanel style={{ padding: 10, flexShrink: 0 }}>
         <h2 style={{ margin: '0 0 10px', color: '#e5edf8', fontSize: 14, fontWeight: 850 }}>
-          {mission.title || mission.orderTitle || mission.id}
+          {mission.title || mission.id}
         </h2>
         <dl style={{ display: 'grid', gap: 5, margin: 0 }}>
           {values.map(([label, value]) => (

@@ -6,7 +6,6 @@ import type { OrderRow } from './types'
 const row = (over: Partial<OrderRow>): OrderRow => ({
   id: 'id',
   code: 'CODE',
-  title: 'Title',
   address: null,
   dateFrom: null,
   dateTo: null,
@@ -33,13 +32,13 @@ describe('sortNewestFirst', () => {
 
 describe('searchOrders', () => {
   const rows = [
-    row({ id: '1', title: 'Roof check', address: 'Long Hau' }),
-    row({ id: '2', title: 'Crop survey', serviceName: 'Agriculture' }),
+    row({ id: '1', code: 'ORD-ROOF', address: 'Long Hau' }),
+    row({ id: '2', serviceName: 'Agriculture' }),
   ]
   it('returns everything for an empty query', () => {
     expect(searchOrders(rows, '  ')).toHaveLength(2)
   })
-  it('matches title, address and service case-insensitively', () => {
+  it('matches code, address and service case-insensitively', () => {
     expect(searchOrders(rows, 'ROOF').map((r) => r.id)).toEqual(['1'])
     expect(searchOrders(rows, 'long hau').map((r) => r.id)).toEqual(['1'])
     expect(searchOrders(rows, 'agri').map((r) => r.id)).toEqual(['2'])

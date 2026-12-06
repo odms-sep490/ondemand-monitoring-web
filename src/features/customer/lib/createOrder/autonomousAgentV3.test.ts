@@ -130,7 +130,6 @@ describe('V3 Business Knowledge Layer', () => {
       additionalRequirements: [{ type: 'CONTEXT_EXTRA_VIDEO', description: 'EXTRA_VIDEO', additionalPrice: 300_000 }],
       totalPrice: 2_800_000,
       quotePending: false,
-      occurrences: 1,
     }
     const q1 = answerPricingQuestion('Giá bao nhiêu?', { services, selectedService: services[0], pricingEstimate: estimate })
     expect(q1).toMatch(/2\.800\.000|2,800,000/)

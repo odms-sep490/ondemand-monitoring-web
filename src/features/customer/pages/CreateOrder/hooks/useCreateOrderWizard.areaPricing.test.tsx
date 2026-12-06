@@ -125,7 +125,6 @@ describe('area availability in the customer wizard', () => {
       form: {
         ...createDefaultForm(),
         serviceId: 'construction',
-        title: 'Giám sát công trình đang nhập',
         address: 'Địa điểm đang nhập',
         ...circleArea(5),
       },
@@ -141,7 +140,6 @@ describe('area availability in the customer wizard', () => {
 
     await waitFor(() => expect(result.current.f.step).toBe(1))
     await waitFor(() => expect(result.current.f.form.serviceId).toBe('replacement-service'))
-    expect(result.current.f.form.title).toBe('Giám sát công trình đang nhập')
     expect(result.current.f.form.address).toBe('Địa điểm đang nhập')
     expect(result.current.f.form.coverageArea).toEqual(circleArea(5).coverageArea)
     expect(customerApi.listServices).toHaveBeenCalledTimes(2)

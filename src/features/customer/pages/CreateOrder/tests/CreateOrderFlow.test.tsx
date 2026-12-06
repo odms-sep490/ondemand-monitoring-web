@@ -447,7 +447,7 @@ describe('CreateOrderPage wizard', () => {
 
     expect(
       await screen.findByText(
-        'Ngày bay sớm nhất phải cách ngày tạo yêu cầu ít nhất 7 ngày để ODMS chuẩn bị thủ tục giấy phép bay. Vui lòng chọn ngày mới để tiếp tục.',
+        'Ngày bay đã chọn quá sớm. Vui lòng chọn ngày từ mốc đặt lịch tối thiểu của hệ thống.',
       ),
     ).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

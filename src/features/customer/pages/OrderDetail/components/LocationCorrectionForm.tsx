@@ -49,7 +49,7 @@ export function LocationCorrectionForm({ order, onSaved }: {
   order: OrderDetailView
   onSaved: () => void
 }) {
-  const { t } = useI18n(locationCorrectionFormMessages)
+  const { t, lang } = useI18n(locationCorrectionFormMessages)
   const { t: areaText } = useI18n(monitoringAreaMessages)
   const [form, setForm] = useState(() => initialLocation(order))
   const [busy, setBusy] = useState(false)
@@ -103,7 +103,7 @@ export function LocationCorrectionForm({ order, onSaved }: {
       })
       onSaved()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t.updateFailed)
+      setError(lang !== 'vi' && cause instanceof Error ? cause.message : t.updateFailed)
     } finally {
       setBusy(false)
     }

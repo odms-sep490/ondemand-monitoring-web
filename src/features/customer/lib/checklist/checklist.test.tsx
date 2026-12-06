@@ -714,7 +714,6 @@ it('order detail renders stored snapshot in order, read only, without loading cu
   vi.spyOn(customerApi, 'getOrderById').mockResolvedValue({
     id: 'history',
     customerId: 'customer',
-    title: 'History',
     orderStatus: 'APPROVED',
     serviceId: 'A',
     checklistSnapshotAt: '2026-10-04T00:00:00Z',

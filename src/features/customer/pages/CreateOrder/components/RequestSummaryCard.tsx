@@ -191,9 +191,6 @@ export function RequestSummaryCard(p: Props) {
       label: t.siteDetails,
       lines: [
         t.altitude(form.altitudeM),
-        Number(form.estimatedLengthM) > 0
-          ? t.length(Number(form.estimatedLengthM))
-          : '',
         form.areaFiles.length ? t.areaFiles(form.areaFiles.length) : '',
       ].filter(Boolean),
       step: 4,
@@ -358,9 +355,6 @@ export function RequestSummaryCard(p: Props) {
       icon: 'radio',
       primary: [
         t.altitude(form.altitudeM),
-        Number(form.estimatedLengthM) > 0
-          ? t.length(Number(form.estimatedLengthM))
-          : '',
       ]
         .filter(Boolean)
         .join(' · '),

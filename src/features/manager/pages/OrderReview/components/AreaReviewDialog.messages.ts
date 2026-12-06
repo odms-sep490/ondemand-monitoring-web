@@ -4,6 +4,9 @@ export const areaReviewDialogMessages = defineMessages({
   vi: {
     chooseResult: 'Chọn một kết quả đánh giá.',
     chooseReason: 'Chọn lý do khu vực không phù hợp.',
+    otherReason: 'Lý do khác',
+    otherReasonDetail: 'Ghi rõ lý do',
+    enterOtherReason: 'Vui lòng ghi rõ lý do khu vực không phù hợp.',
     saveFailed: 'Không thể lưu đánh giá. Vui lòng thử lại.',
     title: 'Đánh giá điều kiện khu vực bay',
     subtitle: 'Kết quả bản đồ cần được quản lý xác nhận trước khi tiếp tục.',
@@ -22,6 +25,9 @@ export const areaReviewDialogMessages = defineMessages({
   en: {
     chooseResult: 'Select a review result.',
     chooseReason: 'Select the reason the area is unsuitable.',
+    otherReason: 'Other reason',
+    otherReasonDetail: 'Specify the reason',
+    enterOtherReason: 'Enter the reason the area is unsuitable.',
     saveFailed: 'Could not save the review. Please try again.',
     title: 'Review flight area conditions',
     subtitle:

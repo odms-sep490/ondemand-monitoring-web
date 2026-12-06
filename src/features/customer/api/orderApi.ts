@@ -89,13 +89,12 @@ export type OrderCreateResponse = {
   customerId: string
   customerName?: string
   customerEmail?: string | null
-  title?: string
   serviceId?: string
   serviceName?: string
   description?: string
   flightPurpose?: string
+  otherFlightPurpose?: string
   altitudeM?: number
-  estimatedLengthM?: number
   siteContactName?: string
   siteContactPhone?: string
   accessNotes?: string
@@ -117,10 +116,6 @@ export type OrderCreateResponse = {
   preferredDateTo?: string
   preferredTimeId?: string
   preferredTimeName?: string
-  recurrenceType?: 'NONE' | 'WEEKLY' | 'MONTHLY'
-  recurrenceOccurrences?: number
-  weatherFallback?: 'AUTO_RESCHEDULE' | 'CONTACT_CUSTOMER' | 'CANCEL_ORDER'
-  resultDeadline?: string
   resultFormats?: string[]
   deliveryMethods?: string[]
   dataRetentionDays?: number

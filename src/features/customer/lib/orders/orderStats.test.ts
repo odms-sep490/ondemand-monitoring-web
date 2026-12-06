@@ -6,7 +6,6 @@ import type { OrderRow } from './types'
 const row = (id: string, status: OrderRow['status'], createdAt: string): OrderRow => ({
   id,
   code: id,
-  title: id,
   address: null,
   dateFrom: null,
   dateTo: null,

@@ -49,7 +49,6 @@ export function ReviewStagePricing({
         </section>
       </ReadOnlyScope>
       <ReviewStageActions
-        step={preparingContract ? 5 : 4}
         onBack={() => preparingContract ? setEditRequest((value) => value + 1) : goToStep(3)}
       />
     </div>

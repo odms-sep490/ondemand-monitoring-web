@@ -88,11 +88,11 @@ describe('OrderReadinessCard', () => {
     vi.mocked(ordersApi.submitApproval).mockResolvedValue(undefined)
   })
 
-  it('shows the system checks and the criteria the manager must answer', () => {
+  it('shows only the criteria the manager must answer', () => {
     renderCard()
     expect(
-      screen.getByText('Vị trí nằm trong vùng phục vụ'),
-    ).toBeInTheDocument()
+      screen.queryByText('Vị trí nằm trong vùng phục vụ'),
+    ).not.toBeInTheDocument()
     expect(screen.getByText('Quyền truy cập hiện trường')).toBeInTheDocument()
     expect(screen.queryByText('Thời gian thực hiện')).not.toBeInTheDocument()
     expect(

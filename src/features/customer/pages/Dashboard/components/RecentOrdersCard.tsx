@@ -21,22 +21,11 @@ export function RecentOrdersCard({ orders }: { orders: OrderRow[] }) {
   const timeLabel = useTimeslotLabel()
 
   const scheduleFor = (order: OrderRow) => {
-    const frequency =
-      order.recurrenceType === 'WEEKLY'
-        ? t.recurrence.weekly
-        : order.recurrenceType === 'MONTHLY'
-          ? t.recurrence.monthly
-          : null
-
     return {
       date: formatDateRange(order.dateFrom, order.dateTo, locale) ?? '—',
       time:
         order.timeName || order.timeId
           ? timeLabel({ id: order.timeId, name: order.timeName })
-          : null,
-      recurrence:
-        frequency && order.recurrenceOccurrences
-          ? t.recurrence.summary(frequency, order.recurrenceOccurrences)
           : null,
     }
   }
@@ -107,7 +96,6 @@ export function RecentOrdersCard({ orders }: { orders: OrderRow[] }) {
             <span className="cus-order-date">
               {t.columns.date}: {schedule.date}
               {schedule.time ? ` · ${schedule.time}` : ''}
-              {schedule.recurrence ? ` · ${schedule.recurrence}` : ''}
             </span>
           </span>
         )
@@ -123,9 +111,6 @@ export function RecentOrdersCard({ orders }: { orders: OrderRow[] }) {
           <span className="mgr-cell-stack">
             <span className="mgr-muted mgr-nowrap">{schedule.date}</span>
             {schedule.time ? <span className="mgr-cell-sub">{schedule.time}</span> : null}
-            {schedule.recurrence ? (
-              <span className="mgr-cell-sub">{schedule.recurrence}</span>
-            ) : null}
           </span>
         )
       },

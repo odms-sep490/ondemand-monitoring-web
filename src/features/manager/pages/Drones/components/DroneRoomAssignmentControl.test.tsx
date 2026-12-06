@@ -45,7 +45,6 @@ const assignedMissionResponse = {
   id: mission.id,
   orderId: 'order-1',
   orderCode: mission.orderCode,
-  orderTitle: 'Order 1',
   customerName: 'Customer',
   missionCode: mission.missionCode,
   status: mission.status,

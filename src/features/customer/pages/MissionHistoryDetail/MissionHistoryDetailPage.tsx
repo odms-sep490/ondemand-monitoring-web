@@ -44,7 +44,7 @@ function Detail({ missionId }: { missionId: string }) {
         }
         title={
           <span className="mhd-title">
-            <span>{mission.orderTitle}</span>
+            <span>{mission.code}</span>
             <MissionStatusBadge status={mission.status} />
           </span>
         }

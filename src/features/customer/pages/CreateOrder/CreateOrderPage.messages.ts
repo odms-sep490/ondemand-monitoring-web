@@ -42,26 +42,20 @@ export const createOrderPageMessages = defineMessages({
       blockedZone: (zoneNames: string) =>
         `Vùng giám sát chạm vùng cấm: ${zoneNames}. Vui lòng chọn điểm hoặc giảm bán kính.`,
       serviceId: 'Chọn dịch vụ giám sát.',
-      title: 'Nhập tiêu đề yêu cầu.',
       flightPurpose: 'Chọn mục đích chuyến bay.',
       otherFlightPurpose: 'Nhập mục đích chuyến bay cụ thể.',
       preferredDateFrom: 'Chọn ngày bắt đầu.',
       preferredDateTooSoon:
-        'Ngày bay sớm nhất phải cách ngày tạo yêu cầu ít nhất 7 ngày để ODMS chuẩn bị thủ tục giấy phép bay. Vui lòng chọn ngày mới để tiếp tục.',
+        'Ngày bay đã chọn quá sớm. Vui lòng chọn ngày từ mốc đặt lịch tối thiểu của hệ thống.',
       preferredDateTo: 'Chọn ngày kết thúc.',
       preferredDateOrder: 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.',
       preferredTimeId: 'Chọn khung giờ.',
-      resultDeadline:
-        'Hạn chót nhận kết quả không được trước ngày bay muộn nhất.',
-      recurrenceOccurrences: 'Số lần lặp phải từ 2 đến 52.',
       deliverableTypeId: 'Chọn kết quả bàn giao.',
       resultFormats: 'Chọn ít nhất một định dạng kết quả.',
       deliveryMethods: 'Chọn ít nhất một phương thức nhận kết quả.',
       termsAccepted:
         'Bạn cần đồng ý điều khoản và cam kết bảo mật để gửi yêu cầu.',
       altitudeM: 'Độ cao giám sát mong muốn phải từ 10 đến 120 m.',
-      estimatedLengthM:
-        'Chiều dài ước tính phải lớn hơn 0 và không quá 100.000 m.',
       siteContactPhone: 'Số điện thoại liên hệ không hợp lệ.',
       siteContactName: 'Nhập tên người liên hệ tại hiện trường.',
       siteContactPhoneRequired: 'Nhập số điện thoại liên hệ tại hiện trường.',
@@ -129,26 +123,20 @@ export const createOrderPageMessages = defineMessages({
       blockedZone: (zoneNames: string) =>
         `The monitoring area touches a no-fly zone: ${zoneNames}. Please pick another point or reduce the radius.`,
       serviceId: 'Select a monitoring service.',
-      title: 'Enter a request title.',
       flightPurpose: 'Select a flight purpose.',
       otherFlightPurpose: 'Enter the specific flight purpose.',
       preferredDateFrom: 'Select a start date.',
       preferredDateTooSoon:
-        'The earliest flight date must be at least 7 days after the request date so ODMS can prepare the flight permit procedures. Choose a later date to continue.',
+        'The selected flight date is too early. Choose a date within the required advance notice period.',
       preferredDateTo: 'Select an end date.',
       preferredDateOrder: 'End date must be on or after the start date.',
       preferredTimeId: 'Select a time window.',
-      resultDeadline:
-        'The result deadline cannot be before the latest flight date.',
-      recurrenceOccurrences: 'Number of flights must be between 2 and 52.',
       deliverableTypeId: 'Select a deliverable.',
       resultFormats: 'Select at least one result format.',
       deliveryMethods: 'Select at least one delivery method.',
       termsAccepted:
         'You must accept the terms and the security commitment to submit.',
       altitudeM: 'Flight altitude must be between 10 and 120 m.',
-      estimatedLengthM:
-        'Estimated length must be above 0 and at most 100,000 m.',
       siteContactPhone: 'Invalid contact phone number.',
       siteContactName: 'Enter the on-site contact name.',
       siteContactPhoneRequired: 'Enter the on-site contact phone number.',

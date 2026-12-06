@@ -76,7 +76,6 @@ function toOrderCreateResponse(order: SeedOrder): OrderCreateResponse {
     id: order.id,
     customerId: order.customerId ?? order.id,
     customerName: order.customerName ?? order.customer.fullName,
-    title: order.title ?? order.serviceName,
     serviceId: order.serviceId ?? '',
     serviceName: order.serviceName,
     description: order.description ?? '',

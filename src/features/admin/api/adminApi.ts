@@ -51,6 +51,15 @@ export const adminApi = {
     }),
 
   // Operating Config — Policies
+  getFlightScheduleSettings: (signal?: AbortSignal) =>
+    apiRequest<{ minimumNoticeDays: number }>('/api/admin/config/flight-schedule', { signal }),
+
+  updateFlightScheduleSettings: (minimumNoticeDays: number) =>
+    apiRequest<{ minimumNoticeDays: number }>('/api/admin/config/flight-schedule', {
+      method: 'PUT',
+      body: { minimumNoticeDays },
+    }),
+
   listPolicies: (signal?: AbortSignal) =>
     apiRequest<{ items: OperatingPolicy[] }>('/api/admin/config/policies', {
       signal,

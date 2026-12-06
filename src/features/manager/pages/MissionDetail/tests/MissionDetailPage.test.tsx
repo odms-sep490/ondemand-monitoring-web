@@ -35,7 +35,6 @@ vi.mock('../../../../delivery/ManagerDeliveryPanel', () => ({
 const mission: MissionResponse = {
   id: 'm',
   orderId: 'o',
-  orderTitle: 'Đơn giám sát',
   customerName: 'Khách hàng',
   missionCode: 'MS-1',
   status: 'COMPLETED',

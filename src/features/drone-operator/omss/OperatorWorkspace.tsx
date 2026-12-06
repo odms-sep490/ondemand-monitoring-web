@@ -33,7 +33,6 @@ type BackendMission = {
   inspectionSourceMissionId?: string | null
   id: string
   orderId?: string
-  orderTitle?: string
   customerName?: string
   missionCode?: string
   status?: Mission['state'] | 'IN_PROGRESS'
@@ -226,8 +225,7 @@ function adaptBackendMission(mission: BackendMission): Mission {
     failureRequestedAt: mission.failureRequestedAt ?? null,
     failureReason: mission.failureReason ?? null,
     orderRef: mission.orderId ?? '',
-    orderTitle: mission.orderTitle,
-    title: mission.orderTitle ?? mission.missionCode ?? mission.id,
+    title: mission.missionCode ?? mission.id,
     state:
       mission.status === 'IN_PROGRESS'
         ? 'IN_FLIGHT'

@@ -132,13 +132,12 @@ function toMissionDto(m: StoredMission): Mission {
 
 // P6: `GET /api/missions/pending-assignment` [BE] — maps a mission (from
 // either the P4/P5 store or the calendar store) to the BE `MissionResponse`
-// DTO shape. Calendar missions have no BE-only fields seeded (orderTitle,
-// customerName, etc.) — those fall back to null/derived values below rather
+// DTO shape. Calendar missions have no BE-only fields seeded (customerName,
+//, etc.) — those fall back to null/derived values below rather
 // than being invented.
 function toMissionResponse(m: StoredMission | CalendarMission) {
   const asStored = m as Partial<StoredMission> &
     Partial<{
-      orderTitle: string | null
       customerName: string | null
       droneCode: string | null
       latitude: number | null
@@ -167,8 +166,6 @@ function toMissionResponse(m: StoredMission | CalendarMission) {
   return {
     id: m.id,
     orderId: m.orderId,
-    orderTitle:
-      asStored.orderTitle ?? calendarFields.serviceLabel ?? m.orderCode,
     customerName: asStored.customerName ?? null,
     missionCode: m.missionCode,
     status: m.status,

@@ -103,7 +103,7 @@ export function OrderCriteriaTab() {
       <Table
         rowKey="code"
         loading={query.loading}
-        dataSource={query.data ?? []}
+        dataSource={query.data?.filter((criterion) => criterion.type === 'MANUAL') ?? []}
         pagination={false}
         scroll={{ x: 650 }}
         columns={[
@@ -123,9 +123,7 @@ export function OrderCriteriaTab() {
             title: 'Đánh giá',
             dataIndex: 'type',
             width: 150,
-            render: (v) => (
-              <Tag>{v === 'AUTO' ? 'Hệ thống' : 'Manager xác nhận'}</Tag>
-            ),
+            render: () => <Tag>Quản lý xác nhận</Tag>,
           },
           {
             title: 'Bắt buộc',

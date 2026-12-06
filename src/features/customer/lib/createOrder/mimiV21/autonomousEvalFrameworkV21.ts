@@ -167,7 +167,6 @@ export const EVAL_TIMES_V21 = [
 
 export function makeEvalFormV21(overrides: Partial<FormState> = {}): FormState {
   return {
-    title: '',
     flightPurpose: 'CONSTRUCTION_MONITORING',
     otherFlightPurpose: '',
     description: 'Giám sát công trình theo bốn hướng Đông, Tây, Nam và Bắc.',
@@ -187,7 +186,6 @@ export function makeEvalFormV21(overrides: Partial<FormState> = {}): FormState {
     monitoringAuthorizationConfirmed: true,
     monitoringAuthorizationDocuments: [],
     altitudeM: 60,
-    estimatedLengthM: '',
     siteContactName: 'Nguyễn Văn A',
     siteContactPhone: '0901234567',
     accessNotes: '',
@@ -200,10 +198,6 @@ export function makeEvalFormV21(overrides: Partial<FormState> = {}): FormState {
     preferredDateFrom: '2026-12-20',
     preferredDateTo: '',
     preferredTimeId: 'slot-morning',
-    recurrenceType: 'NONE',
-    recurrenceOccurrences: 1,
-    weatherFallback: 'AUTO_RESCHEDULE',
-    resultDeadline: '',
     deliverableTypeId: '',
     mediaType: 'IMAGE',
     quantity: 1,

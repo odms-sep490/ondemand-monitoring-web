@@ -9,7 +9,6 @@ export type BackendMission = {
   id: string
   missionCode?: string | null
   orderId?: string | null
-  orderTitle?: string | null
   serviceName?: string | null
   customerName?: string | null
   managerName?: string | null
@@ -271,7 +270,7 @@ export function toOperatorMission(
         : myResponseStatus === 'PENDING'
           ? 'PENDING'
           : undefined,
-    title: source.orderTitle ?? source.missionCode ?? source.id,
+    title: source.missionCode ?? source.id,
     description: source.description ?? '',
     location: source.address ?? '',
     date: scheduled.date,
@@ -393,7 +392,7 @@ export function toFlightMission(source: BackendMission): Mission {
     id: source.missionCode ?? source.id,
     backendId: source.id,
     orderRef: source.orderId ?? '',
-    title: source.orderTitle ?? source.missionCode ?? source.id,
+    title: source.missionCode ?? source.id,
     serviceLabel: source.serviceName ?? undefined,
     state: source.status as Mission['state'],
     failureRequestedAt: source.failureRequestedAt ?? null,

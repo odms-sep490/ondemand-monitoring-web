@@ -54,7 +54,6 @@ export function toMissionCalendarItem(
     orderPreferredTimeId: source.orderPreferredTimeId ?? null,
     orderPreferredTimeStart: source.orderPreferredTimeStart ?? null,
     orderPreferredTimeEnd: source.orderPreferredTimeEnd ?? null,
-    orderWeatherFallback: source.orderWeatherFallback ?? 'CONTACT_CUSTOMER',
     lastRescheduleReason: source.lastRescheduleReason ?? null,
     lastRescheduleNote: source.lastRescheduleNote ?? null,
     lastRescheduledAt: source.lastRescheduledAt ?? null,
@@ -67,7 +66,7 @@ export function toMissionCalendarItem(
     mediaRequirements: [],
     flightPlan: null,
     waypoints: [],
-    serviceLabel: source.orderTitle || null,
+    serviceLabel: source.serviceName ?? null,
     droneCode: source.droneCode ?? source.deviceCode ?? null,
     droneName: source.deviceName ?? null,
     operatorName:

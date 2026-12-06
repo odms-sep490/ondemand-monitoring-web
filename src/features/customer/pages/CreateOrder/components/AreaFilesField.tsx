@@ -39,7 +39,7 @@ function readFile(file: File, mode: 'text' | 'dataUrl'): Promise<string> {
 type Props = {
   files: CustomerOrderAttachment[]
   onChange: (files: CustomerOrderAttachment[]) => void
-  onParsed: (area: ParsedArea) => void
+  onParsed?: (area: ParsedArea) => void
 }
 
 /** KML / GeoJSON / drawing uploads; geo files also position the monitoring area. */
@@ -79,7 +79,7 @@ export function AreaFilesField({ files, onChange, onParsed }: Props) {
           sizeBytes: file.size,
           dataUrl,
         })
-        if (GEO_EXT.test(file.name)) {
+        if (onParsed && GEO_EXT.test(file.name)) {
           const area = parseAreaFile(file.name, await readFile(file, 'text'))
           if (area) parsed = { name: file.name, area }
           else notes.push(t.unreadable(file.name))
@@ -90,7 +90,7 @@ export function AreaFilesField({ files, onChange, onParsed }: Props) {
     }
 
     onChange(Array.from(next.values()))
-    if (parsed) {
+    if (parsed && onParsed) {
       onParsed(parsed.area)
       notes.push(t.applied(parsed.name))
     }
@@ -138,7 +138,6 @@ export function AreaFilesField({ files, onChange, onParsed }: Props) {
           </label>
         </div>
       </FormField>
-      <div className="co-help">{t.hint}</div>
       {messages.length > 0 && (
         <ul className="co-help" role="status">
           {messages.map((message) => (

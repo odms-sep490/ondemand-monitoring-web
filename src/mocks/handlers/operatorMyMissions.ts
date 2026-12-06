@@ -32,7 +32,6 @@ function toBackend(mission: OperatorMission): BackendMission {
   return {
     id: mission.id,
     missionCode: mission.id,
-    orderTitle: mission.title,
     serviceName: mission.serviceLabel,
     address: mission.location,
     status: STATUS[mission.status] ?? 'READY',

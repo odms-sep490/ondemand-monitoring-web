@@ -110,7 +110,7 @@ export function deriveMissionDetailView({
   const resultApproved = detail.result?.approvalStatus === 'APPROVED'
   const meaningfulText = (value: string | null | undefined) =>
     value && value.trim().length > 2 ? value.trim() : null
-  const headline = meaningfulText(mission.orderTitle)
+  const headline = meaningfulText(mission.serviceName)
   const note = meaningfulText(mission.description)
   const checklistExecutions = checklist.data?.executions ?? []
   const compliantCount = checklistExecutions.filter(

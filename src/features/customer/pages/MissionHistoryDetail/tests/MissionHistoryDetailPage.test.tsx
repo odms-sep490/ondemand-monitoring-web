@@ -21,7 +21,7 @@ describe('MissionHistoryDetailPage', () => {
   it('renders the mission and its results in Vietnamese and English', async () => {
     render(<MissionHistoryDetailPage missionId="msn-006-1" />)
     expect(await screen.findByText('Thông tin lần bay')).toBeInTheDocument()
-    expect(screen.getByText('Kiểm tra tiến độ nhà xưởng KCN Hiệp Phước')).toBeInTheDocument()
+    expect(screen.getAllByText('MSN-2609-0131-1').length).toBeGreaterThan(0)
     expect(screen.getByText('Hoàn thành', { selector: '.mgr-status-tag' })).toBeInTheDocument()
     act(() => setLanguage('en'))
     expect(await screen.findByText('Mission information')).toBeInTheDocument()

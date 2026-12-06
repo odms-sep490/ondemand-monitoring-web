@@ -3,8 +3,6 @@ import { defineMessages } from '../../../../../shared/i18n'
 export const requestInfoPanelMessages = defineMessages({
   vi: {
     cardTitle: 'Thông tin yêu cầu',
-    titleLabel: 'Tiêu đề',
-    titlePlaceholder: 'VD: Giám sát tiến độ khu công trình phía Đông',
     descriptionLabel: 'Mô tả yêu cầu giám sát',
     descriptionPlaceholder: 'Bạn muốn drone giám sát khu vực nào và ghi nhận những gì?',
     attachmentsTitle: 'Tệp đính kèm (không bắt buộc)',
@@ -25,8 +23,6 @@ export const requestInfoPanelMessages = defineMessages({
   },
   en: {
     cardTitle: 'Request information',
-    titleLabel: 'Title',
-    titlePlaceholder: 'E.g. Monitor progress on the east construction site',
     descriptionLabel: 'General notes',
     descriptionPlaceholder:
       'Context, caveats or extra requirements if needed...',

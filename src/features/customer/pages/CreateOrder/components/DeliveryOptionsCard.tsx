@@ -7,7 +7,6 @@ import { useI18n } from '../../../../../shared/i18n'
 import {
   DELIVERY_METHODS,
   RESULT_FORMATS,
-  RETENTION_DAYS,
   type FormErrors,
   type FormState,
   type UpdateField,
@@ -151,23 +150,12 @@ export function DeliveryOptionsCard({
         }
       >
         <FormField id="co-retention" label={t.retentionLabel}>
-          <select
+          <input
             id="co-retention"
             className="co-input"
-            value={form.dataRetentionDays}
-            onChange={(event) =>
-              update(
-                'dataRetentionDays',
-                Number(event.target.value) as FormState['dataRetentionDays'],
-              )
-            }
-          >
-            {RETENTION_DAYS.map((days) => (
-              <option key={days} value={days}>
-                {t.days(days)}
-              </option>
-            ))}
-          </select>
+            value={t.days(form.dataRetentionDays)}
+            readOnly
+          />
           {!isReview && <p className="co-hint">{t.retentionHint}</p>}
         </FormField>
       </div>

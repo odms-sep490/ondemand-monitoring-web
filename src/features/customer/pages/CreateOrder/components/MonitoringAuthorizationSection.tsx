@@ -459,7 +459,7 @@ export function MonitoringAuthorizationSection({
                 <span>
                   {draft.sizeBytes > 0
                     ? formatBytes(draft.sizeBytes)
-                    : 'PDF, JPG, PNG · ≤ 5 MB'}
+                    : 'PDF, JPG, PNG'}
                 </span>
               </div>
               <Button

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createDefaultForm } from '../../../lib/createOrder/draftStorage'
@@ -11,7 +11,6 @@ describe('RequestSummaryCard', () => {
       <RequestSummaryCard
         form={{
           ...createDefaultForm(),
-          title: 'v',
           address: 'Cần Đước, Tây Ninh',
           serviceId: 'service-1',
         }}
@@ -31,9 +30,6 @@ describe('RequestSummaryCard', () => {
       />,
     )
 
-    const title = screen.getByText('Tiêu đề yêu cầu').parentElement
-    expect(title).not.toBeNull()
-    expect(within(title as HTMLElement).getByText('v')).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Sửa: Dịch vụ' }),
     ).toBeInTheDocument()
@@ -57,7 +53,7 @@ describe('RequestSummaryCard', () => {
           address: 'Cần Đước, Tây Ninh',
           resultFormats: ['PHOTO', 'PDF_REPORT'],
           deliveryMethods: ['DOWNLOAD'],
-          dataRetentionDays: 90,
+          dataRetentionDays: 30,
         }}
         service={{
           id: 'service-1',

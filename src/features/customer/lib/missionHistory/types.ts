@@ -4,7 +4,6 @@ export type MissionRow = {
   id: string
   code: string
   orderId: string
-  orderTitle: string
   address: string | null
   status: MissionStatus
   scheduledStartAt: string | null

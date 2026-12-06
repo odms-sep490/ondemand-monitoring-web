@@ -652,11 +652,29 @@
 
   .odm-or-area-check-grid {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-    align-items: stretch;
+    align-items: start;
   }
 
   .odm-or-area-check-grid > .odm-or-card {
     min-width: 0;
+  }
+}
+
+@media (min-width: 901px) {
+  :root .mgr-layout .mgr-detail-grid[class*='is-review-step-'] {
+    .odm-or-area-result-card {
+      align-self: stretch;
+      contain: size;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .odm-or-area-result-card > .odm-or-area-results {
+      min-height: 0;
+      align-content: start;
+      overflow-y: auto;
+    }
   }
 }
 

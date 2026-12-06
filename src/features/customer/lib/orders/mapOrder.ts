@@ -45,7 +45,6 @@ export function toOrderRow(order: OrderCreateResponse): OrderRow {
   return {
     id: order.id,
     code,
-    title: order.title?.trim() || code,
     address: orNull(order.address),
     dateFrom: orNull(order.preferredDateFrom),
     dateTo: orNull(order.preferredDateTo),
@@ -53,8 +52,6 @@ export function toOrderRow(order: OrderCreateResponse): OrderRow {
     timeName: orNull(order.preferredTimeName),
     serviceId: orNull(order.serviceId),
     serviceName: orNull(order.serviceName),
-    recurrenceType: orNull(order.recurrenceType),
-    recurrenceOccurrences: orNull(order.recurrenceOccurrences),
     status: normalizeStatus(order.orderStatus),
     radiusM: orNull(order.radiusM),
     createdAt: orNull(order.createdAt),
@@ -174,8 +171,8 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
     legalReviewStatus: order.legalReviewStatus ?? 'NOT_REVIEWED',
     description: orNull(order.description),
     flightPurpose: orNull(order.flightPurpose),
+    otherFlightPurpose: orNull(order.otherFlightPurpose),
     altitudeM: orNull(order.altitudeM),
-    estimatedLengthM: orNull(order.estimatedLengthM),
     siteContactName: orNull(order.siteContactName),
     siteContactPhone: orNull(order.siteContactPhone),
     accessNotes: orNull(order.accessNotes),
@@ -188,10 +185,6 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
     permitDocuments: order.permitDocuments ?? [],
     permitRequired: order.permitRequired ?? null,
     permitZoneName: orNull(order.permitZoneName),
-    recurrenceType: orNull(order.recurrenceType),
-    recurrenceOccurrences: orNull(order.recurrenceOccurrences),
-    weatherFallback: orNull(order.weatherFallback),
-    resultDeadline: orNull(order.resultDeadline),
     resultFormats: order.resultFormats ?? [],
     deliveryMethods: order.deliveryMethods ?? [],
     dataRetentionDays: orNull(order.dataRetentionDays),
@@ -217,6 +210,16 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
     reviewAt: orNull(order.reviewAt),
     updatedAt: orNull(order.updatedAt),
     deliverables: (order.deliverables ?? []).map(toDeliverableView),
+    attachmentNames: (order.deliverables ?? []).flatMap(({ requirement }) => {
+      const files = requirement?.customerAttachments
+      if (!Array.isArray(files)) return []
+      return files.flatMap((file) => typeof file?.fileName === 'string' ? [file.fileName] : [])
+    }),
+    areaFileNames: [...new Set((order.deliverables ?? []).flatMap(({ requirement }) => {
+      const files = requirement?.areaFiles
+      if (!Array.isArray(files)) return []
+      return files.flatMap((file) => typeof file?.fileName === 'string' ? [file.fileName] : [])
+    }))],
     timeline: buildTimeline(order),
   }
 }

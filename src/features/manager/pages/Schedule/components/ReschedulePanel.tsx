@@ -63,9 +63,6 @@ export function ReschedulePanel({
   const [note, setNote] = useState('')
   const [customerConfirmed, setCustomerConfirmed] = useState(false)
 
-  const fallback = mission.orderWeatherFallback ?? 'CONTACT_CUSTOMER'
-  const rescheduleBlocked = fallback === 'CANCEL_ORDER'
-  const needsCustomerConfirmation = fallback === 'CONTACT_CUSTOMER'
   const runtimeStarted = Boolean(
     ['CONNECTED', 'PREFLIGHT_CHECKING', 'READY_TO_FLY', 'IN_FLIGHT', 'IN_PROGRESS', 'RETURNING', 'POSTFLIGHT_CHECKING', 'AWAITING_REVIEW', 'PENDING_REVIEW', 'COMPLETED', 'FAILED', 'CANCELLED']
       .includes(mission.status),
@@ -80,12 +77,8 @@ export function ReschedulePanel({
       setSaveError(t.validationOrder)
       return
     }
-    if (needsCustomerConfirmation && !customerConfirmed) {
+    if (!customerConfirmed) {
       setSaveError(t.customerConfirmationRequired)
-      return
-    }
-    if (rescheduleBlocked) {
-      setSaveError(t.cancelPolicyMessage)
       return
     }
     if (mission.purpose === 'REWORK' && !reworkFlightStartAllowed(newStart, mission.planningFinalizedAt)) {
@@ -141,7 +134,6 @@ export function ReschedulePanel({
     t.customerWindow,
     `${mission.orderPreferredDateFrom ?? '—'} → ${mission.orderPreferredDateTo ?? '—'}${mission.orderPreferredTimeName ? ` · ${mission.orderPreferredTimeName}` : ''}`,
   ])
-  rows.push([t.customerFallback, t.fallbackLabels[fallback]])
 
   return (
     <aside
@@ -203,16 +195,16 @@ export function ReschedulePanel({
         </CardComponent>
       ) : null}
 
-      {!finished && (rescheduleBlocked || runtimeStarted) ? (
+      {!finished && runtimeStarted ? (
         <div className="mgr-form-error" role="alert">
-          {runtimeStarted ? t.runtimeStartedMessage : t.cancelPolicyMessage}
+          {t.runtimeStartedMessage}
         </div>
       ) : null}
 
       {finished ? null : !reschedule ? (
         <Button
           block
-          disabled={rescheduleBlocked || runtimeStarted}
+          disabled={runtimeStarted}
           onClick={() => setReschedule(true)}
         >
           {t.reschedule}
@@ -257,14 +249,12 @@ export function ReschedulePanel({
                 onChange={(e) => setNote(e.target.value)}
               />
             </label>
-            {needsCustomerConfirmation && (
-              <Checkbox
-                checked={customerConfirmed}
-                onChange={(e) => setCustomerConfirmed(e.target.checked)}
-              >
-                {t.customerConfirmed}
-              </Checkbox>
-            )}
+            <Checkbox
+              checked={customerConfirmed}
+              onChange={(e) => setCustomerConfirmed(e.target.checked)}
+            >
+              {t.customerConfirmed}
+            </Checkbox>
             {saveError && (
               <div className="mgr-form-error" role="alert">
                 {saveError}

@@ -61,6 +61,8 @@ export type ChecklistUpdateItemInput = {
 export type ChecklistUpdatePayload = {
   expectedRevision: number
   items: ChecklistUpdateItemInput[]
+  /** New service for the order; the checklist is then rebuilt from that service. */
+  serviceId?: string
 }
 
 export type ChecklistSnapshot = {

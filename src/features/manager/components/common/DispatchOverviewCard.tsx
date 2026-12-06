@@ -67,13 +67,6 @@ export function DispatchOverviewCard({
             </dt>
             <dd>{requestedWindow(current)}</dd>
           </div>
-          <div>
-            <dt>
-              <OrderIcon name="media" size={16} />
-              {t.orderTitle}
-            </dt>
-            <dd>{current.orderTitle ?? '—'}</dd>
-          </div>
         </dl>
         {target && (
           <div

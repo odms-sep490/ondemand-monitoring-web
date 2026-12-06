@@ -1,5 +1,4 @@
 import { Checkbox } from 'antd'
-import { InnerCollapse } from '../../../components/common/InnerCollapse'
 import { useI18n } from '../../../../../shared/i18n'
 import type {
   FormErrors,
@@ -70,15 +69,6 @@ export function AgreementSection({
           {error}
         </div>
       )}
-      <InnerCollapse className="co-terms-details" title={t.commitmentsToggle}>
-        <ul className="co-terms-list">
-          <li>{t.commitmentUse}</li>
-          <li>{t.commitmentRetention}</li>
-          <li>{t.commitmentResponsibility}</li>
-          <li>{t.commitmentPermit}</li>
-          <li className="is-key">{t.commitmentPrivacy}</li>
-        </ul>
-      </InnerCollapse>
     </section>
   )
 }

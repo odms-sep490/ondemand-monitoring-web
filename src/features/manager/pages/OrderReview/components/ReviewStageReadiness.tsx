@@ -76,7 +76,6 @@ export function ReviewStageReadiness({
         </section>
       </ReadOnlyScope>
       <ReviewStageActions
-        step={3}
         onBack={() => goToStep(2)}
         onNext={() => goToStep(4)}
         nextLabel={t.nextLabel}

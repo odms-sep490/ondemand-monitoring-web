@@ -15,7 +15,6 @@ export type GeoJsonPolygon = SharedGeoJsonPolygon
 
 export type CreateOrderPayload = {
   checklistItems?: ChecklistInput[] | null
-  title: string
   description?: string
   serviceId: string
   address?: string
@@ -25,13 +24,8 @@ export type CreateOrderPayload = {
   preferredDateFrom: string
   preferredDateTo: string
   preferredTimeId: string
-  recurrenceType?: string
-  recurrenceOccurrences?: number
-  weatherFallback?: string
-  resultDeadline?: string
   flightPurpose?: string
   altitudeM?: number
-  estimatedLengthM?: number
   siteContactName?: string
   siteContactPhone?: string
   accessNotes?: string
@@ -72,7 +66,6 @@ export type ServicePricingEstimate = {
   totalPrice: number
   quotePending?: boolean
   /** Visits of a repeating order; the figures already include them. */
-  occurrences?: number
 }
 
 export type ServiceOption = {
@@ -247,7 +240,6 @@ function toCustomerOrderItem(order: OrderCreateResponse): CustomerOrderItem {
   return {
     id: order.id,
     orderCode,
-    title: order.title ?? orderCode,
     addressText: order.address ?? null,
     preferredDate: getPreferredDate(order),
     preferredTimeLabel: order.preferredTimeName ?? null,
@@ -308,6 +300,9 @@ export const customerApi = {
 
   listPreferredTimes: (signal?: AbortSignal) =>
     apiRequest<PreferredTimeOption[]>('/api/preferred-times', { signal }),
+
+  getFlightScheduleSettings: (signal?: AbortSignal) =>
+    apiRequest<{ minimumNoticeDays: number }>('/api/customer/flight-schedule-settings', { signal }),
 
   getWeatherForecast: (query: WeatherForecastQuery, signal?: AbortSignal) =>
     apiRequest<WeatherForecast>('/api/weather/forecast', {

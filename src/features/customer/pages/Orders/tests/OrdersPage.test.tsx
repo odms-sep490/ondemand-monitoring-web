@@ -24,7 +24,6 @@ afterEach(() => {
 const makeOrder = (n: number): OrderCreateResponse => ({
   id: `ord-${n}`,
   customerId: 'c',
-  title: `Order number ${n}`,
   orderStatus: 'PENDING',
   createdAt: `2026-09-${String(n).padStart(2, '0')}T00:00:00Z`,
 })
@@ -52,7 +51,7 @@ describe('OrdersPage', () => {
     render(<OrdersPage />)
     expect(screen.getByText('Đơn của tôi')).toBeInTheDocument()
     expect(
-      await screen.findByText('Kiểm tra tiến độ nhà xưởng KCN Hiệp Phước'),
+      await screen.findByText('ORD-2609-0127'),
     ).toBeInTheDocument()
     expect(rowsOf()).toHaveLength(9)
   })

@@ -27,7 +27,6 @@ const msg: ValidationMessages = {
   outsideZone: 'outside',
   blockedZone: (n) => `blocked:${n}`,
   serviceId: 'service',
-  title: 'title',
   flightPurpose: 'flightPurpose',
   otherFlightPurpose: 'otherFlightPurpose',
   preferredDateFrom: 'from',
@@ -35,14 +34,11 @@ const msg: ValidationMessages = {
   preferredDateTo: 'to',
   preferredDateOrder: 'order',
   preferredTimeId: 'time',
-  resultDeadline: 'deadline',
-  recurrenceOccurrences: 'occurrences',
   deliverableTypeId: 'deliverable',
   resultFormats: 'formats',
   deliveryMethods: 'methods',
   termsAccepted: 'terms',
   altitudeM: 'altitude',
-  estimatedLengthM: 'length',
   siteContactPhone: 'phone',
   siteContactName: 'contactName',
   siteContactPhoneRequired: 'phoneRequired',
@@ -64,7 +60,6 @@ const withService = {
   siteContactPhone: '0901234567',
   accessNotes: 'Cổng chính',
   serviceId: 's',
-  title: 't',
   monitoringRelationship: 'OWNER' as const,
   monitoringAuthorizationConfirmed: true,
   locationStatus: 'confirmed' as const,
@@ -76,11 +71,10 @@ const withService = {
 }
 
 describe('validateStep', () => {
-  it('step 1 requires a service and a title', () => {
+  it('step 1 requires a service', () => {
     expect(validateStep(1, createDefaultForm(), okLocation, msg)).toEqual({
       serviceId: 'service',
-      title: 'title',
-    })
+        })
     expect(validateStep(1, withService, okLocation, msg)).toEqual({})
   })
 
@@ -117,8 +111,7 @@ describe('validateStep', () => {
     expect(validateStep(2, withService, okLocation, msg)).toEqual({})
     expect(validateStep(2, createDefaultForm(), okLocation, msg)).toEqual({
       serviceId: 'service',
-      title: 'title',
-      address: 'locationUnconfirmed',
+          address: 'locationUnconfirmed',
       coverageArea: 'coverageArea',
     })
   })
@@ -227,6 +220,19 @@ describe('validateStep', () => {
     },
   )
 
+  it('uses the configured advance notice for flight dates', () => {
+    const form = {
+      ...withService,
+      address: 'A',
+      minimumNoticeDays: 14,
+      preferredDateFrom: todayPlus(10),
+      preferredDateTo: todayPlus(14),
+      preferredTimeId: 'pt',
+    }
+    expect(validateStep(5, form, okLocation, msg).preferredDateFrom).toBe('tooSoon')
+    expect(validateStep(5, { ...form, preferredDateFrom: todayPlus(14) }, okLocation, msg).preferredDateFrom).toBeUndefined()
+  })
+
   it('step 6 also requires a deliverable and passes for a complete form', () => {
     const base = { ...withService, address: 'A', preferredTimeId: 'pt' }
     expect(validateStep(6, base, okLocation, msg)).toEqual({
@@ -283,17 +289,15 @@ describe('validateStep', () => {
     ).toEqual({})
   })
 
-  it('step 4 validates altitude, length and contact phone', () => {
+  it('step 4 validates altitude and contact phone', () => {
     const form = {
       ...withService,
       address: 'A',
       altitudeM: 200,
-      estimatedLengthM: '-5',
       siteContactPhone: 'abc',
     }
     expect(validateStep(4, form, okLocation, msg)).toEqual({
       altitudeM: 'altitude',
-      estimatedLengthM: 'length',
       siteContactPhone: 'phone',
     })
   })
@@ -387,24 +391,5 @@ describe('validateStep', () => {
       preferredTimeId: 't',
     }
     expect(validateStep(5, base, okLocation, msg)).toEqual({})
-    expect(
-      validateStep(5, { ...base, resultDeadline: todayPlus(8) }, okLocation, msg),
-    ).toEqual({})
-    const weekly = { ...base, recurrenceType: 'WEEKLY' as const }
-    expect(
-      validateStep(5, { ...weekly, recurrenceOccurrences: 1 }, okLocation, msg)
-    ).toEqual({})
-    expect(
-      validateStep(5, { ...weekly, recurrenceOccurrences: 53 }, okLocation, msg)
-    ).toEqual({})
-    expect(
-      validateStep(5, { ...weekly, recurrenceOccurrences: 4 }, okLocation, msg)
-        .recurrenceOccurrences,
-    ).toBeUndefined()
-    // A stale count is ignored while the request does not repeat.
-    expect(
-      validateStep(5, { ...base, recurrenceOccurrences: 1 }, okLocation, msg)
-        .recurrenceOccurrences,
-    ).toBeUndefined()
   })
 })

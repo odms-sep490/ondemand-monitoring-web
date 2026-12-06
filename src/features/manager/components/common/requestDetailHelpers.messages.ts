@@ -19,12 +19,6 @@ export const requestDetailHelpersMessages = defineMessages({
       NONE: 'Không áp dụng',
       HAVE_PERMIT: 'Đã có giấy phép',
       NEED_SUPPORT: 'Cần hỗ trợ xin phép',
-      WEEKLY: 'Hằng tuần',
-      MONTHLY: 'Hằng tháng',
-      AUTO_RESCHEDULE:
-        'Tự động dời sang ngày phù hợp gần nhất trong khoảng thời gian khách đã chọn',
-      CONTACT_CUSTOMER: 'Liên hệ khách hàng trước khi thay đổi lịch bay',
-      CANCEL_ORDER: 'Không sắp xếp bay lại và hủy yêu cầu',
       OWNER: 'Chủ sở hữu / Chủ đầu tư',
       AUTHORIZED_PERSON: 'Người được ủy quyền',
       CONTRACTOR: 'Nhà thầu / Đơn vị thi công',
@@ -67,13 +61,6 @@ export const requestDetailHelpersMessages = defineMessages({
       NONE: 'Not applicable',
       HAVE_PERMIT: 'Permit obtained',
       NEED_SUPPORT: 'Permit support needed',
-      WEEKLY: 'Weekly',
-      MONTHLY: 'Monthly',
-      AUTO_RESCHEDULE:
-        'Automatically move to the nearest suitable day within the time range the customer selected',
-      CONTACT_CUSTOMER:
-        'Contact the customer before changing the flight schedule',
-      CANCEL_ORDER: 'Do not reschedule the flight and cancel the request',
       OWNER: 'Owner / Investor',
       AUTHORIZED_PERSON: 'Authorized person',
       CONTRACTOR: 'Contractor / Construction unit',

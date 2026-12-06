@@ -23,7 +23,6 @@
             "description"
           ],
           "optionalFields": [
-            "title",
             "attachments",
             "otherFlightPurpose"
           ],
@@ -42,8 +41,7 @@
             "coverageArea"
           ],
           "optionalFields": [
-            "areaFiles",
-            "estimatedLengthM"
+            "areaFiles"
           ],
           "nextStep": 3
         },
@@ -94,7 +92,6 @@
           ],
           "optionalFields": [
             "preferredDateTo",
-            "recurrenceType",
             "resultDeadline"
           ],
           "nextStep": 6

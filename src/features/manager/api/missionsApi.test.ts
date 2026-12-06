@@ -33,7 +33,7 @@ describe('Staff mission response mapping', () => {
     const item = toMissionCalendarItem({
       id: 'mission-1',
       orderId: 'order-1',
-      orderTitle: 'Survey',
+      serviceName: 'Survey',
       missionCode: 'MS-001',
       status: 'SCHEDULED',
       scheduledStartAt: '2026-09-24T03:00:00Z',

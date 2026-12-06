@@ -142,7 +142,6 @@ export interface Mission {
   id: string
   orderId?: string
   orderCode?: string | null
-  orderTitle?: string
   orderPreferredDateFrom?: string | null
   orderPreferredDateTo?: string | null
   orderPreferredTimeName?: string | null

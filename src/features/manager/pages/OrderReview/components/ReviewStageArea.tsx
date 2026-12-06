@@ -33,7 +33,6 @@ export function ReviewStageArea({
         />
       </ReadOnlyScope>
       <ReviewStageActions
-        step={2}
         onBack={() => goToStep(1)}
         onNext={() => goToStep(3)}
         nextLabel={ts.nextLabel}

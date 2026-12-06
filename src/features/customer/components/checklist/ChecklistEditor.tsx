@@ -396,16 +396,7 @@ export function ChecklistEditor({
             {(() => {
               const priced = row.selected ? priceOf(row) : undefined
               return priced && !priced.quotePending ? (
-                <span
-                  className="checklist-row-price"
-                  title={
-                    (checklist.quote.preview?.occurrences ?? 1) > 1
-                      ? t.rowPriceVisits(
-                          checklist.quote.preview?.occurrences ?? 1,
-                        )
-                      : undefined
-                  }
-                >
+                <span className="checklist-row-price">
                   {formatVnd(priced.subtotal)}
                 </span>
               ) : (

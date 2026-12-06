@@ -13,7 +13,6 @@ import {
 const be: OrderCreateResponse = {
   id: '3f2b9c1e-aaaa-bbbb-cccc-1234567890ab',
   customerId: 'c-1',
-  title: 'Kiểm tra mái',
   serviceName: 'Giám sát công trình',
   address: 'KCN Long Hậu',
   latitude: 10.5,
@@ -63,7 +62,6 @@ describe('toOrderRow', () => {
     expect(toOrderRow(be)).toMatchObject({
       id: be.id,
       code: 'ORD-3F2B9C1E',
-      title: 'Kiểm tra mái',
       address: 'KCN Long Hậu',
       dateFrom: '2026-10-01',
       dateTo: '2026-10-05',
@@ -73,7 +71,7 @@ describe('toOrderRow', () => {
       radiusM: 300,
     })
     const bare = toOrderRow({ id: 'x', customerId: 'c' })
-    expect(bare).toMatchObject({ title: 'ORD-X', address: null, dateFrom: null, serviceName: null })
+    expect(bare).toMatchObject({ code: 'ORD-X', address: null, dateFrom: null, serviceName: null })
   })
 })
 

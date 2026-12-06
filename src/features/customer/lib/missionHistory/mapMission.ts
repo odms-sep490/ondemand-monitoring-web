@@ -39,7 +39,6 @@ export function toMissionRow(dto: CustomerMissionHistory): MissionRow {
     id: dto.id,
     code: dto.missionCode || dto.id,
     orderId: dto.orderId,
-    orderTitle: dto.orderTitle,
     address: dto.address ?? null,
     status: normalizeMissionStatus(dto.status),
     scheduledStartAt: dto.scheduledStartAt ?? null,

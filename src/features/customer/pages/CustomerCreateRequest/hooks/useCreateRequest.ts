@@ -19,7 +19,6 @@ export function useCreateRequest() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const checklist = useOrderChecklist(form.serviceId, {
     areaHa: pricingAreaHa(form),
-    lengthKm: Number(form.estimatedLengthM || 0) / 1000,
     altitudeM: Number.isFinite(form.altitudeM) ? form.altitudeM : 0,
     permitStatus: form.permitStatus,
   })

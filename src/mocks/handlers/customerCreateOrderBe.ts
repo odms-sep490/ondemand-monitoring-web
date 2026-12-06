@@ -207,7 +207,6 @@ registerMockRoutes([
         id: nextId('ord'),
         customerId: 'usr-customer',
         customerName: 'Khách hàng',
-        title: String(b.title),
         serviceId: String(b.serviceId),
         description: b.description as string | undefined,
         address: b.address as string | undefined,

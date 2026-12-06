@@ -51,7 +51,6 @@ export type RefundResponse = {
   id: string
   orderId: string
   orderCode: string | null
-  orderTitle: string
   customerId: string
   customerName: string
   customerEmail: string

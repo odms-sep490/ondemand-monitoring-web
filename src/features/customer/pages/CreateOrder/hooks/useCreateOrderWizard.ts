@@ -22,12 +22,10 @@ import { CREATE_ORDER_DRAFT_STORAGE_KEY } from '../../../lib/createOrder/draftSt
 
 const formFields = new Set<keyof FormState>([
   'serviceId',
-  'title',
   'address',
   'latitude',
   'longitude',
   'altitudeM',
-  'estimatedLengthM',
   'siteContactPhone',
   'permitStatus',
   'permitNumber',
@@ -39,8 +37,6 @@ const formFields = new Set<keyof FormState>([
   'preferredDateFrom',
   'preferredDateTo',
   'preferredTimeId',
-  'resultDeadline',
-  'recurrenceOccurrences',
   'deliverableTypeId',
   'resultFormats',
   'deliveryMethods',
@@ -56,9 +52,7 @@ export function useCreateOrderWizard(assistantStep?: number) {
   const checklistPricingReady = step >= 3 || (assistantStep !== undefined && assistantStep >= 3)
   const checklist = useOrderChecklist(form.serviceId, {
     areaHa: checklistPricingReady ? pricingAreaHa(form) : undefined,
-    lengthKm: Number(form.estimatedLengthM || 0) / 1000,
     altitudeM: Number.isFinite(form.altitudeM) ? form.altitudeM : 0,
-    occurrences: 1,
     permitStatus: form.permitStatus,
   }, form.agentChecklistItems)
   const meta = useCreateOrderMeta(form.serviceId, f.setForm)
@@ -113,7 +107,7 @@ export function useCreateOrderWizard(assistantStep?: number) {
 
       // Service validation currently returns this rule as a plain ApiException
       // message rather than in the `errors` map.
-      if (/preferredDateFrom must be at least 7 days/i.test(error.message)) {
+      if (/preferredDateFrom must be at least \d+ days/i.test(error.message)) {
         fieldErrors.preferredDateFrom = t.validation.preferredDateTooSoon
       } else if (
         /preferredDateFrom must be before or equal to preferredDateTo/i.test(

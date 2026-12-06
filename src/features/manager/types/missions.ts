@@ -146,8 +146,6 @@ export type Mission = {
   orderPreferredTimeId?: string | null
   orderPreferredTimeStart?: string | null
   orderPreferredTimeEnd?: string | null
-  orderWeatherFallback?:
-    'AUTO_RESCHEDULE' | 'CONTACT_CUSTOMER' | 'CANCEL_ORDER' | null
   lastRescheduleReason?: MissionRescheduleReason | null
   lastRescheduleNote?: string | null
   lastRescheduledAt?: string | null
@@ -275,7 +273,6 @@ export type MissionResponse = {
   orderId: string
   orderCode?: string | null
   orderStatus?: string | null
-  orderTitle: string
   scopeLabel?: string | null
   orderPreferredDateFrom?: string | null
   orderPreferredDateTo?: string | null
@@ -283,8 +280,6 @@ export type MissionResponse = {
   orderPreferredTimeId?: string | null
   orderPreferredTimeStart?: string | null
   orderPreferredTimeEnd?: string | null
-  orderWeatherFallback?:
-    'AUTO_RESCHEDULE' | 'CONTACT_CUSTOMER' | 'CANCEL_ORDER' | null
   serviceName?: string | null
   customerName: string
   missionCode: string

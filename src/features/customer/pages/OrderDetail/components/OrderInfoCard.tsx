@@ -1,17 +1,20 @@
-import { Button } from 'antd'
+import { DownOutlined } from '@ant-design/icons'
+import { Button, Dropdown, Modal } from 'antd'
 import { OrderTermsLink } from '../../../components/common/OrderTermsLink'
 import { Children, useState, type ReactNode } from 'react'
 
 import { Card } from '../../../components/common/ui'
-import { OrderStatusBadge } from '../../../components/common/OrderStatusBadge'
 import { useI18n } from '../../../../../shared/i18n'
 import { OrderIcon, type OrderIconName } from '../../../../manager/components/common/OrderIcon'
 import { useTimeslotLabel } from '../../../hooks/usePreferredTimes'
 import { localizeServiceName } from '../../../lib/i18n/serviceNames'
-import { fmtDate, fmtDateTime } from '../../../lib/orderStatus'
+import { fmtDateTime } from '../../../lib/orderStatus'
 import { formatDateRange } from '../../../lib/orders/format'
+import { coverageAreaMetrics } from '../../../lib/createOrder/coverageGeometry'
+import type { CoverageAreaGeometry } from '../../../lib/createOrder/types'
 import type { OrderDetailView } from '../../../lib/orders/types'
 import { CardTitle } from './CardTitle'
+import { LocationCorrectionForm } from './LocationCorrectionForm'
 import { orderInfoCardMessages } from './OrderInfoCard.messages'
 import { OrderSectionEditor, type EditableOrderSection } from './OrderSectionEditor'
 
@@ -75,8 +78,8 @@ function Section({
           </Button>
         ) : null}
       </div>
-      {empty ? <p className="od-hint od-info-empty">{t.noInfo}</p> : <dl className="od-info-list">{children}</dl>}
-      {editor}
+      {editor ??
+        (empty ? <p className="od-hint od-info-empty">{t.noInfo}</p> : <dl className="od-info-list">{children}</dl>)}
     </section>
   )
 }
@@ -91,10 +94,10 @@ export function OrderInfoCard({
   onUpdated?: () => void
 }) {
   const [editing, setEditing] = useState<EditableOrderSection | null>(null)
+  const [editingLocation, setEditingLocation] = useState(false)
   const { t, locale, lang } = useI18n(orderInfoCardMessages)
   const timeLabel = useTimeslotLabel()
   const label = (value: string | null) => (value ? (t.values[value] ?? value) : DASH)
-  const join = (values: string[]) => (values.length ? values.map((value) => t.values[value] ?? value).join(', ') : DASH)
   const time =
     order.timeName || order.timeId ? timeLabel({ id: order.timeId, name: order.timeName }) : null
   const schedule = formatDateRange(order.dateFrom, order.dateTo, locale)
@@ -107,13 +110,44 @@ export function OrderInfoCard({
       ? `${order.latitude}, ${order.longitude}`
       : DASH
   const editable = canEdit ?? ['PENDING', 'NEEDS_INFO', 'APPROVED'].includes(order.status)
+  const area = order.coverageArea
+  const areaM2 = area?.type === 'Polygon' && Array.isArray(area.coordinates)
+    ? coverageAreaMetrics(area as CoverageAreaGeometry)?.areaM2
+    : undefined
+  const radiusM = areaM2 && Number.isFinite(areaM2)
+    ? Math.sqrt(areaM2 / Math.PI)
+    : null
 
   return (
     <div className="od-info-stack">
     <Card title={<CardTitle icon="doc">{t.title}</CardTitle>}>
       <p className="od-info-subtitle">{t.subtitle}</p>
       <section className="od-order-summary" aria-label={t.summary}>
-        <h3>{t.summary}</h3>
+        <div className="od-order-summary-head">
+          <h3>{t.summary}</h3>
+          {editable ? (
+            <div className="od-order-summary-actions">
+              <Dropdown
+                trigger={['click']}
+                placement="bottomRight"
+                menu={{
+                  items: [
+                    { key: 'general', label: t.sectionGeneral, disabled: editing === 'general' },
+                    { key: 'location', label: t.editLocationArea },
+                  ],
+                  onClick: ({ key }) => {
+                    if (key === 'location') setEditingLocation(true)
+                    else setEditing('general')
+                  },
+                }}
+              >
+                <Button type="link" size="small" className="od-info-edit">
+                  {t.edit} <DownOutlined />
+                </Button>
+              </Dropdown>
+            </div>
+          ) : null}
+        </div>
         <dl>
           <div className="od-order-summary-item">
             <dt>{t.service}</dt>
@@ -136,67 +170,91 @@ export function OrderInfoCard({
               {preferredSchedule}
             </dd>
           </div>
-          <div className="od-order-summary-item">
-            <dt>{t.currentStatus}</dt>
-            <dd>
-              <OrderStatusBadge status={order.status} />
-            </dd>
-          </div>
+          {order.createdAt ? (
+            <div className="od-order-summary-item">
+              <dt>{t.createdAt}</dt>
+              <dd>
+                <OrderIcon name="clock" size={15} />
+                <span className="od-num">{fmtDateTime(order.createdAt, locale)}</span>
+              </dd>
+            </div>
+          ) : null}
         </dl>
+        {editing === 'general' ? (
+          <div className="od-order-summary-editor">
+            <OrderSectionEditor
+              section="general"
+              order={order}
+              onCancel={() => setEditing(null)}
+              onSaved={() => {
+                setEditing(null)
+                onUpdated?.()
+              }}
+            />
+          </div>
+        ) : null}
       </section>
-      <div className="od-info-sections">
-        <Section icon="doc" title={t.sectionGeneral} wide onSupplement={editable ? () => setEditing('general') : undefined} editor={editing === 'general' ? <OrderSectionEditor section="general" order={order} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onUpdated?.() }} /> : undefined}>
-          <Field
-            icon="stack"
-            label={t.service}
-            value={serviceName}
-          />
-          {order.createdAt && <Field icon="calendar" label={t.createdAt} value={fmtDateTime(order.createdAt, locale)} />}
-          {(schedule || time) && <Field icon="calendar" label={t.schedule} value={preferredSchedule} />}
-          {order.resultDeadline && <Field icon="clock" label={t.resultDeadline} value={fmtDate(order.resultDeadline, locale)} />}
-          {order.address && <Field icon="pin" label={t.address} value={order.address} />}
-        </Section>
-      </div>
     </Card>
     <div className="od-balanced-details">
     <Card>
       <div className="od-info-sections">
         <Section icon="drone" title={t.sectionScope} onSupplement={editable ? () => setEditing('scope') : undefined} editor={editing === 'scope' ? <OrderSectionEditor section="scope" order={order} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onUpdated?.() }} /> : undefined}>
-          {order.flightPurpose && <Field icon="target" label={t.flightPurpose} value={label(order.flightPurpose)} />}
+          {order.flightPurpose && <Field icon="target" label={t.flightPurpose} value={order.flightPurpose === 'OTHER' && order.otherFlightPurpose ? order.otherFlightPurpose : label(order.flightPurpose)} />}
           {coordinates !== DASH && <Field icon="locate" label={t.coordinates} value={coordinates} num />}
-          {order.radiusM != null && <Field icon="target" label={t.radius} value={`${order.radiusM} m`} num />}
+          {radiusM != null && <Field icon="target" label={t.radius} value={`${Math.round(radiusM).toLocaleString(locale)} m`} num />}
           {order.altitudeM != null && <Field icon="altitude" label={t.altitude} value={`${order.altitudeM} m`} num />}
-          {order.estimatedLengthM != null && <Field icon="radius" label={t.estimatedLength} value={`${order.estimatedLengthM} m`} num />}
-          {order.recurrenceType && order.recurrenceType !== 'NONE' && <Field icon="refresh" label={t.recurrence} value={`${label(order.recurrenceType)}${order.recurrenceOccurrences ? ` · ${t.times(order.recurrenceOccurrences)}` : ''}`} />}
         </Section>
         <Section icon="pin" title={t.sectionSite} onSupplement={editable ? () => setEditing('site') : undefined} editor={editing === 'site' ? <OrderSectionEditor section="site" order={order} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onUpdated?.() }} /> : undefined}>
           {(order.siteContactName || order.siteContactPhone) && <Field icon="user" label={t.siteContact} value={[order.siteContactName, order.siteContactPhone].filter(Boolean).join(' · ')} />}
           {order.accessNotes && <Field icon="info" label={t.accessNotes} value={order.accessNotes} />}
           {order.monitoringRelationship && <Field icon="shield" label={t.relationship} value={label(order.monitoringRelationship)} />}
-          {order.weatherFallback && <Field icon="cloud" label={t.weatherFallback} value={label(order.weatherFallback)} />}
+          {order.monitoringAuthorizationDocuments.length > 0 && <Field icon="file" label={t.siteFiles} value={order.monitoringAuthorizationDocuments.map((file) => [file.otherDocumentType, file.documentName || file.fileName].filter(Boolean).join(' · ')).join(', ')} />}
+          {!!order.areaFileNames?.length && <Field icon="file" label={t.areaFiles} value={order.areaFileNames.join(', ')} />}
         </Section>
-        <Section icon="shield" title={t.sectionPermit} onSupplement={editable ? () => setEditing('permit') : undefined} editor={editing === 'permit' ? <OrderSectionEditor section="permit" order={order} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onUpdated?.() }} /> : undefined}>
-          <Field icon="check" label={t.authorization} value={order.monitoringAuthorizationConfirmed ? t.yes : t.no} />
-          {order.permitRequired != null && <Field icon="shield" label={t.permitRequired} value={order.permitRequired ? t.yes : t.no} />}
-          {order.permitStatus && order.permitStatus !== 'NONE' && <Field icon="doc" label={t.permit} value={[label(order.permitStatus), order.permitNumber, order.permitZoneName].filter(Boolean).join(' · ')} />}
-          {order.permitExpiresOn && <Field icon="calendar" label={t.permitExpiry} value={fmtDate(order.permitExpiresOn, locale)} />}
-          {order.permitDocuments.length > 0 && <Field icon="file" label={t.permitFiles} value={order.permitDocuments.map((file) => file.fileName).join(', ')} />}
-          {order.monitoringAuthorizationDocuments.length > 0 && <Field icon="file" label={t.authorizationFiles} value={order.monitoringAuthorizationDocuments.map((file) => file.documentName || file.fileName).join(', ')} />}
-        </Section>
-        <Section icon="database" title={t.sectionResult} onSupplement={editable ? () => setEditing('result') : undefined} editor={editing === 'result' ? <OrderSectionEditor section="result" order={order} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onUpdated?.() }} /> : undefined}>
-          {order.resultFormats.length > 0 && <Field icon="media" label={t.resultFormats} value={join(order.resultFormats)} />}
-          {order.deliveryMethods.length > 0 && <Field icon="download" label={t.deliveryMethods} value={join(order.deliveryMethods)} />}
-          {order.dataRetentionDays != null && <Field icon="clock" label={t.retention} value={t.days(order.dataRetentionDays)} />}
-          {order.termsAcceptedAt && <Field icon="check" label={t.terms} value={<span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px' }}><span>{fmtDateTime(order.termsAcceptedAt, locale)}</span><OrderTermsLink /></span>} />}
-        </Section>
-        {order.description && (
+        {(editable || order.description || Boolean(order.attachmentNames?.length)) && (
           <Section wide icon="file" title={t.description} onSupplement={editable ? () => setEditing('description') : undefined} editor={editing === 'description' ? <OrderSectionEditor section="description" order={order} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onUpdated?.() }} /> : undefined}>
-            <p className="od-desc-text">{order.description}</p>
+            {order.description && <Field icon="file" label={t.description} value={<span className="od-desc-text">{order.description}</span>} />}
+            {Boolean(order.attachmentNames?.length) && (
+              <Field icon="file" label={t.attachments} value={order.attachmentNames?.join(', ')} />
+            )}
           </Section>
         )}
+        <Section wide icon="shield" title={t.sectionConfirmations}>
+          <Field
+            icon="shield"
+            label={t.authorization}
+            value={order.monitoringAuthorizationConfirmed ? t.confirmed : t.notConfirmed}
+          />
+          <Field
+            icon="check"
+            label={t.terms}
+            value={
+              <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px' }}>
+                <span>{order.termsAcceptedAt ? fmtDateTime(order.termsAcceptedAt, locale) : t.notConfirmed}</span>
+                <OrderTermsLink />
+              </span>
+            }
+          />
+        </Section>
       </div>
     </Card>
     </div>
+    <Modal
+      title={t.editLocationArea}
+      open={editingLocation}
+      onCancel={() => setEditingLocation(false)}
+      footer={null}
+      width={1100}
+      destroyOnHidden
+    >
+      <LocationCorrectionForm
+        order={order}
+        onSaved={() => {
+          setEditingLocation(false)
+          onUpdated?.()
+        }}
+      />
+    </Modal>
     </div>
   )
 }
