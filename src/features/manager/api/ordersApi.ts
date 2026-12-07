@@ -152,6 +152,7 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
     resultFormats: order.resultFormats ?? null,
     deliveryMethods: order.deliveryMethods ?? null,
     dataRetentionDays: order.dataRetentionDays ?? null,
+    policyAcceptance: order.policyAcceptance ?? null,
     termsAcceptedAt: order.termsAcceptedAt ?? null,
     deliverables: order.deliverables ?? null,
     legalReviewStatus: order.legalReviewStatus ?? 'NOT_REVIEWED',

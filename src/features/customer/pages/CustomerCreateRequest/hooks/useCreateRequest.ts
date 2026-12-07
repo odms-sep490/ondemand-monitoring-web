@@ -2,7 +2,10 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { useI18n } from '../../../../../shared/i18n'
 import { createDefaultForm } from '../../../lib/createOrder/draftStorage'
-import { buildOrderPayload, pricingAreaHa } from '../../../lib/createOrder/payload'
+import {
+  buildOrderPayload,
+  pricingAreaHa,
+} from '../../../lib/createOrder/payload'
 import { scoreRequest } from '../../../lib/createOrder/scoring'
 import type { FormErrors, FormState } from '../../../lib/createOrder/types'
 import { validateStep } from '../../../lib/createOrder/validators'
@@ -60,6 +63,10 @@ export function useCreateRequest() {
   const submit = useRequestSubmit({
     validate: () => validate() && checklist.valid,
     onTemplateChanged: checklist.markStale,
+    onPolicyChanged: () => {
+      update('termsAccepted', false)
+      update('policyConsent', undefined)
+    },
     onError: setSubmitError,
     buildPayload: () => ({
       ...buildOrderPayload({

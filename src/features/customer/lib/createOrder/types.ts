@@ -149,6 +149,7 @@ export type FormState = {
   dataRetentionDays: RetentionDays
   /** Customer accepted the terms and the data-security commitment. */
   termsAccepted: boolean
+  policyConsent?: import('../../api/orderPolicyApi').OrderPolicyReference
   attachments: CustomerOrderAttachment[]
 }
 

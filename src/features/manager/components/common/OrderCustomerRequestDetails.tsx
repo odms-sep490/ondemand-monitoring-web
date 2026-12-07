@@ -1,6 +1,4 @@
-import { useState } from 'react'
-import { Button, Modal } from 'antd'
-import { deliveryOptionsCardMessages } from '../../../customer/pages/CreateOrder/components/DeliveryOptionsCard.messages'
+import { OrderTermsLink } from '../../../customer/components/common/OrderTermsLink'
 import type { OrderReviewMessages } from '../../pages/OrderReview/OrderReviewPage.messages'
 import type { OrderDetail } from '../../types/orders'
 import { useI18n } from '../../../../shared/i18n'
@@ -33,8 +31,6 @@ export function OrderCustomerRequestDetails({
   includeAttachments?: boolean
 }) {
   const { t: m, lang } = useI18n(orderCustomerRequestDetailsMessages)
-  const { t: terms } = useI18n(deliveryOptionsCardMessages)
-  const [termsOpen, setTermsOpen] = useState(false)
   const contact =
     [order.siteContactName, order.siteContactPhone]
       .filter(Boolean)
@@ -172,10 +168,6 @@ export function OrderCustomerRequestDetails({
       label: m.submittedAt,
       value: dateTime(order.submittedAt),
     },
-    {
-      label: m.termsAcceptedAt,
-      value: dateTime(order.termsAcceptedAt),
-    },
   ]
 
   const hasSummary = Boolean(order.description)
@@ -201,16 +193,6 @@ export function OrderCustomerRequestDetails({
           {t.customerRequestDetails}
         </span>
       </header>
-      <Modal
-        title={terms.termsHeading}
-        open={termsOpen}
-        onCancel={() => setTermsOpen(false)}
-        footer={<Button onClick={() => setTermsOpen(false)}>{m.closeTerms}</Button>}
-        width={720}
-      >
-        <p>{terms.termsLabel}</p>
-        <p>{terms.termsPrivacyNotice}</p>
-      </Modal>
       <div className="odm-or-card-body odm-or-req-body">
         {hasSummary ? (
           <div className="odm-or-req-hero">
@@ -260,11 +242,7 @@ export function OrderCustomerRequestDetails({
             icon="check"
             items={termsFacts}
           >
-            {order.termsAcceptedAt ? (
-              <Button type="link" style={{ paddingInline: 0 }} onClick={() => setTermsOpen(true)}>
-                {m.viewTerms}
-              </Button>
-            ) : null}
+            <OrderTermsLink receipt={order.policyAcceptance} acceptedAt={order.termsAcceptedAt} />
           </FactSection>
         </div>
 

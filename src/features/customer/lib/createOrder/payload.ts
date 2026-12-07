@@ -168,6 +168,7 @@ export function buildOrderPayload(input: {
     deliveryMethods: form.deliveryMethods,
     dataRetentionDays: form.dataRetentionDays,
     termsAccepted: form.termsAccepted,
+    policyConsent: form.policyConsent,
     deliverables: deliverableEntries,
   }
 }

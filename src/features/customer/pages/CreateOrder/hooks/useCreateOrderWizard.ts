@@ -92,10 +92,25 @@ export function useCreateOrderWizard(assistantStep?: number) {
   )
 
   const submit = useSubmitOrder({
-    validate: () => wizard.validate(6) && checklist.valid,
+    validate: () => {
+      const valid = wizard.validate(6) && checklist.valid
+      if (form.termsAccepted && !form.policyConsent) {
+        wizard.showErrors({ termsAccepted: t.validation.termsAccepted })
+        return false
+      }
+      return valid
+    },
     onTemplateChanged: checklist.markStale,
     onError: f.setSubmitError,
     onValidationError: (error) => {
+      if (error instanceof ApiError && error.code === 'ORDER_POLICY_CHANGED') {
+        f.update('termsAccepted', false)
+        f.update('policyConsent', undefined)
+        f.setSubmitError(error.message)
+        wizard.showErrors({ termsAccepted: error.message })
+        window.dispatchEvent(new Event('odms:order-policy-changed'))
+        return true
+      }
       if (!(error instanceof ApiError) || error.status !== 400) return false
 
       const fieldErrors: FormErrors = {}

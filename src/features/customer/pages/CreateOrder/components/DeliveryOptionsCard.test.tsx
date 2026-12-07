@@ -1,10 +1,14 @@
+import { orderPolicyApi } from '../../../api/orderPolicyApi'
+import { orderPolicyFixture } from '../testFixtures/orderPolicyFixture'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createDefaultForm } from '../../../lib/createOrder/draftStorage'
 import type { FormErrors, FormState } from '../../../lib/createOrder/types'
 import { DeliverablesCard } from './DeliverablesCard'
 import { DeliveryOptionsCard } from './DeliveryOptionsCard'
+
+beforeEach(() => vi.spyOn(orderPolicyApi, 'current').mockResolvedValue(orderPolicyFixture))
 
 describe('DeliveryOptionsCard review variant', () => {
   it('shows checklist quantities as read-only and keeps PDF and channel editable with fixed 30-day retention', () => {

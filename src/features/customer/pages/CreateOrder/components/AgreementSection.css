@@ -1,0 +1,9 @@
+.co-policy-links { display: grid; gap: 6px; margin: 8px 0 14px; }
+.co-policy-links .ant-btn { justify-content: flex-start; height: auto; padding: 4px 0; text-align: left; white-space: normal; }
+.co-policy-links .ant-btn > span { white-space: normal; }
+.co-policy-error { margin-block: 12px; color: var(--ui-danger-text, #b91c1c); font-size: 13px; }
+.co-policy-version { color: var(--ui-text-2, #64748b); font-size: 12px; }
+.co-policy-document { max-height: 58vh; overflow-y: auto; padding-right: 12px; line-height: 1.75; overflow-wrap: anywhere; }
+.co-policy-document h3 { font-size: 15px; font-weight: 650; margin: 20px 0 8px; }
+.co-policy-document section:first-child h3 { margin-top: 4px; }
+.co-policy-document p { margin: 0 0 12px; }

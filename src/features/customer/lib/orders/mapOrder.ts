@@ -188,6 +188,7 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
     resultFormats: order.resultFormats ?? [],
     deliveryMethods: order.deliveryMethods ?? [],
     dataRetentionDays: orNull(order.dataRetentionDays),
+    policyAcceptance: order.policyAcceptance ?? null,
     termsAcceptedAt: orNull(order.termsAcceptedAt),
     executionPlanRevision: orNull(order.executionPlanRevision),
     executionPlanStatus: orNull(order.executionPlanStatus),

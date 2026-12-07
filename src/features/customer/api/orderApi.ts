@@ -119,6 +119,7 @@ export type OrderCreateResponse = {
   resultFormats?: string[]
   deliveryMethods?: string[]
   dataRetentionDays?: number
+  policyAcceptance?: import('./orderPolicyApi').OrderPolicyReceipt | null
   termsAcceptedAt?: string
   executionPlanRevision?: number
   executionPlanStatus?: string

@@ -114,6 +114,7 @@ async function defaultTransport(
     // in interactive hybrid mode. Its aggregate endpoint must remain real.
     if (
       (method === 'GET' && pathname === '/api/manager/dashboard') ||
+      (method === 'GET' && pathname.startsWith('/api/order-policies/')) ||
       pathname.startsWith('/api/customer/order-conversations') ||
       matchesRealApiRoute(env.realApiRoutes, method, pathname)
     ) {

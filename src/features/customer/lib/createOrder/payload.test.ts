@@ -33,6 +33,8 @@ describe('buildOrderPayload', () => {
   const form = {
     ...createDefaultForm(),
     title: ' Giám sát ',
+    termsAccepted: true,
+    policyConsent: { version: '2026-12-06', contentHash: 'a'.repeat(64), locale: 'vi' as const },
     address: ' KCN ',
     serviceId: 'svc-1',
     preferredTimeId: 'pt-1',
@@ -72,7 +74,6 @@ describe('buildOrderPayload', () => {
       score,
     })
     expect(payload).toMatchObject({
-      title: 'Giám sát',
       address: 'KCN',
       serviceId: 'svc-1',
       preferredTimeId: 'pt-1',
@@ -80,7 +81,10 @@ describe('buildOrderPayload', () => {
       resultFormats: ['PHOTO'],
       deliveryMethods: ['DOWNLOAD'],
       dataRetentionDays: 30,
+      termsAccepted: true,
+      policyConsent: form.policyConsent,
     })
+    expect(payload).not.toHaveProperty('title')
     expect(payload.deliverables).toHaveLength(1)
     expect(payload.deliverables[0].deliverableTypeId).toBe('dt-1')
     expect(payload.deliverables[0].requirement).toMatchObject({
