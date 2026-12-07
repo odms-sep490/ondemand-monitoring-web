@@ -40,7 +40,6 @@ function formatScheduledAt(value: string | undefined, locale: string) {
 
 type MissionChecklistPanelProps = {
   mission: Mission
-  progress: number
   onChecklistChanged?: () => void
 }
 
@@ -52,7 +51,6 @@ export function MissionChecklistPanel(props: MissionChecklistPanelProps) {
 
 function MissionChecklistContent({
   mission,
-  progress,
   onChecklistChanged,
 }: MissionChecklistPanelProps) {
   const { t, locale } = useI18n(inFlightControlMessages)
@@ -124,7 +122,6 @@ function MissionChecklistContent({
     [t.missionPanel.service, mission.serviceLabel],
     [t.missionPanel.location, mission.location],
     [t.missionPanel.scheduled, formatScheduledAt(mission.scheduledAt, locale)],
-    [t.missionPanel.duration, t.missionPanel.minutes(mission.estimatedMinutes)],
     [t.missionPanel.maxAltitude, `${mission.maxAltitudeM.toFixed(0)} m`],
   ] as const
 
@@ -179,19 +176,6 @@ function MissionChecklistContent({
               </dd>
             </div>
           ))}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              color: '#94a3b8',
-              fontSize: 12,
-            }}
-          >
-            <dt>{t.missionPanel.progress}</dt>
-            <dd style={{ margin: 0, color: '#4ade80', fontWeight: 850 }}>
-              {progress.toFixed(1)}%
-            </dd>
-          </div>
         </dl>
         {mission.notes && (
           <p

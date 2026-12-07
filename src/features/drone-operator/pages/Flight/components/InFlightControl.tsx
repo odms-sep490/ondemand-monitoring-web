@@ -570,7 +570,6 @@ export default function InFlightControl({
         {missionPanelOpen ? (
           <MissionChecklistPanel
             mission={mission}
-            progress={displayedProgress}
             onChecklistChanged={refreshCompletion}
           />
         ) : mediaPanelOpen ? (
