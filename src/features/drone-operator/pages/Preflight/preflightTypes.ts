@@ -49,6 +49,7 @@ export type PersistedPreflightUpdate = {
   status: PersistedPreflightItemStatus
   message: string
   measuredValue?: string
+  onlyIfPending?: boolean
 }
 
 export type StoredPreflightStatus = {

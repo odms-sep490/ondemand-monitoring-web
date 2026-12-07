@@ -1,3 +1,4 @@
+import type { PreflightSuggestions } from '../preflightTelemetry'
 import { RuntimePreflightItemRow } from './RuntimePreflightItemRow'
 import type { PreflightItemDef } from './PreflightItem'
 import type { PreflightItemKey } from '../../../types/mission'
@@ -13,6 +14,8 @@ export function PreflightGroupList({
   itemStates,
   onUpdateItem,
   updatingItem,
+  telemetrySuggestions = {},
+  disabled = false,
 }: {
   RUNTIME_GROUPS: { items: PreflightItemDef[]; title: string }[]
   itemStates: Partial<Record<PreflightItemKey, ItemState>>
@@ -22,6 +25,8 @@ export function PreflightGroupList({
     message: string,
     measuredValue?: string,
   ) => Promise<void>
+  telemetrySuggestions?: PreflightSuggestions
+  disabled?: boolean
   updatingItem: string | null
 }) {
   return (
@@ -40,7 +45,8 @@ export function PreflightGroupList({
                   (MANUAL_FALLBACK_PREFLIGHT_KEYS.has(def.key) &&
                     itemStates[def.key]?.result !== 'ok')
                 }
-                updating={updatingItem === def.key}
+                suggestion={telemetrySuggestions[def.key]}
+                updating={disabled || updatingItem === def.key}
                 onUpdate={onUpdateItem}
               />
             ))}

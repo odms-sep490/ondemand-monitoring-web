@@ -1,3 +1,5 @@
+import { savePreflightTelemetry } from '../savePreflightTelemetry'
+import type { PreflightSuggestions } from '../preflightTelemetry'
 import { subscribeMissionWorkspaceEvents } from '../../../../notifications/notificationRealtime'
 import { useState, useRef, useEffect } from 'react'
 import {
@@ -57,7 +59,7 @@ export function PreflightChecklistPanel({
   embedded?: boolean
   manualOnly?: boolean
 }) {
-  const { t } = useI18n(preflightPageMessages)
+  const { t, lang } = useI18n(preflightPageMessages)
   const { RUNTIME_GROUPS, ALL_ITEMS, storageKey } = usePreflightGroups({
     missionId,
     deviceId,
@@ -76,6 +78,8 @@ export function PreflightChecklistPanel({
     useState(false)
   const backendPreflightRegisteredRef = useRef(false)
   const [triggering, setTriggering] = useState(false)
+  const [telemetrySuggestions, setTelemetrySuggestions] =
+    useState<PreflightSuggestions>({})
   const replacementAssignmentKey = [
     missionId,
     deviceAssignmentId ?? '',
@@ -120,7 +124,8 @@ export function PreflightChecklistPanel({
   const [persistedPreflightStatus, setPersistedPreflightStatus] =
     useState<PersistedPreflightStatus | null>(null)
   useEffect(() => {
-    if (persistedPreflightStatus) onStatusChange?.(persistedPreflightStatus === 'PASSED')
+    if (persistedPreflightStatus)
+      onStatusChange?.(persistedPreflightStatus === 'PASSED')
   }, [persistedPreflightStatus, onStatusChange])
   const [updatingItem, setUpdatingItem] = useState<string | null>(null)
   const syncedPersistedItemsRef = useRef<Record<string, string>>({})
@@ -153,7 +158,7 @@ export function PreflightChecklistPanel({
     const assignmentTime = Date.parse(deviceAssignedAt ?? '')
 
     void fetchCurrentPersistedPreflight(missionId, controller.signal, deviceId)
-      .then((persisted) => {
+      .then(async (persisted) => {
         if (!alive || !persisted) return
         if (persisted.deviceId && persisted.deviceId !== deviceId) return
         if (
@@ -174,6 +179,33 @@ export function PreflightChecklistPanel({
         setPersistedPreflightId(persisted.id)
         setPersistedPreflightStatus(persisted.status)
         setRuntimeStatus(runtimeStatusFromPersisted(persisted))
+        if (
+          persisted.status === 'CHECKING' &&
+          persisted.items.some((item) => item.status === 'PENDING')
+        ) {
+          setTriggering(true)
+          try {
+            await savePreflightTelemetry(
+              missionId,
+              deviceId,
+              persisted,
+              controller.signal,
+              (saved) => {
+                if (!alive) return
+                setRuntimeStatus(runtimeStatusFromPersisted(saved))
+                setPersistedPreflightStatus(saved.status)
+              },
+              (values) => {
+                if (alive) setTelemetrySuggestions(values)
+              },
+            )
+          } catch (cause) {
+            if (alive && !controller.signal.aborted)
+              setError(cause instanceof Error ? cause.message : t.triggerFailed)
+          } finally {
+            if (alive) setTriggering(false)
+          }
+        }
       })
       .catch(() => undefined)
 
@@ -217,7 +249,9 @@ export function PreflightChecklistPanel({
     }
 
     void refreshPersistedCheck()
-    const unsubscribe = subscribeMissionWorkspaceEvents(event => { if (!event || event.missionId === missionId) void refreshPersistedCheck() })
+    const unsubscribe = subscribeMissionWorkspaceEvents((event) => {
+      if (!event || event.missionId === missionId) void refreshPersistedCheck()
+    })
     return () => {
       alive = false
       controller.abort()
@@ -269,6 +303,7 @@ export function PreflightChecklistPanel({
     storageKey,
     setRuntimeStatus,
     ALL_ITEMS,
+    setTelemetrySuggestions,
   })
 
   async function handleRequestDroneReplacement() {
@@ -287,7 +322,11 @@ export function PreflightChecklistPanel({
         .map((item) => item.label)
         .join(', ')
         .slice(0, 500)
-      await missionApi.requestDeviceReplacement(missionId, reason, deviceAssignmentId)
+      await missionApi.requestDeviceReplacement(
+        missionId,
+        reason,
+        deviceAssignmentId,
+      )
       setReplacementRequestState({ assignmentKey, requested: true })
     } catch (cause) {
       setReplacementRequestErrorState({
@@ -311,13 +350,23 @@ export function PreflightChecklistPanel({
     if (!isFailed || failedItems.length === 0 || replacementRequesting) return
     setReplacementRequestErrorState(null)
     try {
-      const reason = failedItems.map((item) => item.label).join(', ').slice(0, 500)
-      await missionApi.requestDeviceReplacement(missionId, reason, deviceAssignmentId)
+      const reason = failedItems
+        .map((item) => item.label)
+        .join(', ')
+        .slice(0, 500)
+      await missionApi.requestDeviceReplacement(
+        missionId,
+        reason,
+        deviceAssignmentId,
+      )
       setMaintenanceSent(true)
     } catch (cause) {
       setReplacementRequestErrorState({
         assignmentKey: replacementAssignmentKey,
-        message: cause instanceof Error ? cause.message : t.droneReplacementRequestFailed,
+        message:
+          cause instanceof Error
+            ? cause.message
+            : t.droneReplacementRequestFailed,
       })
     }
   }
@@ -465,11 +514,33 @@ export function PreflightChecklistPanel({
             replacementRequested={replacementRequested}
             replacementRequestError={replacementRequestError}
             onRequestDroneReplacement={handleRequestDroneReplacement}
-            onSendToMaintenance={maintenanceSent ? undefined : handleSendToMaintenance}
+            onSendToMaintenance={
+              maintenanceSent ? undefined : handleSendToMaintenance
+            }
           />
+          {persistedPreflightId && (
+            <p className="preflight-telemetry-notice" role="status">
+              {triggering
+                ? lang === 'vi'
+                  ? 'Đang kết nối và đọc telemetry…'
+                  : 'Connecting and reading telemetry…'
+                : Object.keys(telemetrySuggestions).length > 0 ||
+                    runtimeStatus?.checks.some((item) =>
+                      item.message.startsWith('Đã ghi nhận từ telemetry:'),
+                    )
+                  ? lang === 'vi'
+                    ? 'Đã ghi nhận các mục có dữ liệu telemetry vào tiến độ kiểm tra. Bạn có thể chọn lại nếu cần.'
+                    : 'Available telemetry results are recorded in the inspection progress. You can change them if needed.'
+                  : lang === 'vi'
+                    ? 'Chưa có telemetry hợp lệ. Hãy kiểm tra và nhập kết quả bằng tay.'
+                    : 'No valid telemetry is available. Inspect and enter the results manually.'}
+            </p>
+          )}
           <PreflightGroupList
             RUNTIME_GROUPS={RUNTIME_GROUPS}
             itemStates={itemStates}
+            telemetrySuggestions={telemetrySuggestions}
+            disabled={triggering}
             onUpdateItem={handleUpdateItem}
             updatingItem={updatingItem}
           />
