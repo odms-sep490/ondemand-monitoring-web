@@ -7,7 +7,7 @@ import {
   CheckOutlined,
 } from '@ant-design/icons'
 import { ApiError } from '../../shared/api/httpClient'
-import { authSession } from '../auth/api/authApi'
+import { fetchAsset } from '../../shared/api/fetchAsset'
 import { useApiQuery } from '../../shared/hooks/useApiQuery'
 import { useI18n } from '../../shared/i18n'
 import { subscribeNotificationRefresh } from '../notifications/notificationRealtime'
@@ -127,12 +127,7 @@ function ContractContent({
         if (cancelled) return
         const resolved = new URL(result.url, window.location.origin)
         if (!['https:', 'http:'].includes(resolved.protocol)) return
-        const sameOrigin = resolved.origin === window.location.origin
-        const token = sameOrigin ? authSession.getAccessToken() : null
-        const res = await fetch(resolved.href, {
-          credentials: sameOrigin ? 'include' : 'omit',
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        })
+        const res = await fetchAsset(result.url)
         if (!res.ok || cancelled) return
         const buf = await res.arrayBuffer()
         if (cancelled || buf.byteLength === 0) return

@@ -25,7 +25,7 @@ import { CardTitle } from './components/CardTitle'
 import { useOrderDetail } from './hooks/useOrderDetail'
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import { orderDetailPageMessages } from './OrderDetailPage.messages'
-import { authSession } from '../../../auth/api/authApi'
+import { authSession, getReadyAccessToken } from '../../../auth/api/authApi'
 import { env } from '../../../../config/env'
 import './OrderDetail.css'
 
@@ -126,6 +126,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
 
     const token = authSession.getAccessToken()
     if (!token) return
+    const stamp = authSession.capture()
 
     const brokerUrl = new URL('/ws', env.apiBaseUrl)
     brokerUrl.protocol = brokerUrl.protocol === 'https:' ? 'wss:' : 'ws:'
@@ -134,6 +135,18 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       brokerURL: brokerUrl.toString(),
       connectHeaders: { Authorization: `Bearer ${token}` },
       reconnectDelay: 3_000,
+      beforeConnect: async () => {
+        try {
+          const readyToken = await getReadyAccessToken()
+          if (!authSession.isCurrent(stamp) || !readyToken) {
+            void client.deactivate()
+            return
+          }
+          client.connectHeaders = { Authorization: `Bearer ${readyToken}` }
+        } catch {
+          void client.deactivate()
+        }
+      },
       heartbeatIncoming: 10_000,
       heartbeatOutgoing: 10_000,
       debug: () => undefined,
@@ -159,8 +172,16 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       })
     }
 
+    const unsubscribeAuth = authSession.subscribe(() => {
+      if (!authSession.isCurrent(stamp) || !authSession.getAccessToken()) {
+        void client.deactivate()
+      } else if (!client.active) {
+        client.activate()
+      }
+    })
     client.activate()
     return () => {
+      unsubscribeAuth()
       void client.deactivate()
     }
   }, [detail.reload, orderId])

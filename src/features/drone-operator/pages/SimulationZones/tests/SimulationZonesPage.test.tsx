@@ -8,6 +8,8 @@ describe('SimulationZones', () => {
   it('renders Vietnamese text by default', () => {
     render(<SimulationZones />)
     expect(screen.getByText('Bản đồ khu vực')).toBeInTheDocument()
+    expect(screen.getByRole('img')).toHaveAttribute('src', expect.stringContaining('/simulation-viewer/simulation_map_top.png'))
+    expect(document.querySelector('iframe')).toBeNull()
   })
 
   it('renders English text after switching language', () => {
