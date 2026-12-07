@@ -624,9 +624,11 @@ export function StaffWorkloadChart({
                     ? 'Chưa có ca kế tiếp'
                     : `${round1(selected.source.restSecondsBeforeNextMission / 3600)} giờ`}
                 </Descriptions.Item>
-                <Descriptions.Item label="Chính sách áp dụng" span={3}>
-                  {selected.source.activePolicyName ?? 'Chưa có'}
-                </Descriptions.Item>
+                {selected.source.activePolicyName ? (
+                  <Descriptions.Item label="Chính sách áp dụng" span={3}>
+                    {selected.source.activePolicyName}
+                  </Descriptions.Item>
+                ) : null}
               </Descriptions>
             </Card>
           )}

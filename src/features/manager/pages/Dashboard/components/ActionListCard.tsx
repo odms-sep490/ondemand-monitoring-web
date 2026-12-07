@@ -46,8 +46,25 @@ function taskTypeIcon(type: string): ReactNode {
   }
 }
 
+function uniqueActionItems(items: ActionItem[]) {
+  const byTarget = new Map<string, ActionItem>()
+  const rank = (item: ActionItem) =>
+    item.type === 'RESOURCE_MISSING' ? 3
+      : item.priority === 'HIGH' ? 2
+        : item.priority === 'MEDIUM' ? 1 : 0
+
+  for (const item of items) {
+    const key = JSON.stringify(item.missionId
+      ? ['mission', item.missionId]
+      : [item.type, item.checklistItemId ?? item.orderId ?? item.id])
+    const previous = byTarget.get(key)
+    if (!previous || rank(item) > rank(previous)) byTarget.set(key, item)
+  }
+  return [...byTarget.values()]
+}
+
 export function ActionListCard({
-  items,
+  items: incomingItems,
   itemsAvailable,
   generatedAt,
 }: {
@@ -59,8 +76,10 @@ export function ActionListCard({
   const a = t.actions
   const [filter, setFilter] = useState<string>('ALL')
   const [isExpanded, setIsExpanded] = useState(false)
+  const items = uniqueActionItems(incomingItems)
   const groups = groupActionItems(items)
   const active = groups.find((g) => g.type === filter)
+  const activeFilter = active?.type ?? 'ALL'
   const selectedGroups = active ? [active] : groups
   const selectedItems = selectedGroups.flatMap((group) => group.items)
   const visibleItems = isExpanded
@@ -107,8 +126,8 @@ export function ActionListCard({
             >
               <Button
                 size="small"
-                type={filter === 'ALL' ? 'primary' : 'default'}
-                aria-pressed={filter === 'ALL'}
+                type={activeFilter === 'ALL' ? 'primary' : 'default'}
+                aria-pressed={activeFilter === 'ALL'}
                 onClick={() => {
                   setFilter('ALL')
                   setIsExpanded(false)
@@ -120,8 +139,8 @@ export function ActionListCard({
                 <Button
                   key={g.type}
                   size="small"
-                  type={filter === g.type ? 'primary' : 'default'}
-                  aria-pressed={filter === g.type}
+                  type={activeFilter === g.type ? 'primary' : 'default'}
+                  aria-pressed={activeFilter === g.type}
                   onClick={() => {
                     setFilter(g.type)
                     setIsExpanded(false)
@@ -166,7 +185,7 @@ export function ActionListCard({
                         </span>
                         <div className="mgr-dash-row-main">
                           <div className="mgr-dash-row-title">{item.title}</div>
-                          {item.description ? (
+                          {item.description && item.description.trim() !== code ? (
                             <div className="mgr-dash-row-description">
                               {item.description}
                             </div>

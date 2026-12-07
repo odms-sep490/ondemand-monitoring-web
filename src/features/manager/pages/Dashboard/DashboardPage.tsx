@@ -122,16 +122,12 @@ export function DashboardPage() {
   const response = query.data
   const data = normalizeDashboard(response)
   const availability: DashboardKpiAvailability = {
+    totalOrders: typeof response.summary?.totalOrders === 'number',
+    totalMissions: Array.isArray(response.missionStatusDistribution),
     pendingReview:
       response.summary !== undefined ||
       response.kpis?.pendingOrders !== undefined,
-    waitingQuote: response.pricingPipeline !== undefined,
-    waitingDeposit:
-      response.summary !== undefined || response.pricingPipeline !== undefined,
-    activeMissions:
-      response.summary !== undefined ||
-      response.kpis?.missionsInFlight !== undefined ||
-      response.missionOverview !== undefined,
+    paidDeposits: typeof response.pricingPipeline?.depositPaidCount === 'number',
     completed: response.missionTrend !== undefined,
   }
   return (
@@ -145,7 +141,18 @@ export function DashboardPage() {
         onRefresh={query.reload}
       />
 
-      <KpiRow data={data} availability={availability} />
+      <KpiRow
+        data={data}
+        availability={availability}
+        revenue={
+          response.finance
+            ? response.finance.cashFlow.reduce(
+                (sum, point) => sum + point.received - point.refunded,
+                0,
+              )
+            : null
+        }
+      />
       <Tabs
         className="mgr-dashboard-groups"
         defaultActiveKey="operations"

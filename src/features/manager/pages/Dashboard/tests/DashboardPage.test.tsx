@@ -8,6 +8,26 @@ import type {
   ManagerDashboardResponse,
 } from '../../../types/dashboard'
 import { DashboardPage } from '../DashboardPage'
+import { ActionListCard } from '../components/ActionListCard'
+
+it('keeps one action per mission and prioritizes missing resources', () => {
+  render(
+    <ActionListCard
+      itemsAvailable
+      generatedAt="2026-12-07T10:00:00Z"
+      items={[
+        { id: 'planning', missionId: 'm1', type: 'MISSION_PLANNING', title: 'Finish planning' },
+        { id: 'resources', missionId: 'm1', type: 'RESOURCE_MISSING', title: 'Assign resources' },
+        { id: 'duplicate', missionId: 'm1', type: 'RESOURCE_MISSING', title: 'Duplicate resources' },
+        { id: 'other', missionId: 'm2', type: 'MISSION_PLANNING', title: 'Other mission' },
+      ]}
+    />,
+  )
+  expect(screen.getByText('Assign resources')).toBeInTheDocument()
+  expect(screen.getByText('Other mission')).toBeInTheDocument()
+  expect(screen.queryByText('Finish planning')).not.toBeInTheDocument()
+  expect(screen.queryByText('Duplicate resources')).not.toBeInTheDocument()
+})
 
 const sampleData: ManagerDashboardData = {
   summary: {
@@ -128,13 +148,13 @@ describe('DashboardPage', () => {
     render(<DashboardPage />)
     await screen.findByRole('heading', { name: 'Tổng quan điều hành' })
     expect(
-      screen.getByRole('link', { name: /Chờ duyệt/ }),
+      screen.getByRole('link', { name: /Tổng giá trị báo giá/ }),
     ).toHaveAttribute('href', '#portal/manager/orders')
     expect(
-      screen.getByRole('link', { name: /Đang thực hiện.*8/ }),
-    ).toHaveAttribute('href', '#portal/manager/missions')
+      screen.getByRole('link', { name: /Lượt đặt cọc thành công.*9/ }),
+    ).toHaveAttribute('href', '#portal/manager/orders')
     expect(
-      screen.getByRole('link', { name: /Đã hoàn thành/ }),
+      screen.getByRole('link', { name: /Nhiệm vụ đã hoàn thành/ }),
     ).toHaveAttribute('href', '#portal/manager/missions')
     expect(screen.getByRole('link', { name: 'Duyệt giá' })).toHaveAttribute(
       'href',
@@ -289,11 +309,11 @@ describe('DashboardPage', () => {
 
     expect(
       screen.getByRole('link', {
-        name: 'Chờ duyệt: Chưa có dữ liệu',
+        name: 'Tổng giá trị báo giá: Chưa có dữ liệu',
       }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'Chờ báo giá: 0' }),
+      screen.getByRole('link', { name: 'Tổng số đơn hàng: Chưa có dữ liệu' }),
     ).toBeInTheDocument()
     expect(
       screen.getByText('Số liệu yêu cầu chờ xem xét chưa sẵn sàng.'),

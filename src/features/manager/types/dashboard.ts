@@ -6,6 +6,8 @@ export type DashboardSummary = {
   waitingDepositCount: number
   activeMissionCount: number
   attentionRequiredCount: number
+  totalStaff?: number
+  totalDevices?: number
 }
 
 export type DistributionPoint = { key: string; count: number }
