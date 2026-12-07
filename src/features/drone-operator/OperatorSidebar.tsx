@@ -2,10 +2,6 @@ import {
   BellOutlined,
   CalendarOutlined,
   CustomerServiceOutlined,
-  DashboardOutlined,
-  DesktopOutlined,
-  EnvironmentOutlined,
-  IdcardOutlined,
   RocketOutlined,
   ToolOutlined,
 } from '@ant-design/icons'
@@ -62,33 +58,10 @@ function buildGroups(
       labelKey: 'technical',
       items: [
         {
-          screen: 'technical',
-          labelKey: 'technical',
-          icon: <DashboardOutlined />,
-          route: { screen: 'technical' },
-        },
-        {
-          screen: 'devices',
-          labelKey: 'devices',
-          icon: <DesktopOutlined />,
-          route: { screen: 'devices' },
-        },
-        {
           screen: 'maintenance',
           labelKey: 'maintenance',
           icon: <ToolOutlined />,
           route: { screen: 'maintenance' },
-        },
-      ],
-    },
-    {
-      labelKey: 'flight',
-      items: [
-        {
-          screen: 'zoneMap',
-          labelKey: 'zoneMap',
-          icon: <EnvironmentOutlined />,
-          route: { screen: 'zoneMap' },
         },
       ],
     },
@@ -101,12 +74,6 @@ function buildGroups(
           icon: <BellOutlined />,
           route: { screen: 'notifications' },
           badge: notificationCount,
-        },
-        {
-          screen: 'profile',
-          labelKey: 'profile',
-          icon: <IdcardOutlined />,
-          route: { screen: 'profile' },
         },
       ],
     },
@@ -128,13 +95,13 @@ const activeNavScreen: Record<OperatorScreen, OperatorScreen | null> = {
   postflight: null,
   inspection: 'missions',
   corrections: 'missions',
-  technical: 'technical',
-  devices: 'devices',
+  technical: null,
+  devices: null,
   support: 'support',
   maintenance: 'maintenance',
   zoneMap: 'zoneMap',
   notifications: 'notifications',
-  profile: 'profile',
+  profile: null,
   notFound: null,
 }
 

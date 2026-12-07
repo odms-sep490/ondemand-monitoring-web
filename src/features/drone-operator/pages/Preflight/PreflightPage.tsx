@@ -59,7 +59,7 @@ export function PreflightPage({ missionId }: { missionId?: string }) {
 
   async function handleContinueToHandover() {
     const data = mission.data
-    const deviceId = data?.deviceId
+    const deviceId = activeDeviceId
     if (!mission.missionId || !deviceId) {
       setStartError(t.noDroneAssignedError)
       return
@@ -84,14 +84,20 @@ export function PreflightPage({ missionId }: { missionId?: string }) {
         return
       }
       const latestMission = await missionApi.getMissionById(mission.missionId)
-      const deviceStillPending = latestMission.deviceAssignments?.find(
+      const assignedDevices = (latestMission.deviceAssignments ?? []).filter(
+        (assignment) => Boolean(assignment.deviceId),
+      )
+      const deviceStillPending = assignedDevices.find(
         (assignment) =>
           assignment.status !== 'READY_TO_FLY' || assignment.checkupStatus !== 'PASSED',
       )
-      if (!latestMission.deviceAssignments?.length) throw new Error(t.backendPreflightUnconfirmed)
+      if (!assignedDevices.length) throw new Error(t.backendPreflightUnconfirmed)
       mission.reload()
       if (deviceStillPending) {
         setSelectedDeviceId(deviceStillPending.deviceId ?? null)
+        if (deviceStillPending.deviceId === activeDeviceId) {
+          setStartError(t.backendPreflightUnconfirmed)
+        }
         return
       }
       window.location.hash = operatorHref({

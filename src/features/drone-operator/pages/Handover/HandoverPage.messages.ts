@@ -12,7 +12,7 @@ export const handoverPageMessages = defineMessages({
     noDroneAssigned: 'Chưa gán thiết bị',
     noDroneAssignedError: 'Chọn nhiệm vụ đã gán thiết bị trước khi tiếp tục',
     precheckRequiredError:
-      'Vui lòng hoàn tất kiểm tra thiết bị trước bay trước khi bàn giao.',
+      'Tất cả drone được phân công phải đạt kiểm tra trước bay rồi mới bàn giao.',
     crewAcceptanceRequired:
       'Nhiệm vụ chỉ sẵn sàng bàn giao sau khi toàn bộ nhân sự đã chấp nhận.',
     confirmFailed: 'Không xác nhận được cam kết',
@@ -41,7 +41,7 @@ export const handoverPageMessages = defineMessages({
     noDroneAssignedError:
       'Select a mission with an assigned device before continuing',
     precheckRequiredError:
-      'Please run the precheck successfully before the handover',
+      'Every assigned drone must pass preflight before handover.',
     crewAcceptanceRequired:
       'The mission is ready for handover only after every assigned staff member accepts.',
     confirmFailed: 'Could not confirm the commitments',

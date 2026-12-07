@@ -178,16 +178,29 @@ export function runtimeStatusFromPersisted(persisted: {
   id: string
   status: 'CHECKING' | 'PASSED' | 'FAILED' | 'CANCELLED'
   progressPercent: number
+  startedAt?: string | null
+  completedAt?: string | null
   items?: Array<{
     checkType: string
     checkName: string
     status: 'PENDING' | 'CHECKING' | 'PASSED' | 'FAILED'
     checkLevel?: 'CRITICAL' | 'WARNING' | 'INFO'
     message?: string | null
+    measuredValue?: string | null
   }>
 }): RuntimePreflightStatus {
+  const batteryReading = persisted.items?.find(
+    (item) => item.checkType === 'battery_health',
+  )?.measuredValue?.trim()
+  const batteryPercent = batteryReading
+    ? Number(batteryReading.replace(/%$/, '').trim())
+    : NaN
   return {
     checkId: persisted.id,
+    checkedAt: persisted.completedAt ?? persisted.startedAt ?? undefined,
+    takeoffBatteryPercent: Number.isFinite(batteryPercent) && batteryPercent >= 0 && batteryPercent <= 100
+      ? batteryPercent
+      : undefined,
     status:
       persisted.status === 'PASSED'
         ? 'READY'

@@ -1,3 +1,5 @@
+import { maintenanceWorkflowApi } from '../../../../maintenance-workflow/api/maintenanceWorkflowApi'
+import { MaintenanceTicketDialog } from '../../Postflight/components/MaintenanceTicketDialog'
 import { subscribeMissionWorkspaceEvents } from '../../../../notifications/notificationRealtime'
 import { useState, useRef, useEffect } from 'react'
 import {
@@ -321,6 +323,15 @@ export function PreflightChecklistPanel({
     }
   }
 
+  const [ticketOpen, setTicketOpen] = useState(false)
+  const [ticketSubmitting, setTicketSubmitting] = useState(false)
+  const [ticketSent, setTicketSent] = useState(false)
+  const [ticketError, setTicketError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (isFailed && failedItems.length > 0 && !ticketSent) setTicketOpen(true)
+  }, [isFailed, failedItems.length, ticketSent])
+
   async function handleRequestDroneReplacement() {
     if (
       !isFailed ||
@@ -517,6 +528,36 @@ export function PreflightChecklistPanel({
             replacementRequestError={replacementRequestError}
             onRequestDroneReplacement={handleRequestDroneReplacement}
           />
+          {isFailed && !ticketSent && (
+            <button type="button" className="odm-btn" onClick={() => setTicketOpen(true)}>
+              Lập phiếu bảo trì
+            </button>
+          )}
+          {ticketSent && <p role="status">Đã gửi phiếu bảo trì.</p>}
+          {ticketOpen && isFailed && !ticketSent && (
+            <MaintenanceTicketDialog
+              droneCode={deviceLabel ?? deviceId}
+              missionId={missionLabel ?? missionId}
+              defaultIssueType="PHYSICAL_DAMAGE"
+              defaultDescription={failedItems.map((item) => item.label).join(', ')}
+              submitting={ticketSubmitting}
+              error={ticketError}
+              onCancel={() => setTicketOpen(false)}
+              onConfirm={async (issueType, severity, description) => {
+                setTicketSubmitting(true)
+                setTicketError(null)
+                try {
+                  await maintenanceWorkflowApi.createAndSubmitHandover({ deviceId, issueType, severity, description })
+                  setTicketSent(true)
+                  setTicketOpen(false)
+                } catch (cause) {
+                  setTicketError(cause instanceof Error ? cause.message : 'Không gửi được phiếu bảo trì.')
+                } finally {
+                  setTicketSubmitting(false)
+                }
+              }}
+            />
+          )}
           <PreflightGroupList
             RUNTIME_GROUPS={RUNTIME_GROUPS}
             itemStates={itemStates}

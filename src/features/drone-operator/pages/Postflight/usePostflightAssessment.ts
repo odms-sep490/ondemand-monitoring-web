@@ -1,3 +1,4 @@
+import { maintenanceWorkflowApi } from '../../../maintenance-workflow/api/maintenanceWorkflowApi'
 import type {
   PostflightItemKey,
   PreflightItemResult,
@@ -38,6 +39,7 @@ export function usePostflightAssessment({
   setNotes,
   setShowTicketDialog,
   setTicketCreated,
+  ticketCreated = false,
   categories,
 }: {
   onSaved?: () => Promise<boolean>
@@ -67,6 +69,7 @@ export function usePostflightAssessment({
   setNotes: Dispatch<SetStateAction<string>>
   setShowTicketDialog: Dispatch<SetStateAction<boolean>>
   setTicketCreated: Dispatch<SetStateAction<boolean>>
+  ticketCreated?: boolean
   /** Backend-driven categories; defaults to the built-in list. */
   categories?: PostflightCategoryDef[]
 }) {
@@ -103,6 +106,11 @@ export function usePostflightAssessment({
       return
     }
 
+    if (failItems.length > 0 && !ticketCreated) {
+      setShowTicketDialog(true)
+      return
+    }
+
     setSaving(true)
     setError(null)
 
@@ -125,8 +133,6 @@ export function usePostflightAssessment({
       const hasFailures = failItems.length > 0
       const targetDroneStatus = hasFailures ? 'MAINTENANCE' : 'AVAILABLE'
 
-      // Submit Postflight status to Backend
-      // BE automatically creates MaintenanceTicket if targetDroneStatus is MAINTENANCE
       await missionApi.postFlightStatus(
         effectiveMissionId,
         deviceId,
@@ -142,7 +148,7 @@ export function usePostflightAssessment({
 
       setCompleted({
         overallOk: !hasFailures,
-        ticketCreated: hasFailures,
+        ticketCreated,
         droneStatus: targetDroneStatus,
       })
     } catch (cause) {
@@ -153,12 +159,14 @@ export function usePostflightAssessment({
   }
 
   async function handleCreateTicket(
-    _issueType: FaultType,
-    _severity: MaintenanceSeverity,
+    issueType: FaultType,
+    severity: MaintenanceSeverity,
     description: string,
   ) {
     setTicketSubmitting(true)
+    setError(null)
     try {
+      await maintenanceWorkflowApi.createAndSubmitHandover({ deviceId, issueType, severity, description })
       setNotes((current) =>
         [current, `${t.incidentDetailsPrefix} ${description}`]
           .filter(Boolean)

@@ -51,6 +51,8 @@ interface MissionGridCardProps {
     onConfirm: (reason: string) => Promise<void>,
   ) => void
   onEditMission?: (mission: MissionResponse) => void
+  onDeleteDraft?: () => void
+  deleteDraftLabel?: string
 }
 
 export function MissionGridCard({
@@ -62,6 +64,8 @@ export function MissionGridCard({
   onPlanChanged,
   onRequestReason,
   onEditMission,
+  onDeleteDraft,
+  deleteDraftLabel,
   planningHref,
   sourceMission,
 }: MissionGridCardProps) {
@@ -516,6 +520,16 @@ export function MissionGridCard({
                 onUpdated={onPlanChanged}
               />
             ))}
+          {isPlanning && !disabled && onDeleteDraft && (
+            <button
+              type="button"
+              className="odm-btn odm-btn-sm odm-btn-danger-soft"
+              disabled={busy}
+              onClick={onDeleteDraft}
+            >
+              {deleteDraftLabel}
+            </button>
+          )}
         </div>
       </div>
 

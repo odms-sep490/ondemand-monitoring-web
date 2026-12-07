@@ -1,4 +1,4 @@
-import { hasMissionFlightEnded } from '../../../lib/missionFlightLifecycle'
+import { hasCompletedMissionPostflight, hasMissionFlightEnded } from '../../../lib/missionFlightLifecycle'
 import type { OperatorMission } from '../../../types/mission'
 import { hasInspectionWorkspaceAccess } from '../../../../mission/types/permissions'
 import type { MissionPermissions } from '../../../../mission/types/permissions'
@@ -80,6 +80,13 @@ export function MissionHeader({
     mission.assignedStaffCount != null &&
     mission.acceptedStaffCount != null &&
     mission.acceptedStaffCount < mission.assignedStaffCount
+  const postflightComplete = hasCompletedMissionPostflight(mission)
+  const canResumePostflight =
+    !postflightComplete &&
+    access?.canMaintainDevice === true &&
+    (hasMissionFlightEnded(mission) ||
+      ['RETURNING', 'POSTFLIGHT_CHECKING'].includes(deviceState) ||
+      ['RETURNING', 'POSTFLIGHT_CHECKING'].includes(backendStatus))
   const acceptanceStepReached =
     backendStatus === 'COMPLETED' ||
     backendStatus === 'AWAITING_REVIEW' ||
@@ -91,7 +98,7 @@ export function MissionHeader({
       backendStatus === 'IN_FLIGHT' ||
       backendStatus === 'RETURNING' ||
       backendStatus === 'POSTFLIGHT_CHECKING') &&
-      (deviceState === 'COMPLETED' || Boolean(mission.actualEndAt)))
+      postflightComplete)
   const inspectionAccess = hasInspectionWorkspaceAccess(access)
   const canOpenAcceptanceData = acceptanceStepReached && inspectionAccess
   const responseStatusLabel =
@@ -167,11 +174,7 @@ export function MissionHeader({
             {t.preflightCheckAction}
           </a>
         )}
-        {access?.canMaintainDevice &&
-          (['RETURNING', 'POSTFLIGHT_CHECKING'].includes(
-            mission.deviceAssignmentStatus ?? '',
-          ) ||
-            ['RETURNING', 'POSTFLIGHT_CHECKING'].includes(backendStatus)) && (
+        {canResumePostflight && (
             <a
               className="odm-btn odm-btn-p"
               href={operatorHref({
@@ -191,7 +194,7 @@ export function MissionHeader({
           )}
         {canOpenAcceptanceData && (
           <a
-            className="odm-btn"
+            className="odm-btn odm-btn-p"
             href={operatorHref({ screen: 'inspection', missionId: mission.id })}
           >
             {t.openInspectionWorkspace}

@@ -61,6 +61,17 @@ export const maintenanceWorkflowApi = {
       { method: 'POST', body },
     ),
 
+  createAndSubmitHandover: (body: {
+    deviceId: string
+    issueType: string
+    severity: string
+    description: string
+  }) =>
+    apiRequest<MaintenanceWorkflowDetail>(
+      '/api/maintenance-tickets/handover-submissions',
+      { method: 'POST', body },
+    ),
+
   saveInboundDraft: (
     ticketId: string,
     body: {
