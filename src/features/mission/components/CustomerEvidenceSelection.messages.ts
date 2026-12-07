@@ -24,6 +24,8 @@ export const deliverySuggestionMessages = {
       HUMAN_QUALITY_PASS: 'Passed human quality review',
       TECHNICAL_CHECKS_PASS: 'Passed technical checks',
       SIMILAR_TO_SUGGESTED_IMAGE: 'Similar to a suggested image',
+      SIMILAR_IMAGE_TO_MEET_MINIMUM:
+        'Similar image included to meet the required count; review the shooting angle',
       QUALITY_REVIEW_REQUIRED: 'Quality review required',
       QUALITY_NOT_CHECKED: 'Quality not checked',
       INSUFFICIENT_RECOMMENDABLE_IMAGES:
@@ -51,6 +53,8 @@ export const deliverySuggestionMessages = {
       HUMAN_QUALITY_PASS: 'Đã đạt đánh giá chất lượng thủ công',
       TECHNICAL_CHECKS_PASS: 'Đã đạt kiểm tra kỹ thuật',
       SIMILAR_TO_SUGGESTED_IMAGE: 'Tương tự ảnh đã được gợi ý',
+      SIMILAR_IMAGE_TO_MEET_MINIMUM:
+        'Bổ sung ảnh tương tự để đủ số lượng; cần kiểm tra góc chụp',
       QUALITY_REVIEW_REQUIRED: 'Cần đánh giá chất lượng',
       QUALITY_NOT_CHECKED: 'Chưa kiểm tra chất lượng',
       INSUFFICIENT_RECOMMENDABLE_IMAGES: 'Chưa đủ ảnh đáp ứng tiêu chí gợi ý.',
