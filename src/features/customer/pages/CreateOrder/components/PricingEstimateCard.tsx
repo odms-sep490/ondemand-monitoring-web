@@ -1,10 +1,11 @@
-import { DollarOutlined } from '@ant-design/icons'
+import { ClockCircleOutlined, DollarOutlined, InfoCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import { Card } from '../../../components/common/ui'
 import { useI18n } from '../../../../../shared/i18n'
 import type { ServicePricingEstimate } from '../../../api/customerApi'
 import { formatMoney } from '../../../lib/createOrder/format'
 import { usesMedia, type ChecklistRow } from '../../../lib/checklist/types'
 import { pricingEstimateMessages } from './PricingEstimateCard.messages'
+import './PricingEstimateCard.css'
 
 type Props = {
   checklistOnly?: boolean
@@ -133,20 +134,26 @@ export function PricingEstimateCard({
         <p className="co-estimate-notice">{t.estimateNotice}</p>
         {additionalChecklists.length > 0 && (
           <section
-            className="co-additional-services"
+            className="co-quote-extras"
             aria-labelledby="additional-services-title"
           >
-            <h3 id="additional-services-title">{t.additionalServices}</h3>
+            <div className="co-quote-extras__heading">
+              <h3 id="additional-services-title">{t.additionalServices}</h3>
+              <span className="co-quote-extras__count">{additionalChecklists.length}</span>
+            </div>
             <ul>
               {additionalChecklists.map((item) => {
                 const media = requestedMedia(item)
                 return (
-                  <li key={item.key}>
-                    <strong>{item.content}</strong>
-                    <span>{t.mediaCounts(media.images, media.videos)}</span>
-                    <span className="co-additional-status">
-                      {t.awaitingManagerQuote}
-                    </span>
+                  <li className="co-quote-extras__item" key={item.key}>
+                    <span className="co-quote-extras__icon" aria-hidden="true"><PlusOutlined /></span>
+                    <div className="co-quote-extras__content">
+                      <strong>{item.content}</strong>
+                      <span className="co-quote-extras__media">{t.mediaCounts(media.images, media.videos)}</span>
+                      <span className="co-quote-extras__status">
+                        <ClockCircleOutlined aria-hidden="true" />{t.awaitingManagerQuote}
+                      </span>
+                    </div>
                   </li>
                 )
               })}
@@ -154,9 +161,10 @@ export function PricingEstimateCard({
           </section>
         )}
         {hasAdditionalServices && (
-          <p className="co-notice" role="status">
-            {t.quotePending}
-          </p>
+          <div className="co-quote-extras-note" role="status">
+            <InfoCircleOutlined aria-hidden="true" />
+            <p>{t.quotePending}</p>
+          </div>
         )}
       </div>
     )
