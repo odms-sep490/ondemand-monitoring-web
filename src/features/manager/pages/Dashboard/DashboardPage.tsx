@@ -1,5 +1,5 @@
 import { Skeleton, Tabs } from 'antd'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { StateView } from '../../../../shared/components/odm/StateView'
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import { useI18n } from '../../../../shared/i18n'
@@ -20,7 +20,7 @@ import { RecentOrdersCard } from './components/RecentOrdersCard'
 import { PipelineCard, RecentActivityCard } from './components/SideCards'
 import {
   AnalyticsCharts,
-  MissionTrendCard,
+  OrderTrendCard,
   OrderStatusCard,
 } from './components/AnalyticsCharts'
 import { ReferenceMissionPanel } from './components/ReferenceMissionPanel'
@@ -71,6 +71,7 @@ function normalizeDashboard(
       ? data.missionStatusDistribution
       : [],
     missionTrend: Array.isArray(data.missionTrend) ? data.missionTrend : [],
+    orderTrend: Array.isArray(data.orderTrend) ? data.orderTrend : [],
     actionItems: Array.isArray(data.actionItems) ? data.actionItems : [],
     recentOrders: Array.isArray(data.recentOrders) ? data.recentOrders : [],
     pricingPipeline: data.pricingPipeline ?? {
@@ -106,6 +107,11 @@ export function DashboardPage() {
     [range],
   )
 
+  useEffect(() => {
+    window.addEventListener('focus', query.reload)
+    return () => window.removeEventListener('focus', query.reload)
+  }, [query.reload])
+
   if (query.loading) return <DashboardSkeleton t={t} />
   if (query.error) {
     return (
@@ -125,14 +131,13 @@ export function DashboardPage() {
     pendingReview:
       response.summary !== undefined ||
       response.kpis?.pendingOrders !== undefined,
-    waitingQuote: response.pricingPipeline !== undefined,
     waitingDeposit:
       response.summary !== undefined || response.pricingPipeline !== undefined,
     activeMissions:
       response.summary !== undefined ||
       response.kpis?.missionsInFlight !== undefined ||
       response.missionOverview !== undefined,
-    completed: response.missionTrend !== undefined,
+    completed: response.orderStatusDistribution !== undefined,
   }
   return (
     <div className="mgr-dash">
@@ -145,6 +150,11 @@ export function DashboardPage() {
         onRefresh={query.reload}
       />
 
+      <p className="mgr-muted">
+        {lang === 'vi'
+          ? 'Chờ duyệt, chờ cọc và nhiệm vụ đang xử lý là công việc hiện tại. Đơn hoàn thành và các biểu đồ thống kê theo kỳ đã chọn.'
+          : 'Pending reviews, deposits and active missions show current workload. Completed orders and charts use the selected period.'}
+      </p>
       <KpiRow data={data} availability={availability} />
       <Tabs
         className="mgr-dashboard-groups"
@@ -159,11 +169,10 @@ export function DashboardPage() {
                   <ReferenceMissionPanel
                     missions={response.activeMissions}
                     overview={response.missionOverview}
+                    totalCount={response.summary?.activeMissionCount}
                   />
                   <ActionListCard
-                    items={data.actionItems.filter(
-                      (item) => item.type !== 'QUOTE_READY',
-                    )}
+                    items={data.actionItems}
                     itemsAvailable={response.actionItems !== undefined}
                     generatedAt={data.generatedAt}
                   />
@@ -173,9 +182,11 @@ export function DashboardPage() {
                     data={data}
                     available={response.orderStatusDistribution !== undefined}
                   />
-                  <MissionTrendCard
+                  <OrderTrendCard
+                    key={range}
                     data={data}
-                    available={availability.completed}
+                    range={range}
+                    available={response.orderTrend !== undefined}
                   />
                 </div>
               </section>
@@ -241,11 +252,12 @@ export function DashboardPage() {
           },
           {
             key: 'droneLifecycle',
-            label:
-              lang === 'vi' ? 'Quản lý nguồn lực' : 'Resource management',
+            label: lang === 'vi' ? 'Quản lý nguồn lực' : 'Resource management',
             children: (
               <section className="mgr-dashboard-group">
-                <Suspense fallback={<Skeleton active paragraph={{ rows: 5 }} />}>
+                <Suspense
+                  fallback={<Skeleton active paragraph={{ rows: 5 }} />}
+                >
                   <ResourceLifecyclePage embedded />
                 </Suspense>
               </section>

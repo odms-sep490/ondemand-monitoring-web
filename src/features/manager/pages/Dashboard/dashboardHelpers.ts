@@ -2,6 +2,7 @@ import { dashboardPageMessages } from './DashboardPage.messages'
 import { getLanguage } from '../../../../shared/i18n'
 import type { ActionItem, ManagerDashboardData } from '../../types/dashboard'
 import type { ManagerRoute } from '../../routes'
+import { orderStatusTone as sharedOrderStatusTone } from '../../../../shared/lib/statusTone'
 
 export function actionItemRoute(item: ActionItem): ManagerRoute {
   if (item.type === 'ORDER_PLANNING' && item.orderId) return { screen: 'missionCreate', orderId: item.orderId }
@@ -56,6 +57,7 @@ export function normalizeDashboard(
     }),
     missionStatusDistribution: arr(r.missionStatusDistribution),
     missionTrend: arr(r.missionTrend),
+    orderTrend: arr(r.orderTrend),
     actionItems: arr(r.actionItems),
     recentOrders: arr(r.recentOrders),
     pricingPipeline: obj(r.pricingPipeline, {
@@ -94,12 +96,18 @@ export function formatAge(value: string | undefined, reference: string, locale: 
 
 export type BadgeTone = 'success' | 'warning' | 'danger' | 'neutral' | 'info'
 
+const ORDER_BADGE_TONES: Record<string, BadgeTone> = {
+  green: 'success',
+  blue: 'info',
+  yellow: 'warning',
+  orange: 'warning',
+  red: 'danger',
+  gray: 'neutral',
+}
+
 export function orderStatusTone(status: string): BadgeTone {
-  if (status === 'COMPLETED' || status === 'APPROVED') return 'success'
-  if (status === 'PENDING' || status === 'NEEDS_INFO') return 'warning'
-  if (status === 'REJECTED' || status === 'CANCELLED') return 'danger'
-  if (status === 'IN_PROGRESS') return 'info'
-  return 'neutral'
+  const tone = sharedOrderStatusTone[status as keyof typeof sharedOrderStatusTone]
+  return ORDER_BADGE_TONES[tone] ?? 'neutral'
 }
 
 /** Groups action items by their `type`, keeping first-seen order of the types. */

@@ -5,7 +5,7 @@ import {
   FileTextOutlined,
   RocketOutlined,
 } from '@ant-design/icons'
-import { Button, Tag } from 'antd'
+import { Button, Descriptions, Tag } from 'antd'
 import { useState, type ReactNode } from 'react'
 
 import { CardComponent } from '../../../../../shared/components/antd'
@@ -24,7 +24,6 @@ import {
   statusLabel,
 } from '../dashboardHelpers'
 import { DashboardEmptyState } from './DashboardEmptyState'
-import { FunnelPipelineChart } from './charts/FunnelPipelineChart'
 
 const MAX_MISSIONS = 2
 const MAX_ACTIVITIES = 12
@@ -113,7 +112,10 @@ export function MissionStatusCard({
             <DashboardEmptyState variant="NO_MISSIONS" title={m.empty} />
           )
         ) : (
-          <DashboardEmptyState variant="NO_DATA" title={m.missionsUnavailable} />
+          <DashboardEmptyState
+            variant="NO_DATA"
+            title={m.missionsUnavailable}
+          />
         )}
       </section>
     </CardComponent>
@@ -127,7 +129,7 @@ export function PipelineCard({
   pipeline: PricingPipeline
   available: boolean
 }) {
-  const { t } = useI18n(dashboardPageMessages)
+  const { t, locale } = useI18n(dashboardPageMessages)
   const p = t.pipeline
   const stages = [
     { label: p.review, value: pipeline.pricingReviewCount },
@@ -141,11 +143,22 @@ export function PipelineCard({
       {!available ? (
         <DashboardEmptyState variant="NO_DATA" title={p.unavailable} />
       ) : (
-        <FunnelPipelineChart
-          stages={stages}
-          empty={p.empty}
-          ariaLabel={p.title}
-        />
+        <>
+          <p className="mgr-muted">
+            {locale.startsWith('vi')
+              ? 'Công việc hiện tại, không phụ thuộc bộ lọc ngày. Các nhóm không cộng thành tổng số đơn.'
+              : 'Current workload, independent of the date filter. These groups do not add up to the total order count.'}
+          </p>
+          <Descriptions
+            column={1}
+            size="small"
+            items={stages.map((stage, index) => ({
+              key: stage.label,
+              label: stage.label,
+              children: `${stage.value} ${locale.startsWith('vi') ? (index === 0 ? 'hạng mục' : 'đơn') : index === 0 ? 'items' : 'orders'}`,
+            }))}
+          />
+        </>
       )}
     </CardComponent>
   )
@@ -153,7 +166,11 @@ export function PipelineCard({
 
 function activityVisual(type: string): { icon: ReactNode; tone: string } {
   const upper = (type || '').toUpperCase()
-  if (upper.includes('PAY') || upper.includes('DEPOSIT') || upper.includes('REFUND')) {
+  if (
+    upper.includes('PAY') ||
+    upper.includes('DEPOSIT') ||
+    upper.includes('REFUND')
+  ) {
     return { icon: <DollarOutlined />, tone: 'emerald' }
   }
   if (upper.includes('MISSION') || upper.includes('FLIGHT')) {
@@ -162,7 +179,11 @@ function activityVisual(type: string): { icon: ReactNode; tone: string } {
   if (upper.includes('APPROV') || upper.includes('COMPLET')) {
     return { icon: <CheckCircleOutlined />, tone: 'emerald' }
   }
-  if (upper.includes('ORDER') || upper.includes('QUOTE') || upper.includes('CONTRACT')) {
+  if (
+    upper.includes('ORDER') ||
+    upper.includes('QUOTE') ||
+    upper.includes('CONTRACT')
+  ) {
     return { icon: <FileTextOutlined />, tone: 'amber' }
   }
   return { icon: <BellOutlined />, tone: 'neutral' }
@@ -170,13 +191,21 @@ function activityVisual(type: string): { icon: ReactNode; tone: string } {
 
 function activityCategory(type: string, vi: boolean): string {
   const upper = (type || '').toUpperCase()
-  if (upper.includes('PAY') || upper.includes('DEPOSIT') || upper.includes('REFUND')) {
+  if (
+    upper.includes('PAY') ||
+    upper.includes('DEPOSIT') ||
+    upper.includes('REFUND')
+  ) {
     return vi ? 'Thanh toán' : 'Payments'
   }
   if (upper.includes('MISSION') || upper.includes('FLIGHT')) {
     return vi ? 'Nhiệm vụ' : 'Missions'
   }
-  if (upper.includes('ORDER') || upper.includes('QUOTE') || upper.includes('CONTRACT')) {
+  if (
+    upper.includes('ORDER') ||
+    upper.includes('QUOTE') ||
+    upper.includes('CONTRACT')
+  ) {
     return vi ? 'Đơn & báo giá' : 'Orders & quotes'
   }
   return vi ? 'Hệ thống' : 'System'
@@ -217,7 +246,10 @@ export function RecentActivityCard({
     >
       {!activitiesAvailable ? (
         <div className="mgr-activity-empty" role="status">
-          <DashboardEmptyState variant="NO_DATA" title={t.activity.unavailable} />
+          <DashboardEmptyState
+            variant="NO_DATA"
+            title={t.activity.unavailable}
+          />
         </div>
       ) : activities.length === 0 ? (
         <div className="mgr-activity-empty" role="status">

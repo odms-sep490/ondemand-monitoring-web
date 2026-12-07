@@ -85,6 +85,11 @@ export function ActionListCard({
         <Badge
           count={items.length}
           showZero
+          title={
+            locale.startsWith('vi')
+              ? `${items.length} hồ sơ đang hiển thị`
+              : `${items.length} displayed cases`
+          }
           color={items.length > 0 ? MANAGER_COLORS.primary : '#94A3B8'}
         />
       }
@@ -99,6 +104,11 @@ export function ActionListCard({
         />
       ) : (
         <>
+          <p className="mgr-muted">
+            {locale.startsWith('vi')
+              ? 'Hồ sơ ưu tiên cần xử lý hiện tại. Xem danh sách đơn hàng và nhiệm vụ để theo dõi đầy đủ.'
+              : 'Current priority cases. Open the order and mission lists for the complete workload.'}
+          </p>
           {groups.length > 1 ? (
             <div
               className="mgr-filter-row"

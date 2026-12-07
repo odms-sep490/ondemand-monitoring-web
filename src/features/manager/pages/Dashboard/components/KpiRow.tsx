@@ -1,7 +1,6 @@
 import {
   CheckCircleOutlined,
   ClockCircleOutlined,
-  FileTextOutlined,
   RocketOutlined,
   WalletOutlined,
 } from '@ant-design/icons'
@@ -14,13 +13,12 @@ import { dashboardPageMessages } from '../DashboardPage.messages'
 
 export type DashboardKpiAvailability = {
   pendingReview: boolean
-  waitingQuote: boolean
   waitingDeposit: boolean
   activeMissions: boolean
   completed: boolean
 }
 
-type KpiAccent = 'amber' | 'indigo' | 'orange' | 'blue' | 'emerald'
+type KpiAccent = 'amber' | 'orange' | 'blue' | 'emerald'
 
 /** Smooth count-up interpolation that respects prefers-reduced-motion and always lands on exact value. */
 function useAnimatedNumber(target: number, enabled: boolean): number {
@@ -121,9 +119,8 @@ export function KpiRow({
   const { t, lang } = useI18n(dashboardPageMessages)
   const vi = lang === 'vi'
   const s = data.summary
-  const p = data.pricingPipeline
-  const completed = data.missionTrend.reduce(
-    (sum, point) => sum + point.completed,
+  const completed = data.orderStatusDistribution.reduce(
+    (sum, point) => sum + (point.key === 'COMPLETED' ? point.count : 0),
     0,
   )
   const queue: ManagerRoute = { screen: 'orderQueue' }
@@ -143,16 +140,6 @@ export function KpiRow({
       />
       <KpiLink
         route={queue}
-        title={t.kpi.waitingQuote}
-        value={p.pricingReviewCount + p.quoteReadyCount}
-        hint={vi ? 'Đang xử lý báo giá' : 'Pricing pipeline'}
-        available={availability.waitingQuote}
-        unavailableLabel={t.kpi.unavailable}
-        icon={<FileTextOutlined />}
-        accent="indigo"
-      />
-      <KpiLink
-        route={queue}
         title={t.kpi.waitingDeposit}
         value={s.waitingDepositCount}
         hint={vi ? 'Chờ thanh toán cọc' : 'Awaiting deposit'}
@@ -165,17 +152,21 @@ export function KpiRow({
         route={missions}
         title={t.kpi.activeMissions}
         value={s.activeMissionCount}
-        hint={vi ? 'Nhiệm vụ đang chạy' : 'Active flights'}
+        hint={vi ? 'Nhiệm vụ đang xử lý' : 'Active missions'}
         available={availability.activeMissions}
         unavailableLabel={t.kpi.unavailable}
         icon={<RocketOutlined />}
         accent="blue"
       />
       <KpiLink
-        route={missions}
+        route={queue}
         title={t.kpi.completed}
         value={completed}
-        hint={vi ? 'Hoàn tất trong kỳ' : 'Completed in range'}
+        hint={
+          vi
+            ? 'Đơn hoàn thành trong kỳ tạo đơn'
+            : 'Completed orders created in range'
+        }
         available={availability.completed}
         unavailableLabel={t.kpi.unavailable}
         icon={<CheckCircleOutlined />}
