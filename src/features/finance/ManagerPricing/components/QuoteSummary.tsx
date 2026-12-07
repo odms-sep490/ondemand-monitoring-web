@@ -124,7 +124,7 @@ export function QuoteSummary({
               </small>
             </label>
           ) : null}
-          <label className="finance-quote-note">
+          <label className="finance-quote-note finance-quote-note--manager">
             <span>{t.quoteNoteLabel}</span>
             <textarea
               rows={3}

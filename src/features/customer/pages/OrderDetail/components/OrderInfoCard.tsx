@@ -223,7 +223,12 @@ export function OrderInfoCard({
           <Field
             icon="shield"
             label={t.authorization}
-            value={order.monitoringAuthorizationConfirmed ? t.confirmed : t.notConfirmed}
+            value={order.monitoringAuthorizationConfirmed ? (
+              <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px' }}>
+                <span>{t.confirmed}</span>
+                <OrderTermsLink authorization />
+              </span>
+            ) : t.notConfirmed}
           />
           <Field
             icon="check"

@@ -21,6 +21,14 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
+it('opens the incoming monitoring authorization without replacing the versioned policy receipt', async () => {
+  render(<OrderTermsLink authorization receipt={receipt} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Xem nội dung xác nhận' }))
+  expect(await screen.findByRole('dialog')).toHaveTextContent('Xác nhận quyền giám sát')
+  expect(orderPolicyApi.version).not.toHaveBeenCalled()
+  expect(screen.queryByRole('button', { name: 'Tải PDF' })).not.toBeInTheDocument()
+})
+
 it('opens both complete documents from the recorded version instead of the current policy', async () => {
   render(<OrderTermsLink receipt={receipt} />)
   expect(orderPolicyApi.version).not.toHaveBeenCalled()

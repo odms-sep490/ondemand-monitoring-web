@@ -69,13 +69,30 @@ export function ScheduleCard({ form, errors, update, preferredTimes }: Props) {
           onChange={(e) => update('preferredTimeId', e.target.value)}
         >
           <option value="">{preferredTimes.length ? t.selectTimeWindow : t.noTimes}</option>
-          {preferredTimes.map((time) => (
-            <option key={time.id} value={time.id}>
-              {localizeTimeslot(time, lang)}
-            </option>
-          ))}
+          {preferredTimes.length > 0 && (
+            <optgroup label={lang === 'vi' ? 'Khung giờ có sẵn' : 'Preset time windows'}>
+              {preferredTimes.map((time) => (
+                <option key={time.id} value={time.id}>
+                  {localizeTimeslot(time, lang)}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          <option value="CUSTOM">{lang === 'vi' ? 'Tùy chọn' : 'Custom'}</option>
         </select>
       </FormField>
+      {form.preferredTimeId === 'CUSTOM' && (
+        <div className="co-two co-mt">
+          <FormField id="co-time-start" label={lang === 'vi' ? 'Giờ bắt đầu' : 'Start time'} required>
+            <input id="co-time-start" type="time" className="co-input"
+              value={form.customTimeStart ?? ''} onChange={(e) => update('customTimeStart', e.target.value)} />
+          </FormField>
+          <FormField id="co-time-end" label={lang === 'vi' ? 'Giờ kết thúc' : 'End time'} required>
+            <input id="co-time-end" type="time" className="co-input"
+              value={form.customTimeEnd ?? ''} onChange={(e) => update('customTimeEnd', e.target.value)} />
+          </FormField>
+        </div>
+      )}
     </Card>
   )
 }

@@ -16,6 +16,7 @@ export function PreflightGroupList({
   updatingItem,
   telemetrySuggestions = {},
   disabled = false,
+  allowEditing = true,
 }: {
   RUNTIME_GROUPS: { items: PreflightItemDef[]; title: string }[]
   itemStates: Partial<Record<PreflightItemKey, ItemState>>
@@ -28,6 +29,7 @@ export function PreflightGroupList({
   telemetrySuggestions?: PreflightSuggestions
   disabled?: boolean
   updatingItem: string | null
+  allowEditing?: boolean
 }) {
   return (
     <div className="preflight-group-list">
@@ -47,6 +49,7 @@ export function PreflightGroupList({
                 }
                 suggestion={telemetrySuggestions[def.key]}
                 updating={disabled || updatingItem === def.key}
+                allowEditing={allowEditing}
                 onUpdate={onUpdateItem}
               />
             ))}

@@ -6,18 +6,16 @@ import { useMissionMonitoring } from '../../../../mission/hooks/useMissionMonito
 import { authSession } from '../../../../auth/api/authSession'
 import { inFlightControlMessages } from './InFlightControl.messages'
 import './SatelliteFlightMap.css'
+import './MissionControlLayout.css'
 import {
   type FlightCommand,
   type ControlStatus,
-  type WeatherPreset,
 } from '../inFlightTypes'
 import { controlBaseUrl } from '../inFlightConstants'
 import {
   useRestrictedZones,
   useRestrictedGpsZones,
 } from '../useRestrictedZones'
-import { AirPressurePanel } from './AirPressurePanel'
-import { LidarRadarOverlay } from './LidarRadarOverlay'
 import { FlightControls } from './FlightControls'
 import { usePreflightReadyStorage } from '../usePreflightReady'
 import { useElapsedClock } from '../useElapsedClock'
@@ -33,7 +31,6 @@ import { PreflightRequiredNotice } from './PreflightRequiredNotice'
 import { MissionControlFooter } from './MissionControlFooter'
 import { GpsCockpitView } from './GpsCockpitView'
 import { MissionControlCamera } from './MissionControlCamera'
-import { isConstructionChecklistMission } from '../planHelpers'
 import { MissionChecklistPanel } from './MissionChecklistPanel'
 import { MissionCapturedMediaPanel, notifyFlightLocalMediaChanged } from './MissionCapturedMediaPanel'
 
@@ -70,8 +67,7 @@ export default function InFlightControl({
   const preflightStorageKey = `omss.droneOperator.preflightReady.${mission.id}.${drone.id}`
   const requiresBackendPreflight = Boolean(onPreflightReady)
   const missionFlightStarted = ['IN_PROGRESS', 'IN_FLIGHT', 'RETURNING'].includes(String(mission.state))
-  const [elapsed, setElapsed] = useState(5)
-  const [progress, setProgress] = useState(18.2)
+  const [, setProgress] = useState(18.2)
   const [isOnline, setIsOnline] = useState(false)
   const [lastCommand, setLastCommand] = useState(t.status.waitingController)
   const [busyCommand, setBusyCommand] = useState<FlightCommand | null>(null)
@@ -88,8 +84,6 @@ export default function InFlightControl({
   const [startFlightBusy, setStartFlightBusy] = useState(false)
   const [streamRevision, setStreamRevision] = useState(0)
   const [controlStatus, setControlStatus] = useState<ControlStatus | null>(null)
-  const [moreOpen, setMoreOpen] = useState(false)
-  const [lidarDetailsOpen, setLidarDetailsOpen] = useState(false)
   const [missionPanelOpen, setMissionPanelOpen] = useState(false)
   const [mediaPanelOpen, setMediaPanelOpen] = useState(false)
   const cameraDefaultAppliedRef = useRef(false)
@@ -147,7 +141,6 @@ export default function InFlightControl({
       `${controlBaseUrl}/${thermalEnabled ? 'thermal-stream.mjpg' : 'stream.mjpg'}?viewer=operator&v=${streamRevision}`,
     [streamRevision, thermalEnabled],
   )
-  const remaining = Math.max(0, mission.estimatedMinutes * 60 - elapsed)
   const {
     geofenceStatus,
     geofenceAlertActive,
@@ -164,7 +157,7 @@ export default function InFlightControl({
     preflightStorageKey,
   })
 
-  useElapsedClock({ setElapsed, setProgress })
+  useElapsedClock({ setProgress })
 
   useControlStatus({ setControlStatus, setIsOnline, setStreamRevision })
 
@@ -208,39 +201,14 @@ export default function InFlightControl({
     showBatteryWarning,
     thermalRows,
   } = useFlightTelemetry({ controlStatus })
-  const isConstructionChecklist = isConstructionChecklistMission(
-    mission.serviceLabel,
-  )
-  const autoPlan = controlStatus?.autoPlan
-  const autoPlanStatus = autoPlan?.status?.toUpperCase()
-  const autoPlanProgress =
-    autoPlan?.total && autoPlan.total > 0
-      ? Math.min(
-          100,
-          (Math.max(0, autoPlan.currentIndex ?? 0) / autoPlan.total) * 100,
-        )
-      : null
-  const displayedProgress = isConstructionChecklist
-    ? ['LANDING', 'COMPLETE', 'COMPLETED'].includes(autoPlanStatus ?? '')
-      ? 100
-      : (autoPlanProgress ?? progress)
-    : progress
-  const constructionChecklistAutoPilot =
-    isConstructionChecklist &&
-    (autoPlan?.active === true ||
-      ['RETURNING', 'LANDING'].includes(autoPlanStatus ?? ''))
-  const [openNoteWeatherPreset, setActiveWeatherPreset] =
-    useState<WeatherPreset>('CLEAR_DAY')
   const handleOnline = useCallback(() => setIsOnline(true), [])
   const handleOffline = useCallback(() => setIsOnline(false), [])
-  const handleToggleMore = useCallback(() => setMoreOpen((value) => !value), [])
   const {
     handleReviewMedia,
     handleStartFlight,
     handleFinishFlight,
     handleReferenceCapture,
     handleCommand,
-    handleWeatherPreset,
     handlePreflightReady,
   } = useMissionActions({
     mission,
@@ -256,9 +224,7 @@ export default function InFlightControl({
     referenceBusyRef,
     setReferenceBusy,
     controlStatus,
-    setLidarDetailsOpen,
     sendCommand,
-    setIsOnline,
     onPreflightReady,
     preflightStorageKey,
     setPreflightReady,
@@ -277,14 +243,6 @@ export default function InFlightControl({
     setFailureDialogError('')
     setFailureDialogOpen(true)
   }, [failureRequestBusy, missionFailureRequested, onFailureRequested])
-
-  const handleWeatherSelect = useCallback(
-    (preset: WeatherPreset) => {
-      setActiveWeatherPreset(preset)
-      void handleWeatherPreset(preset)
-    },
-    [handleWeatherPreset],
-  )
 
   const handleConfirmMissionFailure = useCallback(async () => {
     if (!onFailureRequested || failureRequestBusy || missionFailureRequested) return
@@ -467,9 +425,6 @@ export default function InFlightControl({
       <MissionControlHeader
         drone={drone}
         isOnline={isOnline}
-        progress={displayedProgress}
-        elapsed={elapsed}
-        remaining={remaining}
       />
 
       <main
@@ -477,11 +432,7 @@ export default function InFlightControl({
         style={{
           minHeight: 0,
           height: '100%',
-          overflow: 'hidden',
           display: 'grid',
-          gridTemplateColumns:
-            'minmax(0, 1.45fr) minmax(360px, 0.74fr) minmax(280px, 0.62fr)',
-          gridTemplateRows: 'minmax(350px, 1fr) auto',
           alignItems: 'stretch',
           gap: 12,
           padding: '10px 14px 10px',
@@ -505,37 +456,11 @@ export default function InFlightControl({
           geofenceTone={geofenceTone}
           geofenceStatus={geofenceStatus}
           geofenceMessage={geofenceMessage}
-          weatherPreset={openNoteWeatherPreset}
         />
-
-        <section
-          className="mission-control-lidar"
-          style={{
-            minWidth: 0,
-            minHeight: 0,
-            position: 'relative',
-            zIndex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'stretch',
-            gap: 8,
-            overflowX: 'hidden',
-            overflowY: 'auto',
-            paddingRight: 2,
-            scrollbarGutter: 'stable',
-          }}
-        >
-          <LidarRadarOverlay
-            status={controlStatus}
-            displayOnly={constructionChecklistAutoPilot}
-          />
-          <AirPressurePanel status={controlStatus} />
-        </section>
 
         <section
           className="mission-control-controls"
           style={{
-            gridColumn: '1 / 3',
             minWidth: 0,
             overflow: 'visible',
             display: 'flex',
@@ -548,12 +473,8 @@ export default function InFlightControl({
             missionId={missionId}
             canFly={normalFlightAllowed && preflightReady}
             busyCommand={busyCommand}
-            lidarDetailsOpen={lidarDetailsOpen}
-            moreOpen={moreOpen}
             status={controlStatus}
             onCommand={handleCommand}
-            onWeatherPreset={handleWeatherSelect}
-            onToggleMore={handleToggleMore}
             onReviewMedia={handleReviewMedia}
             onFinishFlight={handleFinishFlight}
             finishFlightBusy={finishFlightBusy}
@@ -577,9 +498,7 @@ export default function InFlightControl({
         ) : (
           <MissionControlSide
             controlStatus={controlStatus}
-            lidarDetailsOpen={lidarDetailsOpen}
             view="overview"
-            progress={displayedProgress}
             mission={mission}
           />
         )}

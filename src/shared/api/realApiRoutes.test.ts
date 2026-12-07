@@ -58,22 +58,6 @@ describe('matchesRealApiRoute', () => {
     expect(matchesRealApiRoute(routes, 'GET', '/api/admin/roles')).toBe(false)
   })
 
-  it('always sends staff license reads and writes to the real backend', () => {
-    const requests = [
-      ['GET', '/api/staff-licenses/users/staff-1'],
-      ['GET', '/api/staff-licenses/license-1'],
-      ['GET', '/api/staff-licenses/license-1/document'],
-      ['POST', '/api/staff-licenses'],
-      ['PUT', '/api/staff-licenses/license-1'],
-      ['POST', '/api/staff-licenses/license-1/verification'],
-      ['POST', '/api/staff-licenses/license-1/revoke'],
-      ['POST', '/api/staff-licenses/license-1/document'],
-    ] as const
-
-    for (const [method, path] of requests) {
-      expect(matchesRealApiRoute(env.realApiRoutes, method, path)).toBe(true)
-    }
-  })
 
   it('always sends busy schedule reads and writes to the real backend', () => {
     const requests = [

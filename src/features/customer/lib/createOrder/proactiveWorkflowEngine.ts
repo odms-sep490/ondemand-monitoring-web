@@ -118,6 +118,10 @@ export const FLIGHT_PURPOSE_LABELS_VI: Record<FlightPurpose, string> = {
 
 export const MONITORING_RELATIONSHIP_LABELS_VI: Record<MonitoringRelationship, string> = {
   OWNER: 'Chủ sở hữu',
+  INVESTOR: 'Chủ đầu tư',
+  CONSTRUCTION_UNIT: 'Đơn vị thi công',
+  MANAGEMENT_UNIT: 'Đơn vị quản lý',
+  SUPERVISION_CONSULTANT: 'Tư vấn giám sát',
   AUTHORIZED_PERSON: 'Người được ủy quyền',
   CONTRACTOR: 'Nhà thầu thi công',
   MANAGER_OR_SUPERVISOR: 'Quản lý / Giám sát',

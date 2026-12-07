@@ -86,7 +86,7 @@ export function MissionListPage({ searchQuery }: { searchQuery: string }) {
 
       {profile.certExpiry && <CertExpiryBanner profile={profile} kpis={kpis} />}
 
-      <KpiRow kpis={kpis} profile={profile} />
+      <KpiRow kpis={kpis} />
 
       <MissionTabs
         tab={tab}

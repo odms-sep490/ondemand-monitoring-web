@@ -67,3 +67,79 @@ export function coverageAreaSquareMeters(value: unknown): number | null {
 
   return area > 0 ? area : null
 }
+
+/** Uses the drawn area before the legacy stored radius. */
+export function coverageRadiusMeters(
+  geometry: unknown,
+  fallback?: number | null,
+): number | null {
+  const area = coverageAreaSquareMeters(geometry)
+  if (area !== null) return Math.sqrt(area / Math.PI)
+  return fallback != null && Number.isFinite(fallback) && fallback > 0
+    ? fallback
+    : null
+}
+
+function haversineMeters(first: number[], second: number[]): number {
+  const lat1 = first[1] * DEG_TO_RAD
+  const lat2 = second[1] * DEG_TO_RAD
+  const dLat = lat2 - lat1
+  const dLon = (second[0] - first[0]) * DEG_TO_RAD
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2
+  return EARTH_RADIUS_M * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+/** Length of the outer boundary, summing ground distances between vertices. */
+export function coveragePerimeterMeters(value: unknown): number | null {
+  const outer = polygonCoordinates(value)?.[0]
+  if (!outer) return null
+  let total = 0
+  for (let index = 0; index < outer.length; index += 1) {
+    total += haversineMeters(outer[index], outer[(index + 1) % outer.length])
+  }
+  return total > 0 ? total : null
+}
+
+export type CoverageAreaStats = {
+  areaM2: number
+  perimeterM: number
+  /** Radius of the circle with the same area (the stored radius for legacy circles). */
+  radiusM: number
+}
+
+/** Area, perimeter and equivalent radius of a drawn area, or of a legacy circle. */
+export function coverageAreaStats(
+  geometry: unknown,
+  fallbackRadiusM?: number | null,
+): CoverageAreaStats | null {
+  const areaM2 = coverageAreaSquareMeters(geometry)
+  const perimeterM = coveragePerimeterMeters(geometry)
+  if (areaM2 !== null && perimeterM !== null) {
+    return { areaM2, perimeterM, radiusM: Math.sqrt(areaM2 / Math.PI) }
+  }
+  if (
+    fallbackRadiusM == null ||
+    !Number.isFinite(fallbackRadiusM) ||
+    fallbackRadiusM <= 0
+  ) {
+    return null
+  }
+  return {
+    areaM2: Math.PI * fallbackRadiusM ** 2,
+    perimeterM: 2 * Math.PI * fallbackRadiusM,
+    radiusM: fallbackRadiusM,
+  }
+}
+
+export function formatAreaM2(areaM2: number): string {
+  if (areaM2 >= 10_000) return `${(areaM2 / 10_000).toFixed(2)} ha`
+  return `${Math.round(areaM2).toLocaleString()} m²`
+}
+
+export function formatLengthM(lengthM: number): string {
+  return lengthM >= 1_000
+    ? `${(lengthM / 1_000).toFixed(2)} km`
+    : `${Math.round(lengthM).toLocaleString()} m`
+}

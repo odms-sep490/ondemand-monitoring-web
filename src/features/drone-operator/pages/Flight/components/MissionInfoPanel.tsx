@@ -1,5 +1,4 @@
 import { memo } from 'react'
-import type { ControlStatus } from '../inFlightTypes'
 import type { Mission } from '../../../types/omss'
 import { useRenderDiagnostics } from '../useRenderDiagnostics'
 import { useI18n } from '../../../../../shared/i18n'
@@ -7,27 +6,73 @@ import { inFlightControlMessages } from './InFlightControl.messages'
 import { GlassPanel } from './GlassPanel'
 import { FlightPlanGuide } from './FlightPlanGuide'
 
+function formatMissionTime(
+  mission: Mission,
+  locale: string,
+  labels: { date: string; timeWindow: string },
+) {
+  const dateFrom = mission.orderPreferredDateFrom
+  const dateTo = mission.orderPreferredDateTo
+  const formatDate = (value: string) => {
+    const date = new Date(`${value}T12:00:00+07:00`)
+    return Number.isNaN(date.getTime())
+      ? value
+      : new Intl.DateTimeFormat(locale, {
+          dateStyle: 'long',
+          timeZone: 'Asia/Ho_Chi_Minh',
+        }).format(date)
+  }
+  const dateRange = dateFrom
+    ? dateTo && dateTo !== dateFrom
+      ? `${formatDate(dateFrom)} – ${formatDate(dateTo)}`
+      : formatDate(dateFrom)
+    : dateTo
+      ? formatDate(dateTo)
+      : ''
+  const startTime = mission.orderPreferredTimeStart?.slice(0, 5)
+  const endTime = mission.orderPreferredTimeEnd?.slice(0, 5)
+  const timeRange =
+    startTime && endTime
+      ? `${startTime} – ${endTime}`
+      : mission.orderPreferredTimeName || ''
+
+  if (dateRange || timeRange) {
+    return [
+      dateRange ? `${labels.date}: ${dateRange}` : '',
+      timeRange ? `${labels.timeWindow}: ${timeRange}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n')
+  }
+  if (!mission.scheduledAt) return '—'
+
+  const scheduledAt = new Date(mission.scheduledAt)
+  return Number.isNaN(scheduledAt.getTime())
+    ? mission.scheduledAt
+    : new Intl.DateTimeFormat(locale, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: 'Asia/Ho_Chi_Minh',
+      }).format(scheduledAt)
+}
+
 export const MissionInfoPanel = memo(function MissionInfoPanel({
-  status,
-  progress,
   mission,
 }: {
-  status: ControlStatus | null
-  progress: number
   mission: Mission
 }) {
   useRenderDiagnostics('MissionInfo')
-  const { t } = useI18n(inFlightControlMessages)
-  const yaw =
-    typeof status?.yawDeg === 'number' && Number.isFinite(status.yawDeg)
-      ? `${Math.round(status.yawDeg)}°`
-      : '--'
-  const distance =
-    typeof mission.distanceKm === 'number' &&
-    Number.isFinite(mission.distanceKm)
-      ? `${mission.distanceKm.toFixed(1)} km`
-      : '--'
-  const routePointCount = mission.routePoints?.length ?? 0
+  const { t, locale } = useI18n(inFlightControlMessages)
+  const missionTime = formatMissionTime(mission, locale, {
+    date: t.missionInfo.date,
+    timeWindow: t.missionInfo.timeWindow,
+  })
+  const gpsPoint =
+    Number.isFinite(mission.lat) &&
+    Number.isFinite(mission.lng) &&
+    (mission.lat !== 0 || mission.lng !== 0)
+      ? `${mission.lat.toFixed(6)}, ${mission.lng.toFixed(6)}`
+      : '—'
   const routePoints = (mission.routePoints ?? [])
     .slice()
     .sort((a, b) => a.sequence - b.sequence)
@@ -59,80 +104,71 @@ export const MissionInfoPanel = memo(function MissionInfoPanel({
         [
           {
             id: 'mission',
-            label: t.missionInfo.mission,
-            value: mission.id,
+            label: t.missionInfo.missionCode,
+            value: mission.missionCode || mission.id,
             mono: false,
           },
           {
-            id: 'progress',
-            label: t.missionInfo.progress,
-            value: `${progress.toFixed(1)}%`,
+            id: 'gpsPoint',
+            label: t.missionInfo.gpsPoint,
+            value: gpsPoint,
             mono: true,
           },
           {
-            id: 'distance',
-            label: t.missionInfo.distance,
-            value: distance,
-            mono: true,
-          },
-          {
-            id: 'points',
-            label: t.missionInfo.points,
-            value: routePointCount > 0 ? `${routePointCount}` : '--',
+            id: 'location',
+            label: t.missionInfo.location,
+            value: mission.location || '—',
             mono: false,
           },
           {
-            id: 'maxAlt',
-            label: t.missionInfo.maxAlt,
-            value: `${mission.maxAltitudeM.toFixed(0)} m`,
+            id: 'requestedAltitude',
+            label: t.missionInfo.requestedAltitude,
+            value:
+              Number.isFinite(mission.maxAltitudeM) && mission.maxAltitudeM > 0
+                ? `${mission.maxAltitudeM} m`
+                : '—',
             mono: false,
           },
           {
-            id: 'heading',
-            label: t.missionInfo.heading,
-            value: yaw,
-            mono: true,
-          },
-          {
-            id: 'auto',
-            label: t.missionInfo.auto,
-            value: status?.autoPlan?.active
-              ? t.missionInfo.waypointCount(
-                  status.autoPlan.currentIndex ?? 0,
-                  status.autoPlan.total ?? routePointCount,
-                )
-              : (status?.autoPlan?.status ?? t.missionInfo.manual),
+            id: 'scheduled',
+            label: t.missionInfo.scheduled,
+            value: missionTime,
             mono: false,
           },
         ] as const
-      ).map(({ id, label, value, mono }) => (
-        <div
-          key={id}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            marginBottom: 4,
-          }}
-        >
-          <span style={{ color: '#94a3b8', fontSize: 11 }}>{label}</span>
-          <strong
+      ).map(({ id, label, value, mono }) => {
+        const isTimeWindow = id === 'scheduled'
+        return (
+          <div
+            key={id}
             style={{
-              minWidth: 0,
-              color: '#e5edf8',
-              fontSize: 12,
-              fontFamily: mono ? 'var(--font-data)' : 'var(--font-ui)',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              textAlign: 'right',
+              display: 'flex',
+              flexDirection: isTimeWindow ? 'column' : 'row',
+              alignItems: isTimeWindow ? 'stretch' : 'center',
+              justifyContent: 'space-between',
+              gap: isTimeWindow ? 4 : 12,
+              marginBottom: 4,
             }}
           >
-            {value}
-          </strong>
-        </div>
-      ))}
+            <span style={{ color: '#94a3b8', fontSize: 11 }}>{label}</span>
+            <strong
+              style={{
+                minWidth: 0,
+                color: '#e5edf8',
+                fontSize: 12,
+                fontFamily: mono ? 'var(--font-data)' : 'var(--font-ui)',
+                overflow: isTimeWindow ? 'visible' : 'hidden',
+                textOverflow: isTimeWindow ? 'clip' : 'ellipsis',
+                whiteSpace: isTimeWindow ? 'pre-line' : 'nowrap',
+                textAlign: isTimeWindow ? 'left' : 'right',
+                lineHeight: isTimeWindow ? 1.45 : undefined,
+              }}
+            >
+              {value}
+            </strong>
+          </div>
+        )
+      })}
       <FlightPlanGuide routePoints={routePoints} />
     </GlassPanel>
   )

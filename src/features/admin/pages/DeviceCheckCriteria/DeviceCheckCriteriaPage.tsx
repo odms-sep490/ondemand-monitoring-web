@@ -4,7 +4,7 @@ import {
   SafetyOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons'
-import { Button, Input, Pagination, Segmented, Switch } from 'antd'
+import { Button, Input, Segmented, Switch } from 'antd'
 import { useMemo, useState } from 'react'
 
 import { StatisticComponent } from '../../../../shared/components/antd'
@@ -22,6 +22,8 @@ import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import { useI18n } from '../../../../shared/i18n'
 import {
   deviceCheckCriteriaApi,
+  deviceCheckGroupsApi,
+  formatCriterionCode,
   groupByCategory,
   moveCriterion,
   type DeviceCheckCriterion,
@@ -30,10 +32,9 @@ import {
 } from '../../api/deviceCheckCriteriaApi'
 import { CriterionCard } from './components/CriterionCard'
 import { CriterionPanel } from './components/CriterionPanel'
+import { CriterionGroupsDialog } from './components/CriterionGroupsDialog'
 import { deviceCheckCriteriaMessages } from './DeviceCheckCriteriaPage.messages'
 import './device-check-criteria.css'
-
-const LANE_PAGE_SIZE = 5
 
 type PanelState =
   { open: false } | { open: true; criterion: DeviceCheckCriterion | null }
@@ -47,16 +48,15 @@ export function DeviceCheckCriteriaPage() {
   const [showInactive, setShowInactive] = useState(true)
   const [panel, setPanel] = useState<PanelState>({ open: false })
   const [saving, setSaving] = useState(false)
+  const [groupsOpen, setGroupsOpen] = useState(false)
   const [reordering, setReordering] = useState(false)
-  const [lanePages, setLanePages] = useState<Record<string, number>>({})
-  // Id of the last moved card: its lane jumps to the page that contains it.
-  const [followId, setFollowId] = useState<string | null>(null)
 
   const { data, loading, error, reload } = useApiQuery(
     (signal) => deviceCheckCriteriaApi.list(phase, signal),
     [phase],
   )
   const criteria = useMemo(() => data ?? [], [data])
+  const groups = useApiQuery((signal) => deviceCheckGroupsApi.list(phase, signal), [phase])
 
   const ordered = useMemo(
     () => [...criteria].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -69,34 +69,15 @@ export function DeviceCheckCriteriaPage() {
         (showInactive || c.active) &&
         (!q ||
           c.name.toLowerCase().includes(q) ||
-          c.code.toLowerCase().includes(q)),
+          formatCriterionCode(c).toLowerCase().includes(q)),
     )
   }, [ordered, search, showInactive])
   const lanes = useMemo(() => groupByCategory(visible), [visible])
   const categories = useMemo(
-    () => [...new Set(criteria.map((c) => c.category))],
-    [criteria],
+    () => [...new Set([...(groups.data ?? []), ...criteria.map((c) => c.category).filter(Boolean)])],
+    [criteria, groups.data],
   )
   const selectedId = panel.open ? panel.criterion?.id : undefined
-
-  function resetPages() {
-    setLanePages({})
-    setFollowId(null)
-  }
-
-  function lanePage(lane: { category: string; items: DeviceCheckCriterion[] }) {
-    const followIndex = followId
-      ? lane.items.findIndex((c) => c.id === followId)
-      : -1
-    const wanted =
-      followIndex >= 0
-        ? Math.floor(followIndex / LANE_PAGE_SIZE) + 1
-        : (lanePages[lane.category] ?? 1)
-    return Math.min(
-      wanted,
-      Math.max(1, Math.ceil(lane.items.length / LANE_PAGE_SIZE)),
-    )
-  }
 
   function errorText(err: unknown) {
     return err instanceof Error ? err.message : String(err)
@@ -151,7 +132,6 @@ export function DeviceCheckCriteriaPage() {
   }
 
   async function move(criterion: DeviceCheckCriterion, delta: -1 | 1) {
-    setFollowId(criterion.id)
     setReordering(true)
     try {
       await deviceCheckCriteriaApi.reorder(
@@ -174,21 +154,33 @@ export function DeviceCheckCriteriaPage() {
         title={t.title}
         subtitle={t.subtitle}
         actions={
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <Button onClick={() => setGroupsOpen(true)}>{t.groups.title}</Button>
           <Button
             type="primary"
             onClick={() => setPanel({ open: true, criterion: null })}
           >
             + {t.add}
           </Button>
+          </div>
         }
       />
+      {groupsOpen && (
+        <CriterionGroupsDialog
+          phase={phase}
+          groups={categories.filter((category) => category.toLocaleUpperCase('vi') !== 'KHÁC')}
+          criteria={criteria}
+          loading={groups.loading}
+          onClose={() => setGroupsOpen(false)}
+          onChanged={() => { groups.reload(); reload() }}
+        />
+      )}
 
       <Segmented
         className="adm-crit-tabs"
         value={phase}
         onChange={(value) => {
           setPhase(value as DeviceCheckPhase)
-          resetPages()
           setPanel({ open: false })
         }}
         options={[
@@ -236,7 +228,6 @@ export function DeviceCheckCriteriaPage() {
           aria-label={t.searchPlaceholder}
           onChange={(e) => {
             setSearch(e.target.value)
-            resetPages()
           }}
         />
         <label className="adm-crit-toggle">
@@ -245,7 +236,6 @@ export function DeviceCheckCriteriaPage() {
             checked={showInactive}
             onChange={(checked) => {
               setShowInactive(checked)
-              resetPages()
             }}
             aria-label={t.showInactive}
           />
@@ -262,11 +252,6 @@ export function DeviceCheckCriteriaPage() {
       ) : (
         <div className="adm-crit-board">
           {lanes.map((lane) => {
-            const page = lanePage(lane)
-            const pageItems = lane.items.slice(
-              (page - 1) * LANE_PAGE_SIZE,
-              page * LANE_PAGE_SIZE,
-            )
             return (
               <section
                 key={lane.category}
@@ -279,8 +264,8 @@ export function DeviceCheckCriteriaPage() {
                     {lane.items.length}
                   </span>
                 </div>
-                <div className="adm-crit-lane-list">
-                  {pageItems.map((criterion) => {
+                <div className="adm-crit-lane-list" tabIndex={0} role="group" aria-label={lane.category}>
+                  {lane.items.map((criterion) => {
                     const index = position(criterion.id)
                     return (
                       <CriterionCard
@@ -296,20 +281,7 @@ export function DeviceCheckCriteriaPage() {
                     )
                   })}
                 </div>
-                <Pagination
-                  className="adm-crit-lane-pager"
-                  size="small"
-                  simple
-                  hideOnSinglePage
-                  current={page}
-                  pageSize={LANE_PAGE_SIZE}
-                  total={lane.items.length}
-                  showSizeChanger={false}
-                  onChange={(next) => {
-                    setFollowId(null)
-                    setLanePages((prev) => ({ ...prev, [lane.category]: next }))
-                  }}
-                />
+
               </section>
             )
           })}

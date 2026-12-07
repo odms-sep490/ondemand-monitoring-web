@@ -91,9 +91,15 @@
   flex-direction: column;
   gap: 8px;
   min-height: 0;
+  max-height: min(62vh, 660px);
   margin: -2px;
   padding: 2px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.mgr-layout .adm-crit-lane-list > * {
+  flex-shrink: 0;
 }
 
 /* Ticket card */
@@ -281,10 +287,4 @@
   .mgr-layout .adm-crit-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-
-.mgr-layout .adm-crit-lane-pager {
-  flex: none;
-  display: flex;
-  justify-content: center;
 }

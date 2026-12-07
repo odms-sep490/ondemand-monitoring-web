@@ -254,6 +254,8 @@ export type OrderCreateResponse = {
   preferredDateTo: string
   preferredTimeId: string
   preferredTimeName: string
+  preferredTimeStart?: string | null
+  preferredTimeEnd?: string | null
   resultFormats?: string[] | null
   deliveryMethods?: string[] | null
   dataRetentionDays?: number | null

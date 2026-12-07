@@ -1,3 +1,4 @@
+import { StackedBarChart } from './charts/StackedBarChart'
 import type { ReactNode } from 'react'
 import { Alert, DatePicker, Skeleton } from 'antd'
 import dayjs from 'dayjs'
@@ -16,7 +17,6 @@ import { DashboardEmptyState } from './DashboardEmptyState'
 import { BarChartCard } from './charts/BarChartCard'
 import { DonutChart } from './charts/DonutChart'
 import { RadarStatusChart } from './charts/RadarStatusChart'
-import { StackedBarChart } from './charts/StackedBarChart'
 
 function getOrderStatusPoints(
   data: ManagerDashboardData,
@@ -372,3 +372,46 @@ export function AnalyticsCharts({
     </section>
   )
 }
+
+export function MissionStatusCard({
+  data,
+  available,
+}: {
+  data: ManagerDashboardData
+  available: boolean
+}) {
+  const { t, lang } = useI18n(dashboardPageMessages)
+  const analytics = t.analytics
+  const points = data.missionStatusDistribution.map(({ key, count }) => ({
+    key,
+    label: analytics.statusLabels[key] ?? statusLabel(key),
+    value: count,
+  }))
+
+  return (
+    <CardComponent
+      title={analytics.missionStatusTitle}
+      extra={
+        <a className="mgr-card-link" href={managerHref({ screen: 'missions' })}>
+          {lang === 'vi' ? 'Xem nhiệm vụ' : 'View missions'}
+        </a>
+      }
+    >
+      {available ? (
+        <DonutChart
+          points={points}
+          centerCaption={lang === 'vi' ? 'nhiệm vụ' : 'missions'}
+          empty={analytics.missionStatusEmpty}
+          ariaLabel={(total) => `${analytics.missionStatusTitle}: ${analytics.totalAria(total)}`}
+        />
+      ) : (
+        <DashboardEmptyState
+          variant="NO_DATA"
+          title={analytics.unavailable}
+          className="mgr-chart-empty"
+        />
+      )}
+    </CardComponent>
+  )
+}
+

@@ -48,26 +48,11 @@ export const rotationControls: {
 
 export const mediaCaptureControls: {
   command: FlightCommand
-  labelKey: keyof ControlsText
+  labelKey: 'photo' | 'video'
   icon: IconName
 }[] = [
   { command: 'photo', labelKey: 'photo', icon: 'photo' },
   { command: 'video_toggle', labelKey: 'video', icon: 'video' },
-]
-
-export const moreToolControls: {
-  command: FlightCommand
-  labelKey: keyof ControlsText
-  icon: IconName
-}[] = [
-  { command: 'camera_front', labelKey: 'camera', icon: 'camera' },
-  { command: 'lidar_monitor_toggle', labelKey: 'lidar', icon: 'radar' },
-  {
-    command: 'telemetry_monitor_toggle',
-    labelKey: 'telemetry',
-    icon: 'activity',
-  },
-  { command: 'safety_toggle', labelKey: 'safety', icon: 'shield' },
 ]
 
 export const weatherControls: {

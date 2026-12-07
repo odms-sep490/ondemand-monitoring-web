@@ -294,6 +294,12 @@ export const maintenanceWorkflowApi = {
       { query: { includeAll: String(includeAll) }, signal },
     ),
 
+  setOfficeMaintenance: (userId: string, assigned: boolean) =>
+    apiRequest<void>(
+      `/api/maintenance-tickets/qualified-technicals/${encodeURIComponent(userId)}?assigned=${assigned}`,
+      { method: 'PUT' },
+    ),
+
   listQualifiedTechnicals: (signal?: AbortSignal) =>
     apiRequest<QualifiedTechnicalOption[]>(
       '/api/maintenance-tickets/qualified-technicals',

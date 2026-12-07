@@ -1,3 +1,4 @@
+import { coverageRadiusMeters } from '../../../shared/lib/coverageArea'
 import { ApiError, apiRequest } from '../../../shared/api/httpClient'
 import { readOrderChecklistSnapshot } from '../lib/orderChecklistSnapshot'
 import type {
@@ -114,14 +115,19 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
     preferredDateFrom: order.preferredDateFrom,
     preferredDateTo: order.preferredDateTo,
     preferredTimeName: order.preferredTimeName,
-    preferredWindow: order.preferredTimeName || null,
+    preferredWindow: order.preferredTimeStart && order.preferredTimeEnd
+      ? [
+          /\d{1,2}:\d{2}/.test(order.preferredTimeName ?? '') ? '' : order.preferredTimeName,
+          `${order.preferredTimeStart.slice(0, 5)}–${order.preferredTimeEnd.slice(0, 5)}`,
+        ].filter(Boolean).join(' · ')
+      : order.preferredTimeName || null,
     submittedAt: order.createdAt,
     addressText: order.address || null,
     center:
       order.latitude != null && order.longitude != null
         ? { lat: order.latitude, lon: order.longitude }
         : null,
-    radiusM: order.radiusM ?? radiusFromDeliverables(order),
+    radiusM: coverageRadiusMeters(order.coverageArea, order.radiusM ?? radiusFromDeliverables(order)),
     coverageArea: order.coverageArea ?? null,
     nearestBase: null,
     mediaRequirements:

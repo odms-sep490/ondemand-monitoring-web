@@ -38,7 +38,7 @@ export const createOrderPageMessages = defineMessages({
       locationUnconfirmed:
         'Xác nhận lại vị trí để đồng bộ địa chỉ, tọa độ và điểm trên bản đồ.',
       outsideZone:
-        'Hiện chỉ phục vụ trong khu vực TP.HCM. Vui lòng chọn lại điểm trong vùng phục vụ.',
+        'Vui lòng chọn lại điểm trong vùng hoạt động.',
       blockedZone: (zoneNames: string) =>
         `Vùng giám sát chạm vùng cấm: ${zoneNames}. Vui lòng chọn điểm hoặc giảm bán kính.`,
       serviceId: 'Chọn dịch vụ giám sát.',
@@ -50,6 +50,7 @@ export const createOrderPageMessages = defineMessages({
       preferredDateTo: 'Chọn ngày kết thúc.',
       preferredDateOrder: 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.',
       preferredTimeId: 'Chọn khung giờ.',
+      customTimeWindow: 'Nhập giờ bắt đầu và giờ kết thúc muộn hơn.',
       deliverableTypeId: 'Chọn kết quả bàn giao.',
       resultFormats: 'Chọn ít nhất một định dạng kết quả.',
       deliveryMethods: 'Chọn ít nhất một phương thức nhận kết quả.',
@@ -119,7 +120,7 @@ export const createOrderPageMessages = defineMessages({
       locationUnconfirmed:
         'Confirm this location so the address, coordinates, and map point stay in sync.',
       outsideZone:
-        'Service is currently limited to Ho Chi Minh City. Please pick a point inside the service area.',
+        'Please pick a point inside an operating area.',
       blockedZone: (zoneNames: string) =>
         `The monitoring area touches a no-fly zone: ${zoneNames}. Please pick another point or reduce the radius.`,
       serviceId: 'Select a monitoring service.',
@@ -131,6 +132,7 @@ export const createOrderPageMessages = defineMessages({
       preferredDateTo: 'Select an end date.',
       preferredDateOrder: 'End date must be on or after the start date.',
       preferredTimeId: 'Select a time window.',
+      customTimeWindow: 'Enter a start time and a later end time.',
       deliverableTypeId: 'Select a deliverable.',
       resultFormats: 'Select at least one result format.',
       deliveryMethods: 'Select at least one delivery method.',

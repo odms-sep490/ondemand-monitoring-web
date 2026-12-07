@@ -72,12 +72,15 @@ export function hcmcServicePolygonLatLngs() {
 
 /** Checks the whole drawn boundary, including edges crossing a concave service boundary. */
 export function isCoverageInsideHcmcServiceArea(area: { coordinates: number[][][] } | null) {
+  return isCoverageInsideBoundary(area, HCMC_SERVICE_POLYGON)
+}
+
+function isCoverageInsideBoundary(area: { coordinates: number[][][] } | null, boundary: GpsPoint[]) {
   const ring = area?.coordinates[0]
   if (!ring || ring.length < 4) return false
-  const boundary = HCMC_SERVICE_POLYGON
   const cross = (ax: number, ay: number, bx: number, by: number) => ax * by - ay * bx
   const covered = (x: number, y: number) => {
-    if (isInsideHcmcServiceArea({ longitude: x, latitude: y })) return true
+    if (isPointInPolygon({ longitude: x, latitude: y }, boundary)) return true
     return boundary.some((a, i) => {
       const b = boundary[(i + 1) % boundary.length]
       return Math.abs(cross(x - a.longitude, y - a.latitude, b.longitude - a.longitude, b.latitude - a.latitude)) < 1e-10 &&
@@ -106,4 +109,28 @@ export function isCoverageInsideHcmcServiceArea(area: { coordinates: number[][][
       return covered(a[0] + dx * t, a[1] + dy * t)
     })
   })
+}
+
+let operatingBoundaries: GpsPoint[][] = [HCMC_SERVICE_POLYGON]
+
+export function setOperatingBoundaries(areas: { geometry: { coordinates: number[][][] } }[]) {
+  operatingBoundaries = areas.map(({ geometry }) =>
+    geometry.coordinates[0].map(([longitude, latitude]) => ({ longitude, latitude })),
+  )
+}
+
+export function isInsideOperatingArea(point: GpsPoint) {
+  return operatingBoundaries.some((boundary) => isLocationInsideCoverageArea(point, {
+    coordinates: [[...boundary, boundary[0]].map(({ longitude, latitude }) => [longitude, latitude])],
+  }))
+}
+
+export function isCoverageInsideOperatingArea(area: { coordinates: number[][][] } | null) {
+  return operatingBoundaries.some((boundary) => isCoverageInsideBoundary(area, boundary))
+}
+
+export function operatingAreaPolygonLatLngs(): [number, number][][][] {
+  return operatingBoundaries.map((boundary) => [
+    boundary.map(({ latitude, longitude }) => [latitude, longitude]),
+  ])
 }

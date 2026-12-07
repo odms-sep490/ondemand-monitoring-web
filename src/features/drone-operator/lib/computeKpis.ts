@@ -3,17 +3,17 @@ import type { OperatorMission, OperatorProfile } from '../types/mission'
 
 export type OperatorKpis = {
   pendingCount: number
-  pendingDeadlineLabel: string | null
-  todayCount: number
-  todayFlyingCount: number
-  upcomingWeekCount: number
+  upcomingCount: number
+  activeCount: number
+  completedCount: number
   certDaysLeft: number
   certExpiryLabel: string
 }
 
-function dateKey(d: Date): string {
-  return d.toISOString().slice(0, 10)
-}
+const ACTIVE_STATUSES = new Set([
+  'IN_FLIGHT', 'IN_PROGRESS', 'RETURNING', 'POSTFLIGHT_CHECKING',
+  'AWAITING_REVIEW', 'PENDING_REVIEW',
+])
 
 function toDdMm(dateStr: string): string {
   const [, m, d] = dateStr.split('-')
@@ -28,13 +28,9 @@ export function computeKpis(
   const pending = missionsByTab(missions, 'pending', now)
   const upcoming = missionsByTab(missions, 'upcoming', now)
 
-  const todayStr = dateKey(now)
-  const today = upcoming.filter((m) => m.date === todayStr)
-  const todayFlying = today.filter((m) => m.status === 'IN_FLIGHT')
-
-  const earliestPending = [...pending].sort((a, b) =>
-    a.date.localeCompare(b.date),
-  )[0]
+  const activeCount = upcoming.filter((mission) =>
+    ACTIVE_STATUSES.has(mission.backendStatus ?? mission.status),
+  ).length
 
   const certExpiry = profile.certExpiry
     ? new Date(`${profile.certExpiry}T00:00:00+07:00`)
@@ -49,10 +45,11 @@ export function computeKpis(
 
   return {
     pendingCount: pending.length,
-    pendingDeadlineLabel: earliestPending ? toDdMm(earliestPending.date) : null,
-    todayCount: today.length,
-    todayFlyingCount: todayFlying.length,
-    upcomingWeekCount: upcoming.length,
+    upcomingCount: upcoming.length - activeCount,
+    activeCount,
+    completedCount: missions.filter((mission) =>
+      (mission.backendStatus ?? mission.status) === 'COMPLETED',
+    ).length,
     certDaysLeft,
     certExpiryLabel: profile.certExpiry ? toDdMm(profile.certExpiry) : '—',
   }

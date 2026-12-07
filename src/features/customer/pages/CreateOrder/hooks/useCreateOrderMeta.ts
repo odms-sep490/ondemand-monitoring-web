@@ -65,7 +65,7 @@ export function useCreateOrderMeta(
         ? current.serviceId
         : '',
       // The customer picks the time window themselves (step 4 asks for it). Only a saved id that no longer exists is cleared.
-      preferredTimeId: base.data!.times.some((time) => time.id === current.preferredTimeId)
+      preferredTimeId: current.preferredTimeId === 'CUSTOM' || base.data!.times.some((time) => time.id === current.preferredTimeId)
         ? current.preferredTimeId
         : '',
     }))

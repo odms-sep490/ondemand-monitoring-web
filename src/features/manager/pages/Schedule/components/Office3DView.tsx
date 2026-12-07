@@ -16,9 +16,8 @@ import {
   AimOutlined,
   CompressOutlined,
   SendOutlined,
-  SettingOutlined,
 } from '@ant-design/icons'
-import { Alert, Button, Empty, Select, Skeleton, Tag, Tooltip } from 'antd'
+import { Alert, Button, Empty, Modal, Select, Skeleton, Tag, Tooltip } from 'antd'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js'
@@ -32,7 +31,6 @@ import type { MissionStatus } from '../../../../../shared/types/domain'
 import { getVisibleMissionStaffAssignments } from '../../../lib/missionStaffAssignments'
 import { StaffMissionActivity } from './StaffMissionActivity'
 import { OfficeMissionAssignmentPanel } from './OfficeMissionAssignmentPanel'
-import { OfficeTechnicalRoleModal } from './OfficeTechnicalRoleModal'
 import { resolveOfficeArea } from './officeBusiness'
 import { maintenanceWorkflowApi } from '../../../../maintenance-workflow/api/maintenanceWorkflowApi'
 import type { QualifiedTechnicalOption } from '../../../../maintenance-workflow/types'
@@ -1380,6 +1378,7 @@ function collectPeople(
   const people = new Map<string, OfficePerson>()
 
   for (const member of staff) {
+    if (member.email === 'seed.system.operator@odms.local') continue
     const roles = ['STAFF']
     if (qualifiedTechnicalIds?.has(member.id)) {
       roles.push('TECHNICAL')
@@ -1426,6 +1425,7 @@ function collectPeople(
 
     for (const assignment of assignments) {
       if (!assignment.staffId || !assignment.staffName?.trim()) continue
+      if (assignment.staffEmail === 'seed.system.operator@odms.local') continue
       const person = people.get(assignment.staffId) ?? {
         id: assignment.staffId,
         name: assignment.staffName.trim(),
@@ -1434,7 +1434,11 @@ function collectPeople(
         isManager: false,
         missions: [],
       }
-      if (!person.roles.includes(assignment.assignedRole)) {
+      if (
+        assignment.assignedRole !== 'TECHNICAL' &&
+        assignment.assignedRole !== 'MAINTAINER' &&
+        !person.roles.includes(assignment.assignedRole)
+      ) {
         person.roles.push(assignment.assignedRole)
       }
       if (!person.missions.some((item) => item.id === mission.id)) {
@@ -1573,21 +1577,19 @@ export function Office3DView({
   const [teamRailVisible, setTeamRailVisible] = useState(true)
   const [department, setDepartment] = useState<'all' | 'flight' | 'technical' | 'management' | 'shared'>('all')
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const [technicalModalOpen, setTechnicalModalOpen] = useState(false)
   const [qualifiedTechnicals, setQualifiedTechnicals] = useState<QualifiedTechnicalOption[]>([])
-  const [qualifiedLoading, setQualifiedLoading] = useState(false)
+  const [maintenanceOpen, setMaintenanceOpen] = useState(false)
+  const [maintenanceBusy, setMaintenanceBusy] = useState<string | null>(null)
+  const [maintenanceError, setMaintenanceError] = useState(false)
   const animationsPausedRef = useRef(animationsPaused)
   const followPersonIdRef = useRef(followPersonId)
 
   const refreshQualifiedTechnicals = useCallback(async () => {
-    setQualifiedLoading(true)
     try {
       const list = await maintenanceWorkflowApi.listQualifiedTechnicals()
       setQualifiedTechnicals(list)
     } catch {
       // Keep office usable even if maintenance technicals endpoint is temporarily unavailable.
-    } finally {
-      setQualifiedLoading(false)
     }
   }, [])
 
@@ -2215,26 +2217,9 @@ export function Office3DView({
                   <h3>{copy.people}</h3>
                 </div>
                 <div className="mgr-office-rail-title-actions">
-                  <Tooltip
-                    title={
-                      isEnglish
-                        ? 'Assign or remove Maintenance Technical role anytime without waiting for a mission'
-                        : 'Gán hoặc gỡ vai trò Kỹ thuật bảo trì bất cứ lúc nào, không cần đợi mission'
-                    }
-                  >
-                    <Button
-                      type="primary"
-                      size="small"
-                      className="mgr-office-tech-btn"
-                      icon={<SettingOutlined />}
-                      onClick={() => {
-                        setTechnicalModalOpen(true)
-                        void refreshQualifiedTechnicals()
-                      }}
-                    >
-                      {isEnglish ? 'Assign Technical' : 'Gán Kỹ thuật'}
-                    </Button>
-                  </Tooltip>
+                  <Button size="small" onClick={() => setMaintenanceOpen(true)}>
+                    {isEnglish ? 'Assign maintenance' : 'Gán Bảo trì'}
+                  </Button>
                   <Tag>{people.length}</Tag>
                 </div>
               </div>
@@ -2307,18 +2292,40 @@ export function Office3DView({
           )}
         </aside>}
       </div>
-      <OfficeTechnicalRoleModal
-        open={technicalModalOpen}
-        onClose={() => setTechnicalModalOpen(false)}
-        staff={staff}
-        qualifiedTechnicals={qualifiedTechnicals}
-        loading={qualifiedLoading}
-        lang={locale}
-        onChanged={async () => {
-          await refreshQualifiedTechnicals()
-          onAssignmentChanged?.()
-        }}
-      />
+      <Modal
+        open={maintenanceOpen}
+        title={isEnglish ? 'Assign maintenance' : 'Phân công Bảo trì'}
+        footer={null}
+        onCancel={() => setMaintenanceOpen(false)}
+      >
+        {maintenanceError && <Alert type="error" message={isEnglish ? 'Could not update assignment.' : 'Không thể cập nhật phân công.'} />}
+        {staff.filter((member) => member.email !== 'seed.system.operator@odms.local').map((member) => {
+          const assigned = qualifiedTechnicalIds.has(member.id)
+          return (
+            <div key={member.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 0' }}>
+              <span>{member.fullName} {assigned && <Tag color="green">{isEnglish ? 'Maintenance' : 'Bảo trì'}</Tag>}</span>
+              <Button
+                loading={maintenanceBusy === member.id}
+                disabled={maintenanceBusy !== null}
+                onClick={async () => {
+                  setMaintenanceBusy(member.id)
+                  setMaintenanceError(false)
+                  try {
+                    await maintenanceWorkflowApi.setOfficeMaintenance(member.id, !assigned)
+                    await refreshQualifiedTechnicals()
+                  } catch {
+                    setMaintenanceError(true)
+                  } finally {
+                    setMaintenanceBusy(null)
+                  }
+                }}
+              >
+                {assigned ? (isEnglish ? 'Remove' : 'Gỡ vai trò') : (isEnglish ? 'Assign' : 'Gán Bảo trì')}
+              </Button>
+            </div>
+          )
+        })}
+      </Modal>
     </section>
   )
 }

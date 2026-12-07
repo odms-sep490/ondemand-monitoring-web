@@ -120,7 +120,7 @@ describe('MissionListTable', () => {
       />,
     )
 
-    expect(screen.getByText('Chờ xác nhận')).toBeInTheDocument()
+    expect(screen.getByText('Chờ đội bay')).toBeInTheDocument()
     expect(screen.queryByText('PENDING_CONFIRMATION')).not.toBeInTheDocument()
   })
 
@@ -170,7 +170,7 @@ describe('MissionListTable', () => {
       />,
     )
 
-    const request = screen.getByText('Yêu cầu đổi drone')
+    const request = screen.getByText('Chờ cấp thiết bị thay thế')
     expect(request.tagName).toBe('SPAN')
     expect(request).toHaveStyle({ color: 'var(--red-fg)' })
     expect(screen.queryByText('Đã đổi drone')).toBeNull()

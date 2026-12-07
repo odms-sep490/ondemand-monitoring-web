@@ -113,7 +113,7 @@ export const pricingMessages = defineMessages({
     loadingQuote: 'Đang tải báo giá...',
 
     breakdownAria: 'Chi tiết giá hệ thống',
-    breakdownTitle: (count: number) => `Chi tiết giá hệ t , I need internet.hống · ${count} dòng`,
+    breakdownTitle: (count: number) => `Chi tiết giá hệ thống · ${count} dòng`,
     breakdownFallbackName: 'Nội dung',
     breakdownOrderLevel: 'Theo đơn hàng',
 

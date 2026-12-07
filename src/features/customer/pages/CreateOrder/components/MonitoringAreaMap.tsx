@@ -12,7 +12,7 @@ import 'leaflet/dist/leaflet.css'
 
 import {
   HCMC_SERVICE_CENTER,
-  hcmcServicePolygonLatLngs,
+  operatingAreaPolygonLatLngs,
 } from '../../../../../shared/lib/serviceArea'
 import type {
   CoverageAreaGeometry,
@@ -273,8 +273,7 @@ export function MonitoringAreaMap(props: Props) {
 
     street.addTo(instance)
     baseLayers.current = { street, satellite }
-    L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(instance)
-    L.polygon(hcmcServicePolygonLatLngs(), {
+    L.polygon(operatingAreaPolygonLatLngs(), {
       color: '#16a34a',
       fillColor: '#22c55e',
       fillOpacity: 0.035,

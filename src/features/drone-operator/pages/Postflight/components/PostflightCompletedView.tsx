@@ -18,7 +18,6 @@ import { formatMetric } from '../postflightHelpers'
 import { postflightResultLabel, postflightResultMessage } from '../postflightResultPresentation'
 import { getUploadMediaTypeLabel, getUploadMediaStatusLabel } from '../../UploadMedia/uploadMediaHelpers'
 import './PostflightCompletedView.css'
-import { MissionQualityPanel } from '../../../../media/components/MissionQualityPanel'
 
 export type DevicePostflightResult = {
   id: string
@@ -59,6 +58,12 @@ export function PostflightCompletedView({
   const reviewTabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   const mission = review.data?.mission
+  const weatherLocation = [
+    mission?.address?.trim(),
+    mission && typeof mission.latitude === 'number' && typeof mission.longitude === 'number'
+      ? `GPS ${mission.latitude.toFixed(6)}, ${mission.longitude.toFixed(6)}`
+      : null,
+  ].filter(Boolean).join(' · ') || t.reviewNoLocation
   const sourceMissionId = mission?.inspectionSourceMissionId
   const sourceAccess = useApiQuery(async () => sourceMissionId ? {
     missionId: sourceMissionId,
@@ -472,16 +477,6 @@ export function PostflightCompletedView({
             <p>{t.reviewSubtitle}</p>
           </div>
           <div className="postflight-review-status-stack">
-            {deviceChecks.map(({ id, label, check }) => (
-              <button type="button" key={id}
-                className={`postflight-device-result postflight-review-status ${!check?.completedAt ? '' : check.overallOk ? 'is-pass' : 'is-warning'}`}
-                onClick={() => {
-                  setActiveReviewTab('postflight')
-                  reviewTabRefs.current[3]?.focus()
-                }}>
-                {label} · {check?.completedAt ? (check.overallOk ? t.reviewPass : t.reviewFail) : t.reviewTabNoData}
-              </button>
-            ))}
             {isSubmitted && (
               <span className="postflight-review-manager-status" role="status">
                 {inspectorApproved || submittedLocally ? t.reviewApproved : t.reviewSent}
@@ -502,7 +497,6 @@ export function PostflightCompletedView({
         {actionError && <div className="postflight-error" role="alert">{actionError}</div>}
 
         <div className="postflight-review-workspace">
-          <MissionQualityPanel missionId={missionId} />
           <div className="postflight-review-tabs" role="tablist" aria-label={t.reviewTabsLabel}>
             {reviewTabs.map((tab, index) => (
               <button
@@ -571,7 +565,19 @@ export function PostflightCompletedView({
                   {sectionLoadErrors?.preflight ? t.reviewPreflightLoadFailed : t.reviewNoPreflight}
                 </ReviewEmpty>
               ) : (
-                <>
+                <div className="postflight-device-results">
+                  <details>
+                    <summary>
+                      <strong>
+                        {deviceChecks.find(({ id }) => id === (preflight.deviceId ?? deviceId))?.label ?? t.reviewPreflight}
+                      </strong>
+                      {(preflight.status === 'PASSED' || preflight.status === 'FAILED') && (
+                        <ResultBadge
+                          label={preflight.status === 'PASSED' ? t.reviewPass : t.reviewFail}
+                          tone={preflight.status === 'PASSED' ? 'pass' : 'fail'}
+                        />
+                      )}
+                    </summary>
                   {(preflight.completedAt || preflight.startedAt) && (
                     <ReviewTimestamp
                       value={formatDate(preflight.completedAt ?? preflight.startedAt ?? '', lang)}
@@ -589,7 +595,8 @@ export function PostflightCompletedView({
                       />
                     ))}
                   </ResultList>
-                </>
+                  </details>
+                </div>
               )}
             </ReviewSection>
           </div>
@@ -622,6 +629,7 @@ export function PostflightCompletedView({
                     <WeatherMetric label={t.reviewVisibility} value={`${currentWeather.visibilityKm.toFixed(1)} km`} />
                     <WeatherMetric label={t.reviewTemperature} value={`${currentWeather.temperatureC.toFixed(1)} °C`} />
                     <WeatherMetric label={t.reviewHumidity} value={`${currentWeather.humidityPercent}%`} />
+                    <WeatherMetric label={t.reviewWeatherLocation} value={weatherLocation} wide />
                   </div>
                   {!currentWeather.safeToFly &&
                     currentWeather.advisories.length > 0 && (
@@ -935,9 +943,9 @@ function ResultBadge({
   return <span className={`postflight-review-badge is-${tone}`}>{label}</span>
 }
 
-function WeatherMetric({ label, value }: { label: string; value: string }) {
+function WeatherMetric({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
   return (
-    <div className="postflight-review-weather-metric">
+    <div className={`postflight-review-weather-metric${wide ? ' is-wide' : ''}`}>
       <span>{label}</span>
       <strong>{value}</strong>
     </div>

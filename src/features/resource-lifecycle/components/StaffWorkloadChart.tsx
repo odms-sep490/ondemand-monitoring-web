@@ -94,7 +94,6 @@ function periodSeconds(s: StaffWorkloadResponse, period: Period): number {
   return (s.monthlyActualSeconds ?? 0) + (s.monthlyEstimatedSeconds ?? 0)
 }
 
-const round1 = (n: number) => Math.round(n * 10) / 10
 
 type StaffRow = {
   id: string
@@ -613,20 +612,11 @@ export function StaffWorkloadChart({
                     periodLimitHours(selected.rules, 'MONTH'),
                   )}
                 </Descriptions.Item>
-                <Descriptions.Item label="Đã làm thực tế (tuần)">
-                  {round1((selected.source.weeklyActualSeconds ?? 0) / 3600)} giờ
-                </Descriptions.Item>
-                <Descriptions.Item label="Dự kiến theo lịch (tuần)">
-                  {round1((selected.source.weeklyEstimatedSeconds ?? 0) / 3600)} giờ
-                </Descriptions.Item>
-                <Descriptions.Item label="Nghỉ trước ca kế tiếp">
-                  {selected.source.restSecondsBeforeNextMission == null
-                    ? 'Chưa có ca kế tiếp'
-                    : `${round1(selected.source.restSecondsBeforeNextMission / 3600)} giờ`}
-                </Descriptions.Item>
-                <Descriptions.Item label="Chính sách áp dụng" span={3}>
-                  {selected.source.activePolicyName ?? 'Chưa có'}
-                </Descriptions.Item>
+                {selected.source.activePolicyName ? (
+                  <Descriptions.Item label="Chính sách áp dụng" span={3}>
+                    {selected.source.activePolicyName}
+                  </Descriptions.Item>
+                ) : null}
               </Descriptions>
             </Card>
           )}

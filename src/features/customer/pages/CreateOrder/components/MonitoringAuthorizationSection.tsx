@@ -202,7 +202,9 @@ export function MonitoringAuthorizationSection({
           {t.relationship} <span aria-hidden="true">*</span>
         </legend>
         <div className="co-authz-relationships">
-          {MONITORING_RELATIONSHIPS.map((relationship) => (
+          {(form.monitoringRelationship === 'MANAGER_OR_SUPERVISOR'
+            ? [...MONITORING_RELATIONSHIPS, form.monitoringRelationship] as const
+            : MONITORING_RELATIONSHIPS).map((relationship) => (
             <Radio
               key={relationship}
               name="monitoring-relationship"
@@ -355,7 +357,6 @@ export function MonitoringAuthorizationSection({
           {errors.monitoringAuthorizationConfirmed}
         </div>
       ) : null}
-      <p className="co-authz-note">{t.note}</p>
       {footer}
 
       <Modal

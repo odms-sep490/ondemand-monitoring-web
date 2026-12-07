@@ -205,8 +205,8 @@ export function parseAgentAction(raw: unknown): AgentAction | null {
         value.altitudeM <= 120
           ? Math.round(value.altitudeM)
           : undefined
-      const relationship = MONITORING_RELATIONSHIPS.includes(
-        value.relationship as MonitoringRelationship,
+      const relationship = MONITORING_RELATIONSHIPS.some(
+        (relationship) => relationship === value.relationship,
       )
         ? (value.relationship as MonitoringRelationship)
         : undefined

@@ -7,8 +7,7 @@ export const orderAreaCheckMessages = defineMessages({
     resultTitle: 'Kết quả kiểm tra khu vực',
     checking: 'Đang kiểm tra…',
     recheck: 'Kiểm tra lại',
-    missingCoords: 'Đơn chưa có đủ tọa độ hoặc bán kính để kiểm tra vùng.',
-    loadFailed: 'Không tải được kết quả kiểm tra vùng. Vui lòng thử lại.',
+    missingCoords: 'Đơn chưa có đủ tọa độ hoặc ranh giới vùng giám sát để kiểm tra vùng.',
     analyzing: 'Đang phân tích vùng giám sát…',
   },
   en: {
@@ -18,8 +17,7 @@ export const orderAreaCheckMessages = defineMessages({
     checking: 'Checking…',
     recheck: 'Check again',
     missingCoords:
-      'The order does not have enough coordinates or radius to check the area.',
-    loadFailed: 'Could not load the area check result. Please try again.',
+      'The order does not have the coordinates or monitoring boundary needed to check the area.',
     analyzing: 'Analyzing the monitoring area…',
   },
 })

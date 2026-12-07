@@ -2,18 +2,12 @@ import type { ReactElement } from 'react'
 import { toolbarGroupStyle, buttonStyle } from './flightControlStyles'
 import { Icon } from './Icon'
 import { useI18n } from '../../../../../shared/i18n'
-import { GlassPanel } from './GlassPanel'
-import {
-  mediaCaptureControls,
-  moreToolControls,
-  weatherControls,
-} from './flightControlItems'
+import { mediaCaptureControls } from './flightControlItems'
 import { inFlightControlMessages } from './InFlightControl.messages'
-import type { FlightCommand, IconName, WeatherPreset } from '../inFlightTypes'
+import type { FlightCommand, IconName } from '../inFlightTypes'
 
 export function FlightControlTools({
   busyCommand,
-  canFly,
   onFinishFlight,
   commandDisabled,
   finishFlightBusy,
@@ -22,15 +16,11 @@ export function FlightControlTools({
   missionFailureRequested,
   canFinishFlight,
   finishFlightBlockedReason,
-  onToggleMore,
-  moreOpen,
   controlButton,
-  onWeatherPreset,
 }: {
   onReviewMedia?: (() => void) | undefined
   busyCommand: FlightCommand | null
   onReferenceCapture?: (() => void) | undefined
-  canFly: boolean
   referenceBusy?: boolean | undefined
   onFinishFlight: (() => void) | undefined
   commandDisabled: (command: FlightCommand) => boolean
@@ -43,8 +33,6 @@ export function FlightControlTools({
   onCommand?: (command: FlightCommand) => void
   thermalEnabled?: boolean
   thermalLabel?: string
-  onToggleMore: () => void
-  moreOpen: boolean
   controlButton: (item: {
     command: FlightCommand
     labelKey:
@@ -55,7 +43,6 @@ export function FlightControlTools({
       | 'right'
       | 'land'
       | 'photo'
-      | 'telemetry'
       | 'autoPlan'
       | 'eStop'
       | 'ascend'
@@ -64,14 +51,11 @@ export function FlightControlTools({
       | 'yawRight'
       | 'speedDown'
       | 'speedUp'
-      | 'camera'
       | 'video'
       | 'lidar'
-      | 'safety'
     icon: IconName
     tone?: 'danger' | 'amber' | undefined
   }) => ReactElement
-  onWeatherPreset: (preset: WeatherPreset) => void
 }) {
   const { t } = useI18n(inFlightControlMessages)
   return (
@@ -79,7 +63,6 @@ export function FlightControlTools({
       style={{
         ...toolbarGroupStyle,
         alignContent: 'center',
-        position: 'relative',
       }}
     >
       <div
@@ -160,59 +143,6 @@ export function FlightControlTools({
           </span>
         </button>
       )}
-      <button
-        onClick={onToggleMore}
-        disabled={busyCommand !== null}
-        style={buttonStyle()}
-        title={t.toolbar.moreControls}
-      >
-        <Icon name="chevronRight" size={14} />
-        <span>{t.toolbar.more}</span>
-      </button>
-      {moreOpen && (
-        <GlassPanel
-          style={{
-            position: 'absolute',
-            right: 0,
-            bottom: 'calc(100% + 8px)',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, 54px)',
-            gap: 5,
-            padding: 6,
-            zIndex: 10,
-          }}
-        >
-          {moreToolControls.map(controlButton)}
-        </GlassPanel>
-      )}
-      <div
-        style={{
-          width: '100%',
-          marginTop: 6,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(6, minmax(42px, 1fr))',
-          gap: 4,
-        }}
-      >
-        {weatherControls.map((item) => (
-          <button
-            key={item.preset}
-            onClick={() => onWeatherPreset(item.preset)}
-            disabled={!canFly || busyCommand !== null}
-            style={{
-              ...buttonStyle(item.tone),
-              width: 'auto',
-              height: 28,
-              minWidth: 0,
-              fontSize: 7,
-            }}
-            title={t.toolbar.weatherTitle(t.weather[item.labelKey])}
-          >
-            <Icon name="thermometer" size={11} />
-            <span>{t.weather[item.labelKey]}</span>
-          </button>
-        ))}
-      </div>
     </div>
   )
 }

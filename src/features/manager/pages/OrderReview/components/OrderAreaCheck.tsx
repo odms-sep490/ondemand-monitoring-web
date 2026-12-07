@@ -9,6 +9,7 @@ import { areaReviewFromOrder } from '../areaHelpers'
 import { useCachedAreaAssessment } from '../useCachedAreaAssessment'
 import { AreaReviewDialog } from './AreaReviewDialog'
 import { AreaAssessmentBody } from './AreaAssessmentBody'
+import { ManagerAreaReview } from './ManagerAreaReview'
 import { useI18n } from '../../../../../shared/i18n'
 import { orderAreaCheckMessages } from './OrderAreaCheck.messages'
 
@@ -47,6 +48,7 @@ export function OrderAreaCheck({
     longitude,
     radiusM,
     altitudeM,
+    coverageArea: order.coverageArea,
   })
 
   const data = assessment.data
@@ -74,7 +76,7 @@ export function OrderAreaCheck({
               </span>
               {ta.resultTitle}
             </span>
-            {order.status === 'UNDER_REVIEW' ? (
+            {order.status === 'UNDER_REVIEW' && assessment.canCheck ? (
               <button
                 type="button"
                 className={`odm-or-area-refresh${assessment.loading ? ' is-loading' : ''}`}
@@ -93,12 +95,8 @@ export function OrderAreaCheck({
             aria-label={ta.resultTitle}
             tabIndex={0}
           >
-            {!resolved || radiusM <= 0 ? (
+            {!assessment.canCheck ? (
               <p className="odm-or-empty">{ta.missingCoords}</p>
-            ) : assessment.error ? (
-              <p className="odm-or-area-error" role="alert">
-                {ta.loadFailed}
-              </p>
             ) : assessment.loading && !data ? (
               <p className="odm-or-empty">{ta.analyzing}</p>
             ) : data ? (
@@ -106,11 +104,13 @@ export function OrderAreaCheck({
                 data={data}
                 hasMinistryViolations={hasMinistryViolations}
                 ministryViolatedZones={ministryViolatedZones}
-                order={order}
-                review={review}
-                setReviewOpen={setReviewOpen}
               />
             ) : null}
+            <ManagerAreaReview
+              order={order}
+              review={review}
+              onEdit={() => setReviewOpen(true)}
+            />
           </div>
         </section>
       </div>

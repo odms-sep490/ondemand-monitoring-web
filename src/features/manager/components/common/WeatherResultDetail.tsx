@@ -11,15 +11,25 @@ import {
 export function WeatherResultDetail({
   weather,
   locale,
+  location,
 }: {
   weather: WeatherPreflightCheckResponse | null
   locale: 'vi-VN' | 'en-US'
+  location?: string | null
 }) {
   const { t } = useI18n(detailPanelsMessages)
   if (!weather) {
-    return (
-      <div className="odm-or-empty">{t.noWeather}</div>
-    )
+    return location ? (
+      <div className="odm-or-detail-stack">
+        <dl className="odm-or-kv compact">
+          <div className="mgr-check-weather-location">
+            <dt>{t.location}</dt>
+            <dd>{location}</dd>
+          </div>
+        </dl>
+        <div className="odm-or-empty">{t.noWeather}</div>
+      </div>
+    ) : <div className="odm-or-empty">{t.noWeather}</div>
   }
   return (
     <div
@@ -39,6 +49,12 @@ export function WeatherResultDetail({
         )}
       </div>
       <dl className="odm-or-kv compact">
+        {location && (
+          <div className="mgr-check-weather-location">
+            <dt>{t.location}</dt>
+            <dd>{location}</dd>
+          </div>
+        )}
         <div>
           <dt>{t.recordedAt}</dt>
           <dd>{formatDateTime(weather.checkedAt, locale)}</dd>

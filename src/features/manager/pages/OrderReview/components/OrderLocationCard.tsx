@@ -3,18 +3,21 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
 import {
-  coverageAreaSquareMeters,
+  coverageAreaStats,
+  formatAreaM2,
+  formatLengthM,
   coverageAreaToLatLngRings,
 } from '../../../../../shared/lib/coverageArea'
 import { hcmcServicePolygonLatLngs } from '../../../../../shared/lib/serviceArea'
 import type { OrderDetail } from '../../../types/orders'
 import type { OrderReviewMessages } from '../OrderReviewPage.messages'
-import { estimatedAreaHa } from '../../../components/common/format'
 import { OrderIcon } from '../../../components/common/OrderIcon'
 import { OrderAreaFilesSection } from '../../../components/common/OrderSiteVerificationCard'
 import { resolveOrderGpsCenter } from '../../../components/common/orderGps'
 import { Button } from '../../../../../shared/components/ui'
 import { useI18n } from '../../../../../shared/i18n'
+import { CoverageMetricInfo } from '../../../../../shared/components/coverage/CoverageMetricInfo'
+import { coverageMetricInfoMessages } from '../../../../../shared/components/coverage/CoverageMetricInfo.messages'
 import { orderLocationCardMessages } from './OrderLocationCard.messages'
 import { preferredRangeLabel } from '../../../lib/viLabels'
 
@@ -64,7 +67,9 @@ function useLeafletOrderMap(order: OrderDetail, showServiceArea: boolean) {
     let resizeFrame = 0
     const observer = new ResizeObserver(() => {
       window.cancelAnimationFrame(resizeFrame)
-      resizeFrame = window.requestAnimationFrame(() => instance.invalidateSize({ pan: false }))
+      resizeFrame = window.requestAnimationFrame(() =>
+        instance.invalidateSize({ pan: false }),
+      )
     })
     observer.observe(container.current)
     return () => {
@@ -156,6 +161,7 @@ export function OrderLocationCard({
   overview?: boolean
 }) {
   const { t: tl } = useI18n(orderLocationCardMessages)
+  const { t: metricText } = useI18n(coverageMetricInfoMessages)
   const mapRef = useLeafletOrderMap(order, !overview)
   const resolved = resolveOrderGpsCenter(order.center)
   const areaAddress = order.addressText?.trim() || null
@@ -166,6 +172,8 @@ export function OrderLocationCard({
       order.preferredTimeName,
       order.preferredWindow,
     ) || '—'
+  const [preferredDates, ...preferredTimeParts] = preferred.split(' · ')
+  const preferredTime = preferredTimeParts.join(' · ')
 
   const header = (action?: ReactNode) => (
     <header className="odm-or-card-head">
@@ -201,11 +209,7 @@ export function OrderLocationCard({
     }, 0)
   }
 
-  const drawnAreaM2 = coverageAreaSquareMeters(order.coverageArea)
-  const hasDrawnArea = drawnAreaM2 != null
-  const areaHa = hasDrawnArea
-    ? Number((drawnAreaM2 / 10_000).toFixed(2))
-    : estimatedAreaHa(order.radiusM)
+  const stats = coverageAreaStats(order.coverageArea, order.radiusM)
   const openButton = (
     <Button type="button" onClick={toggleFullscreen}>
       {t.openInMap}
@@ -224,8 +228,11 @@ export function OrderLocationCard({
                 <OrderIcon name="calendar" size={20} />
               </span>
               <span>
-                <dt>{t.preferredWindow}</dt>
-                <dd>{preferred}</dd>
+                <dt>{tl.preferredSchedule}</dt>
+                <dd>
+                  <div>{tl.dateRange}: {preferredDates}</div>
+                  {preferredTime && <div>{tl.timeWindow}: {preferredTime}</div>}
+                </dd>
               </span>
             </div>
             <div className="odm-or-location-fact">
@@ -249,7 +256,10 @@ export function OrderLocationCard({
               />
             </div>
           ) : (
-            <div className="odm-or-overview-map odm-or-map-unavailable" role="status">
+            <div
+              className="odm-or-overview-map odm-or-map-unavailable"
+              role="status"
+            >
               <OrderIcon name="pin" size={22} />
               <span>{tl.noCoordinates}</span>
             </div>
@@ -270,15 +280,26 @@ export function OrderLocationCard({
                   : '—'}
               </dd>
             </div>
-            {!hasDrawnArea ? (
-              <div className="odm-or-location-metric">
-                <dt>{t.monitoringRadius}</dt>
-                <dd>{order.radiusM != null ? `${order.radiusM} m` : '—'}</dd>
-              </div>
-            ) : null}
             <div className="odm-or-location-metric">
-              <dt>{t.estimatedArea}</dt>
-              <dd>{areaHa != null ? `${areaHa} ha` : '—'}</dd>
+              <dt>
+                {t.monitoringRadius}
+                {stats ? <CoverageMetricInfo metric="radius" /> : null}
+              </dt>
+              <dd>{stats ? formatLengthM(stats.radiusM) : '—'}</dd>
+            </div>
+            <div className="odm-or-location-metric">
+              <dt>
+                {t.estimatedArea}
+                {stats ? <CoverageMetricInfo metric="area" /> : null}
+              </dt>
+              <dd>{stats ? formatAreaM2(stats.areaM2) : '—'}</dd>
+            </div>
+            <div className="odm-or-location-metric">
+              <dt>
+                {metricText.perimeter}
+                {stats ? <CoverageMetricInfo metric="perimeter" /> : null}
+              </dt>
+              <dd>{stats ? formatLengthM(stats.perimeterM) : '—'}</dd>
             </div>
           </dl>
         </div>
@@ -306,22 +327,21 @@ export function OrderLocationCard({
           </div>
         ) : null}
 
-        {hasDrawnArea || order.radiusM != null ? (
+        {stats ? (
           <div className="odm-or-map-overlay">
             <span className="odm-or-map-overlay-icon">
               <OrderIcon name="radius" size={18} />
             </span>
             <span>
-              {!hasDrawnArea && order.radiusM != null ? (
-                <span className="odm-or-map-overlay-line">
-                  {t.monitoringRadius}: <b>{order.radiusM} m</b>
-                </span>
-              ) : null}
-              {areaHa != null ? (
-                <span className="odm-or-map-overlay-line is-muted">
-                  {t.estimatedArea}: {areaHa} ha
-                </span>
-              ) : null}
+              <span className="odm-or-map-overlay-line">
+                {t.monitoringRadius}: <b>{formatLengthM(stats.radiusM)}</b>
+              </span>
+              <span className="odm-or-map-overlay-line is-muted">
+                {t.estimatedArea}: {formatAreaM2(stats.areaM2)}
+              </span>
+              <span className="odm-or-map-overlay-line is-muted">
+                {metricText.perimeter}: {formatLengthM(stats.perimeterM)}
+              </span>
             </span>
           </div>
         ) : null}

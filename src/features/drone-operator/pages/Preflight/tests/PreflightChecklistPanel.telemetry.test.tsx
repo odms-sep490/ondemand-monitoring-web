@@ -114,6 +114,7 @@ it('resumes an 8/11 checklist and counts the three telemetry items immediately, 
   const row = screen
     .getByText('Hệ thống camera')
     .closest('.preflight-item-row') as HTMLElement
+  fireEvent.click(within(row).getByRole('button', { name: /Sửa/ }))
   fireEvent.click(within(row).getByRole('button', { name: 'Không đạt' }))
   fireEvent.change(within(row).getByRole('textbox'), {
     target: { value: 'Camera bị mờ' },

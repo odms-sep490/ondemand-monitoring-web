@@ -9,6 +9,26 @@ import type {
   ManagerDashboardResponse,
 } from '../../../types/dashboard'
 import { DashboardPage } from '../DashboardPage'
+import { ActionListCard } from '../components/ActionListCard'
+
+it('keeps one action per mission and prioritizes missing resources', () => {
+  render(
+    <ActionListCard
+      itemsAvailable
+      generatedAt="2026-12-07T10:00:00Z"
+      items={[
+        { id: 'planning', missionId: 'm1', type: 'MISSION_PLANNING', title: 'Finish planning' },
+        { id: 'resources', missionId: 'm1', type: 'RESOURCE_MISSING', title: 'Assign resources' },
+        { id: 'duplicate', missionId: 'm1', type: 'RESOURCE_MISSING', title: 'Duplicate resources' },
+        { id: 'other', missionId: 'm2', type: 'MISSION_PLANNING', title: 'Other mission' },
+      ]}
+    />,
+  )
+  expect(screen.getByText('Assign resources')).toBeInTheDocument()
+  expect(screen.getByText('Other mission')).toBeInTheDocument()
+  expect(screen.queryByText('Finish planning')).not.toBeInTheDocument()
+  expect(screen.queryByText('Duplicate resources')).not.toBeInTheDocument()
+})
 
 vi.mock('../components/MissionDrone3DStage', () => ({ default: () => null }))
 
@@ -129,10 +149,10 @@ describe('DashboardPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('keeps four KPI tiles and counts orders separately from missions', async () => {
+  it('keeps the incoming five KPI tiles and separates order and mission totals', async () => {
     vi.spyOn(managerApi, 'getDashboard').mockResolvedValue({
       ...sampleData,
-      summary: { ...sampleData.summary, pendingOrderCount: 2 },
+      summary: { ...sampleData.summary, totalOrders: 5, totalStaff: 4, totalDevices: 3, pendingOrderCount: 2 },
       orderStatusDistribution: [
         { key: 'COMPLETED', count: 3 },
         { key: 'UNDER_REVIEW', count: 2 },
@@ -142,14 +162,14 @@ describe('DashboardPage', () => {
       ],
     })
     render(<DashboardPage />)
-    await screen.findByRole('link', { name: 'Đơn đã hoàn thành: 3' })
+    await screen.findByRole('link', { name: 'Tổng số đơn hàng: 5' })
     expect(
-      screen.getByRole('link', { name: 'Chờ duyệt: 2' }),
+      screen.getByRole('link', { name: 'Tổng số nhiệm vụ: 16' }),
     ).toBeInTheDocument()
-    expect(document.querySelectorAll('.mgr-dash-kpi')).toHaveLength(4)
+    expect(document.querySelectorAll('.mgr-dash-kpi')).toHaveLength(5)
     expect(screen.queryByText('Sẵn sàng báo giá')).not.toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'Đơn đã hoàn thành: 3' }),
+      screen.getByRole('link', { name: 'Tổng số đơn hàng: 5' }),
     ).toHaveAttribute('href', '#portal/manager/orders')
   })
 
@@ -162,7 +182,7 @@ describe('DashboardPage', () => {
     ).toBeInTheDocument()
     expect(
       document.querySelector('.mgr-dashboard-overview-charts')?.children,
-    ).toHaveLength(2)
+    ).toHaveLength(3)
   })
 
   it('reloads the selected period and switches daily/weekly titles', async () => {
@@ -222,12 +242,12 @@ describe('DashboardPage', () => {
       },
     } satisfies ManagerDashboardResponse)
     render(<DashboardPage />)
-    await screen.findByRole('link', { name: 'Chờ duyệt: Chưa có dữ liệu' })
+    await screen.findByRole('link', { name: 'Tổng số đơn hàng: Chưa có dữ liệu' })
     expect(
-      screen.getByRole('link', { name: 'Chờ đặt cọc: 0' }),
+      screen.getByRole('link', { name: 'Tổng số nhiệm vụ: Chưa có dữ liệu' }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'Đơn đã hoàn thành: Chưa có dữ liệu' }),
+      screen.getByRole('link', { name: 'Tổng doanh thu: Chưa có dữ liệu' }),
     ).toBeInTheDocument()
     expect(
       screen.getByText('Chưa tải được danh sách việc cần làm.'),
@@ -282,6 +302,8 @@ describe('DashboardPage', () => {
       actionItems: Array.from({ length: 8 }, (_, i) => ({
         ...sampleData.actionItems[0],
         id: `a-${i}`,
+        orderId: `order-${i}`,
+        checklistItemId: `checklist-${i}`,
         title: `Việc ${i}`,
       })),
     })

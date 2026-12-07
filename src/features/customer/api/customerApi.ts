@@ -24,6 +24,8 @@ export type CreateOrderPayload = {
   preferredDateFrom: string
   preferredDateTo: string
   preferredTimeId: string
+  customTimeStart?: string
+  customTimeEnd?: string
   flightPurpose?: string
   altitudeM?: number
   siteContactName?: string
@@ -182,6 +184,7 @@ export type FlightAreaAssessment = {
 }
 
 export type FlightAreaAssessmentQuery = {
+  coverageArea?: Record<string, unknown>
   latitude: number
   longitude: number
   radiusMeters: number
@@ -318,6 +321,8 @@ export const customerApi = {
 
   getFlightAreaAssessment: (query: FlightAreaAssessmentQuery, signal?: AbortSignal) =>
     apiRequest<FlightAreaAssessment>('/api/flight-area-assessment', {
+      method: query.coverageArea ? 'POST' : 'GET',
+      body: query.coverageArea,
       query: {
         latitude: query.latitude.toFixed(7),
         longitude: query.longitude.toFixed(7),

@@ -78,6 +78,7 @@ it('allows a confirmed result to be corrected manually', async () => {
       onUpdate={onUpdate}
     />,
   )
+  fireEvent.click(screen.getByRole('button', { name: /Sửa/ }))
   fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '92' } })
   fireEvent.click(screen.getByRole('button', { name: 'Ghi nhận pin' }))
   await waitFor(() =>

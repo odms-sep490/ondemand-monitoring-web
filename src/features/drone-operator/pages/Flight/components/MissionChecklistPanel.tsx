@@ -16,7 +16,6 @@ import type {
 } from '../../../../mission/types/checklistExecution'
 import { operatorHref } from '../../../routes'
 import { inFlightControlMessages } from './InFlightControl.messages'
-import { GlassPanel } from './GlassPanel'
 import './MissionChecklistPanel.css'
 
 const evidenceQueueStageLabel: Record<string, string> = {
@@ -25,17 +24,6 @@ const evidenceQueueStageLabel: Record<string, string> = {
   TRANSFERRING: 'Đang tải media lên',
   ATTACHING: 'Đang gắn vào checklist',
   VALIDATING: 'Đang xác thực media',
-}
-
-function formatScheduledAt(value: string | undefined, locale: string) {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime())
-    ? value
-    : new Intl.DateTimeFormat(locale, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }).format(date)
 }
 
 type MissionChecklistPanelProps = {
@@ -117,21 +105,11 @@ function MissionChecklistContent({
   const visibleEvidenceJobs = evidenceQueue.jobs.filter(
     (job) => job.stage !== 'DONE',
   )
-  const values = [
-    [t.missionPanel.mission, mission.id],
-    [t.missionPanel.service, mission.serviceLabel],
-    [t.missionPanel.location, mission.location],
-    [t.missionPanel.scheduled, formatScheduledAt(mission.scheduledAt, locale)],
-    [t.missionPanel.maxAltitude, `${mission.maxAltitudeM.toFixed(0)} m`],
-  ] as const
-
   return (
     <aside
       className="mission-control-side mission-checklist-side"
       aria-label={t.missionPanel.title}
       style={{
-        gridColumn: 3,
-        gridRow: '1 / 3',
         minWidth: 0,
         minHeight: 0,
         height: '100%',
@@ -145,52 +123,6 @@ function MissionChecklistContent({
         scrollbarGutter: 'stable',
       }}
     >
-      <GlassPanel style={{ padding: 10, flexShrink: 0 }}>
-        <h2 style={{ margin: '0 0 10px', color: '#e5edf8', fontSize: 14, fontWeight: 850 }}>
-          {mission.title || mission.id}
-        </h2>
-        <dl style={{ display: 'grid', gap: 5, margin: 0 }}>
-          {values.map(([label, value]) => (
-            <div
-              key={label}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'minmax(74px, auto) minmax(0, 1fr)',
-                gap: 10,
-                alignItems: 'start',
-                fontSize: 11,
-              }}
-            >
-              <dt style={{ color: '#94a3b8' }}>{label}</dt>
-              <dd
-                style={{
-                  minWidth: 0,
-                  margin: 0,
-                  color: '#e5edf8',
-                  fontWeight: 750,
-                  overflowWrap: 'anywhere',
-                  textAlign: 'right',
-                }}
-              >
-                {value || '—'}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        {mission.notes && (
-          <p
-            style={{
-              margin: '10px 0 0',
-              color: '#cbd5e1',
-              fontSize: 12,
-              lineHeight: 1.5,
-            }}
-          >
-            {mission.notes}
-          </p>
-        )}
-      </GlassPanel>
-
       <div
         className="mission-checklist-surface"
       >

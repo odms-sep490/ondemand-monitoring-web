@@ -17,6 +17,12 @@ export function MissionChecksPanel({ mission, weather, preflight, postcheck }: {
   postcheck: PersistedPostDeviceCheckResponse | null
 }) {
   const { t, locale } = useI18n(missionDetailPageMessages)
+  const missionLocation = [
+    mission.address?.trim(),
+    typeof mission.latitude === 'number' && typeof mission.longitude === 'number'
+      ? `GPS ${mission.latitude.toFixed(6)}, ${mission.longitude.toFixed(6)}`
+      : null,
+  ].filter(Boolean).join(' · ') || null
   const devices = [...new Map((mission.deviceAssignments ?? []).map((item) => [item.deviceId, item])).values()]
   const [selected, setSelected] = useState(devices[0]?.deviceId ?? '')
   const deviceId = devices.some((item) => item.deviceId === selected) ? selected : devices[0]?.deviceId ?? ''
@@ -45,7 +51,7 @@ export function MissionChecksPanel({ mission, weather, preflight, postcheck }: {
   return <div className="mgr-mission-checks">
     <section className="mgr-check-weather">
       <h2>{t.weatherResultCard}</h2>
-      <WeatherResultDetail weather={weather} locale={locale} />
+      <WeatherResultDetail weather={weather} locale={locale} location={missionLocation} />
     </section>
     <section className="mgr-check-devices">
       <div className="mgr-check-device-heading">

@@ -1,3 +1,4 @@
+import { coverageRadiusMeters } from '../../../shared/lib/coverageArea'
 import type { Drone, Mission } from '../types/omss'
 import type { OperatorMission, OperatorMissionStatus } from '../types/mission'
 import type { MissionDeviceAssignmentStatus } from '../../mission/types/mission'
@@ -72,6 +73,11 @@ export type BackendMission = {
   address?: string | null
   scheduledStartAt?: string | null
   scheduledEndAt?: string | null
+  orderPreferredDateFrom?: string | null
+  orderPreferredDateTo?: string | null
+  orderPreferredTimeName?: string | null
+  orderPreferredTimeStart?: string | null
+  orderPreferredTimeEnd?: string | null
   cockpitUsageStartedAt?: string | null
   actualStartAt?: string | null
   actualEndAt?: string | null
@@ -322,7 +328,7 @@ export function toOperatorMission(
       (assignment) => assignment.assignedRole !== 'TECHNICAL',
     ).length,
     rejectReason: source.rejectionReason ?? undefined,
-    radiusMeters: source.radiusM ?? source.radiusMeters ?? undefined,
+    radiusMeters: coverageRadiusMeters(source.coverageArea, source.radiusM ?? source.radiusMeters) ?? undefined,
     coverageArea: source.coverageArea ?? null,
     ceilingMeters: source.plan?.maxPlannedAltitudeM ?? undefined,
     latitude: source.latitude,
@@ -407,6 +413,11 @@ export function toFlightMission(source: BackendMission): Mission {
     lat: source.latitude ?? 0,
     lng: source.longitude ?? 0,
     scheduledAt: source.scheduledStartAt ?? '',
+    orderPreferredDateFrom: source.orderPreferredDateFrom ?? null,
+    orderPreferredDateTo: source.orderPreferredDateTo ?? null,
+    orderPreferredTimeName: source.orderPreferredTimeName ?? null,
+    orderPreferredTimeStart: source.orderPreferredTimeStart ?? null,
+    orderPreferredTimeEnd: source.orderPreferredTimeEnd ?? null,
     estimatedMinutes: Math.round((source.plan?.plannedDurationSec ?? 0) / 60),
     distanceKm: (source.plan?.plannedDistanceM ?? 0) / 1000,
     flightPlanId: source.plan?.id ?? '',

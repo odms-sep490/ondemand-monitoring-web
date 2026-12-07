@@ -1,4 +1,5 @@
 import { defineMessages } from '../../../../../shared/i18n'
+import { monitoringAuthorizationMessages } from '../../CreateOrder/components/MonitoringAuthorizationSection.messages'
 
 export const orderSectionEditorMessages = defineMessages({
   vi: {
@@ -38,11 +39,8 @@ export const orderSectionEditorMessages = defineMessages({
     optConstruction: 'Giám sát công trình',
     optIndustrial: 'Kiểm tra nhà xưởng',
     optNone: 'Không áp dụng',
-    optOwner: 'Chủ sở hữu / Chủ đầu tư',
-    optAuthorized: 'Người được ủy quyền',
-    optContractor: 'Nhà thầu',
-    optManager: 'Đơn vị quản lý',
     optOther: 'Khác',
+    relationships: monitoringAuthorizationMessages.vi.relationships,
     optHave: 'Đã có giấy phép',
     optNeed: 'Cần hỗ trợ xin phép',
     days: (n: number) => `${n} ngày`,
@@ -100,11 +98,8 @@ export const orderSectionEditorMessages = defineMessages({
     optConstruction: 'Construction monitoring',
     optIndustrial: 'Factory inspection',
     optNone: 'Not applicable',
-    optOwner: 'Owner / Investor',
-    optAuthorized: 'Authorized person',
-    optContractor: 'Contractor',
-    optManager: 'Management unit',
     optOther: 'Other',
+    relationships: monitoringAuthorizationMessages.en.relationships,
     optHave: 'Permit obtained',
     optNeed: 'Needs help applying for a permit',
     days: (n: number) => `${n} days`,

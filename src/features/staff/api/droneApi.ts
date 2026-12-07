@@ -55,9 +55,11 @@ export const droneApi = {
       .filter((device) => Boolean(missionId) || isAvailableDrone(device))
       .map((device) => {
         const model = device.deviceModel ?? device.droneModel
+        const identifier = device.serialNumber || device.name || device.id
+        const modelLabel = model?.modelCode?.trim() || model?.name?.trim()
         return {
           id: device.id,
-          label: `${device.serialNumber || device.name || device.id} (${model?.modelCode ?? model?.name ?? t.unknownModel})`,
+          label: modelLabel ? `${identifier} (${modelLabel})` : identifier,
           status: device.status,
         }
       })

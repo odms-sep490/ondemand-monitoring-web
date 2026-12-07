@@ -401,15 +401,6 @@
   color: var(--ui-text-3);
 }
 
-@media (min-width: 1181px) {
-  .co-review-row-value > span.is-detail {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
-  }
-}
-
 .co-review-row .co-sum-edit {
   min-width: 48px;
   min-height: 40px;
@@ -1226,11 +1217,8 @@
   font-size: 13px;
 }
 
-.co-area-map .leaflet-control-scale-line {
-  border-color: #fff;
-  background: rgb(10 25 47 / 70%);
-  color: #fff;
-  text-shadow: none;
+.co-area-map .leaflet-control-scale {
+  display: none;
 }
 
 .co-area-map .leaflet-control-attribution {
@@ -1689,13 +1677,13 @@
 
 .co-area-metric-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 14px 0 0;
 }
 
 .co-area-metric-grid.has-vertices {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .co-area-metric-grid > div {
@@ -1706,6 +1694,10 @@
 }
 
 .co-area-metric-grid dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
   color: var(--ui-text-2);
   font-size: 11px;
 }

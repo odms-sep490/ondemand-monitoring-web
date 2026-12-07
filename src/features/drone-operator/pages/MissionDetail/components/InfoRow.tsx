@@ -4,10 +4,13 @@ export function InfoRow({
   icon,
   label,
   value,
+  hint,
 }: {
   icon: ReactNode
   label: string
   value: string
+  /** Optional explanation control shown after the label. */
+  hint?: ReactNode
 }) {
   return (
     <div
@@ -35,6 +38,7 @@ export function InfoRow({
           {icon}
         </span>
         {label}
+        {hint}
       </span>
       <span
         style={{

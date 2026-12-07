@@ -5,7 +5,8 @@ import {
   FileTextOutlined,
   SafetyCertificateOutlined,
 } from '@ant-design/icons'
-import { useLanguage } from '../../../../shared/i18n'
+import { useLanguage, useI18n } from '../../../../shared/i18n'
+import { monitoringAuthorizationMessages } from '../../pages/CreateOrder/components/MonitoringAuthorizationSection.messages'
 import {
   orderPolicyApi,
   type OrderPolicyCatalog,
@@ -13,9 +14,29 @@ import {
 } from '../../api/orderPolicyApi'
 import './OrderTermsLink.css'
 
-type Props = { receipt?: OrderPolicyReceipt | null; acceptedAt?: string | null }
+type Props = { receipt?: OrderPolicyReceipt | null; acceptedAt?: string | null; authorization?: boolean }
 
-export function OrderTermsLink({ receipt, acceptedAt }: Props) {
+export function OrderTermsLink({ authorization = false, ...props }: Props) {
+  return authorization ? <MonitoringAuthorizationLink /> : <AcceptedOrderTermsLink {...props} />
+}
+
+function MonitoringAuthorizationLink() {
+  const [open, setOpen] = useState(false)
+  const { lang } = useLanguage()
+  const { t } = useI18n(monitoringAuthorizationMessages)
+  const vi = lang === 'vi'
+  return <>
+    <Button type="link" size="small" style={{ paddingInline: 0 }} onClick={() => setOpen(true)}>
+      {vi ? 'Xem nội dung xác nhận' : 'View confirmation'}
+    </Button>
+    <Modal title={vi ? 'Xác nhận quyền giám sát' : 'Monitoring authorization'} open={open}
+      onCancel={() => setOpen(false)} footer={<Button onClick={() => setOpen(false)}>{vi ? 'Đóng' : 'Close'}</Button>}>
+      <p>{t.confirm}</p>
+    </Modal>
+  </>
+}
+
+function AcceptedOrderTermsLink({ receipt, acceptedAt }: Props) {
   const [open, setOpen] = useState(false)
   const { lang } = useLanguage()
   const vi = lang === 'vi'

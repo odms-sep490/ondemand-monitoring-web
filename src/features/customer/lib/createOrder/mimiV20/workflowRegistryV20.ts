@@ -14,8 +14,8 @@ import type { CoverageAreaGeometry, FormState, Step } from '../types'
 import { FLIGHT_PURPOSES, MONITORING_RELATIONSHIPS } from '../types'
 import { coverageAreaMetrics, isValidCoverageArea } from '../coverageGeometry'
 import {
-  isCoverageInsideHcmcServiceArea,
-  isInsideHcmcServiceArea,
+  isCoverageInsideOperatingArea,
+  isInsideOperatingArea,
   isLocationInsideCoverageArea,
 } from '../../../../../shared/lib/serviceArea'
 
@@ -269,7 +269,7 @@ export const WORKFLOW_FIELDS_V20: Record<string, FieldDefinitionV20> = {
   address: {
     fieldId: 'address',
     label: 'Địa chỉ hoặc khu vực',
-    description: 'Vị trí điểm bay đã xác nhận trên bản đồ TP.HCM',
+    description: 'Vị trí điểm bay đã xác nhận trên bản đồ',
     aliases: ['địa chỉ', 'vị trí', 'khu vực bay'],
     stepIndex: 2,
     stepId: 'step_2_location_map',
@@ -297,7 +297,7 @@ export const WORKFLOW_FIELDS_V20: Record<string, FieldDefinitionV20> = {
   coverageArea: {
     fieldId: 'coverageArea',
     label: 'Khoanh vùng giám sát',
-    description: 'Polygon GeoJSON hợp lệ nằm trong khu vực phục vụ TP.HCM và bao gồm điểm vị trí',
+    description: 'Polygon GeoJSON hợp lệ nằm trong vùng hoạt động và bao gồm điểm vị trí',
     aliases: ['khoanh vùng', 'vùng giám sát', 'diện tích', 'geometry'],
     stepIndex: 2,
     stepId: 'step_2_location_map',
@@ -574,7 +574,7 @@ export function evaluateMapGeometryV20(form: FormState): MapGeometrySnapshotV20 
   const geomValid = isValidCoverageArea(form.coverageArea)
   const metrics = coverageAreaMetrics(form.coverageArea)
   const areaM2 = metrics?.areaM2 ?? 0
-  const insideArea = geomValid && isCoverageInsideHcmcServiceArea(form.coverageArea)
+  const insideArea = geomValid && isCoverageInsideOperatingArea(form.coverageArea)
   const containsLoc =
     !hasCoords || (geomValid && isLocationInsideCoverageArea({ latitude: lat, longitude: lon }, form.coverageArea))
 
@@ -616,7 +616,7 @@ export function captureApplicationStateV20(params: {
     Number.isFinite(lon) &&
     Math.abs(lat) <= 90 &&
     Math.abs(lon) <= 180
-  const locInside = hasCoords ? isInsideHcmcServiceArea({ latitude: lat, longitude: lon }) : true
+  const locInside = hasCoords ? isInsideOperatingArea({ latitude: lat, longitude: lon }) : true
   const locationConfirmed = form.locationStatus === 'confirmed' && Boolean(form.address.trim()) && locInside
 
   const mapGeometry = evaluateMapGeometryV20(form)
@@ -655,13 +655,13 @@ export function captureApplicationStateV20(params: {
 
   // Step 2
   const addressInvalid =
-    form.address.trim() && hasCoords && !locInside ? 'Địa chỉ nằm ngoài khu vực phục vụ TP.HCM.' : undefined
+    form.address.trim() && hasCoords && !locInside ? 'Địa chỉ nằm ngoài vùng hoạt động.' : undefined
   checkField('address', true, true, locationConfirmed, addressInvalid)
   checkField('coverageAreaShape', true, false, Boolean(form.coverageAreaShape))
   const geomInvalid =
     form.coverageArea && !mapGeometry.valid
       ? mapGeometry.reason === 'OUTSIDE_SERVICE_AREA'
-        ? 'Vùng giám sát nằm ngoài khu vực phục vụ TP.HCM.'
+        ? 'Vùng giám sát nằm ngoài vùng hoạt động.'
         : mapGeometry.reason === 'LOCATION_OUTSIDE_COVERAGE'
           ? 'Điểm vị trí đang nằm ngoài vùng giám sát vừa khoanh.'
           : 'Vùng giám sát chưa hợp lệ.'

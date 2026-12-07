@@ -37,6 +37,8 @@ const formFields = new Set<keyof FormState>([
   'preferredDateFrom',
   'preferredDateTo',
   'preferredTimeId',
+  'customTimeStart',
+  'customTimeEnd',
   'deliverableTypeId',
   'resultFormats',
   'deliveryMethods',
@@ -184,7 +186,9 @@ export function useCreateOrderWizard(assistantStep?: number) {
     submit,
     score,
     service,
-    time: meta.preferredTimes.find((x) => x.id === form.preferredTimeId),
+    time: form.preferredTimeId === 'CUSTOM' && form.customTimeStart && form.customTimeEnd
+      ? { id: 'CUSTOM', name: `${form.customTimeStart} – ${form.customTimeEnd}` }
+      : meta.preferredTimes.find((x) => x.id === form.preferredTimeId),
     deliverable: meta.deliverables.find(
       (d) => d.deliverableTypeId === form.deliverableTypeId,
     ),

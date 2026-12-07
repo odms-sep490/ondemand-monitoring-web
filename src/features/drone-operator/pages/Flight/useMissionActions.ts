@@ -6,8 +6,7 @@ import { getLanguage, useI18n } from '../../../../shared/i18n'
 import { missionApi } from '../../../mission/api/missionApi'
 import { checklistExecutionApi } from '../../../mission/api/checklistExecutionApi'
 import { flightControlApi } from '../../api/flightControlApi'
-import type { FlightCommand, WeatherPreset } from './inFlightTypes'
-import { controlBaseUrl } from './inFlightConstants'
+import type { FlightCommand } from './inFlightTypes'
 import { inFlightControlMessages } from './components/InFlightControl.messages'
 import type { Mission, Drone } from '../../types/omss'
 import type { Dispatch, SetStateAction, RefObject } from 'react'
@@ -27,9 +26,7 @@ export function useMissionActions({
   referenceBusyRef,
   setReferenceBusy,
   controlStatus,
-  setLidarDetailsOpen,
   sendCommand,
-  setIsOnline,
   onPreflightReady,
   preflightStorageKey,
   setPreflightReady,
@@ -47,9 +44,7 @@ export function useMissionActions({
   referenceBusyRef: RefObject<boolean>
   setReferenceBusy: Dispatch<SetStateAction<boolean>>
   controlStatus: ControlStatus | null
-  setLidarDetailsOpen: Dispatch<SetStateAction<boolean>>
   sendCommand: (command: FlightCommand) => Promise<void>
-  setIsOnline: Dispatch<SetStateAction<boolean>>
   onPreflightReady: (() => Promise<void>) | undefined
   preflightStorageKey: string
   setPreflightReady: Dispatch<SetStateAction<boolean>>
@@ -196,46 +191,9 @@ export function useMissionActions({
   ])
   const handleCommand = useCallback(
     (command: FlightCommand) => {
-      if (command === 'lidar_monitor_toggle') {
-        setLidarDetailsOpen((value) => !value)
-        if (controlStatus?.lidar?.enabled === true) {
-          setLastCommand(t.status.lidarToggled)
-          return
-        }
-      }
       void sendCommand(command)
     },
-    [controlStatus?.lidar?.enabled, sendCommand, t],
-  )
-  const handleWeatherPreset = useCallback(
-    async (preset: WeatherPreset) => {
-      setLastCommand(
-        t.status.settingWeather(preset.replaceAll('_', ' ').toLowerCase()),
-      )
-      try {
-        const response = await fetch(`${controlBaseUrl}/api/control/command`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ command: 'weather_set', preset }),
-        })
-        const payload = await response.json()
-        const weather = payload.weather as
-          { status?: string; weatherLabel?: string } | undefined
-        if (!response.ok || !weather) throw new Error(`HTTP ${response.status}`)
-        const label = weather?.weatherLabel ?? preset.replaceAll('_', ' ')
-        const status = weather?.status ?? 'UPDATED'
-        setLastCommand(
-          payload.ok === false
-            ? t.status.weatherPending(label, status)
-            : t.status.weatherUpdated(label, status),
-        )
-        setIsOnline(true)
-      } catch {
-        setLastCommand(t.status.weatherOffline)
-        setIsOnline(false)
-      }
-    },
-    [t],
+    [sendCommand],
   )
   const handlePreflightReady = useCallback(async () => {
     if (!normalFlightAllowed)
@@ -255,7 +213,6 @@ export function useMissionActions({
     handleFinishFlight,
     handleReferenceCapture,
     handleCommand,
-    handleWeatherPreset,
     handlePreflightReady,
   }
 }

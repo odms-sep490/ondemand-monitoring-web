@@ -65,12 +65,15 @@ export type FlightPurpose = (typeof FLIGHT_PURPOSES)[number]
 export type PermitStatus = 'NONE' | 'HAVE_PERMIT' | 'NEED_SUPPORT'
 export const MONITORING_RELATIONSHIPS = [
   'OWNER',
+  'INVESTOR',
   'AUTHORIZED_PERSON',
   'CONTRACTOR',
-  'MANAGER_OR_SUPERVISOR',
+  'CONSTRUCTION_UNIT',
+  'MANAGEMENT_UNIT',
+  'SUPERVISION_CONSULTANT',
   'OTHER',
 ] as const
-export type MonitoringRelationship = (typeof MONITORING_RELATIONSHIPS)[number]
+export type MonitoringRelationship = (typeof MONITORING_RELATIONSHIPS)[number] | 'MANAGER_OR_SUPERVISOR'
 export const AUTHORIZATION_DOCUMENT_TYPES = [
   'OWNERSHIP_PROOF',
   'OWNER_CONSENT',
@@ -136,6 +139,8 @@ export type FormState = {
   minimumNoticeDays?: number
   preferredDateTo: string
   preferredTimeId: string
+  customTimeStart?: string
+  customTimeEnd?: string
   /** One answer for every reason a flight might not go ahead. */
   deliverableTypeId: string
   mediaType: 'IMAGE' | 'VIDEO'

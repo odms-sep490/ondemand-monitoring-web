@@ -60,7 +60,7 @@ export function FlightPermitCard({
   const [note, setNote] = useState(mission.flightPermitNote ?? '')
   const [file, setFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const [previewKind, setPreviewKind] = useState<'pdf' | 'image' | null>(null)
+  const [previewKind, setPreviewKind] = useState<'image' | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [action, setAction] = useState<'reschedule' | 'refund' | null>(null)
@@ -89,6 +89,8 @@ export function FlightPermitCard({
     [],
   )
   const hasSavedPermitFile = Boolean(mission.flightPermitDataUrl?.trim())
+  const hasPermitFile = hasSavedPermitFile || file !== null
+  const visibleError = hasPermitFile && error === t.permitFileRequired ? '' : error
   const hasChanges = note !== (mission.flightPermitNote ?? '') || file !== null
   useEffect(() => {
     setNote(mission.flightPermitNote ?? '')
@@ -104,11 +106,10 @@ export function FlightPermitCard({
     let cancelled = false
     let createdBlobUrl: string | null = null
 
-    const detectKind = (contentType?: string | null, fileName?: string | null, rawUrl?: string | null): 'pdf' | 'image' | null => {
+    const detectKind = (contentType?: string | null, fileName?: string | null, rawUrl?: string | null): 'image' | null => {
       const ct = (contentType ?? '').toLowerCase()
       const fn = (fileName ?? '').toLowerCase()
       const u = (rawUrl ?? '').toLowerCase()
-      if (ct.includes('pdf') || fn.endsWith('.pdf') || u.startsWith('data:application/pdf')) return 'pdf'
       if (ct.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/.test(fn) || u.startsWith('data:image/')) return 'image'
       return null
     }
@@ -158,13 +159,13 @@ export function FlightPermitCard({
           const binary = atob(b64)
           const bytes = new Uint8Array(binary.length)
           for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
-          blob = new Blob([bytes], { type: kind === 'pdf' ? 'application/pdf' : (mission.flightPermitContentType || 'image/png') })
+          blob = new Blob([bytes], { type: mission.flightPermitContentType || 'image/png' })
         } else {
           const res = await fetchAsset(savedUrl)
           if (!res.ok || cancelled) return
           const buf = await res.arrayBuffer()
           if (cancelled || buf.byteLength === 0) return
-          blob = new Blob([buf], { type: kind === 'pdf' ? 'application/pdf' : (mission.flightPermitContentType || 'image/png') })
+          blob = new Blob([buf], { type: mission.flightPermitContentType || 'image/png' })
         }
         if (cancelled) return
         createdBlobUrl = URL.createObjectURL(blob)
@@ -234,7 +235,7 @@ export function FlightPermitCard({
       setError(inheritedPermitNeedsUpload ? t.missionPermitRequired : t.replacementRequired)
       return
     }
-    if (nextStatus === 'APPROVED' && !file && !hasSavedPermitFile) {
+    if (nextStatus === 'APPROVED' && !hasPermitFile) {
       setError(t.permitFileRequired)
       return
     }
@@ -507,7 +508,7 @@ export function FlightPermitCard({
                 <span className="odm-flight-permit__disclosure-heading">
                   <strong>{t.fileRequiredForApproval}</strong>
                   <span className="odm-flight-permit__file-summary">
-                    {file?.name || hasSavedPermitFile
+                    {hasPermitFile
                       ? t.permitFileAvailable
                       : t.permitFileMissing}
                   </span>
@@ -533,9 +534,10 @@ export function FlightPermitCard({
                       aria-label={t.chooseFileAria}
                       aria-required="true"
                       style={{ display: 'none' }}
-                      onChange={(event) =>
+                      onChange={(event) => {
                         setFile(event.target.files?.[0] ?? null)
-                      }
+                        setError('')
+                      }}
                     />
                     {!mission.flightPermitFileName ? (
                       <div className="odm-flight-permit__dropzone">
@@ -590,25 +592,8 @@ export function FlightPermitCard({
                     {t.noPermitFile}
                   </p>
                 ) : null}
-                {!hasSavedPermitFile && !file ? (
+                {!hasPermitFile ? (
                   <small className="odm-or-muted">{t.permitFileRequired}</small>
-                ) : null}
-                {previewUrl && previewKind === 'pdf' ? (
-                  <div
-                    style={{
-                      marginTop: 12,
-                      border: '1px solid #e2e8f0',
-                      borderRadius: 12,
-                      overflow: 'hidden',
-                      background: '#f8fafc',
-                    }}
-                  >
-                    <iframe
-                      src={`${previewUrl}#toolbar=1&navpanes=0`}
-                      title={file?.name ?? mission.flightPermitFileName ?? 'Flight permit PDF'}
-                      style={{ display: 'block', width: '100%', height: 520, border: 0 }}
-                    />
-                  </div>
                 ) : null}
                 {previewUrl && previewKind === 'image' ? (
                   <div
@@ -631,9 +616,9 @@ export function FlightPermitCard({
               </div>
             </details>
           </div>
-          {error ? (
+          {visibleError ? (
             <p role="alert" className="odm-flight-permit__error">
-              {error}
+              {visibleError}
             </p>
           ) : null}
           {!cancelled &&
@@ -823,6 +808,15 @@ export function FlightPermitCard({
                       }
                     >
                       <option value="">{t.selectPreferredTime}</option>
+                      {mission.orderPreferredTimeId === 'CUSTOM' && (
+                        <option value="CUSTOM">
+                          {formatPreferredTime(
+                            mission.orderPreferredTimeName,
+                            mission.orderPreferredTimeStart,
+                            mission.orderPreferredTimeEnd,
+                          )}
+                        </option>
+                      )}
                       {preferredTimes.map((item) => (
                         <option key={item.id} value={item.id}>
                           {localizeTimeslot(item.name)} (
@@ -1015,7 +1009,7 @@ function formatPreferredTime(
   const range =
     start && end ? `${start.slice(0, 5)} – ${end.slice(0, 5)}` : null
   const localizedName = localizeTimeslot(name)
-  if (localizedName && range) return `${localizedName} (${range})`
+  if (localizedName && range && localizedName !== range) return `${localizedName} (${range})`
   return localizedName || range || fallback
 }
 

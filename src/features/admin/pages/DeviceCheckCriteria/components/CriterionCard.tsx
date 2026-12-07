@@ -1,10 +1,10 @@
-import { ArrowDownOutlined, ArrowUpOutlined, ThunderboltOutlined } from '@ant-design/icons'
+import { ArrowDownOutlined, ArrowUpOutlined } from '@ant-design/icons'
 import { Button, Tooltip } from 'antd'
 import type { KeyboardEvent } from 'react'
 
 import { StatusTag } from '../../../../../shared/components/antd'
 import { useI18n } from '../../../../../shared/i18n'
-import type { DeviceCheckCriterion } from '../../../api/deviceCheckCriteriaApi'
+import { formatCriterionCode, type DeviceCheckCriterion } from '../../../api/deviceCheckCriteriaApi'
 import { deviceCheckCriteriaMessages } from '../DeviceCheckCriteriaPage.messages'
 
 type Props = {
@@ -42,12 +42,7 @@ export function CriterionCard({ criterion, selected, canMoveUp, canMoveDown, bus
       onKeyDown={handleKeyDown}
     >
       <div className="adm-crit-card-top">
-        <span className="adm-crit-card-code">{criterion.code}</span>
-        {criterion.systemLogic && (
-          <span className="adm-crit-card-system">
-            <ThunderboltOutlined aria-hidden="true" /> {t.card.system}
-          </span>
-        )}
+        <span className="adm-crit-card-code">{formatCriterionCode(criterion)}</span>
       </div>
 
       <div className="adm-crit-card-title">{criterion.name}</div>

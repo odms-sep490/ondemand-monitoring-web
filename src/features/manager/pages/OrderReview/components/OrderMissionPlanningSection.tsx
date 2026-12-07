@@ -58,6 +58,7 @@ export function OrderMissionPlanningSection({
   inspectionContext,
   orderId,
   initialOrder,
+  viewingDeposit,
   onWorkflowInfo,
   onOrderUpdated,
   activeTab = 'planning',
@@ -67,6 +68,7 @@ export function OrderMissionPlanningSection({
   inspectionContext?: InternalCorrectionPlanningContext
   orderId: string
   initialOrder?: OrderDetail
+  viewingDeposit?: boolean
   onAssignResources?: (missionId: string) => void
   onWorkflowInfo?: (info: PlanningWorkflowInfo) => void
   onOrderUpdated?: () => void
@@ -80,6 +82,7 @@ export function OrderMissionPlanningSection({
       inspectionContext={inspectionContext}
       orderId={orderId}
       initialOrder={initialOrder}
+      viewingDeposit={viewingDeposit}
       onWorkflowInfo={onWorkflowInfo}
       onOrderUpdated={onOrderUpdated}
       activeTab={activeTab}
@@ -93,6 +96,7 @@ function OrderPlanningWorkspace({
   inspectionContext,
   orderId,
   initialOrder,
+  viewingDeposit,
   onWorkflowInfo,
   onOrderUpdated,
   activeTab = 'planning',
@@ -102,6 +106,7 @@ function OrderPlanningWorkspace({
   inspectionContext?: InternalCorrectionPlanningContext
   orderId: string
   initialOrder?: OrderDetail
+  viewingDeposit?: boolean
   onWorkflowInfo?: (info: PlanningWorkflowInfo) => void
   onOrderUpdated?: () => void
   activeTab?: 'planning' | 'permit'
@@ -659,13 +664,14 @@ function OrderPlanningWorkspace({
               onUpdated={query.reload}
             />
           )}
-          {!reworkCaseId && !inspectionContext && !depositPaid ? (
+          {!reworkCaseId && !inspectionContext && (!depositPaid || viewingDeposit) ? (
             <PlanningPaymentGate
               onContractUpdated={() => {
                 query.reload()
                 onOrderUpdated?.()
               }}
               checkingPayment={checkingPayment}
+              depositPaid={depositPaid}
               checkPayment={checkPayment}
               data={data}
             />

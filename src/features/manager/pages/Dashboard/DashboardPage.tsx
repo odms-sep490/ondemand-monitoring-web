@@ -21,6 +21,7 @@ import { PipelineCard, RecentActivityCard } from './components/SideCards'
 import {
   AnalyticsCharts,
   OrderTrendCard,
+  MissionStatusCard,
   OrderStatusCard,
 } from './components/AnalyticsCharts'
 import { ReferenceMissionPanel } from './components/ReferenceMissionPanel'
@@ -128,6 +129,8 @@ export function DashboardPage() {
   const response = query.data
   const data = normalizeDashboard(response)
   const availability: DashboardKpiAvailability = {
+    totalOrders: typeof response.summary?.totalOrders === 'number',
+    totalMissions: Array.isArray(response.missionStatusDistribution),
     pendingReview:
       response.summary !== undefined ||
       response.kpis?.pendingOrders !== undefined,
@@ -138,6 +141,7 @@ export function DashboardPage() {
       response.kpis?.missionsInFlight !== undefined ||
       response.missionOverview !== undefined,
     completed: response.orderStatusDistribution !== undefined,
+    paidDeposits: typeof response.pricingPipeline?.depositPaidCount === 'number',
   }
   return (
     <div className="mgr-dash">
@@ -150,12 +154,18 @@ export function DashboardPage() {
         onRefresh={query.reload}
       />
 
-      <p className="mgr-muted">
-        {lang === 'vi'
-          ? 'Chờ duyệt, chờ cọc và nhiệm vụ đang xử lý là công việc hiện tại. Đơn hoàn thành và các biểu đồ thống kê theo kỳ đã chọn.'
-          : 'Pending reviews, deposits and active missions show current workload. Completed orders and charts use the selected period.'}
-      </p>
-      <KpiRow data={data} availability={availability} />
+      <KpiRow
+        data={data}
+        availability={availability}
+        revenue={
+          response.finance
+            ? response.finance.cashFlow.reduce(
+                (sum, point) => sum + point.received - point.refunded,
+                0,
+              )
+            : null
+        }
+      />
       <Tabs
         className="mgr-dashboard-groups"
         defaultActiveKey="operations"
@@ -181,6 +191,10 @@ export function DashboardPage() {
                   <OrderStatusCard
                     data={data}
                     available={response.orderStatusDistribution !== undefined}
+                  />
+                  <MissionStatusCard
+                    data={data}
+                    available={availability.totalMissions}
                   />
                   <OrderTrendCard
                     key={range}
