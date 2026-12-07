@@ -403,6 +403,10 @@
   background: var(--mgr-card-2);
 }
 
+.postflight-review-weather-metric.is-wide {
+  grid-column: 1 / -1;
+}
+
 .postflight-review-weather-metric span {
   color: var(--mgr-muted);
   font-size: 13px;

@@ -128,7 +128,6 @@ export function OrderSectionEditor({
     accessNotes: order.accessNotes ?? '',
     monitoringRelationship: order.monitoringRelationship ?? '',
     resultFormats: order.resultFormats.join(','),
-    deliveryMethods: order.deliveryMethods.join(','),
     dataRetentionDays: '30',
     description: order.description ?? '',
   })
@@ -246,14 +245,14 @@ export function OrderSectionEditor({
         'accessNotes',
         'monitoringRelationship',
       ],
-      result: ['resultFormats', 'deliveryMethods'],
+      result: ['resultFormats'],
       description: ['description'],
     }
     const numeric = new Set([
       'altitudeM',
       'dataRetentionDays',
     ])
-    const arrays = new Set(['resultFormats', 'deliveryMethods'])
+    const arrays = new Set(['resultFormats'])
     const omitWhenBlank = new Set([
       'monitoringRelationship',
       'preferredDateFrom',
@@ -624,12 +623,6 @@ export function OrderSectionEditor({
             <Input
               value={text('resultFormats')}
               onChange={(e) => set('resultFormats', e.target.value)}
-            />
-          </Field>
-          <Field label={t.methods}>
-            <Input
-              value={text('deliveryMethods')}
-              onChange={(e) => set('deliveryMethods', e.target.value)}
             />
           </Field>
           <Field label={t.retention}>

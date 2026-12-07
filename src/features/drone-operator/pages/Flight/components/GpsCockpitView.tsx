@@ -88,7 +88,6 @@ export function GpsCockpitView({
     <FlightCockpit
       language={language}
       missionLabel={mission.id}
-      roleLabel={t.header.droneOperator}
       liveLabel={isOnline ? t.header.live : t.header.offline}
       online={isOnline}
       waitingGpsLabel={

@@ -13,7 +13,7 @@ import {
   isValidCoverageArea,
   rectangleCoverageArea,
 } from './coverageGeometry'
-import { isCoverageInsideHcmcServiceArea } from '../../../../shared/lib/serviceArea'
+import { isCoverageInsideOperatingArea } from '../../../../shared/lib/serviceArea'
 import type { CoverageAreaGeometry, CoverageAreaShape, GeoPosition } from './types'
 
 const EARTH_RADIUS_M = 6_371_008.8
@@ -558,7 +558,7 @@ export function validateGeoGeometry(geometry: CoverageAreaGeometry | null | unde
   const areaM2 = metrics?.areaM2 ?? 0
   if (areaM2 <= 0) errors.push('ZERO_OR_NEGATIVE_AREA')
   if (!isValidCoverageArea(geometry)) errors.push('INVALID_OR_SELF_INTERSECTING_POLYGON')
-  const insideHcmc = isCoverageInsideHcmcServiceArea(geometry)
+  const insideHcmc = isCoverageInsideOperatingArea(geometry)
   if (!insideHcmc) errors.push('OUTSIDE_HCMC_SERVICE_AREA')
   return {
     valid: errors.length === 0,

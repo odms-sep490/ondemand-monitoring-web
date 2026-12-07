@@ -1,5 +1,4 @@
 import { TelemetryPanel } from './TelemetryPanel'
-import { LidarDetailPanel } from './LidarDetailPanel'
 import { MissionInfoPanel } from './MissionInfoPanel'
 import { RealMiniMap } from './RealMiniMap'
 import type { ControlStatus } from '../inFlightTypes'
@@ -7,14 +6,10 @@ import type { Mission } from '../../../types/omss'
 
 export function MissionControlSide({
   controlStatus,
-  lidarDetailsOpen,
-  progress,
   mission,
   view = 'overview',
 }: {
   controlStatus: ControlStatus | null
-  lidarDetailsOpen: boolean
-  progress: number
   mission: Mission
   view?: 'overview' | 'minimap'
 }) {
@@ -22,8 +17,6 @@ export function MissionControlSide({
     <aside
       className="mission-control-side"
       style={{
-        gridColumn: 3,
-        gridRow: '1 / 3',
         minWidth: 0,
         minHeight: 0,
         height: '100%',
@@ -40,12 +33,7 @@ export function MissionControlSide({
       {view === 'overview' && (
         <>
           <TelemetryPanel status={controlStatus} />
-          {lidarDetailsOpen && <LidarDetailPanel status={controlStatus} />}
-          <MissionInfoPanel
-            status={controlStatus}
-            progress={progress}
-            mission={mission}
-          />
+          <MissionInfoPanel mission={mission} />
         </>
       )}
       <RealMiniMap status={controlStatus} mission={mission} />

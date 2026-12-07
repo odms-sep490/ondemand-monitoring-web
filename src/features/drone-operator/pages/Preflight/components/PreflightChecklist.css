@@ -453,7 +453,10 @@
 .preflight-workspace .preflight-item-row__title { font-size: 14px; line-height: 1.4; }
 .preflight-workspace .preflight-item-row__detail, .preflight-workspace .preflight-item-row__message { font-size: 12px; line-height: 1.5; color: var(--tx2); }
 .preflight-workspace .preflight-item-row__message { white-space: normal; }
-.preflight-workspace .preflight-item-row__actions { grid-template-columns: repeat(2, 84px); gap: 6px; }
+.preflight-workspace .preflight-item-row__main { column-gap: 16px; }
+.preflight-workspace .preflight-item-row__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 100%; }
+.preflight-workspace .preflight-item-row__result { width: auto; min-width: 84px; padding-inline: 14px; }
+.preflight-workspace .preflight-item-row__actions > .odm-btn:not(.preflight-item-row__decision) { height: 36px; flex: none; white-space: nowrap; }
 .preflight-workspace .preflight-item-row__decision { min-width: 0; width: 84px; height: 36px; font-size: 12px; border: 1px solid var(--bd); }
 .preflight-workspace .preflight-item-row__decision.odm-btn-ok { background: var(--sf); color: var(--green-fg); }
 .preflight-workspace .preflight-item-row__decision.odm-btn-rd { background: var(--sf); color: var(--red-fg); }

@@ -124,7 +124,12 @@ export function ChecklistReview({
           ))}
         </div>
       </div>
-      <div className="finance-checklist">
+      <div
+        className="finance-checklist finance-checklist-scroll"
+        role="region"
+        aria-labelledby="manager-pricing-title"
+        tabIndex={0}
+      >
         <div className="finance-table-head" aria-hidden="true">
           <span>#</span>
           <span>{t.colContent}</span>

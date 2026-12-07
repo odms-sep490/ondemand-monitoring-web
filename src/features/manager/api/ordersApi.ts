@@ -1,3 +1,4 @@
+import { coverageRadiusMeters } from '../../../shared/lib/coverageArea'
 import { ApiError, apiRequest } from '../../../shared/api/httpClient'
 import { readOrderChecklistSnapshot } from '../lib/orderChecklistSnapshot'
 import type {
@@ -121,7 +122,7 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
       order.latitude != null && order.longitude != null
         ? { lat: order.latitude, lon: order.longitude }
         : null,
-    radiusM: order.radiusM ?? radiusFromDeliverables(order),
+    radiusM: coverageRadiusMeters(order.coverageArea, order.radiusM ?? radiusFromDeliverables(order)),
     coverageArea: order.coverageArea ?? null,
     nearestBase: null,
     mediaRequirements:

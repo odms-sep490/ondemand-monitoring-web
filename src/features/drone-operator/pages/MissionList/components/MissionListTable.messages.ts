@@ -4,7 +4,7 @@ export const missionListTableMessages = defineMessages({
   vi: {
     statusLabel: {
       PENDING: 'Chờ phản hồi',
-      PENDING_CONFIRMATION: 'Chờ xác nhận',
+      PENDING_CONFIRMATION: 'Chờ đội bay',
       PLANNING: 'Đang chuẩn bị trước bay',
       READY: 'Sẵn sàng chờ nghiệm thu',
       ACCEPTED: 'Đã nhận',
@@ -24,7 +24,8 @@ export const missionListTableMessages = defineMessages({
       FAILED: 'Không hoàn thành',
     },
     replacementCompleted: 'Đã đổi thiết bị',
-    replacementRequestPending: 'Yêu cầu đổi thiết bị',
+    preflightRequired: 'Cần kiểm tra trước bay',
+    replacementRequestPending: 'Chờ cấp thiết bị thay thế',
     action: {
       openCockpit: 'Mở buồng lái',
       handover: 'Bàn giao',
@@ -64,14 +65,14 @@ export const missionListTableMessages = defineMessages({
       drone: 'Thiết bị',
       status: 'Trạng thái',
       managerSubmission: 'Nghiệm thu',
-      deadline: 'Thời hạn',
+      deadline: 'Đến giờ bay',
     },
     unassigned: 'Không phân công',
   },
   en: {
     statusLabel: {
       PENDING: 'Awaiting reply',
-      PENDING_CONFIRMATION: 'Awaiting confirmation',
+      PENDING_CONFIRMATION: 'Awaiting crew',
       PLANNING: 'Preparing for preflight',
       READY: 'Ready for inspector start',
       ACCEPTED: 'Accepted',
@@ -91,7 +92,8 @@ export const missionListTableMessages = defineMessages({
       FAILED: 'Not completed',
     },
     replacementCompleted: 'Drone replaced',
-    replacementRequestPending: 'Drone replacement requested',
+    preflightRequired: 'Preflight check required',
+    replacementRequestPending: 'Waiting for a replacement drone',
     action: {
       openCockpit: 'Open cockpit',
       handover: 'Handover',
@@ -123,7 +125,7 @@ export const missionListTableMessages = defineMessages({
       drone: 'Device',
       status: 'Status',
       managerSubmission: 'Inspection',
-      deadline: 'Deadline',
+      deadline: 'Until takeoff',
     },
     unassigned: 'Unassigned',
   },

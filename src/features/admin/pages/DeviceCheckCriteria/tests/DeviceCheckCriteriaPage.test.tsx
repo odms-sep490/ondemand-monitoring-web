@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { setLanguage } from '../../../../../shared/i18n'
-import { deviceCheckCriteriaApi, type DeviceCheckCriterion } from '../../../api/deviceCheckCriteriaApi'
+import { deviceCheckCriteriaApi, deviceCheckGroupsApi, type DeviceCheckCriterion } from '../../../api/deviceCheckCriteriaApi'
 import { DeviceCheckCriteriaPage } from '../DeviceCheckCriteriaPage'
 
 vi.mock('../../../api/deviceCheckCriteriaApi', async (importOriginal) => {
@@ -10,6 +10,7 @@ vi.mock('../../../api/deviceCheckCriteriaApi', async (importOriginal) => {
   return {
     ...actual,
     deviceCheckCriteriaApi: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), reorder: vi.fn() },
+    deviceCheckGroupsApi: { list: vi.fn(), create: vi.fn(), rename: vi.fn(), remove: vi.fn() },
   }
 })
 
@@ -30,13 +31,14 @@ describe('DeviceCheckCriteriaPage', () => {
     vi.clearAllMocks()
     api.list.mockResolvedValue(rows)
     api.reorder.mockResolvedValue(rows)
+    vi.mocked(deviceCheckGroupsApi.list).mockResolvedValue([])
   })
 
   it('renders category lanes with ticket cards', async () => {
     render(<DeviceCheckCriteriaPage />)
     const lane = await screen.findByRole('region', { name: 'THIẾT BỊ BAY' })
     expect(within(lane).getByText('Pin máy bay')).toBeInTheDocument()
-    expect(within(lane).getByText('Logic hệ thống')).toBeInTheDocument()
+    expect(within(lane).queryByText('Logic hệ thống')).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'KẾT NỐI VÀ ĐIỀU KHIỂN' })).toBeInTheDocument()
     expect(screen.getByText('Đã tắt')).toBeInTheDocument()
     expect(api.list).toHaveBeenCalledWith('PRE', expect.anything())
@@ -68,10 +70,21 @@ describe('DeviceCheckCriteriaPage', () => {
     expect(within(dialog).getByText('Vui lòng nhập tên tiêu chí')).toBeInTheDocument()
     expect(api.create).not.toHaveBeenCalled()
     const inputs = within(dialog).getAllByRole('textbox')
-    fireEvent.change(inputs[1], { target: { value: 'Đèn định vị' } })
+    fireEvent.change(inputs[0], { target: { value: 'Đèn định vị' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu' }))
     await waitFor(() =>
       expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ phase: 'PRE', name: 'Đèn định vị', required: true })),
     )
+  })
+
+  it('creates an empty group in the selected inspection phase', async () => {
+    vi.mocked(deviceCheckGroupsApi.create).mockResolvedValue('Camera')
+    render(<DeviceCheckCriteriaPage />)
+    await screen.findByText('Cánh quạt')
+    fireEvent.click(screen.getByRole('button', { name: 'Quản lý nhóm' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Tên nhóm' }), { target: { value: 'Camera' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Thêm nhóm' }))
+    await waitFor(() => expect(deviceCheckGroupsApi.create).toHaveBeenCalledWith('PRE', 'Camera'))
   })
 })

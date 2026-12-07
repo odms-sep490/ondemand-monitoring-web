@@ -1,11 +1,12 @@
+import { coverageRadiusMeters } from '../../../../../shared/lib/coverageArea'
 import { Button } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { apiRequest } from '../../../../../shared/api/httpClient'
 import { useI18n } from '../../../../../shared/i18n'
 import {
-  isCoverageInsideHcmcServiceArea,
-  isInsideHcmcServiceArea,
+  isCoverageInsideOperatingArea,
+  isInsideOperatingArea,
   isLocationInsideCoverageArea,
 } from '../../../../../shared/lib/serviceArea'
 import { createDefaultForm } from '../../../lib/createOrder/draftStorage'
@@ -21,11 +22,11 @@ import { locationCorrectionFormMessages } from './LocationCorrectionForm.message
 
 function initialLocation(order: OrderDetailView): FormState {
   const hasLocation = order.latitude != null && order.longitude != null
-  const radiusM = order.radiusM ?? 300
+  const radiusM = coverageRadiusMeters(order.coverageArea, order.radiusM) ?? 0
   const storedArea = order.coverageArea as CoverageAreaGeometry | null
   const coverageArea = isValidCoverageArea(storedArea)
     ? storedArea
-    : hasLocation && !order.coverageArea
+    : hasLocation && !order.coverageArea && radiusM > 0
       ? buildCoverageArea(order.longitude!, order.latitude!, radiusM) as CoverageAreaGeometry
       : null
 
@@ -76,9 +77,9 @@ export function LocationCorrectionForm({ order, onSaved }: {
   )
   const errors: FormErrors = {}
   if (!locationValid) errors.address = areaText.locationError
-  else if (!isInsideHcmcServiceArea(point)) errors.address = t.outsideServiceArea
+  else if (!isInsideOperatingArea(point)) errors.address = t.outsideServiceArea
   if (!isValidCoverageArea(form.coverageArea)) errors.coverageArea = areaText.areaError
-  else if (!isCoverageInsideHcmcServiceArea(form.coverageArea)) {
+  else if (!isCoverageInsideOperatingArea(form.coverageArea)) {
     errors.coverageArea = t.outsideServiceArea
   } else if (locationValid && !isLocationInsideCoverageArea(point, form.coverageArea)) {
     errors.coverageArea = areaText.locationOutsideArea

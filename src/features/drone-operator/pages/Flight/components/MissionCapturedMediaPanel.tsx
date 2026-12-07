@@ -167,8 +167,6 @@ function MissionCapturedMediaContent({ mission }: { mission: Mission }) {
       className="mission-control-side mission-captured-media-side"
       aria-label={t.mediaPanel.title}
       style={{
-        gridColumn: 3,
-        gridRow: '1 / 3',
         minWidth: 0,
         minHeight: 0,
         height: '100%',

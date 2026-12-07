@@ -10,12 +10,14 @@ import type { ReviewStep } from '../reviewTypes'
 
 export function ReviewStageArea({
   readOnly,
+  canContinueHistory = false,
   order,
   setAreaReviewStatus,
   goToStep,
   areaReviewStatus,
 }: {
   readOnly: boolean
+  canContinueHistory?: boolean
   order: OrderDetail
   setAreaReviewStatus: Dispatch<SetStateAction<LegalReviewStatus | null>>
   goToStep: (step: ReviewStep) => void
@@ -37,11 +39,11 @@ export function ReviewStageArea({
         onNext={() => goToStep(3)}
         nextLabel={ts.nextLabel}
         nextDisabled={
-          readOnly ||
-          (areaReviewStatus !== 'NOT_REQUIRED' && areaReviewStatus !== 'APPROVED')
+          !canContinueHistory &&
+          (readOnly || (areaReviewStatus !== 'NOT_REQUIRED' && areaReviewStatus !== 'APPROVED'))
         }
         hint={
-          areaReviewStatus == null
+          readOnly ? null : areaReviewStatus == null
             ? ts.hintNeedReview
             : areaReviewStatus === 'REJECTED'
               ? ts.hintRejected

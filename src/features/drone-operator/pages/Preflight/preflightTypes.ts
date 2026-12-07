@@ -38,6 +38,7 @@ export type PersistedPreflightCheck = {
   items: Array<{
     checkType: string
     checkName: string
+    source?: string
     status: PersistedPreflightItemStatus
     checkLevel: 'CRITICAL' | 'WARNING' | 'INFO'
     message?: string | null

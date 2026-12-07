@@ -142,7 +142,6 @@ export function useFlightCommand({
           // Photo / video also bind on demand instead of failing when the status poll is stale.
           (command === 'auto_plan_start' ||
             command === 'gps_target_start' ||
-            command === 'auto_plan_start' ||
             command === 'takeoff' ||
             command === 'photo' ||
             command === 'video_toggle') &&
@@ -226,8 +225,8 @@ export function useFlightCommand({
             : command === 'auto_plan_start'
             ? constructionChecklist
               ? getLanguage() === 'en'
-                ? `Construction checklist automation started at ${constructionAltitudeM.toFixed(0)} m`
-                : `Đã chạy tự động 2 checklist ở độ cao ${constructionAltitudeM.toFixed(0)} m`
+                ? 'Mission started'
+                : 'Bắt đầu nhiệm vụ'
               : t.status.autoPlanStarted(routePoints.length)
             : command === 'gps_target_start'
               ? getLanguage() === 'en'

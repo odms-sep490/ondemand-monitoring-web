@@ -97,27 +97,29 @@ export function MissionControlFooter({
           gap: 12,
         }}
       >
-        <span
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 7,
-            color: footerStatusColor,
-            fontSize: 12,
-            fontWeight: 800,
-          }}
-        >
+        {geofenceMessage ? (
           <span
-            className="pulse-dot"
             style={{
-              width: 7,
-              height: 7,
-              borderRadius: '50%',
-              background: footerStatusDot,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 7,
+              color: footerStatusColor,
+              fontSize: 12,
+              fontWeight: 800,
             }}
-          />
-          {geofenceMessage}
-        </span>
+          >
+            <span
+              className="pulse-dot"
+              style={{
+                width: 7,
+                height: 7,
+                borderRadius: '50%',
+                background: footerStatusDot,
+              }}
+            />
+            {geofenceMessage}
+          </span>
+        ) : null}
         <span
           style={{
             padding: '5px 10px',

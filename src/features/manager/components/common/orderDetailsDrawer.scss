@@ -138,8 +138,20 @@
   }
 
   .odm-or-svc-time {
-    min-height: 88px;
-    padding: 16px 18px;
+    min-height: 0;
+    align-items: center;
+    padding: 12px 16px;
+
+    dd {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 12px;
+    }
+
+    .odm-or-svc-date {
+      white-space: normal;
+    }
   }
 
   .odm-or-svc-tiles {

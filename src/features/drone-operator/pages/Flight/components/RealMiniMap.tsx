@@ -97,18 +97,29 @@ export const RealMiniMap = memo(function RealMiniMap({
         return { x, y }
       })()
     : null
-  const viewWidth = width / zoom
-  const viewHeight = height / zoom
+  const padding = 16
+  const left = Math.min(0, ...routeScreenPoints.map((point) => point.x - padding))
+  const right = Math.max(width, ...routeScreenPoints.map((point) => point.x + padding))
+  const top = Math.min(0, ...routeScreenPoints.map((point) => point.y - padding))
+  const bottom = Math.max(height, ...routeScreenPoints.map((point) => point.y + padding))
+  const fitScale = Math.max((right - left) / width, (bottom - top) / height)
+  const fittedWidth = width * fitScale
+  const fittedHeight = height * fitScale
+  const center = { x: (left + right) / 2, y: (top + bottom) / 2 }
+  const fittedX = center.x - fittedWidth / 2
+  const fittedY = center.y - fittedHeight / 2
+  const viewWidth = fittedWidth / zoom
+  const viewHeight = fittedHeight / zoom
   const focusPoint = follow
     ? { x: droneX, y: droneY }
-    : (constructionSitePoint ?? { x: width / 2, y: height / 2 })
+    : center
   const viewX = Math.max(
-    0,
-    Math.min(width - viewWidth, focusPoint.x - viewWidth / 2),
+    fittedX,
+    Math.min(fittedX + fittedWidth - viewWidth, focusPoint.x - viewWidth / 2),
   )
   const viewY = Math.max(
-    0,
-    Math.min(height - viewHeight, focusPoint.y - viewHeight / 2),
+    fittedY,
+    Math.min(fittedY + fittedHeight - viewHeight, focusPoint.y - viewHeight / 2),
   )
   const yaw = status?.yawDeg ?? 0
   const mapImagePath =
@@ -142,7 +153,7 @@ export const RealMiniMap = memo(function RealMiniMap({
         mapHeight={mapHeight}
         routeScreenPoints={routeScreenPoints}
         routePath={routePath}
-        zoom={zoom}
+        zoom={zoom / fitScale}
         missionTargetPoint={missionTargetPoint}
         constructionSitePoint={constructionSitePoint}
         droneX={droneX}

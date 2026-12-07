@@ -129,8 +129,6 @@ export function ConfirmSubmitModal(p: Props) {
           )}
           <dt>{t.resultFormats}</dt>
           <dd>{resultFormats.map((format) => d.formats[format]).join(', ') || '—'}</dd>
-          <dt>{t.deliveryMethods}</dt>
-          <dd>{form.deliveryMethods.map((method) => d.methods[method]).join(', ') || '—'}</dd>
           <dt>{t.retention}</dt>
           <dd>{t.retentionDays(form.dataRetentionDays)}</dd>
           </dl>

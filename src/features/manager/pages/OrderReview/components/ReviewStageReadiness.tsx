@@ -11,6 +11,7 @@ import { reviewStageReadinessMessages } from './ReviewStageReadiness.messages'
 
 export function ReviewStageReadiness({
   readOnly,
+  canContinueHistory = false,
   order,
   readinessQuery,
   setNavigateHome,
@@ -18,6 +19,7 @@ export function ReviewStageReadiness({
   pendingRequired,
 }: {
   readOnly: boolean
+  canContinueHistory?: boolean
   order: OrderDetail
   readinessQuery: UseApiQueryState<OrderReadiness>
   setNavigateHome: Dispatch<SetStateAction<boolean>>
@@ -37,11 +39,11 @@ export function ReviewStageReadiness({
         (criterion.result === 'FAIL' || criterion.result === 'PENDING'),
     ) ?? true
   const nextBlocked =
-    readOnly ||
+    !canContinueHistory && (readOnly ||
     (order.status === 'UNDER_REVIEW' &&
       (readiness?.canApprove !== true ||
         requiredCriterionBlocked ||
-        localDraftBlocked))
+        localDraftBlocked)))
   const failedRequired =
     readiness?.criteria.filter(
       (criterion) =>
@@ -51,7 +53,7 @@ export function ReviewStageReadiness({
         criterion.result === 'FAIL',
     ).length ?? 0
   const nextHint =
-    order.status !== 'UNDER_REVIEW' || !nextBlocked
+    readOnly || order.status !== 'UNDER_REVIEW' || !nextBlocked
       ? null
       : failedRequired > 0
         ? t.failedBlocked(failedRequired)
@@ -68,7 +70,7 @@ export function ReviewStageReadiness({
           <OrderReadinessCard
             orderId={order.id}
             query={readinessQuery}
-            editable={order.status === 'UNDER_REVIEW'}
+            editable={!readOnly && order.status === 'UNDER_REVIEW'}
             onDecisionDone={() => setNavigateHome(true)}
             onLocalBlockChange={setLocalDraftBlocked}
             actionsHost={decisionHost}

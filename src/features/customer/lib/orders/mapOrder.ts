@@ -1,3 +1,4 @@
+import { coverageRadiusMeters } from '../../../../shared/lib/coverageArea'
 import { displayOrderCode } from '../../../../shared/lib/orderCode'
 import type { OrderStatus } from '../../../../shared/types/domain'
 import type {
@@ -53,7 +54,7 @@ export function toOrderRow(order: OrderCreateResponse): OrderRow {
     serviceId: orNull(order.serviceId),
     serviceName: orNull(order.serviceName),
     status: normalizeStatus(order.orderStatus),
-    radiusM: orNull(order.radiusM),
+    radiusM: coverageRadiusMeters(order.coverageArea, order.radiusM),
     createdAt: orNull(order.createdAt),
     depositState:
       statusDepositState(

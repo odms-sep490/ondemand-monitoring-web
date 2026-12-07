@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { OrderTermsLink } from '../../../customer/components/common/OrderTermsLink'
 import { useI18n } from '../../../../shared/i18n'
 import type { OrderReviewMessages } from '../../pages/OrderReview/OrderReviewPage.messages'
 import type { OrderAttachment, OrderDetail } from '../../types/orders'
@@ -234,6 +235,7 @@ export function OrderSiteVerificationCard({
               }`}
             >
               <span className="odm-or-site-auth-dot" aria-hidden="true" />
+              {m.monitoringAuthorization}{' · '}
               {order.monitoringAuthorizationConfirmed
                 ? m.confirmed
                 : m.notConfirmed}
@@ -253,6 +255,7 @@ export function OrderSiteVerificationCard({
 
       {expanded && (
         <div className="odm-or-card-body odm-or-site-body">
+          {order.monitoringAuthorizationConfirmed && <OrderTermsLink authorization />}
           {tiles.length > 0 && (
             <div className="odm-or-site-grid">
               {tiles.map((tile) => (

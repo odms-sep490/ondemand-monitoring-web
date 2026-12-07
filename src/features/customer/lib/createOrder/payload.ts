@@ -164,6 +164,10 @@ export function buildOrderPayload(input: {
     preferredDateFrom: form.preferredDateFrom,
     preferredDateTo: form.preferredDateTo,
     preferredTimeId: form.preferredTimeId,
+    ...(form.preferredTimeId === 'CUSTOM' && {
+      customTimeStart: form.customTimeStart,
+      customTimeEnd: form.customTimeEnd,
+    }),
     resultFormats,
     deliveryMethods: form.deliveryMethods,
     dataRetentionDays: form.dataRetentionDays,

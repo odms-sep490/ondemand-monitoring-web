@@ -20,20 +20,11 @@ export const TelemetryPanel = memo(function TelemetryPanel({
       : null
   const batteryDisplay =
     telemetryBattery === null ? '--' : `${telemetryBattery.toFixed(1)}%`
-  const batteryState = status?.batteryState ?? 'NORMAL'
   const batteryMode = status?.batteryDrainMode ?? 'LANDED'
   const droneState =
     batteryMode === 'LANDED' || batteryMode === 'IDLE'
       ? t.telemetry.landed
       : t.telemetry.inFlight
-  const batteryTone =
-    batteryState === 'EMERGENCY'
-      ? '#ef4444'
-      : batteryState === 'CRITICAL'
-        ? '#f87171'
-        : batteryState === 'LOW'
-          ? '#fbbf24'
-          : '#22c55e'
   return (
     <GlassPanel
       style={{
@@ -127,56 +118,6 @@ export const TelemetryPanel = memo(function TelemetryPanel({
             </strong>
           </div>
         ))}
-      </div>
-      <div style={{ marginTop: 8, display: 'grid', gap: 4 }}>
-        {[
-          [t.telemetry.drainMode, batteryMode],
-          [
-            t.telemetry.position,
-            status?.positionReady ? t.telemetry.ready : t.telemetry.waiting,
-          ],
-        ].map(([label, value]) => (
-          <div
-            key={label}
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 12,
-            }}
-          >
-            <span style={{ color: '#94a3b8', fontSize: 11 }}>{label}</span>
-            <strong
-              style={{
-                fontFamily: 'var(--font-data)',
-                fontSize: 11,
-                color: '#cbd5e1',
-                textAlign: 'right',
-              }}
-            >
-              {value}
-            </strong>
-          </div>
-        ))}
-      </div>
-      <div
-        style={{
-          marginTop: 7,
-          height: 5,
-          borderRadius: 999,
-          background: 'rgba(30,41,59,.95)',
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            width: `${telemetryBattery ?? 0}%`,
-            height: '100%',
-            borderRadius: 999,
-            background: batteryTone,
-            transition: 'width .35s ease, background .2s ease',
-          }}
-        />
       </div>
     </GlassPanel>
   )

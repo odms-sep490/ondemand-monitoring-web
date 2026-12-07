@@ -83,7 +83,7 @@ describe('InFlightControl', () => {
         onAutoStartPlanConsumed={vi.fn()}
       />,
     )
-    expect(screen.getByText('Phi công thiết bị')).toBeInTheDocument()
+    expect(screen.queryByText('Phi công thiết bị')).not.toBeInTheDocument()
     expect(screen.getByText('Đang chờ GPS từ PX4')).toBeInTheDocument()
   })
 
@@ -100,7 +100,7 @@ describe('InFlightControl', () => {
       />,
     )
     act(() => setLanguage('en'))
-    expect(screen.getByText('Drone Operator')).toBeInTheDocument()
+    expect(screen.queryByText('Drone Operator')).not.toBeInTheDocument()
     expect(screen.getByText('Waiting for PX4 GPS')).toBeInTheDocument()
   })
 

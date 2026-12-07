@@ -228,51 +228,9 @@
   flex-shrink: 0;
 }
 
-.mgr-office-tech-btn.ant-btn {
-  height: 30px;
-  padding: 0 12px;
-  border-color: #1677ff;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #1677ff 0%, #0958d9 100%);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  box-shadow: 0 3px 10px rgba(22, 119, 255, 0.22);
-}
 
-.mgr-office-tech-btn.ant-btn:hover,
-.mgr-office-tech-btn.ant-btn:focus-visible {
-  border-color: #4096ff;
-  background: linear-gradient(135deg, #2b85ff 0%, #1668dc 100%);
-  color: #ffffff;
-}
 
-.mgr-office-tech-modal-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 14px;
-  margin-bottom: 12px;
-  border-radius: 12px;
-  background: #f4f8ff;
-  border: 1px solid #dbe7f8;
-  color: #15385f;
-  font-size: 13px;
-}
 
-.mgr-office-tech-modal-list {
-  max-height: 390px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-right: 4px;
-}
 
 .mgr-office-tech-row {
   display: flex;

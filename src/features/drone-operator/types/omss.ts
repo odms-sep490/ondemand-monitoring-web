@@ -65,6 +65,7 @@ export interface Mission {
   inspectionSourceMissionId?: string | null
   id: string
   backendId?: string
+  missionCode?: string
   purpose?: 'ORIGINAL' | 'REWORK' | string
   resultRevisionCaseId?: string | null
   failureRequestedAt?: string | null
@@ -95,6 +96,11 @@ export interface Mission {
   lat: number
   lng: number
   scheduledAt: string
+  orderPreferredDateFrom?: string | null
+  orderPreferredDateTo?: string | null
+  orderPreferredTimeName?: string | null
+  orderPreferredTimeStart?: string | null
+  orderPreferredTimeEnd?: string | null
   estimatedMinutes: number
   distanceKm: number
   flightPlanId: string

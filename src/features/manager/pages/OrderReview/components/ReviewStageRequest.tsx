@@ -1,4 +1,3 @@
-import { ReadOnlyScope } from './ReadOnlyScope'
 import { OrderCustomerRequestDetails } from '../../../components/common/OrderCustomerRequestDetails'
 import { ReviewStageActions } from './ReviewStageActions'
 import { OrderLocationCard } from './OrderLocationCard'
@@ -10,12 +9,14 @@ import type { ReviewStep } from '../reviewTypes'
 
 export function ReviewStageRequest({
   readOnly,
+  canContinueHistory = false,
   order,
   goToStep,
   startingReview,
   startReviewError,
 }: {
   readOnly: boolean
+  canContinueHistory?: boolean
   order: OrderDetail
   goToStep: (step: ReviewStep) => void | Promise<void>
   startingReview: boolean
@@ -25,18 +26,16 @@ export function ReviewStageRequest({
   const { t: tr } = useI18n(reviewStageRequestMessages)
   return (
     <div className="odm-or-review-stage" aria-label={tr.orderInfo}>
-      <ReadOnlyScope on={readOnly}>
-        <div className="mgr-intake-location">
-          <OrderLocationCard order={order} t={t} overview />
-        </div>
-        <div className="mgr-intake-request">
-          <OrderCustomerRequestDetails order={order} t={t} includeAttachments />
-        </div>
-      </ReadOnlyScope>
+      <div className="mgr-intake-location">
+        <OrderLocationCard order={order} t={t} overview />
+      </div>
+      <div className="mgr-intake-request">
+        <OrderCustomerRequestDetails order={order} t={t} includeAttachments />
+      </div>
       <ReviewStageActions
         onNext={() => void goToStep(2)}
-        nextDisabled={startingReview || readOnly}
-        hint={startReviewError}
+        nextDisabled={startingReview || (readOnly && !canContinueHistory)}
+        hint={readOnly ? null : startReviewError}
       />
     </div>
   )

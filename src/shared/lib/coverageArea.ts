@@ -67,3 +67,10 @@ export function coverageAreaSquareMeters(value: unknown): number | null {
 
   return area > 0 ? area : null
 }
+
+/** Uses the drawn area before the legacy stored radius. */
+export function coverageRadiusMeters(geometry: unknown, fallback?: number | null): number | null {
+  const area = coverageAreaSquareMeters(geometry)
+  if (area !== null) return Math.sqrt(area / Math.PI)
+  return fallback != null && Number.isFinite(fallback) && fallback > 0 ? fallback : null
+}

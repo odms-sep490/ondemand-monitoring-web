@@ -65,6 +65,7 @@ export function MissionHeader({
   const weatherIsReady =
     weatherConditionsReady && weatherStatus?.inspectorAccepted === true
   const canRunPreflight =
+    !mission.deviceReplacementRequested &&
     access?.canOperatePayload === true &&
     missionPreparing &&
     [
@@ -96,6 +97,8 @@ export function MissionHeader({
   const responseStatusLabel =
     mission.myResponseStatus === 'REJECTED'
       ? t.declinedHistoryBadge
+      : mission.deviceReplacementRequested && missionPreparing
+        ? t.statusWaitingReplacement
       : backendStatus === 'READY' && mission.flightPermitStatus !== 'APPROVED'
       ? mission.flightPermitStatus === 'REJECTED'
         ? t.flightPermitRejected

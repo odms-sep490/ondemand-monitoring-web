@@ -902,17 +902,8 @@
   animation: odm-flight-disclosure-in 160ms ease-out;
 }
 
-.odm-flight-resources__license-disclosure .staff-license-summary {
-  margin-top: 0;
-}
 
-.odm-flight-resources__license-disclosure .staff-license-summary__heading {
-  display: none;
-}
 
-.odm-flight-resources__license-disclosure .staff-license-summary__list {
-  margin-top: 0;
-}
 
 .odm-flight-resources__disclosure .when-open,
 .odm-flight-permit__disclosure .when-open {

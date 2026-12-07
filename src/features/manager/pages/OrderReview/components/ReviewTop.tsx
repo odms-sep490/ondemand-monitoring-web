@@ -16,7 +16,6 @@ import { OrderDetailsDrawer } from '../../../components/common/OrderDetailsDrawe
 import { OrderIcon } from '../../../components/common/OrderIcon'
 import type { OrderProgress } from '../../../components/common/workflowModel'
 import type { OrderDetail } from '../../../types/orders'
-import type { ReviewStep } from '../reviewTypes'
 
 function OrderStatusBadge({
   order,
@@ -42,7 +41,6 @@ export function ReviewTop({
   order,
   viewStage,
   openStage,
-  goToStep,
   onCancelOrder,
 }: {
   showExecutionPlan: boolean
@@ -52,7 +50,6 @@ export function ReviewTop({
   openStage: (
     stage: 'intake' | 'criteria' | 'decision' | 'deposit' | 'planning',
   ) => void
-  goToStep: (step: ReviewStep) => void
   onCancelOrder?: (reason: string) => Promise<void>
 }) {
   const { t, lang } = useI18n(orderReviewPageMessages)
@@ -187,12 +184,10 @@ export function ReviewTop({
         order={{
           progress: stepperProgress,
           viewing: viewStage,
-          onSelect: (stage) =>
-            showExecutionPlan
-              ? openStage(stage)
-              : goToStep(orderStageToReviewStep(stage) ?? 1),
-          // Navigate with the actions below.
-          selectable: () => false,
+          onSelect: openStage,
+          selectable: (stage, state) =>
+            state === 'done' &&
+            (showExecutionPlan || orderStageToReviewStep(stage) !== null),
         }}
       />
     </div>

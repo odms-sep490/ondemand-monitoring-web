@@ -30,6 +30,9 @@ export function WeatherForecastCard({
 }) {
   const { t, locale } = useI18n(missionCreatePageMessages)
   const manualWeather = Boolean(onCreated) || customSchedule
+  const orderLocation = brief.addressText?.trim() || (brief.center
+    ? `${brief.center.lat.toFixed(6)}, ${brief.center.lon.toFixed(6)}`
+    : null)
   return (
     <section className="odm-or-card odm-plan-weather">
       <header className="odm-or-card-head">
@@ -42,6 +45,13 @@ export function WeatherForecastCard({
         </span>
       </header>
       <div className="odm-or-card-body">
+        {orderLocation && (
+          <p>
+            <span className="odm-or-field-label">{t.weatherOrderLocation}</span>
+            {' '}
+            <strong>{orderLocation}</strong>
+          </p>
+        )}
         <p className="odm-or-muted odm-or-hint">
           {manualWeather ? t.weatherCheckHint : t.weatherForecastHint}
         </p>

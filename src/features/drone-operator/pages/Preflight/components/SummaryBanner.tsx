@@ -16,6 +16,8 @@ export function SummaryBanner({
   hasTriggered,
   triggering,
   onTrigger,
+  onConfirmAll,
+  hasManualItemsToConfirm,
   readyActionLabel,
   onReady,
   missionId,
@@ -24,7 +26,6 @@ export function SummaryBanner({
   replacementRequested,
   replacementRequestError,
   onRequestDroneReplacement,
-  onSendToMaintenance,
 }: {
   nOk: number
   nTotal: number
@@ -36,6 +37,8 @@ export function SummaryBanner({
   hasTriggered: boolean
   triggering: boolean
   onTrigger: () => void
+  onConfirmAll?: () => void
+  hasManualItemsToConfirm?: boolean
   readyActionLabel?: string
   onReady?: () => void
   missionId: string
@@ -46,7 +49,6 @@ export function SummaryBanner({
   replacementRequestError: string | null
   onRequestDroneReplacement: () => void
   /** Shown after a replacement was already requested; undefined once the ticket exists. */
-  onSendToMaintenance?: () => void
 }) {
   const { t, lang } = useI18n(preflightPageMessages)
   const bg = isFailed
@@ -133,7 +135,9 @@ export function SummaryBanner({
         ) : (
           <div style={{ fontSize: 13.5 }}>
             {error ??
-              (hasTriggered ? t.runningPrecheck(progress) : t.pressTriggerHint)}
+              (onConfirmAll && (!hasTriggered || hasManualItemsToConfirm)
+                ? t.confirmAllManualHint
+                : hasTriggered ? t.runningPrecheck(progress) : t.pressTriggerHint)}
           </div>
         )}
       </div>
@@ -229,23 +233,22 @@ export function SummaryBanner({
             <button
               type="button"
               className="odm-btn odm-btn-rd"
-              onClick={onSendToMaintenance}
-              disabled={!onSendToMaintenance || replacementRequesting}
+              disabled
               style={{ minWidth: 180 }}
             >
-              {onSendToMaintenance ? t.sendToMaintenance : t.sentToMaintenance}
+              {t.sentToMaintenance}
             </button>
           )}
         </div>
-      ) : !hasTriggered || error ? (
+      ) : (!hasTriggered || error || (onConfirmAll && hasManualItemsToConfirm)) ? (
         <button
           type="button"
           className="odm-btn odm-btn-p"
-          onClick={onTrigger}
+          onClick={onConfirmAll ?? onTrigger}
           disabled={triggering}
           style={{ minWidth: 220 }}
         >
-          {triggering ? t.triggeringAgain : t.triggerPrecheck}
+          {triggering ? t.triggeringAgain : onConfirmAll ? t.confirmAllManual : t.triggerPrecheck}
         </button>
       ) : null}
     </div>

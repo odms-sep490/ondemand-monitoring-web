@@ -4,6 +4,7 @@ import type { OrderDetail } from '../../types/orders'
 import type { OrderReviewMessages } from '../../pages/OrderReview/OrderReviewPage.messages'
 import { preferredRangeLabel } from '../../lib/viLabels'
 import { estimatedAreaHa } from './format'
+import { coverageAreaSquareMeters, coverageRadiusMeters } from '../../../../shared/lib/coverageArea'
 import { OrderIcon, type OrderIconName } from './OrderIcon'
 import { resolveOrderGpsCenter } from './orderGps'
 
@@ -100,7 +101,11 @@ export function OrderServiceInfo({
   /** Hide optional fields with no value in compact, read-only order previews. */
   hideEmpty?: boolean
 }) {
-  const areaHa = estimatedAreaHa(order.radiusM)
+  const areaM2 = coverageAreaSquareMeters(order.coverageArea)
+  const radiusM = coverageRadiusMeters(order.coverageArea, order.radiusM)
+  const areaHa = areaM2 === null
+    ? estimatedAreaHa(radiusM)
+    : Number((areaM2 / 10_000).toFixed(2))
   const preferred =
     preferredRangeLabel(
       order.preferredDateFrom ?? order.preferredDate,
@@ -127,7 +132,7 @@ export function OrderServiceInfo({
     {
       icon: 'radius',
       label: t.monitoringRadius,
-      value: order.radiusM != null ? `${order.radiusM} m` : '—',
+      value: radiusM != null ? `${Math.round(radiusM)} m` : '—',
     },
     {
       icon: 'area',
@@ -160,14 +165,9 @@ export function OrderServiceInfo({
                 <dd>
                   {preferred ? (
                     <>
-                      {preferred
-                        .split(' · ')[0]
-                        .split(/\s*→\s*/)
-                        .map((part, i) => (
-                          <span className="odm-or-svc-date" key={i}>
-                            {i > 0 ? `→ ${part}` : part}
-                          </span>
-                        ))}
+                      <span className="odm-or-svc-date">
+                        {preferred.split(' · ')[0].replace(/\s*→\s*/, ' – ')}
+                      </span>
                       {preferred.includes(' · ') ? (
                         <span className="odm-or-svc-period">
                           {preferred.split(' · ').slice(1).join(' · ')}

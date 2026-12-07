@@ -33,6 +33,7 @@ type BackendMission = {
   inspectionSourceMissionId?: string | null
   id: string
   orderId?: string
+  serviceName?: string | null
   customerName?: string
   missionCode?: string
   status?: Mission['state'] | 'IN_PROGRESS'
@@ -57,6 +58,11 @@ type BackendMission = {
   longitude?: number
   address?: string
   scheduledStartAt?: string
+  orderPreferredDateFrom?: string | null
+  orderPreferredDateTo?: string | null
+  orderPreferredTimeName?: string | null
+  orderPreferredTimeStart?: string | null
+  orderPreferredTimeEnd?: string | null
   description?: string
   mediaType?: string
   plan?: {
@@ -218,6 +224,8 @@ function adaptBackendMission(mission: BackendMission): Mission {
   return {
     id: mission.missionCode ?? mission.id,
     backendId: mission.id,
+    missionCode: mission.missionCode ?? mission.id,
+    serviceLabel: mission.serviceName ?? '',
     purpose: mission.purpose ?? 'ORIGINAL',
     inspectionCorrectionId: mission.inspectionCorrectionId ?? null,
     inspectionSourceMissionId: mission.inspectionSourceMissionId ?? null,
@@ -241,6 +249,11 @@ function adaptBackendMission(mission: BackendMission): Mission {
     lat: mission.latitude ?? 0,
     lng: mission.longitude ?? 0,
     scheduledAt: mission.scheduledStartAt ?? '',
+    orderPreferredDateFrom: mission.orderPreferredDateFrom ?? null,
+    orderPreferredDateTo: mission.orderPreferredDateTo ?? null,
+    orderPreferredTimeName: mission.orderPreferredTimeName ?? null,
+    orderPreferredTimeStart: mission.orderPreferredTimeStart ?? null,
+    orderPreferredTimeEnd: mission.orderPreferredTimeEnd ?? null,
     estimatedMinutes:
       typeof plan?.plannedDurationSec === 'number'
         ? Math.max(1, Math.round(plan.plannedDurationSec / 60))

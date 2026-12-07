@@ -1,5 +1,5 @@
 import type { FormErrors, FormState, Step } from './types'
-import { isInsideHcmcServiceArea, isCoverageInsideHcmcServiceArea, isLocationInsideCoverageArea } from '../../../../shared/lib/serviceArea'
+import { isInsideOperatingArea, isCoverageInsideOperatingArea, isLocationInsideCoverageArea } from '../../../../shared/lib/serviceArea'
 import { todayPlus } from './format'
 import { isValidCoverageArea } from './coverageGeometry'
 
@@ -23,6 +23,7 @@ export type ValidationMessages = {
   preferredDateTo: string
   preferredDateOrder: string
   preferredTimeId: string
+  customTimeWindow?: string
   deliverableTypeId: string
   resultFormats: string
   deliveryMethods: string
@@ -90,7 +91,7 @@ export function validateStep(
     if (
       validLatitude &&
       validLongitude &&
-      !isInsideHcmcServiceArea({ latitude, longitude })
+      !isInsideOperatingArea({ latitude, longitude })
     ) {
       errors.address = msg.outsideZone
     }
@@ -100,7 +101,7 @@ export function validateStep(
     }
     if (!form.coverageAreaShape || !isValidCoverageArea(form.coverageArea)) {
       errors.coverageArea = msg.coverageArea
-    } else if (!isCoverageInsideHcmcServiceArea(form.coverageArea)) {
+    } else if (!isCoverageInsideOperatingArea(form.coverageArea)) {
       errors.coverageArea = msg.outsideZone
     } else if (validLatitude && validLongitude && !isLocationInsideCoverageArea({ latitude, longitude }, form.coverageArea)) {
       errors.coverageArea = msg.locationOutsideCoverage ?? msg.coverageArea
@@ -177,6 +178,11 @@ export function validateStep(
       errors.preferredDateTo = msg.preferredDateOrder
     }
     if (!form.preferredTimeId) errors.preferredTimeId = msg.preferredTimeId
+    if (form.preferredTimeId === 'CUSTOM') {
+      const { customTimeStart, customTimeEnd } = form
+      if (!customTimeStart || !customTimeEnd || customTimeStart >= customTimeEnd)
+        errors.preferredTimeId = msg.customTimeWindow ?? msg.preferredTimeId
+    }
   }
   if (targetStep >= 6) {
     if (!form.deliverableTypeId) {

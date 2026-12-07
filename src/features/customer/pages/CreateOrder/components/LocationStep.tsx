@@ -17,8 +17,8 @@ import { env } from '../../../../../config/env'
 import { useI18n } from '../../../../../shared/i18n'
 import {
   HCMC_SERVICE_CENTER,
-  hcmcServicePolygonLatLngs,
-  isInsideHcmcServiceArea,
+  operatingAreaPolygonLatLngs,
+  isInsideOperatingArea,
   isLocationInsideCoverageArea,
 } from '../../../../../shared/lib/serviceArea'
 import type {
@@ -172,7 +172,7 @@ export function RealLocationMap({
     baseLayers.current = { street: streetLayer, satellite: satelliteLayer }
     setMapReady(true)
 
-    serviceArea.current = L.polygon(hcmcServicePolygonLatLngs(), {
+    serviceArea.current = L.polygon(operatingAreaPolygonLatLngs(), {
       color: '#16a34a',
       fillColor: '#22c55e',
       fillOpacity: 0.08,
@@ -299,7 +299,7 @@ export function RealLocationMap({
   const outsideServiceArea =
     !invalidCoordinates &&
     Boolean(latitude && longitude) &&
-    !isInsideHcmcServiceArea({ latitude: lat, longitude: lng })
+    !isInsideOperatingArea({ latitude: lat, longitude: lng })
 
   return (
     <div className="co-real-map-wrap">

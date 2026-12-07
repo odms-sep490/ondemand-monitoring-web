@@ -6,6 +6,8 @@ import type { ManagerAreaAssessment } from './areaTypes'
 import { useState, useRef, useCallback, useEffect } from 'react'
 
 export const assessmentCache = new Map<string, ManagerAreaAssessment>()
+// Matches the default limit for the optional flight-area assessment endpoint.
+const MAX_ASSESSMENT_RADIUS_M = 5000
 
 function normalizeAreaAssessment(
   result: FlightAreaAssessment,
@@ -29,10 +31,13 @@ export function useCachedAreaAssessment({
   radiusM: number
   altitudeM?: number
 }) {
-  const cacheKey =
-    latitude == null || longitude == null || radiusM <= 0
-      ? null
-      : `${latitude}:${longitude}:${radiusM}:${altitudeM ?? ''}`
+  const canCheck =
+    latitude != null && Number.isFinite(latitude) && Math.abs(latitude) <= 90 &&
+    longitude != null && Number.isFinite(longitude) && Math.abs(longitude) <= 180 &&
+    Number.isFinite(radiusM) && radiusM > 0 && radiusM <= MAX_ASSESSMENT_RADIUS_M
+  const cacheKey = canCheck
+    ? `${latitude}:${longitude}:${radiusM}:${altitudeM ?? ''}`
+    : null
   const cached = cacheKey ? assessmentCache.get(cacheKey) : undefined
   const [data, setData] = useState<ManagerAreaAssessment | null | undefined>(
     cached,
@@ -90,8 +95,11 @@ export function useCachedAreaAssessment({
         if (requestId.current === id) setLoading(false)
       })
 
-    return () => controller.abort()
+    return () => {
+      if (requestId.current === id) requestId.current += 1
+      controller.abort()
+    }
   }, [cacheKey, latitude, longitude, radiusM, altitudeM, reloadToken])
 
-  return { data, error, loading, reload }
+  return { data: canCheck ? data : null, error, loading: canCheck && loading, reload, canCheck }
 }

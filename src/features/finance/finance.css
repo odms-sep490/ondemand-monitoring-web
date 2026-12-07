@@ -102,6 +102,16 @@
 .finance-workspace .finance-checklist {
   padding: 0 12px 8px;
 }
+.finance-checklist-scroll {
+  max-height: clamp(280px, 60dvh, 540px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.finance-checklist-scroll > .finance-table-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
 .finance-table-head {
   display: grid;
   grid-template-columns:

@@ -11,7 +11,7 @@ import { CockpitControlsPanel } from './CockpitControlsPanel'
 type Props = {
   language: 'vi' | 'en'
   missionLabel: string
-  roleLabel: string
+  roleLabel?: string
   liveLabel: string
   online: boolean
   waitingGpsLabel: string

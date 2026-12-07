@@ -77,6 +77,10 @@
     background: color-mix(in srgb, var(--ui-primary) 9%, var(--mgr-card));
   }
 
+  .odm-wf-step.is-done.is-viewing .odm-wf-btn {
+    background: color-mix(in srgb, var(--or-green) 12%, var(--mgr-card));
+  }
+
   .odm-wf-step.is-upcoming .odm-wf-dot {
     border: 1.5px dashed var(--mgr-border);
     background: transparent;
@@ -697,18 +701,56 @@
    scrollbar that competes with the checklist. */
 :root .mgr-layout .odm-or-pricing-stage {
   .finance-workspace {
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 292px);
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 25%, 400px);
+    align-items: stretch;
     gap: 20px;
   }
 
+  .finance-workspace > .finance-sidebar {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+
+  .finance-sidebar > .finance-quote {
+    flex: 1 0 auto;
+  }
+
   .finance-quote {
-    position: sticky;
-    top: 12px;
-    height: fit-content;
+    position: static;
+    align-self: stretch;
+    height: auto;
     max-height: none;
     overflow: visible;
     scrollbar-gutter: auto;
+  }
+
+  .finance-quote,
+  .finance-quote-body,
+  .finance-quote-content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .finance-quote-body,
+  .finance-quote-content {
+    flex: 1;
+  }
+
+  .finance-quote .finance-quote-note--manager {
+    flex: 1 0 auto;
+    grid-template-rows: auto minmax(120px, 1fr);
+  }
+
+  .finance-quote .finance-quote-note--manager textarea {
+    height: 100%;
+    max-height: none;
+    resize: none;
+  }
+
+  .finance-quote .finance-actions {
+    margin-top: auto;
+    padding-top: 12px;
   }
 
   .finance-quote .finance-breakdown-group > header {
@@ -1546,6 +1588,10 @@
   flex-direction: column;
   align-items: stretch;
   gap: 10px;
+}
+
+:root .mgr-layout .mgr-or .finance-workspace .finance-checklist-scroll > * {
+  flex-shrink: 0;
 }
 
 :root .mgr-layout .mgr-or .finance-workspace .finance-requirement,

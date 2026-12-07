@@ -24,6 +24,8 @@ export type CreateOrderPayload = {
   preferredDateFrom: string
   preferredDateTo: string
   preferredTimeId: string
+  customTimeStart?: string
+  customTimeEnd?: string
   flightPurpose?: string
   altitudeM?: number
   siteContactName?: string

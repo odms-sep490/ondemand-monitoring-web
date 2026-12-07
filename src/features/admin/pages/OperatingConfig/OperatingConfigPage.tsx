@@ -1,5 +1,6 @@
 import { OrderCriteriaTab } from './components/OrderCriteriaTab'
 import { FlightScheduleTab } from './components/FlightScheduleTab'
+import { OperatingAreasTab } from './components/OperatingAreasTab'
 import { useState } from 'react'
 
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
@@ -12,10 +13,10 @@ import { CustomerAddedChecklistPricingTab } from './components/CustomerAddedChec
 import { baseChecklistPricingApi } from '../../api/baseChecklistPricingApi'
 import { operatingConfigPageMessages } from './OperatingConfigPage.messages'
 
-type Tab = 'policy' | 'pricing' | 'customPricing' | 'criteria' | 'schedule'
+type Tab = 'policy' | 'pricing' | 'customPricing' | 'criteria' | 'schedule' | 'operatingAreas'
 
 export function OperatingConfigPage() {
-  const { t } = useI18n(operatingConfigPageMessages)
+  const { t, lang } = useI18n(operatingConfigPageMessages)
   const [tab, setTab] = useState<Tab>('policy')
 
   const { data: pricingData } = useApiQuery(
@@ -27,6 +28,7 @@ export function OperatingConfigPage() {
     { key: 'criteria', label: 'Tiêu chí duyệt đơn' },
     { key: 'policy', label: t.policyTab },
     { key: 'schedule', label: t.scheduleTab },
+    { key: 'operatingAreas', label: lang === 'vi' ? 'Vùng hoạt động' : 'Operating areas' },
     { key: 'pricing', label: 'Định giá' },
     { key: 'customPricing', label: t.customPricingTab },
   ]
@@ -60,6 +62,7 @@ export function OperatingConfigPage() {
       {tab === 'criteria' && <OrderCriteriaTab />}
       {tab === 'policy' && <PolicyTab />}
       {tab === 'schedule' && <FlightScheduleTab />}
+      {tab === 'operatingAreas' && <OperatingAreasTab />}
       {tab === 'pricing' && <BaseChecklistPricingTab />}
       {tab === 'customPricing' && <CustomerAddedChecklistPricingTab />}
     </div>

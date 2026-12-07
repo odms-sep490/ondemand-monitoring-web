@@ -16,15 +16,17 @@ import { usePreflightGroups } from '../usePreflightGroups'
 import { usePreflightProgress } from '../usePreflightProgress'
 import { missionApi } from '../../../../mission/api/missionApi'
 import { useI18n } from '../../../../../shared/i18n'
+import { useConfirm } from '../../../../../shared/components/ui'
 import { preflightPageMessages } from '../PreflightPage.messages'
 import { PreflightHeader } from './PreflightHeader'
 import { PreflightSummary } from './PreflightSummary'
 import { PreflightGroupList } from './PreflightGroupList'
-import { NO_DRONE_SENTINEL, NO_MISSION_SENTINEL } from '../preflightConstants'
+import { MANUAL_PREFLIGHT_KEYS, NO_DRONE_SENTINEL, NO_MISSION_SENTINEL } from '../preflightConstants'
 import {
   fetchCurrentPersistedPreflight,
   fetchPersistedPreflight,
   runtimeStatusFromPersisted,
+  startPersistedPreflight,
   updatePersistedPreflightItem,
 } from '../preflightApi'
 
@@ -58,6 +60,7 @@ export function PreflightChecklistPanel({
   manualOnly?: boolean
 }) {
   const { t } = useI18n(preflightPageMessages)
+  const confirm = useConfirm()
   const { RUNTIME_GROUPS, ALL_ITEMS, storageKey } = usePreflightGroups({
     missionId,
     deviceId,
@@ -271,6 +274,53 @@ export function PreflightChecklistPanel({
     ALL_ITEMS,
   })
 
+  const confirmingAll = useRef(false)
+  const savingIndividualItem = useRef(false)
+  async function handleConfirmAll() {
+    if (confirmingAll.current || savingIndividualItem.current || updatingItem || isFailed ||
+        missionId === NO_MISSION_SENTINEL || deviceId === NO_DRONE_SENTINEL) return
+    confirmingAll.current = true
+    try {
+      const accepted = await confirm({
+        title: t.confirmAllManual,
+        description: t.confirmAllManualPrompt,
+        confirmLabel: t.confirmAllManual,
+      })
+      if (!accepted) return
+      syncingPersistedItemsRef.current = true
+      setTriggering(true)
+      setError(null)
+      const current = persistedPreflightId
+        ? await fetchPersistedPreflight(persistedPreflightId)
+        : await startPersistedPreflight(missionId, deviceId)
+      if (!current || current.status !== 'CHECKING') throw new Error(t.confirmAllManualFailed)
+      const apply = (result: typeof current) => {
+        setPersistedPreflightId(result.id)
+        setPersistedPreflightStatus(result.status)
+        setRuntimeStatus(runtimeStatusFromPersisted(result))
+      }
+      let latest = current
+      apply(latest)
+      for (const item of ALL_ITEMS) {
+        if (latest.status !== 'CHECKING') break
+        if (item.key === 'battery_health' || !MANUAL_PREFLIGHT_KEYS.has(item.key) ||
+            !latest.items.some((row) => row.checkType === item.key &&
+              row.source === 'MANUAL' && row.status === 'PENDING')) continue
+        latest = await updatePersistedPreflightItem(latest.id, item.key, {
+          status: 'PASSED',
+          message: t.confirmAllManualRecorded,
+        })
+        apply(latest)
+      }
+    } catch {
+      setError(t.confirmAllManualFailed)
+    } finally {
+      syncingPersistedItemsRef.current = false
+      confirmingAll.current = false
+      setTriggering(false)
+    }
+  }
+
   async function handleRequestDroneReplacement() {
     if (
       !isFailed ||
@@ -304,24 +354,6 @@ export function PreflightChecklistPanel({
     }
   }
 
-  // Re-sending is idempotent on the backend: it keeps the existing replacement request
-  // and opens (or reuses) the drone's maintenance ticket in the shared Technical queue.
-  const [maintenanceSent, setMaintenanceSent] = useState(false)
-  async function handleSendToMaintenance() {
-    if (!isFailed || failedItems.length === 0 || replacementRequesting) return
-    setReplacementRequestErrorState(null)
-    try {
-      const reason = failedItems.map((item) => item.label).join(', ').slice(0, 500)
-      await missionApi.requestDeviceReplacement(missionId, reason, deviceAssignmentId)
-      setMaintenanceSent(true)
-    } catch (cause) {
-      setReplacementRequestErrorState({
-        assignmentKey: replacementAssignmentKey,
-        message: cause instanceof Error ? cause.message : t.droneReplacementRequestFailed,
-      })
-    }
-  }
-
   useEffect(() => {
     if (canContinueToHandover) {
       setReplacementRequestState((current) =>
@@ -341,15 +373,27 @@ export function PreflightChecklistPanel({
     message: string,
     measuredValue?: string,
   ) {
-    if (!persistedPreflightId) {
+    if (confirmingAll.current || savingIndividualItem.current || isAlreadyInFlight) return
+    if (!persistedPreflightId && (
+      !manualOnly || missionId === NO_MISSION_SENTINEL || deviceId === NO_DRONE_SENTINEL
+    )) {
       setError(t.precheckNotStarted)
       return
     }
+    savingIndividualItem.current = true
     setUpdatingItem(checkType)
     setError(null)
     try {
+      let checkId = persistedPreflightId
+      if (!checkId) {
+        const started = await startPersistedPreflight(missionId, deviceId)
+        checkId = started.id
+        setPersistedPreflightId(started.id)
+        setPersistedPreflightStatus(started.status)
+        setRuntimeStatus(runtimeStatusFromPersisted(started))
+      }
       const persisted = await updatePersistedPreflightItem(
-        persistedPreflightId,
+        checkId,
         checkType,
         { status, message, measuredValue },
       )
@@ -363,6 +407,7 @@ export function PreflightChecklistPanel({
       )
       throw cause
     } finally {
+      savingIndividualItem.current = false
       setUpdatingItem(null)
     }
   }
@@ -456,6 +501,12 @@ export function PreflightChecklistPanel({
             hasTriggered={hasTriggered}
             triggering={triggering}
             handleTriggerCheck={handleTriggerCheck}
+            onConfirmAll={manualOnly ? handleConfirmAll : undefined}
+            hasManualItemsToConfirm={ALL_ITEMS.some((item) =>
+              item.key !== 'battery_health' &&
+              MANUAL_PREFLIGHT_KEYS.has(item.key) &&
+              !itemStates[item.key]?.result,
+            )}
             readyActionLabel={readyActionLabel}
             onReady={onReady}
             missionId={missionId}
@@ -465,13 +516,13 @@ export function PreflightChecklistPanel({
             replacementRequested={replacementRequested}
             replacementRequestError={replacementRequestError}
             onRequestDroneReplacement={handleRequestDroneReplacement}
-            onSendToMaintenance={maintenanceSent ? undefined : handleSendToMaintenance}
           />
           <PreflightGroupList
             RUNTIME_GROUPS={RUNTIME_GROUPS}
             itemStates={itemStates}
             onUpdateItem={handleUpdateItem}
             updatingItem={updatingItem}
+            allowEditing={!isAlreadyInFlight && persistedPreflightStatus !== 'CANCELLED'}
           />
         </div>
       </div>

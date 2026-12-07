@@ -136,6 +136,8 @@ export type FormState = {
   minimumNoticeDays?: number
   preferredDateTo: string
   preferredTimeId: string
+  customTimeStart?: string
+  customTimeEnd?: string
   /** One answer for every reason a flight might not go ahead. */
   deliverableTypeId: string
   mediaType: 'IMAGE' | 'VIDEO'

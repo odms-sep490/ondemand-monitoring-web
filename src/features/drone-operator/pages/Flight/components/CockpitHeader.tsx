@@ -21,7 +21,7 @@ export function CockpitHeader({
 }: {
   c: (typeof copy)['vi' | 'en']
   missionLabel: string
-  roleLabel: string
+  roleLabel?: string
   online: boolean
   liveLabel: string
   clock: string
@@ -51,7 +51,7 @@ export function CockpitHeader({
       <div className="fc-header__group">
         <div className="fc-mission">
           <strong>{missionLabel}</strong>
-          <small>{roleLabel}</small>
+          {roleLabel && <small>{roleLabel}</small>}
         </div>
         <span className={`fc-live ${online ? 'is-on' : 'is-off'}`}>
           {liveLabel}

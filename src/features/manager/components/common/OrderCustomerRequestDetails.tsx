@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button, Modal } from 'antd'
 import { deliveryOptionsCardMessages } from '../../../customer/pages/CreateOrder/components/DeliveryOptionsCard.messages'
+import { OrderTermsLink } from '../../../customer/components/common/OrderTermsLink'
 import type { OrderReviewMessages } from '../../pages/OrderReview/OrderReviewPage.messages'
 import type { OrderDetail } from '../../types/orders'
 import { useI18n } from '../../../../shared/i18n'
@@ -155,10 +156,6 @@ export function OrderCustomerRequestDetails({
       value: order.deliverables?.length ? null : resultFormats,
     },
     {
-      label: t.deliveryMethods,
-      value: list(order.deliveryMethods),
-    },
-    {
       label: t.dataRetention,
       value:
         order.dataRetentionDays != null
@@ -235,7 +232,9 @@ export function OrderCustomerRequestDetails({
             title={m.siteSection}
             icon="pin"
             items={siteFacts}
-          />
+          >
+            {order.monitoringAuthorizationConfirmed && <OrderTermsLink authorization />}
+          </FactSection>
           <FactSection
             title={m.permitSection}
             icon="shield"

@@ -6,8 +6,7 @@ import {
   formatVnDate,
   locationLabel,
   formatCoord,
-  dash,
-  missionDescriptionText,
+  missionCoverageRadius,
 } from '../missionFormat'
 import { InfoRow } from './InfoRow'
 import { Icon } from '../../../../../shared/components/Icon'
@@ -23,12 +22,7 @@ export function MissionInfoCard({
   compact?: boolean
   overview?: boolean
 }) {
-  const description = missionDescriptionText(mission.description)
-  const hasDescription = description !== 'Chưa có mô tả'
-  const hasGpsCoordinates =
-    mission.latitude != null || mission.longitude != null
-  const hasSimulatedCoordinates =
-    mission.targetX != null || mission.targetY != null
+  const radius = missionCoverageRadius(mission)
   const overviewRows = [
     {
       icon: <Icon name="clock" width={15} height={15} />,
@@ -37,23 +31,28 @@ export function MissionInfoCard({
     },
     {
       icon: <Icon name="clock" width={15} height={15} />,
-      label: 'Khung giờ',
+      label: 'Khung giờ bay dự kiến',
       value:
-        [mission.startTime, mission.endTime].filter(Boolean).join('–') ||
-        'Chưa lên lịch',
+        mission.startTime && mission.endTime
+          ? `Từ ${mission.startTime} đến ${mission.endTime}`
+          : mission.startTime
+            ? `Bắt đầu lúc ${mission.startTime}`
+            : mission.endTime
+              ? `Kết thúc lúc ${mission.endTime}`
+              : 'Chưa lên lịch',
     },
     {
       icon: <Icon name="map-pin" width={15} height={15} />,
       label: 'Địa điểm',
       value: locationLabel(mission.location),
     },
-    ...(mission.radiusMeters == null
+    ...(radius === null
       ? []
       : [
           {
             icon: <Icon name="route" width={15} height={15} />,
-            label: 'Bán kính',
-            value: `${mission.radiusMeters} m`,
+            label: radius.label,
+            value: `${radius.meters} m`,
           },
         ]),
     ...(mission.serviceLabel.trim()
@@ -101,37 +100,6 @@ export function MissionInfoCard({
                 value={row.value}
               />
             ))}
-            {(hasGpsCoordinates ||
-              hasSimulatedCoordinates ||
-              hasDescription) && (
-              <details className="mds-device-details mds-mission-details">
-                <summary>Thông tin khác</summary>
-                <div>
-                  {hasGpsCoordinates ? (
-                    <InfoRow
-                      icon={<Icon name="map-pin" width={15} height={15} />}
-                      label="Tọa độ GPS"
-                      value={`${formatCoord(mission.latitude)}, ${formatCoord(mission.longitude)}`}
-                    />
-                  ) : null}
-                  {hasSimulatedCoordinates ? (
-                    <InfoRow
-                      icon={<Icon name="activity" width={15} height={15} />}
-                      label="Tọa độ mô phỏng"
-                      value={`X ${dash(mission.targetX)} · Y ${dash(mission.targetY)}`}
-                    />
-                  ) : null}
-                  {hasDescription ? (
-                    <div className="mds-info-extra-description">
-                      <h3 className="mds-info-description-heading">
-                        Mô tả nhiệm vụ
-                      </h3>
-                      <div className="mds-info-description">{description}</div>
-                    </div>
-                  ) : null}
-                </div>
-              </details>
-            )}
           </>
         ) : null}
         {!compact && !overview ? (
@@ -170,25 +138,16 @@ export function MissionInfoCard({
             />
             <InfoRow
               icon={<Icon name="route" width={15} height={15} />}
-              label="Vùng giám sát"
-              value={`Bán kính ${mission.radiusMeters == null ? '—' : `${mission.radiusMeters} m`}`}
+              label={radius?.label ?? 'Bán kính'}
+              value={radius ? `${radius.meters} m` : '—'}
             />
           </>
         ) : null}
-        {!overview ? (
-          <>
-            <InfoRow
-              icon={<Icon name="map-pin" width={15} height={15} />}
-              label="Tọa độ GPS"
-              value={`${formatCoord(mission.latitude)}, ${formatCoord(mission.longitude)}`}
-            />
-            <InfoRow
-              icon={<Icon name="activity" width={15} height={15} />}
-              label="Tọa độ mô phỏng"
-              value={`X ${dash(mission.targetX)} · Y ${dash(mission.targetY)}`}
-            />
-          </>
-        ) : null}
+        <InfoRow
+          icon={<Icon name="map-pin" width={15} height={15} />}
+          label="Tọa độ GPS"
+          value={`${formatCoord(mission.latitude)}, ${formatCoord(mission.longitude)}`}
+        />
         {!compact && !overview ? (
           <InfoRow
             icon={<Icon name="clipboard" width={15} height={15} />}
@@ -197,19 +156,6 @@ export function MissionInfoCard({
           />
         ) : null}
 
-        {/* Description */}
-        {!overview ? (
-          <div
-            style={{
-              borderTop: '1px solid var(--bd)',
-              paddingTop: 10,
-              marginTop: 6,
-            }}
-          >
-            <h3 className="mds-info-description-heading">Mô tả nhiệm vụ</h3>
-            <div className="mds-info-description">{description}</div>
-          </div>
-        ) : null}
       </div>
     </section>
   )

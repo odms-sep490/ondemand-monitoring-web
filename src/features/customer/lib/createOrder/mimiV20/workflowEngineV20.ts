@@ -79,7 +79,7 @@ export function computeNextQuestionV20(snapshot: ApplicationStateSnapshotV20): N
         nextField: 'address',
         forbiddenFields,
         question: invalidAddr
-          ? `${invalidAddr} Bạn chọn lại địa chỉ trong khu vực TP.HCM giúp MiMi nhé!`
+          ? `${invalidAddr} Bạn chọn lại địa chỉ trong vùng hoạt động giúp MiMi nhé!`
           : 'Bạn muốn drone giám sát ở địa chỉ hoặc khu vực nào nè?',
         stepComplete: false,
         reason: invalidAddr ? 'STEP2_INVALID_ADDRESS' : 'STEP2_CASE_A_MISSING_ADDRESS',
