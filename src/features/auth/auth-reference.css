@@ -268,18 +268,86 @@
     padding-top: 15px;
   }
 }
+:root[data-theme='dark'] .odm-auth {
+  color-scheme: dark;
+  background: #071225 url('/images/auth-login-background.png') center / cover
+    no-repeat;
+}
+:root[data-theme='dark'] .odm-auth::before {
+  background: linear-gradient(
+    90deg,
+    rgba(7, 18, 37, 0.2) 0%,
+    rgba(7, 18, 37, 0.35) 48%,
+    rgba(7, 18, 37, 0.85) 72%,
+    #071225 100%
+  );
+}
 :root[data-theme='dark'] .odm-auth-main {
   background: transparent;
 }
 :root[data-theme='dark'] .odm-auth-card {
   background: #0d1830;
   border-color: rgba(161, 193, 238, 0.25);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
 }
 :root[data-theme='dark'] .odm-auth-heading h1 {
   color: #f8fbff;
 }
+:root[data-theme='dark'] .odm-auth-google {
+  background: #1b2942;
+  border-color: #465777;
+  color: #f8fbff;
+}
 :root[data-theme='dark'] .odm-auth-input-wrap .odm-inp {
-  background: rgba(255, 255, 255, 0.07);
+  background: #1b2942;
+  border-color: #465777;
+  caret-color: #f8fbff;
+}
+:root[data-theme='dark'] .odm-auth-heading p,
+:root[data-theme='dark'] .odm-auth-eyebrow,
+:root[data-theme='dark'] .odm-auth-checkbox,
+:root[data-theme='dark'] .odm-auth-switch,
+:root[data-theme='dark'] .odm-auth-divider,
+:root[data-theme='dark'] .odm-auth-field-label-row span {
+  color: #b8c7de;
+}
+:root[data-theme='dark'] .odm-auth-input-wrap .odm-inp::placeholder,
+:root[data-theme='dark'] .odm-auth-input-wrap svg,
+:root[data-theme='dark'] .odm-auth-input-action {
+  color: #a8bad4;
+}
+:root[data-theme='dark'] .odm-auth-input-wrap .odm-inp:focus {
+  border-color: #79b7ff;
+}
+:root[data-theme='dark'] .odm-auth-link-button,
+:root[data-theme='dark'] .odm-auth-switch button {
+  color: #79b7ff;
+}
+:root[data-theme='dark'] .odm-auth-divider::before,
+:root[data-theme='dark'] .odm-auth-divider::after {
+  background: #3a4a66;
+}
+:root[data-theme='dark'] .odm-auth-theme-toggle,
+:root[data-theme='dark'] .odm-auth-theme-toggle button {
+  color: #d9e6f8;
+}
+:root[data-theme='dark'] .odm-auth-theme-toggle button:hover {
+  background: rgba(121, 183, 255, 0.12);
+}
+:root[data-theme='dark']
+  .odm-auth-theme-toggle
+  .odm-lang-toggle
+  button[aria-pressed='true'] {
+  background: #1565e8;
+  color: #fff;
+}
+@media (max-width: 900px) {
+  :root[data-theme='dark'] .odm-auth {
+    background-position: 38% center;
+  }
+  :root[data-theme='dark'] .odm-auth::before {
+    background: rgba(7, 18, 37, 0.85);
+  }
 }
 
 /* Keep the login surface inside the viewport instead of scrolling the page. */
