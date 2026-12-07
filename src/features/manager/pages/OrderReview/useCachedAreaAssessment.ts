@@ -6,8 +6,6 @@ import type { ManagerAreaAssessment } from './areaTypes'
 import { useState, useRef, useCallback, useEffect } from 'react'
 
 export const assessmentCache = new Map<string, ManagerAreaAssessment>()
-// Matches the default limit for the optional flight-area assessment endpoint.
-const MAX_ASSESSMENT_RADIUS_M = 5000
 
 function normalizeAreaAssessment(
   result: FlightAreaAssessment,
@@ -25,18 +23,20 @@ export function useCachedAreaAssessment({
   longitude,
   radiusM,
   altitudeM,
+  coverageArea,
 }: {
   latitude?: number
   longitude?: number
   radiusM: number
   altitudeM?: number
+  coverageArea?: Record<string, unknown> | null
 }) {
   const canCheck =
     latitude != null && Number.isFinite(latitude) && Math.abs(latitude) <= 90 &&
     longitude != null && Number.isFinite(longitude) && Math.abs(longitude) <= 180 &&
-    Number.isFinite(radiusM) && radiusM > 0 && radiusM <= MAX_ASSESSMENT_RADIUS_M
+    coverageArea?.type === 'Polygon'
   const cacheKey = canCheck
-    ? `${latitude}:${longitude}:${radiusM}:${altitudeM ?? ''}`
+    ? `${latitude}:${longitude}:${radiusM}:${altitudeM ?? ''}:${JSON.stringify(coverageArea)}`
     : null
   const cached = cacheKey ? assessmentCache.get(cacheKey) : undefined
   const [data, setData] = useState<ManagerAreaAssessment | null | undefined>(
@@ -49,7 +49,7 @@ export function useCachedAreaAssessment({
   const reload = useCallback(() => setReloadToken((token) => token + 1), [])
 
   useEffect(() => {
-    if (!cacheKey || latitude == null || longitude == null || radiusM <= 0) {
+    if (!cacheKey || latitude == null || longitude == null || !coverageArea) {
       setData(null)
       setError(undefined)
       setLoading(false)
@@ -76,6 +76,7 @@ export function useCachedAreaAssessment({
           radiusMeters: radiusM,
           requestedAltitudeAgl: altitudeM,
           includeOsm: false,
+          coverageArea,
         },
         controller.signal,
       )
@@ -99,7 +100,7 @@ export function useCachedAreaAssessment({
       if (requestId.current === id) requestId.current += 1
       controller.abort()
     }
-  }, [cacheKey, latitude, longitude, radiusM, altitudeM, reloadToken])
+  }, [cacheKey, latitude, longitude, radiusM, altitudeM, coverageArea, reloadToken])
 
   return { data: canCheck ? data : null, error, loading: canCheck && loading, reload, canCheck }
 }

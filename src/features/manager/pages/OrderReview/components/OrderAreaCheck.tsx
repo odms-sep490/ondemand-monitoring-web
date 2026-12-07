@@ -48,6 +48,7 @@ export function OrderAreaCheck({
     longitude,
     radiusM,
     altitudeM,
+    coverageArea: order.coverageArea,
   })
 
   const data = assessment.data
@@ -94,7 +95,7 @@ export function OrderAreaCheck({
             aria-label={ta.resultTitle}
             tabIndex={0}
           >
-            {!resolved || radiusM <= 0 ? (
+            {!assessment.canCheck ? (
               <p className="odm-or-empty">{ta.missingCoords}</p>
             ) : assessment.loading && !data ? (
               <p className="odm-or-empty">{ta.analyzing}</p>
