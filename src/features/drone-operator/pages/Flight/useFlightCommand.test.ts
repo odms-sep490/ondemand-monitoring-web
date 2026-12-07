@@ -50,6 +50,19 @@ it.each([35, 60])('sends the order altitude %i m for the GPS route', async (alti
     point.relativeAltitudeM === altitude)).toBe(true)
 })
 
+it('reports successful construction automation after sending its media route', async () => {
+  const request = vi.fn().mockResolvedValue(new Response('{}', { status: 202 }))
+  vi.stubGlobal('fetch', request)
+  const { result, options } = setup({
+    mission: { id: 'mission', serviceLabel: 'Giám sát công trình', maxAltitudeM: 60 } as Options['mission'],
+  })
+  await act(() => result.current.sendCommand('auto_plan_start'))
+  expect(options.setLastCommand).toHaveBeenLastCalledWith('Đã chạy tự động 2 checklist ở độ cao 60 m')
+  const body = JSON.parse(request.mock.calls[0][1].body)
+  expect(body.waypoints.filter((point: { mediaActions?: string[] }) => point.mediaActions?.includes('photo'))).toHaveLength(4)
+  expect(options.setIsOnline).toHaveBeenLastCalledWith(true)
+})
+
 describe('photo capture command completion', () => {
   it('keeps capture busy and suppresses repeated clicks until the saved-photo response', async () => {
     let complete!: (response: Response) => void
