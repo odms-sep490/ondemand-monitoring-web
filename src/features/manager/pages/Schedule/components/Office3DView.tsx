@@ -1378,7 +1378,6 @@ function collectPeople(
   const people = new Map<string, OfficePerson>()
 
   for (const member of staff) {
-    if (member.email === 'seed.system.operator@odms.local') continue
     const roles = ['STAFF']
     if (qualifiedTechnicalIds?.has(member.id)) {
       roles.push('TECHNICAL')
@@ -1425,7 +1424,6 @@ function collectPeople(
 
     for (const assignment of assignments) {
       if (!assignment.staffId || !assignment.staffName?.trim()) continue
-      if (assignment.staffEmail === 'seed.system.operator@odms.local') continue
       const person = people.get(assignment.staffId) ?? {
         id: assignment.staffId,
         name: assignment.staffName.trim(),
@@ -2299,7 +2297,7 @@ export function Office3DView({
         onCancel={() => setMaintenanceOpen(false)}
       >
         {maintenanceError && <Alert type="error" message={isEnglish ? 'Could not update assignment.' : 'Không thể cập nhật phân công.'} />}
-        {staff.filter((member) => member.email !== 'seed.system.operator@odms.local').map((member) => {
+        {staff.map((member) => {
           const assigned = qualifiedTechnicalIds.has(member.id)
           return (
             <div key={member.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 0' }}>

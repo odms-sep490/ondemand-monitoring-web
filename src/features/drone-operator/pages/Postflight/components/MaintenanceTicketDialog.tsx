@@ -23,6 +23,7 @@ export function MaintenanceTicketDialog({
   defaultIssueType,
   defaultDescription,
   submitting,
+  error,
   onCancel,
   onConfirm,
 }: {
@@ -31,6 +32,7 @@ export function MaintenanceTicketDialog({
   defaultIssueType: FaultType
   defaultDescription: string
   submitting: boolean
+  error?: string | null
   onCancel: () => void
   onConfirm: (
     issueType: FaultType,
@@ -68,6 +70,7 @@ export function MaintenanceTicketDialog({
           <div style={{ fontSize: 12, color: 'var(--tx3)', marginTop: 4 }}>
             {t.subtitle}
           </div>
+          {error && <p role="alert" style={{ color: 'var(--red-fg)' }}>{error}</p>}
 
           <div
             style={{
@@ -153,8 +156,8 @@ export function MaintenanceTicketDialog({
             <button
               type="button"
               className="odm-btn odm-btn-p"
-              onClick={() => onConfirm(issueType, severity, description)}
-              disabled={submitting}
+              onClick={() => onConfirm(issueType, severity, description.trim())}
+              disabled={submitting || !description.trim()}
             >
               {submitting ? t.submitting : t.submit}
             </button>

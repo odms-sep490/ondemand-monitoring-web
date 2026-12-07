@@ -210,6 +210,7 @@ function PostflightDevicePage({ inspectionOnly, missionId, selectedDeviceId, sel
       setNotes,
       setShowTicketDialog,
       setTicketCreated,
+      ticketCreated,
       categories,
     })
 
@@ -218,7 +219,7 @@ function PostflightDevicePage({ inspectionOnly, missionId, selectedDeviceId, sel
     (persistedPostflightQuery.data?.completedAt
       ? {
           overallOk: persistedPostflightQuery.data.overallOk,
-          ticketCreated: !persistedPostflightQuery.data.overallOk,
+          ticketCreated,
           droneStatus: persistedPostflightQuery.data.overallOk
             ? 'AVAILABLE'
             : 'MAINTENANCE',
@@ -379,6 +380,7 @@ function PostflightDevicePage({ inspectionOnly, missionId, selectedDeviceId, sel
 
           {/* Action Footer */}
           <PostflightSubmitButton
+            ticketCreated={ticketCreated}
             saving={saving}
             allAssessed={allAssessed}
             handleComplete={handleComplete}
@@ -403,6 +405,7 @@ function PostflightDevicePage({ inspectionOnly, missionId, selectedDeviceId, sel
               .join(', '),
           )}
           submitting={ticketSubmitting}
+          error={error}
           onCancel={() => setShowTicketDialog(false)}
           onConfirm={handleCreateTicket}
         />

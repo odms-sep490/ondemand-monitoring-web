@@ -11,7 +11,7 @@ export const maintenanceTicketDialogMessages = defineMessages({
     description: 'Mô tả',
     cancel: 'Hủy',
     submitting: 'Đang tạo...',
-    submit: 'Tạo phiếu',
+    submit: 'Gửi phiếu',
   },
   en: {
     title: 'Create maintenance ticket',
@@ -23,6 +23,6 @@ export const maintenanceTicketDialogMessages = defineMessages({
     description: 'Description',
     cancel: 'Cancel',
     submitting: 'Creating...',
-    submit: 'Create ticket',
+    submit: 'Submit ticket',
   },
 })

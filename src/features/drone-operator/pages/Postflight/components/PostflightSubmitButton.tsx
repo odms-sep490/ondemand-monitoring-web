@@ -7,13 +7,17 @@ export function PostflightSubmitButton({
   allAssessed,
   handleComplete,
   failItems,
+  ticketCreated = false,
 }: {
   saving: boolean
   allAssessed: boolean
   handleComplete: () => Promise<void>
   failItems: PostflightItemKey[]
+  ticketCreated?: boolean
 }) {
   const { t } = useI18n(postflightPageMessages)
+  if (failItems.length > 0 && !ticketCreated) return null
+
   return (
     <div className="postflight-submit">
       <button
@@ -22,11 +26,7 @@ export function PostflightSubmitButton({
         disabled={saving || !allAssessed}
         onClick={handleComplete}
       >
-        {saving
-          ? t.submitting
-          : failItems.length > 0
-            ? t.submitAndCreateTicket
-            : t.completeFlight}
+        {saving ? t.submitting : t.completeFlight}
       </button>
     </div>
   )

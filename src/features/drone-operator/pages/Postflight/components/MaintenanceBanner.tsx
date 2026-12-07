@@ -22,18 +22,19 @@ export function MaintenanceBanner({
           {t.foundFailures(failItems.length)}
         </div>
         <div className="postflight-maintenance-description">
-          {t.autoTicketNotePrefix} <b>{t.autoTicketNoteBold}</b>{' '}
-          {t.autoTicketNoteMid} <b>{deviceLabel}</b> {t.autoTicketNoteSuffix}
+          {ticketCreated ? t.detailsAdded : t.maintenanceTicketHint(deviceLabel)}
         </div>
       </div>
 
-      <button
-        type="button"
-        className="postflight-maintenance-button"
-        onClick={() => setShowTicketDialog(true)}
-      >
-        {ticketCreated ? t.detailsAdded : t.addMaintenanceDetails}
-      </button>
+      {!ticketCreated && (
+        <button
+          type="button"
+          className="postflight-maintenance-button"
+          onClick={() => setShowTicketDialog(true)}
+        >
+          {t.addMaintenanceDetails}
+        </button>
+      )}
     </div>
   )
 }

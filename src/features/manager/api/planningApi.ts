@@ -6,6 +6,8 @@ const orderPath = (id: string) => `/api/orders/${encodeURIComponent(id)}`
 const missionPath = (id: string) => `/api/missions/${encodeURIComponent(id)}`
 
 export const planningApi = {
+  cancelDraftMission: (id: string) =>
+    apiRequest<void>(missionPath(id), { method: 'DELETE' }),
   getOrderMissions: (id: string, signal?: AbortSignal) => apiRequest<MissionResponse[]>(`${orderPath(id)}/missions`, { signal }),
   getExecutionPlan: (id: string, signal?: AbortSignal) => apiRequest<ExecutionPlan>(`${orderPath(id)}/execution-plan`, { signal }),
   getAssignments: (id: string, signal?: AbortSignal) => apiRequest<ChecklistAssignmentSelection>(`${missionPath(id)}/checklist-assignments`, { signal }),

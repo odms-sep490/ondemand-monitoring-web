@@ -125,6 +125,9 @@ it('resumes an 8/11 checklist and counts the three telemetry items immediately, 
     server.items.find((item) => item.checkType === 'camera_health')?.status,
   ).toBe('FAILED')
   expect(updatePersistedPreflightItem).toHaveBeenCalledTimes(4)
+  expect(screen.getByText(/Đã ghi nhận các mục có dữ liệu telemetry/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Lập phiếu bảo trì' }))
+  expect(await screen.findByRole('dialog')).toBeInTheDocument()
 })
 it('keeps the saved 8/11 results and manual controls when telemetry cannot be read', async () => {
   vi.mocked(collectPreflightSuggestions).mockResolvedValue({})

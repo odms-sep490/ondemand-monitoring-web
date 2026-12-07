@@ -1,5 +1,5 @@
 import { Button } from 'antd'
-import { useState, type Dispatch, type SetStateAction } from 'react'
+import { useState } from 'react'
 
 import { useI18n } from '../../../../../shared/i18n'
 import type { TicketStatus } from '../../../../../shared/types/domain'
@@ -11,8 +11,6 @@ import { TicketStatusTag } from './TicketTags'
 
 type Props = {
   byColumn: Record<TicketStatus, MaintenanceTicket[]>
-  selectedTicket: MaintenanceTicket | null
-  setSelectedTicket: Dispatch<SetStateAction<MaintenanceTicket | null>>
 }
 
 const LANE_PREVIEW = 5
@@ -20,8 +18,6 @@ const LANE_PREVIEW = 5
 /** Status lanes side by side in one row; each lane scrolls on its own. */
 export function TicketBoard({
   byColumn,
-  selectedTicket,
-  setSelectedTicket,
 }: Props) {
   const { t } = useI18n(maintenancePageMessages)
   const [expanded, setExpanded] = useState<
@@ -50,13 +46,7 @@ export function TicketBoard({
                 <div className="mgr-maint-col-empty">{t.page.noTickets}</div>
               )}
               {shown.map((ticket) => (
-                <TicketCard
-                  key={ticket.id}
-                  ticket={ticket}
-                  selected={selectedTicket?.id === ticket.id}
-                  onSelect={setSelectedTicket}
-                  
-                />
+                <TicketCard key={ticket.id} ticket={ticket} />
               ))}
               {hidden > 0 && (
                 <Button

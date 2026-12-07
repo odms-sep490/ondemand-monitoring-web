@@ -19,7 +19,7 @@ describe('MaintenanceTicketDialog', () => {
       />,
     )
     expect(screen.getByText('Tạo phiếu bảo trì')).toBeTruthy()
-    expect(screen.getByText('Tạo phiếu')).toBeTruthy()
+    expect(screen.getByText('Gửi phiếu')).toBeTruthy()
   })
 
   it('renders english title and buttons when language is switched', () => {
@@ -36,6 +36,6 @@ describe('MaintenanceTicketDialog', () => {
     )
     act(() => setLanguage('en'))
     expect(screen.getByText('Create maintenance ticket')).toBeTruthy()
-    expect(screen.getByText('Create ticket')).toBeTruthy()
+    expect(screen.getByText('Submit ticket')).toBeTruthy()
   })
 })

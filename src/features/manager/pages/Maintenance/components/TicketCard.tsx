@@ -1,47 +1,25 @@
 import { CheckOutlined } from '@ant-design/icons'
-import { Popover } from 'antd'
-import { useState } from 'react'
-import type { KeyboardEvent } from 'react'
 
 import { useI18n } from '../../../../../shared/i18n'
 import { getTicketSeverityLabel } from '../../../../../shared/lib/statusTone'
-import { mgrPopupContainer } from '../../../components/common/mgrPopupContainer'
 import { formatTicketTitle } from '../../../lib/ticketText'
 import type { MaintenanceTicket } from '../../../types/maintenance'
 import { formatAge, handoverState } from '../maintenanceHelpers'
 import { maintenancePageMessages } from '../MaintenancePage.messages'
-import { TicketDetailContent } from './DetailPanel'
 import { TicketSeverityTag } from './TicketTags'
 
 export type TicketCardProps = {
   ticket: MaintenanceTicket
-  onSelect: (ticket: MaintenanceTicket) => void
-  selected: boolean
 }
 
-export function TicketCard({ ticket, onSelect, selected }: TicketCardProps) {
+export function TicketCard({ ticket }: TicketCardProps) {
   const { t, lang } = useI18n(maintenancePageMessages)
-  const [hoverOpen, setHoverOpen] = useState(false)
   const handover = handoverState(ticket)
 
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-      event.preventDefault()
-      setHoverOpen(false)
-      onSelect(ticket)
-    }
-  }
-
-  const card = (
+  return (
     <div
-      className={`mgr-ticket-card mgr-ticket-card--${ticket.priority.toLowerCase()}${selected ? ' is-selected' : ''}`}
-      tabIndex={0}
+      className={`mgr-ticket-card mgr-ticket-card--${ticket.priority.toLowerCase()}`}
       aria-label={`${ticket.code} · ${getTicketSeverityLabel(ticket.priority, lang)}`}
-      onClick={() => {
-        setHoverOpen(false)
-        onSelect(ticket)
-      }}
-      onKeyDown={handleKeyDown}
     >
       <div className="mgr-ticket-card-top">
         <span className="mgr-code mgr-ticket-card-code">{ticket.code}</span>
@@ -76,24 +54,5 @@ export function TicketCard({ ticket, onSelect, selected }: TicketCardProps) {
         )}
       </div>
     </div>
-  )
-
-  return (
-    <Popover
-      content={<TicketDetailContent ticket={ticket} preview />}
-      trigger={['hover', 'focus']}
-      placement="rightTop"
-      mouseEnterDelay={0.3}
-      mouseLeaveDelay={0.05}
-      open={hoverOpen}
-      onOpenChange={setHoverOpen}
-      getPopupContainer={mgrPopupContainer}
-      rootClassName="mgr-ticket-pop"
-      destroyOnHidden
-      arrow={false}
-      autoAdjustOverflow
-    >
-      {card}
-    </Popover>
   )
 }

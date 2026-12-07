@@ -3,6 +3,7 @@ import type { OperatorMission } from '../../../types/mission'
 import { useI18n } from '../../../../../shared/i18n'
 import { missionDetailPageMessages } from '../MissionDetailPage.messages'
 import { FlightStepper } from '../../../components/common/FlightStepper'
+import { hasCompletedMissionPostflight } from '../../../lib/missionFlightLifecycle'
 
 type Props = {
   mission: OperatorMission
@@ -46,9 +47,9 @@ export function MissionWorkflowProgress({
     status === 'RETURNING' ||
     status === 'POSTFLIGHT_CHECKING'
   ) {
-    if (deviceStatus === 'COMPLETED' || mission.actualEndAt) {
+    if (hasCompletedMissionPostflight(mission)) {
       currentStep = 6
-    } else if (deviceStatus === 'POSTFLIGHT_CHECKING') {
+    } else if (deviceStatus === 'POSTFLIGHT_CHECKING' || deviceStatus === 'COMPLETED' || status === 'POSTFLIGHT_CHECKING') {
       currentStep = 5
     } else if (deviceStatus === 'RETURNING' || status === 'RETURNING') {
       currentStep = 4

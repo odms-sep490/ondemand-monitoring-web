@@ -38,13 +38,16 @@ export function HandoverPage({ missionId }: { missionId?: string }) {
   const [error, setError] = useState<string | null>(null)
 
   const allChecked = checked.every(Boolean)
+  const assignedDevices = (mission.data?.deviceAssignments ?? []).filter(
+    (assignment) => Boolean(assignment.deviceId),
+  )
+  const mainDevice = assignedDevices.find((assignment) => assignment.deviceRole === 'MAIN')
   const deviceReadyToFly =
-    mission.data?.deviceAssignments?.some(
+    Boolean(mainDevice) &&
+    assignedDevices.every(
       (assignment) =>
-        assignment.deviceRole === 'MAIN' &&
-        assignment.deviceId === mission.data?.deviceId &&
-        assignment.status === 'READY_TO_FLY',
-    ) === true
+        assignment.status === 'READY_TO_FLY' && assignment.checkupStatus === 'PASSED',
+    )
   const missionAwaitingHandover =
     mission.data?.status === 'PENDING_CONFIRMATION'
   const canConfirm =
@@ -59,7 +62,7 @@ export function HandoverPage({ missionId }: { missionId?: string }) {
     setError(null)
     try {
       const data = mission.data
-      const deviceId = data?.deviceId
+      const deviceId = mainDevice?.deviceId
       if (!mission.missionId || !deviceId)
         throw new Error(t.noDroneAssignedError)
       if (!missionAwaitingHandover)

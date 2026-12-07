@@ -9,7 +9,7 @@ export const maintenancePageMessages = defineMessages({
     },
     card: {
       operatorLabel: 'Phụ trách: ',
-      unassigned: 'Chờ staff gửi bàn giao',
+      unassigned: 'Chờ nhân viên gửi bàn giao',
       awaitingClaim: 'Đã gửi · chờ kỹ thuật nhận',
       resolved: 'Đã khắc phục xong',
     },
@@ -20,7 +20,7 @@ export const maintenancePageMessages = defineMessages({
       description: 'Mô tả chi tiết',
       reportedBy: 'Người tạo phiếu',
       assignedOperator: 'Kỹ thuật phụ trách',
-      unassigned: 'Chờ staff gửi bàn giao',
+      unassigned: 'Chờ nhân viên gửi bàn giao',
       awaitingClaim: 'Đã gửi · chờ kỹ thuật nhận',
       resolutionReport: 'Báo cáo xử lý',
       resolvedDone: 'Đã hoàn tất khắc phục',
@@ -46,7 +46,7 @@ export const maintenancePageMessages = defineMessages({
     page: {
       title: 'Phiếu bảo trì',
       subtitle:
-        'Theo dõi phiếu sự cố. Staff kiểm tra trước/sau bay gửi bàn giao, kỹ thuật nhận và sửa, quản lý nghiệm thu cuối.',
+        'Theo dõi phiếu sự cố. Nhân viên kiểm tra trước/sau bay gửi bàn giao, kỹ thuật nhận và sửa, quản lý nghiệm thu cuối.',
       unassignedStat: 'Chưa có kỹ thuật nhận',
       urgentStat: 'Khẩn cấp',
       resolvedStat: 'Đã hoàn tất',
