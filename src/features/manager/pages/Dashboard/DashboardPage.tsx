@@ -20,7 +20,7 @@ import { RecentOrdersCard } from './components/RecentOrdersCard'
 import { PipelineCard, RecentActivityCard } from './components/SideCards'
 import {
   AnalyticsCharts,
-  MissionTrendCard,
+  MissionStatusCard,
   OrderStatusCard,
 } from './components/AnalyticsCharts'
 import { ReferenceMissionPanel } from './components/ReferenceMissionPanel'
@@ -180,9 +180,9 @@ export function DashboardPage() {
                     data={data}
                     available={response.orderStatusDistribution !== undefined}
                   />
-                  <MissionTrendCard
+                  <MissionStatusCard
                     data={data}
-                    available={availability.completed}
+                    available={availability.totalMissions}
                   />
                 </div>
               </section>
