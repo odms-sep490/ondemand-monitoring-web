@@ -84,6 +84,10 @@ export function OrderCustomerRequestDetails({
       label: t.flightAltitude,
       value: order.altitudeM != null ? `${order.altitudeM} m` : null,
     },
+    {
+      label: t.requestDescription,
+      value: order.description,
+    },
   ]
 
   const siteFacts: DetailItem[] = [
@@ -175,9 +179,7 @@ export function OrderCustomerRequestDetails({
     },
   ]
 
-  const hasSummary = Boolean(order.description)
   const hasDetails =
-    hasSummary ||
     visibleItems([
       ...scopeFacts,
       ...siteFacts,
@@ -209,19 +211,6 @@ export function OrderCustomerRequestDetails({
         <p>{terms.termsPrivacyNotice}</p>
       </Modal>
       <div className="odm-or-card-body odm-or-req-body">
-        {hasSummary ? (
-          <div className="odm-or-req-hero">
-            <div className="odm-or-req-hero-text">
-              {order.description ? (
-                <div className="odm-or-req-customer-note">
-                  <strong>{m.customerNote}</strong>
-                  <p>{order.description}</p>
-                </div>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-
         <div className="odm-or-req-section-grid">
           <FactSection
             title={m.scopeSection}

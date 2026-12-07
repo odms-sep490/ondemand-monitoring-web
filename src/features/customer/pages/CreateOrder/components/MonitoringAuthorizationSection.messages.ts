@@ -3,11 +3,15 @@ import { defineMessages } from '../../../../../shared/i18n'
 export const monitoringAuthorizationMessages = defineMessages({
   vi: {
     relationships: {
-      OWNER: 'Chủ sở hữu / Chủ đầu tư',
+      OWNER: 'Chủ sở hữu',
+      INVESTOR: 'Chủ đầu tư',
       AUTHORIZED_PERSON: 'Người được ủy quyền',
-      CONTRACTOR: 'Nhà thầu / Đơn vị thi công',
-      MANAGER_OR_SUPERVISOR: 'Đơn vị quản lý / Tư vấn giám sát',
+      CONTRACTOR: 'Nhà thầu',
+      CONSTRUCTION_UNIT: 'Đơn vị thi công',
+      MANAGEMENT_UNIT: 'Đơn vị quản lý',
+      SUPERVISION_CONSULTANT: 'Tư vấn giám sát',
       OTHER: 'Khác',
+      MANAGER_OR_SUPERVISOR: 'Vai trò quản lý hoặc giám sát (đã lưu)',
     } as Record<string, string>,
     documentTypes: {
       OWNERSHIP_PROOF: 'Giấy tờ sở hữu / quyền sử dụng',
@@ -41,15 +45,18 @@ export const monitoringAuthorizationMessages = defineMessages({
     chooseFile: 'Chọn tệp',
     confirm:
       'Tôi xác nhận mình có quyền yêu cầu giám sát tại khu vực đã chọn và chịu trách nhiệm về tính chính xác của thông tin đã cung cấp.',
-    note: 'Đây là xác nhận của khách hàng; quản lý vẫn cần xác minh.',
   },
   en: {
     relationships: {
-      OWNER: 'Owner / Investor',
+      OWNER: 'Owner',
+      INVESTOR: 'Investor',
       AUTHORIZED_PERSON: 'Authorized person',
       CONTRACTOR: 'Contractor',
-      MANAGER_OR_SUPERVISOR: 'Management unit / Supervision consultant',
+      CONSTRUCTION_UNIT: 'Construction unit',
+      MANAGEMENT_UNIT: 'Management unit',
+      SUPERVISION_CONSULTANT: 'Supervision consultant',
       OTHER: 'Other',
+      MANAGER_OR_SUPERVISOR: 'Management or supervision (saved)',
     } as Record<string, string>,
     documentTypes: {
       OWNERSHIP_PROOF: 'Ownership / land-use document',
@@ -84,6 +91,5 @@ export const monitoringAuthorizationMessages = defineMessages({
     chooseFile: 'Choose file',
     confirm:
       'I confirm that I am entitled to request monitoring at the selected area and am responsible for the accuracy of the information provided.',
-    note: "This is the customer's declaration; a manager must still verify it.",
   },
 })

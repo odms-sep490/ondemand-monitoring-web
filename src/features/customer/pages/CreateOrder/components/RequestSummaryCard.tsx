@@ -59,7 +59,7 @@ type ReviewRow = {
   icon: IconName
   primary: string
   secondary?: string
-  detail?: string
+  detail?: string[]
 }
 
 /** `2026-10-07` → `07/10/2026` for Vietnamese; other values pass through. */
@@ -128,11 +128,13 @@ export function RequestSummaryCard(p: Props) {
   const areaMetrics = coverageAreaMetrics(form.coverageArea)
   const areaSummary = areaMetrics
     ? [
-        ...(form.coverageAreaShape === 'CIRCLE'
-          ? [`${t.radius} ${form.radiusM} m`]
-          : []),
         formatAreaM2(areaMetrics.areaM2),
         `${t.perimeter} ${formatLengthM(areaMetrics.perimeterM)}`,
+        `${t.radius} ${formatLengthM(
+          form.coverageAreaShape === 'CIRCLE'
+            ? form.radiusM
+            : Math.sqrt(areaMetrics.areaM2 / Math.PI),
+        )}`,
       ].join(' · ')
     : `${t.radius} ${form.radiusM} m · ${calcArea(form.radiusM)} ha`
 
@@ -320,7 +322,7 @@ export function RequestSummaryCard(p: Props) {
         : t.noValue,
       secondary: flightPurpose,
       detail: form.attachments.length
-        ? t.attachmentCount(form.attachments.length)
+        ? [t.attachmentCount(form.attachments.length)]
         : undefined,
     },
     {
@@ -359,7 +361,7 @@ export function RequestSummaryCard(p: Props) {
         .filter(Boolean)
         .join(' · '),
       secondary: [
-        relationship,
+        relationship ? t.relationshipValue(relationship) : '',
         form.permitStatus === 'HAVE_PERMIT'
           ? t.permitHave(form.permitNumber.trim())
           : form.permitStatus === 'NEED_SUPPORT'
@@ -369,14 +371,17 @@ export function RequestSummaryCard(p: Props) {
         .filter(Boolean)
         .join(' · '),
       detail: [
-        [form.siteContactName.trim(), form.siteContactPhone.trim()]
-          .filter(Boolean)
-          .join(' · '),
-        form.accessNotes.trim(),
+        form.siteContactName.trim()
+          ? t.contactNameValue(form.siteContactName.trim())
+          : '',
+        form.siteContactPhone.trim()
+          ? t.contactPhoneValue(form.siteContactPhone.trim())
+          : '',
+        form.accessNotes.trim()
+          ? t.accessNotesValue(form.accessNotes.trim())
+          : '',
         form.areaFiles.length ? t.areaFiles(form.areaFiles.length) : '',
-      ]
-        .filter(Boolean)
-        .join(' · '),
+      ].filter(Boolean),
     },
     {
       step: 5,
@@ -413,11 +418,9 @@ export function RequestSummaryCard(p: Props) {
               <div className="co-review-row-value">
                 <strong>{row.primary || t.noValue}</strong>
                 {row.secondary && <span>{row.secondary}</span>}
-                {row.detail && (
-                  <span className="is-detail" title={row.detail}>
-                    {row.detail}
-                  </span>
-                )}
+                {row.detail?.map((detail) => (
+                  <span className="is-detail" key={detail}>{detail}</span>
+                ))}
               </div>
               {p.onEdit && (
                 <button

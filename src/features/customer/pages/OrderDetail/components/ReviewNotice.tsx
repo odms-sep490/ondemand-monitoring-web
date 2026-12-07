@@ -1,4 +1,5 @@
 import { Button, Checkbox } from 'antd'
+import { MONITORING_RELATIONSHIPS } from '../../../lib/createOrder/types'
 import { useRef, useState } from 'react'
 
 import { apiRequest } from '../../../../../shared/api/httpClient'
@@ -226,11 +227,12 @@ export function ReviewNotice({
                 }
               >
                 <option value="">—</option>
-                <option value="OWNER">{t.optOwner}</option>
-                <option value="AUTHORIZED_PERSON">{t.optAuthorized}</option>
-                <option value="CONTRACTOR">{t.optContractor}</option>
-                <option value="MANAGER_OR_SUPERVISOR">{t.optManager}</option>
-                <option value="OTHER">{t.optOther}</option>
+                {MONITORING_RELATIONSHIPS.map((value) => (
+                  <option key={value} value={value}>{t.relationships[value]}</option>
+                ))}
+                {order.monitoringRelationship === 'MANAGER_OR_SUPERVISOR' && (
+                  <option value="MANAGER_OR_SUPERVISOR">{t.relationships.MANAGER_OR_SUPERVISOR}</option>
+                )}
               </select>
             </label>
           </div>

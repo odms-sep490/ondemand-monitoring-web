@@ -115,7 +115,12 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
     preferredDateFrom: order.preferredDateFrom,
     preferredDateTo: order.preferredDateTo,
     preferredTimeName: order.preferredTimeName,
-    preferredWindow: order.preferredTimeName || null,
+    preferredWindow: order.preferredTimeStart && order.preferredTimeEnd
+      ? [
+          /\d{1,2}:\d{2}/.test(order.preferredTimeName ?? '') ? '' : order.preferredTimeName,
+          `${order.preferredTimeStart.slice(0, 5)}–${order.preferredTimeEnd.slice(0, 5)}`,
+        ].filter(Boolean).join(' · ')
+      : order.preferredTimeName || null,
     submittedAt: order.createdAt,
     addressText: order.address || null,
     center:

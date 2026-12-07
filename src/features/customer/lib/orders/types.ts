@@ -80,13 +80,7 @@ export type OrderDetailView = OrderRow & {
   siteContactName: string | null
   siteContactPhone: string | null
   accessNotes: string | null
-  monitoringRelationship:
-    | 'OWNER'
-    | 'AUTHORIZED_PERSON'
-    | 'CONTRACTOR'
-    | 'MANAGER_OR_SUPERVISOR'
-    | 'OTHER'
-    | null
+  monitoringRelationship: import('../createOrder/types').MonitoringRelationship | null
   monitoringAuthorizationConfirmed: boolean
   monitoringAuthorizationDocuments: Array<{
     id: string

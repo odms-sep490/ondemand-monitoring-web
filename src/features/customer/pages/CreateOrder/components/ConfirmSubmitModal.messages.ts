@@ -12,9 +12,9 @@ export const confirmSubmitModalMessages = defineMessages({
     mediaValue: (images: number, videos: number) =>
       `${images} ảnh · ${videos} video`,
     timeWindow: 'Khung giờ',
-    area: 'Vùng bay',
-    areaValue: (radius: number, ha: string) =>
-      `Bán kính ${radius} m · khoảng ${ha} ha`,
+    area: 'Diện tích',
+    perimeter: 'Chu vi',
+    radius: 'Bán kính',
     resultFormats: 'Định dạng kết quả',
     deliveryMethods: 'Cách nhận',
     retention: 'Thời hạn lưu trữ',
@@ -49,9 +49,9 @@ export const confirmSubmitModalMessages = defineMessages({
     mediaValue: (images: number, videos: number) =>
       `${images} photos · ${videos} videos`,
     timeWindow: 'Time window',
-    area: 'Flight area',
-    areaValue: (radius: number, ha: string) =>
-      `Radius ${radius} m · about ${ha} ha`,
+    area: 'Area',
+    perimeter: 'Perimeter',
+    radius: 'Radius',
     resultFormats: 'Result formats',
     deliveryMethods: 'Delivery',
     retention: 'Data retention',

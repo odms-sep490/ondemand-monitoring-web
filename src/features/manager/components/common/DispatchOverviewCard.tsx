@@ -1,10 +1,17 @@
 import type { Mission } from '../../../mission/types/mission'
 import { OrderIcon } from './OrderIcon'
-import { fmtRadius, requestedWindow } from './liveDispatchHelpers'
+import { requestedWindow } from './liveDispatchHelpers'
 import { simulationMapAspectRatio } from '../../../../shared/lib/simulationMapProjection'
 import { SIMULATION_MAP_IMAGE_CROP } from './liveDispatchConstants'
 import { liveDispatchPageMessages } from './LiveDispatchPage.messages'
 import { useI18n } from '../../../../shared/i18n'
+import {
+  coverageAreaStats,
+  formatAreaM2,
+  formatLengthM,
+} from '../../../../shared/lib/coverageArea'
+import { CoverageMetricInfo } from '../../../../shared/components/coverage/CoverageMetricInfo'
+import { coverageMetricInfoMessages } from '../../../../shared/components/coverage/CoverageMetricInfo.messages'
 
 export function DispatchOverviewCard({
   target,
@@ -20,6 +27,8 @@ export function DispatchOverviewCard({
   imageStyle: { left: string; top: string; width: string; height: string }
 }) {
   const { t } = useI18n(liveDispatchPageMessages)
+  const { t: metricText } = useI18n(coverageMetricInfoMessages)
+  const stats = coverageAreaStats(current.coverageArea, current.radiusM)
   return (
     <section className="odm-or-card">
       <header className="odm-or-card-head">
@@ -56,9 +65,26 @@ export function DispatchOverviewCard({
           <div>
             <dt>
               <OrderIcon name="radius" size={16} />
-              {t.areaRadius}
+              {metricText.radius}
+              {stats ? <CoverageMetricInfo metric="radius" /> : null}
             </dt>
-            <dd>{fmtRadius(current.radiusM)}</dd>
+            <dd>{stats ? formatLengthM(stats.radiusM) : '—'}</dd>
+          </div>
+          <div>
+            <dt>
+              <OrderIcon name="area" size={16} />
+              {metricText.area}
+              {stats ? <CoverageMetricInfo metric="area" /> : null}
+            </dt>
+            <dd>{stats ? formatAreaM2(stats.areaM2) : '—'}</dd>
+          </div>
+          <div>
+            <dt>
+              <OrderIcon name="swap" size={16} />
+              {metricText.perimeter}
+              {stats ? <CoverageMetricInfo metric="perimeter" /> : null}
+            </dt>
+            <dd>{stats ? formatLengthM(stats.perimeterM) : '—'}</dd>
           </div>
           <div>
             <dt>

@@ -1,4 +1,9 @@
-import { coverageAreaSquareMeters } from '../../../../shared/lib/coverageArea'
+import {
+  coverageAreaSquareMeters,
+  coverageAreaStats,
+  formatAreaM2,
+  formatLengthM,
+} from '../../../../shared/lib/coverageArea'
 import type { OperatorMission } from '../../types/mission'
 import {
   STATUS_LABEL,
@@ -13,14 +18,15 @@ import type {
 } from './types'
 
 export function missionCoverageRadius(mission: OperatorMission) {
-  const area = coverageAreaSquareMeters(mission.coverageArea)
-  if (area !== null) {
-    return { meters: Math.round(Math.sqrt(area / Math.PI)), label: 'Bán kính tương đương' }
+  const hasDrawnArea = coverageAreaSquareMeters(mission.coverageArea) !== null
+  const stats = coverageAreaStats(mission.coverageArea, mission.radiusMeters)
+  if (!stats) return null
+  return {
+    meters: Math.round(stats.radiusM),
+    label: hasDrawnArea ? 'Bán kính tương đương' : 'Bán kính',
+    area: formatAreaM2(stats.areaM2),
+    perimeter: formatLengthM(stats.perimeterM),
   }
-
-  const radius = mission.radiusMeters
-  if (radius == null || !Number.isFinite(radius) || radius <= 0) return null
-  return { meters: Math.round(radius), label: 'Bán kính' }
 }
 
 export function missionStatusLabel(status?: string | null) {

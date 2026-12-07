@@ -60,7 +60,8 @@ export function MissionMapCard({ mission }: { mission: OperatorMission }) {
 
         {radius ? (
           <div className="mds-map-radius">
-            {radius.label}: {radius.meters} m
+            {radius.label}: {radius.meters} m · Diện tích: {radius.area} · Chu
+            vi: {radius.perimeter}
           </div>
         ) : null}
 

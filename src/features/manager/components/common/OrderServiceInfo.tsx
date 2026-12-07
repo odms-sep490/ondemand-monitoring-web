@@ -3,8 +3,14 @@ import { useState, type ReactNode } from 'react'
 import type { OrderDetail } from '../../types/orders'
 import type { OrderReviewMessages } from '../../pages/OrderReview/OrderReviewPage.messages'
 import { preferredRangeLabel } from '../../lib/viLabels'
-import { estimatedAreaHa } from './format'
-import { coverageAreaSquareMeters, coverageRadiusMeters } from '../../../../shared/lib/coverageArea'
+import {
+  coverageAreaStats,
+  formatAreaM2,
+  formatLengthM,
+} from '../../../../shared/lib/coverageArea'
+import { CoverageMetricInfo } from '../../../../shared/components/coverage/CoverageMetricInfo'
+import { coverageMetricInfoMessages } from '../../../../shared/components/coverage/CoverageMetricInfo.messages'
+import { useI18n } from '../../../../shared/i18n'
 import { OrderIcon, type OrderIconName } from './OrderIcon'
 import { resolveOrderGpsCenter } from './orderGps'
 
@@ -13,6 +19,7 @@ type InfoTile = {
   label: string
   value: ReactNode
   copyText?: string
+  hint?: ReactNode
 }
 
 function centerLabel(order: OrderDetail) {
@@ -63,7 +70,10 @@ function InfoTileCard({
         <OrderIcon name={tile.icon} size={20} />
       </span>
       <div className="odm-or-svc-tile-text">
-        <dt>{tile.label}</dt>
+        <dt>
+          {tile.label}
+          {tile.hint}
+        </dt>
         <dd className={copyText ? 'odm-or-svc-coords' : undefined}>
           {tile.value}
           {copyText ? (
@@ -101,11 +111,8 @@ export function OrderServiceInfo({
   /** Hide optional fields with no value in compact, read-only order previews. */
   hideEmpty?: boolean
 }) {
-  const areaM2 = coverageAreaSquareMeters(order.coverageArea)
-  const radiusM = coverageRadiusMeters(order.coverageArea, order.radiusM)
-  const areaHa = areaM2 === null
-    ? estimatedAreaHa(radiusM)
-    : Number((areaM2 / 10_000).toFixed(2))
+  const { t: metricText } = useI18n(coverageMetricInfoMessages)
+  const stats = coverageAreaStats(order.coverageArea, order.radiusM)
   const preferred =
     preferredRangeLabel(
       order.preferredDateFrom ?? order.preferredDate,
@@ -132,12 +139,20 @@ export function OrderServiceInfo({
     {
       icon: 'radius',
       label: t.monitoringRadius,
-      value: radiusM != null ? `${Math.round(radiusM)} m` : '—',
+      value: stats ? formatLengthM(stats.radiusM) : '—',
+      hint: stats ? <CoverageMetricInfo metric="radius" /> : undefined,
     },
     {
       icon: 'area',
       label: t.estimatedArea,
-      value: areaHa != null ? `${areaHa} ha` : '—',
+      value: stats ? formatAreaM2(stats.areaM2) : '—',
+      hint: stats ? <CoverageMetricInfo metric="area" /> : undefined,
+    },
+    {
+      icon: 'swap',
+      label: metricText.perimeter,
+      value: stats ? formatLengthM(stats.perimeterM) : '—',
+      hint: stats ? <CoverageMetricInfo metric="perimeter" /> : undefined,
     },
   )
   const visibleTiles = hideEmpty

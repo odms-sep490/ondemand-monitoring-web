@@ -1,4 +1,5 @@
 import { defineMessages } from '../../../../../shared/i18n'
+import { monitoringAuthorizationMessages } from '../../CreateOrder/components/MonitoringAuthorizationSection.messages'
 
 export const orderInfoCardMessages = defineMessages({
   vi: {
@@ -10,8 +11,7 @@ export const orderInfoCardMessages = defineMessages({
       AREA_MONITORING: 'Giám sát khu vực', FOREST_MONITORING: 'Giám sát tài nguyên rừng',
       NORMAL: 'Bình thường', HIGH: 'Cao', URGENT: 'Khẩn cấp', NONE: 'Không áp dụng',
       HAVE_PERMIT: 'Đã có giấy phép', NEED_SUPPORT: 'Cần hỗ trợ xin phép',
-      OWNER: 'Chủ sở hữu / Chủ đầu tư', AUTHORIZED_PERSON: 'Người được ủy quyền',
-      CONTRACTOR: 'Nhà thầu / Đơn vị thi công', MANAGER_OR_SUPERVISOR: 'Đơn vị quản lý / Tư vấn giám sát',
+      ...monitoringAuthorizationMessages.vi.relationships,
       PHOTO: 'Ảnh', IMAGE: 'Ảnh', VIDEO: 'Video', PDF_REPORT: 'Báo cáo PDF', DOWNLOAD: 'Tải về', EMAIL: 'Email', API: 'API',
     } as Record<string, string>,
     title: 'Chi tiết đơn hàng',
@@ -51,8 +51,7 @@ export const orderInfoCardMessages = defineMessages({
       AREA_MONITORING: 'Area monitoring', FOREST_MONITORING: 'Forest resource monitoring',
       NORMAL: 'Normal', HIGH: 'High', URGENT: 'Urgent', NONE: 'Not applicable',
       HAVE_PERMIT: 'Permit obtained', NEED_SUPPORT: 'Needs help applying for a permit',
-      OWNER: 'Owner / Investor', AUTHORIZED_PERSON: 'Authorized person',
-      CONTRACTOR: 'Contractor / Construction unit', MANAGER_OR_SUPERVISOR: 'Management unit / Supervision consultant',
+      ...monitoringAuthorizationMessages.en.relationships,
       PHOTO: 'Photo', IMAGE: 'Image', VIDEO: 'Video', PDF_REPORT: 'PDF report', DOWNLOAD: 'Download', EMAIL: 'Email', API: 'API',
     } as Record<string, string>,
     title: 'Order details',

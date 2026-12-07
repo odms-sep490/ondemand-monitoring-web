@@ -1306,7 +1306,7 @@
     top: auto;
     align-self: stretch;
     min-height: 0;
-    > .odm-or-card { flex: none; }
+    > .odm-or-card { flex: 1; }
   }
 
   .mgr-intake-request {
@@ -1405,7 +1405,7 @@
 }
 
 :root .mgr-layout .mgr-detail-grid.is-review-step-1 > .mgr-detail-side > .odm-or-card {
-  flex: none;
+  flex: 1;
   height: auto;
 }
 :root .mgr-layout .mgr-detail-grid.is-review-step-1 .mgr-intake-location .odm-or-location-overview-grid {

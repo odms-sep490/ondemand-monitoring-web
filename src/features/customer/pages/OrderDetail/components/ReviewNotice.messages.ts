@@ -1,4 +1,5 @@
 import { defineMessages } from '../../../../../shared/i18n'
+import { monitoringAuthorizationMessages } from '../../CreateOrder/components/MonitoringAuthorizationSection.messages'
 
 export const reviewNoticeMessages = defineMessages({
   vi: {
@@ -12,11 +13,7 @@ export const reviewNoticeMessages = defineMessages({
     badFileType: 'Chỉ chấp nhận file PDF, JPG hoặc PNG.',
     fileTooBig: 'Mỗi tài liệu không được vượt quá 5 MB.',
     tooManyFiles: 'Chỉ được tải tối đa 10 tài liệu.',
-    optOwner: 'Chủ sở hữu / Chủ đầu tư',
-    optAuthorized: 'Người được ủy quyền',
-    optContractor: 'Nhà thầu / Đơn vị thi công',
-    optManager: 'Đơn vị quản lý / Tư vấn giám sát',
-    optOther: 'Khác',
+    relationships: monitoringAuthorizationMessages.vi.relationships,
     docTitle: 'Tài liệu xác minh quyền truy cập',
     docRule: 'Bắt buộc · PDF, JPG hoặc PNG',
     upload: 'Tải tài liệu lên',
@@ -52,11 +49,7 @@ export const reviewNoticeMessages = defineMessages({
     badFileType: 'Only PDF, JPG or PNG files are accepted.',
     fileTooBig: 'Each document must not exceed 5 MB.',
     tooManyFiles: 'You can upload at most 10 documents.',
-    optOwner: 'Owner / Investor',
-    optAuthorized: 'Authorized person',
-    optContractor: 'Contractor / Construction unit',
-    optManager: 'Management unit / Supervision consultant',
-    optOther: 'Other',
+    relationships: monitoringAuthorizationMessages.en.relationships,
     docTitle: 'Documents verifying site access',
     docRule: 'Required · PDF, JPG or PNG',
     upload: 'Upload a document',

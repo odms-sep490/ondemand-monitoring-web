@@ -10,6 +10,7 @@ import {
 } from '../missionFormat'
 import { InfoRow } from './InfoRow'
 import { Icon } from '../../../../../shared/components/Icon'
+import { CoverageMetricInfo } from '../../../../../shared/components/coverage/CoverageMetricInfo'
 
 // ─── Mission info card ────────────────────────────────────────────────────────
 
@@ -23,6 +24,28 @@ export function MissionInfoCard({
   overview?: boolean
 }) {
   const radius = missionCoverageRadius(mission)
+  const areaRows = radius
+    ? [
+        {
+          icon: <Icon name="route" width={15} height={15} />,
+          label: radius.label,
+          value: `${radius.meters} m`,
+          hint: <CoverageMetricInfo metric="radius" />,
+        },
+        {
+          icon: <Icon name="leaf" width={15} height={15} />,
+          label: 'Diện tích',
+          value: radius.area,
+          hint: <CoverageMetricInfo metric="area" />,
+        },
+        {
+          icon: <Icon name="activity" width={15} height={15} />,
+          label: 'Chu vi',
+          value: radius.perimeter,
+          hint: <CoverageMetricInfo metric="perimeter" />,
+        },
+      ]
+    : []
   const overviewRows = [
     {
       icon: <Icon name="clock" width={15} height={15} />,
@@ -46,15 +69,7 @@ export function MissionInfoCard({
       label: 'Địa điểm',
       value: locationLabel(mission.location),
     },
-    ...(radius === null
-      ? []
-      : [
-          {
-            icon: <Icon name="route" width={15} height={15} />,
-            label: radius.label,
-            value: `${radius.meters} m`,
-          },
-        ]),
+    ...areaRows,
     ...(mission.serviceLabel.trim()
       ? [
           {
@@ -81,9 +96,12 @@ export function MissionInfoCard({
         </h2>
         {!compact && !overview ? (
           <StatusBadge
-            tone={STATUS_TONE[
-              (mission.backendStatus ?? mission.status) as OperatorMission['status']
-            ]}
+            tone={
+              STATUS_TONE[
+                (mission.backendStatus ??
+                  mission.status) as OperatorMission['status']
+              ]
+            }
           >
             {missionStatusLabel(mission.backendStatus ?? mission.status)}
           </StatusBadge>
@@ -98,6 +116,7 @@ export function MissionInfoCard({
                 icon={row.icon}
                 label={row.label}
                 value={row.value}
+                hint={'hint' in row ? row.hint : undefined}
               />
             ))}
           </>
@@ -136,11 +155,23 @@ export function MissionInfoCard({
               label="Địa điểm"
               value={locationLabel(mission.location)}
             />
-            <InfoRow
-              icon={<Icon name="route" width={15} height={15} />}
-              label={radius?.label ?? 'Bán kính'}
-              value={radius ? `${radius.meters} m` : '—'}
-            />
+            {areaRows.length > 0 ? (
+              areaRows.map((row) => (
+                <InfoRow
+                  key={row.label}
+                  icon={row.icon}
+                  label={row.label}
+                  value={row.value}
+                  hint={row.hint}
+                />
+              ))
+            ) : (
+              <InfoRow
+                icon={<Icon name="route" width={15} height={15} />}
+                label="Bán kính"
+                value="—"
+              />
+            )}
           </>
         ) : null}
         <InfoRow
@@ -155,7 +186,6 @@ export function MissionInfoCard({
             value={mission.serviceLabel}
           />
         ) : null}
-
       </div>
     </section>
   )

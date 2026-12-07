@@ -1,4 +1,5 @@
 import { UploadOutlined } from '@ant-design/icons'
+import { MONITORING_RELATIONSHIPS } from '../../../lib/createOrder/types'
 import { Alert, Button, Input, Modal, Select } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../../../../shared/i18n'
@@ -431,11 +432,10 @@ export function OrderSectionEditor({
               onChange={(value) => set('monitoringRelationship', value)}
               options={[
                 { value: '', label: '—' },
-                { value: 'OWNER', label: t.optOwner },
-                { value: 'AUTHORIZED_PERSON', label: t.optAuthorized },
-                { value: 'CONTRACTOR', label: t.optContractor },
-                { value: 'MANAGER_OR_SUPERVISOR', label: t.optManager },
-                { value: 'OTHER', label: t.optOther },
+                ...MONITORING_RELATIONSHIPS.map((value) => ({ value, label: t.relationships[value] })),
+                ...(order.monitoringRelationship === 'MANAGER_OR_SUPERVISOR'
+                  ? [{ value: 'MANAGER_OR_SUPERVISOR', label: t.relationships.MANAGER_OR_SUPERVISOR }]
+                  : []),
               ]}
             />
           </Field>

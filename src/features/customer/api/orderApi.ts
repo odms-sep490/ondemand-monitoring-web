@@ -98,7 +98,7 @@ export type OrderCreateResponse = {
   siteContactName?: string
   siteContactPhone?: string
   accessNotes?: string
-  monitoringRelationship?: 'OWNER' | 'AUTHORIZED_PERSON' | 'CONTRACTOR' | 'MANAGER_OR_SUPERVISOR' | 'OTHER'
+  monitoringRelationship?: import('../lib/createOrder/types').MonitoringRelationship
   monitoringAuthorizationConfirmed?: boolean
   monitoringAuthorizationDocuments?: Array<{ id: string; documentName: string; fileName: string; notes?: string }>
   permitStatus?: string
