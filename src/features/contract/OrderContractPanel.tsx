@@ -18,6 +18,7 @@ import { contractApi } from './contractApi'
 import { contractMessages } from './contract.messages'
 import type { OrderContract } from './types'
 import './OrderContractPanel.css'
+import { ContractComparison } from './ContractComparison'
 import { ContractCancellationPanel } from './ContractCancellationPanel'
 
 type Props = {
@@ -484,6 +485,7 @@ function ContractContent({
               {t.signedDownload}
             </Button>
           </div>
+          <ContractComparison key={latest.id} orderId={orderId} quoteId={data.quoteId} submissionId={latest.id} />
           <Checkbox
             checked={checked}
             disabled={disabled}

@@ -617,3 +617,79 @@
 
 /* Keep the view and download buttons together on the right. */
 .order-contract-panel__review-file > .order-contract-panel__review-copy { flex: 1; }
+
+.contract-comparison {
+  align-self: stretch;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  container-type: inline-size;
+}
+.contract-comparison > button { justify-self: start; }
+.contract-comparison__controls,
+.contract-comparison__pages figure {
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border, #dae2ed);
+  border-radius: 10px;
+  background: var(--ui-surface, white);
+}
+.contract-comparison__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.contract-comparison__summary { flex: 1 1 28rem; }
+.contract-comparison__count {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  color: var(--ui-text, #20334f);
+  background: color-mix(in srgb, #4385f5 16%, var(--ui-surface, white));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.contract-comparison__summary p,
+.contract-comparison__pages figcaption small {
+  color: var(--ui-text-2, #52647d);
+  font-size: 13px;
+}
+.contract-comparison__summary p { margin: 5px 0 0; line-height: 1.55; }
+.contract-comparison__controls select {
+  max-width: 100%;
+  padding: 7px 10px;
+  font: inherit;
+  color: inherit;
+  background: var(--ui-surface, white);
+  border: 1px solid var(--ui-border, #dae2ed);
+  border-radius: 6px;
+}
+.contract-comparison__pages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.contract-comparison__pages figure {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  min-width: 0;
+  margin: 0;
+}
+.contract-comparison__pages figcaption { display: flex; align-items: center; gap: 8px; }
+.contract-comparison__pages figcaption small { margin-inline-start: auto; white-space: nowrap; }
+.contract-comparison__pages img,
+.contract-comparison__pages figure > p:last-child { grid-row: 2; }
+.contract-comparison__pages img {
+  display: block;
+  width: 100%;
+  align-self: start;
+  border: 1px solid var(--ui-border, #dae2ed);
+  border-radius: 5px;
+}
+@container (max-width: 660px) {
+  .contract-comparison__pages { grid-template-columns: minmax(0, 1fr); }
+  .contract-comparison__controls select { width: 100%; }
+}
