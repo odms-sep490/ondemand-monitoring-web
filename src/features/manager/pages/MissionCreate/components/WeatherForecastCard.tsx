@@ -139,17 +139,16 @@ export function WeatherForecastCard({
                               row.forecast.precipitationProbabilityPercent,
                               '%',
                             )}
+                            {row.forecast.precipitationMm ? (
+                              <span className="odm-or-weather-metric-sub">
+                                {' · '}
+                                {row.forecast.precipitationMm.toLocaleString(locale, {
+                                  maximumFractionDigits: 1,
+                                })}{' '}
+                                mm
+                              </span>
+                            ) : null}
                           </span>
-                          {row.forecast.precipitationMm != null ? (
-                            <span className="odm-or-weather-metric-sub">
-                              {t.weatherRainAmount(
-                                row.forecast.precipitationMm.toLocaleString(
-                                  locale,
-                                  { maximumFractionDigits: 1 },
-                                ),
-                              )}
-                            </span>
-                          ) : null}
                         </div>
                         <div className="odm-or-weather-metric">
                           <span className="odm-or-weather-metric-label">
@@ -172,13 +171,12 @@ export function WeatherForecastCard({
                         </div>
                       </div>
                       <p className="odm-or-weather-desc">
+                        {t.weatherRainScope(
+                          row.forecast.forecastTime?.slice(11, 16) || forecastTime,
+                        )}{' '}
                         <strong>
                           {t.weatherRainOutlook[rainOutlook(row.forecast)]}
-                        </strong>{' '}
-                        {t.weatherRainScope(
-                          row.forecast.forecastTime?.slice(11, 16) ||
-                            forecastTime,
-                        )}
+                        </strong>
                       </p>
                     </>
                   ) : (
