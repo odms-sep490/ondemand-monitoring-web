@@ -1,9 +1,14 @@
 import { defineConfig } from 'vite'
+import { viteStaticCopy } from 'vite-plugin-static-copy'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), viteStaticCopy({
+    targets: ['cmaps', 'standard_fonts', 'wasm', 'iccs'].map(dir => ({
+      src: 'node_modules/pdfjs-dist/' + dir + '/*', dest: 'pdf-assets/' + dir, rename: { stripBase: true },
+    })),
+  })],
   server: {
     watch: {
       // Editors and generators may emit changes before a file is fully written.
