@@ -169,6 +169,10 @@ export const flightPermitCardMessages = defineMessages({
     newOrderDateTo: 'Đơn hàng mong muốn đến ngày',
     newOrderTime: 'Khung giờ mong muốn mới',
     selectPreferredTime: 'Chọn khung giờ',
+    customTimeWindow: 'Giờ khác',
+    orderStartTime: 'Giờ bắt đầu mong muốn',
+    orderEndTime: 'Giờ kết thúc mong muốn',
+    invalidOrderTimeWindow: 'Giờ kết thúc phải sau giờ bắt đầu.',
     orderScheduleRequired:
       'Vui lòng nhập đủ khoảng ngày và khung giờ mới của đơn hàng.',
     invalidOrderDateRange:
@@ -352,6 +356,10 @@ export const flightPermitCardMessages = defineMessages({
     newOrderDateTo: 'Order preferred to',
     newOrderTime: 'New preferred time window',
     selectPreferredTime: 'Select a time window',
+    customTimeWindow: 'Other time',
+    orderStartTime: 'Preferred start time',
+    orderEndTime: 'Preferred end time',
+    invalidOrderTimeWindow: 'End time must be after start time.',
     orderScheduleRequired: 'Enter the new Order date range and time window.',
     invalidOrderDateRange:
       'The preferred end date cannot be before the start date.',

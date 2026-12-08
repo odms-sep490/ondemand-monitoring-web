@@ -91,9 +91,7 @@ function validateStepFields(
     } else if (req === 'coverageArea' && (!form.coverageAreaShape || !form.coverageArea)) {
       missing.push('coverageArea')
     } else if (req === 'checklist' && !checklistValid) missing.push('checklist')
-    else if (req === 'resultFormats' && (!form.resultFormats || form.resultFormats.length === 0)) {
-      missing.push('resultFormats')
-    } else if (req === 'siteContactName' && !form.siteContactName.trim()) missing.push('siteContactName')
+    else if (req === 'siteContactName' && !form.siteContactName.trim()) missing.push('siteContactName')
     else if (req === 'siteContactPhone' && !form.siteContactPhone.trim()) missing.push('siteContactPhone')
     else if (req === 'monitoringRelationship' && !form.monitoringRelationship) {
       missing.push('monitoringRelationship')

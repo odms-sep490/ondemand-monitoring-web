@@ -11,6 +11,7 @@ import type {
   PolicyResponse,
   PolicyVersionResponse,
   RecommendationResponse,
+  ResourceIssuesResponse,
   ScheduleForecastItem,
   StaffWorkloadResponse,
   UsageRequest,
@@ -22,6 +23,9 @@ const BASE = '/api/resource-lifecycle'
 export const resourceLifecycleApi = {
   getOverview: (signal?: AbortSignal) =>
     apiRequest<OverviewResponse>(`${BASE}/overview`, { signal }),
+
+  getIssues: (signal?: AbortSignal) =>
+    apiRequest<ResourceIssuesResponse>(`${BASE}/issues`, { signal }),
 
   listDrones: (signal?: AbortSignal) =>
     apiRequest<DroneHealthResponse[]>(`${BASE}/drones`, { signal }),

@@ -8,6 +8,7 @@ import { DateEcho } from './DateEcho'
 import { scheduleCardMessages } from './ScheduleCard.messages'
 import { createOrderPageMessages } from '../CreateOrderPage.messages'
 import { todayPlus } from '../../../lib/createOrder/format'
+import { customPreferredTimeParts, isCustomPreferredTime } from '../../../lib/createOrder/customPreferredTime'
 
 type Props = {
   form: FormState
@@ -26,6 +27,8 @@ export function ScheduleCard({ form, errors, update, preferredTimes }: Props) {
   const startDateError =
     errors.preferredDateFrom ??
     (dateTooSoon ? pageT.validation.preferredDateTooSoon : undefined)
+  const customTime = isCustomPreferredTime(form.preferredTimeId)
+  const customParts = customPreferredTimeParts(form.preferredTimeId)
   return (
     <Card icon={<CalendarOutlined />} title={t.cardTitle}>
       <div className="co-notice is-info co-mt" role="note">
@@ -60,13 +63,13 @@ export function ScheduleCard({ form, errors, update, preferredTimes }: Props) {
           <DateEcho value={form.preferredDateTo} />
         </FormField>
       </div>
-      <FormField id="co-time" label={t.timeWindow} required error={errors.preferredTimeId}>
+      <FormField id="co-time" label={t.timeWindow} required error={customTime && errors.preferredTimeId ? t.customTimeError : errors.preferredTimeId}>
         <select
           id="co-time"
           className={`co-input${errors.preferredTimeId ? ' is-error' : ''}`}
           aria-invalid={Boolean(errors.preferredTimeId)}
-          value={form.preferredTimeId}
-          onChange={(e) => update('preferredTimeId', e.target.value)}
+          value={preferredTimes.some((slot) => slot.id === form.preferredTimeId) ? form.preferredTimeId : customTime ? 'CUSTOM' : ''}
+          onChange={(e) => update('preferredTimeId', e.target.value === 'CUSTOM' ? 'CUSTOM:-' : e.target.value)}
         >
           <option value="">{preferredTimes.length ? t.selectTimeWindow : t.noTimes}</option>
           {preferredTimes.length > 0 && (
@@ -78,21 +81,23 @@ export function ScheduleCard({ form, errors, update, preferredTimes }: Props) {
               ))}
             </optgroup>
           )}
-          <option value="CUSTOM">{lang === 'vi' ? 'Tùy chọn' : 'Custom'}</option>
+          <option value="CUSTOM">{t.customTimeWindow}</option>
         </select>
+        {(
+          <div className="co-two co-mt">
+            <label>
+              <span>{t.customStart}</span>
+              <input type="time" className="co-input" value={customParts.start}
+                onChange={(e) => update('preferredTimeId', `CUSTOM:${e.target.value}-${customParts.end}`)} />
+            </label>
+            <label>
+              <span>{t.customEnd}</span>
+              <input type="time" className="co-input" value={customParts.end} min={customParts.start || undefined}
+                onChange={(e) => update('preferredTimeId', `CUSTOM:${customParts.start}-${e.target.value}`)} />
+            </label>
+          </div>
+        )}
       </FormField>
-      {form.preferredTimeId === 'CUSTOM' && (
-        <div className="co-two co-mt">
-          <FormField id="co-time-start" label={lang === 'vi' ? 'Giờ bắt đầu' : 'Start time'} required>
-            <input id="co-time-start" type="time" className="co-input"
-              value={form.customTimeStart ?? ''} onChange={(e) => update('customTimeStart', e.target.value)} />
-          </FormField>
-          <FormField id="co-time-end" label={lang === 'vi' ? 'Giờ kết thúc' : 'End time'} required>
-            <input id="co-time-end" type="time" className="co-input"
-              value={form.customTimeEnd ?? ''} onChange={(e) => update('customTimeEnd', e.target.value)} />
-          </FormField>
-        </div>
-      )}
     </Card>
   )
 }

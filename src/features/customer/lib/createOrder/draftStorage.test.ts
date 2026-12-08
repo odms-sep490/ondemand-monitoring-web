@@ -17,7 +17,6 @@ describe('create-order location draft', () => {
     expect(form.locationStatus).toBe('unconfirmed')
     expect(form.locationConfirmedAt).toBe('')
     expect(form.normalizedAddress).toBe('')
-    expect(form.deliveryMethods).toEqual(['DOWNLOAD'])
     expect(form.dataRetentionDays).toBe(30)
   })
 
@@ -76,10 +75,9 @@ describe('create-order location draft', () => {
     })
   })
 
-  it('restores valid delivery preferences from the saved draft', () => {
+  it('restores the retention preference from the saved draft', () => {
     const form = {
       ...createDefaultForm(),
-      deliveryMethods: ['EMAIL'] as const,
       dataRetentionDays: 30 as const,
     }
     window.localStorage.setItem(
@@ -88,15 +86,13 @@ describe('create-order location draft', () => {
     )
 
     expect(readStoredDraft()?.form).toMatchObject({
-      deliveryMethods: ['EMAIL'],
       dataRetentionDays: 30,
     })
   })
 
-  it('filters invalid saved delivery methods and restores a safe retention default', () => {
+  it('restores a safe retention default', () => {
     const form: Record<string, unknown> = {
       ...createDefaultForm(),
-      deliveryMethods: ['FAX'],
       dataRetentionDays: 60,
     }
     window.localStorage.setItem(
@@ -105,7 +101,6 @@ describe('create-order location draft', () => {
     )
 
     expect(readStoredDraft()?.form).toMatchObject({
-      deliveryMethods: [],
       dataRetentionDays: 30,
     })
   })

@@ -142,8 +142,6 @@ export type Mission = {
   scheduledEndAt: string | null
   orderPreferredDateFrom?: string | null
   orderPreferredDateTo?: string | null
-  orderPreferredTimeName?: string | null
-  orderPreferredTimeId?: string | null
   orderPreferredTimeStart?: string | null
   orderPreferredTimeEnd?: string | null
   lastRescheduleReason?: MissionRescheduleReason | null
@@ -194,7 +192,8 @@ export type PatchScheduleRequest = {
   scope?: 'MISSION_ONLY' | 'ORDER_AND_MISSION'
   orderPreferredDateFrom?: string
   orderPreferredDateTo?: string
-  orderPreferredTimeId?: string
+  orderStartTime?: string
+  orderEndTime?: string
 }
 
 export type PreferredTimeOption = {
@@ -276,8 +275,6 @@ export type MissionResponse = {
   scopeLabel?: string | null
   orderPreferredDateFrom?: string | null
   orderPreferredDateTo?: string | null
-  orderPreferredTimeName?: string | null
-  orderPreferredTimeId?: string | null
   orderPreferredTimeStart?: string | null
   orderPreferredTimeEnd?: string | null
   serviceName?: string | null

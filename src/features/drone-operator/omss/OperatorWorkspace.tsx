@@ -60,7 +60,6 @@ type BackendMission = {
   scheduledStartAt?: string
   orderPreferredDateFrom?: string | null
   orderPreferredDateTo?: string | null
-  orderPreferredTimeName?: string | null
   orderPreferredTimeStart?: string | null
   orderPreferredTimeEnd?: string | null
   description?: string
@@ -251,7 +250,6 @@ function adaptBackendMission(mission: BackendMission): Mission {
     scheduledAt: mission.scheduledStartAt ?? '',
     orderPreferredDateFrom: mission.orderPreferredDateFrom ?? null,
     orderPreferredDateTo: mission.orderPreferredDateTo ?? null,
-    orderPreferredTimeName: mission.orderPreferredTimeName ?? null,
     orderPreferredTimeStart: mission.orderPreferredTimeStart ?? null,
     orderPreferredTimeEnd: mission.orderPreferredTimeEnd ?? null,
     estimatedMinutes:

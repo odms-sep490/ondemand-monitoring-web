@@ -52,7 +52,6 @@ export function toBeOrder(o: SeedOrder): OrderCreateResponse {
     radiusM: o.radiusM ?? undefined,
     preferredDateFrom: dateOnly(o.preferredDate),
     preferredDateTo: dateOnly(o.preferredDate),
-    preferredTimeName: o.preferredTimeName ?? undefined,
     orderStatus: status,
     rejectReason:
       o.approvalDecision === 'REJECTED' ? (o.approvalReason ?? undefined) : undefined,

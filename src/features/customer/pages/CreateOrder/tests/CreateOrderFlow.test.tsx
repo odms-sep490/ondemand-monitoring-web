@@ -510,8 +510,6 @@ describe('CreateOrderPage wizard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận gửi' }))
     await screen.findByText('Đã tạo yêu cầu')
     expect(create.mock.calls[0][0]).toMatchObject({
-      resultFormats: ['PHOTO'],
-      deliveryMethods: ['DOWNLOAD'],
       dataRetentionDays: 30,
       termsAccepted: true,
       policyConsent: { version: orderPolicyFixture.version, contentHash: orderPolicyFixture.contentHash, locale: 'vi' },

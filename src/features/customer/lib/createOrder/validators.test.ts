@@ -35,8 +35,6 @@ const msg: ValidationMessages = {
   preferredDateOrder: 'order',
   preferredTimeId: 'time',
   deliverableTypeId: 'deliverable',
-  resultFormats: 'formats',
-  deliveryMethods: 'methods',
   termsAccepted: 'terms',
   altitudeM: 'altitude',
   siteContactPhone: 'phone',
@@ -280,8 +278,6 @@ describe('validateStep', () => {
         {
           ...base,
           termsAccepted: true,
-          resultFormats: [],
-          deliveryMethods: [],
         },
         okLocation,
         msg,

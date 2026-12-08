@@ -167,7 +167,7 @@ describe('DashboardPage', () => {
       screen.getByRole('link', { name: 'Tổng số nhiệm vụ: 16' }),
     ).toBeInTheDocument()
     expect(document.querySelectorAll('.mgr-dash-kpi')).toHaveLength(5)
-    expect(screen.queryByText('Sẵn sàng báo giá')).not.toBeInTheDocument()
+    expect(screen.queryByText('Đơn bạn chưa báo giá')).not.toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Tổng số đơn hàng: 5' }),
     ).toHaveAttribute('href', '#portal/manager/orders')

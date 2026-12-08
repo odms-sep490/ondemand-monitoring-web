@@ -68,8 +68,6 @@ function makeSeedForm(overrides: Partial<FormState> = {}): FormState {
     mediaType: 'IMAGE',
     quantity: 1,
     resolution: '4K',
-    resultFormats: ['PHOTO'],
-    deliveryMethods: ['DOWNLOAD'],
     dataRetentionDays: 30,
     termsAccepted: false,
     attachments: [],
@@ -78,8 +76,8 @@ function makeSeedForm(overrides: Partial<FormState> = {}): FormState {
 }
 
 describe('MiMi AI V19 — Global Field Registry & Dynamic Progress', () => {
-  it('registers all 28 real form fields across all 6 workflow steps', () => {
-    expect(GLOBAL_FIELD_REGISTRY_V19.length).toBe(28)
+  it('registers all 26 real form fields across all 6 workflow steps', () => {
+    expect(GLOBAL_FIELD_REGISTRY_V19.length).toBe(26)
     const stepsCovered = new Set(GLOBAL_FIELD_REGISTRY_V19.map((f) => f.stepId))
     expect([...stepsCovered].sort()).toEqual([1, 2, 3, 4, 5, 6])
   })

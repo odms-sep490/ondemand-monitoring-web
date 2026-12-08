@@ -72,8 +72,6 @@ export type ChecklistQuoteContext = {
   orderId?: string
   areaHa?: number
   altitudeM?: number
-  /** Order-level deliverables selected in the current form. */
-  resultFormats?: string[]
   permitStatus?: 'NONE' | 'HAVE_PERMIT' | 'NEED_SUPPORT'
 }
 

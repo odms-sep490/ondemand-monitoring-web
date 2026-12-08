@@ -202,6 +202,13 @@ export function DashboardPage() {
                     range={range}
                     available={response.orderTrend !== undefined}
                   />
+                  <OrderTrendCard
+                    key={`missions-${range}`}
+                    entity="missions"
+                    data={data}
+                    range={range}
+                    available={response.missionTrend !== undefined}
+                  />
                 </div>
               </section>
             ),

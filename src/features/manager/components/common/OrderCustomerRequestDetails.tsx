@@ -9,8 +9,6 @@ import { type DetailItem } from './requestDetailTypes'
 import {
   visibleItems,
   text,
-  resultFormatsFromDeliverables,
-  list,
   deliverableSummary,
   addOnItems,
   dateOnly,
@@ -42,8 +40,6 @@ export function OrderCustomerRequestDetails({
   ]
     .filter(Boolean)
     .join(' · ')
-  const resultFormats =
-    resultFormatsFromDeliverables(order) ?? list(order.resultFormats)
   const deliverableFacts: DetailItem[] =
     order.deliverables?.map((deliverable, index) => ({
       label: (
@@ -70,10 +66,7 @@ export function OrderCustomerRequestDetails({
   const scopeFacts: DetailItem[] = [
     {
       label: t.flightPurpose,
-      value:
-        order.flightPurpose === 'OTHER' && order.otherFlightPurpose
-          ? order.otherFlightPurpose
-          : text(order.flightPurpose),
+      value: text(order.flightPurpose),
     },
     {
       label: t.flightAltitude,
@@ -148,12 +141,6 @@ export function OrderCustomerRequestDetails({
 
   const resultFacts: DetailItem[] = [
     ...deliverableFacts,
-    {
-      label: t.resultFormats,
-      // A deliverable card below already shows the output format and its
-      // requirement details, so repeating the format here adds no information.
-      value: order.deliverables?.length ? null : resultFormats,
-    },
     {
       label: t.dataRetention,
       value:

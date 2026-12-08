@@ -3361,10 +3361,10 @@
     color: #94a3b8;
   }
 
-  /* Four KPI tiles matching the resource lifecycle cards. */
+  /* Five KPI tiles on one row, matching the resource lifecycle cards. */
   .mgr-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 14px;
 
     > .mgr-dash-kpi,
@@ -3569,7 +3569,7 @@
 
 @container manager-dashboard (max-width: 1100px) {
   :root .mgr-layout .mgr-dash .mgr-kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -3577,6 +3577,11 @@
   :root .mgr-layout .mgr-dash {
     .mgr-kpi-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      /* The fifth tile fills the last row instead of leaving a gap. */
+      > .mgr-dash-kpi:last-child {
+        grid-column: 1 / -1;
+      }
     }
     .mgr-dash-deck-hero .mgr-dash-controls {
       align-items: flex-start;
@@ -3914,4 +3919,94 @@
 .mgr-dash-mp-seg.is-failed .mgr-dash-mp-seg-label {
   color: #dc2626;
   font-weight: 750;
+}
+
+/* "Việc cần làm" filters stay on one line and scroll sideways when the card is narrow. */
+:root .mgr-layout .mgr-dash .mgr-action-card .mgr-filter-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+
+  .ant-btn {
+    flex-shrink: 0;
+    padding-inline: 8px;
+  }
+}
+
+/* "Tiến trình báo giá": one row per stage, count aligned on the right. */
+:root .mgr-layout .mgr-dash .mgr-pipeline-card {
+  .mgr-pipeline-summary {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .mgr-pipeline-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--mgr-border, #e2e8f0);
+    border-radius: 12px;
+
+    --stage-bg: #eff6ff;
+    --stage-fg: #1d4ed8;
+
+    &.is-amber { --stage-bg: #fef3c7; --stage-fg: #b45309; }
+    &.is-indigo { --stage-bg: #eef2ff; --stage-fg: #4338ca; }
+    &.is-orange { --stage-bg: #ffedd5; --stage-fg: #c2410c; }
+    &.is-emerald { --stage-bg: #ecfdf5; --stage-fg: #047857; }
+
+    dt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--mgr-text, #0f172a);
+
+      small {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 400;
+        color: var(--mgr-muted, #64748b);
+      }
+    }
+
+    dd {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      margin: 0;
+      white-space: nowrap;
+      font-size: 12px;
+      color: var(--mgr-muted, #64748b);
+
+      strong {
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--mgr-text, #0f172a);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    &.is-zero dd strong {
+      color: var(--mgr-muted, #64748b);
+    }
+  }
+
+  .mgr-pipeline-summary-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--stage-bg);
+    color: var(--stage-fg);
+  }
 }

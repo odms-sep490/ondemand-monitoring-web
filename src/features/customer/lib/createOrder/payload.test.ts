@@ -78,8 +78,6 @@ describe('buildOrderPayload', () => {
       serviceId: 'svc-1',
       preferredTimeId: 'pt-1',
       description: undefined,
-      resultFormats: ['PHOTO'],
-      deliveryMethods: ['DOWNLOAD'],
       dataRetentionDays: 30,
       termsAccepted: true,
       policyConsent: form.policyConsent,
@@ -101,12 +99,10 @@ describe('buildOrderPayload', () => {
     })
   })
 
-  it('uses checklist media while preserving selected delivery and retention options', () => {
+  it('preserves the selected retention option', () => {
     const payload = buildOrderPayload({
       form: {
         ...form,
-        resultFormats: ['PDF_REPORT'],
-        deliveryMethods: ['EMAIL'],
         dataRetentionDays: 30,
       },
       score,
@@ -114,8 +110,6 @@ describe('buildOrderPayload', () => {
     })
 
     expect(payload).toMatchObject({
-      resultFormats: ['PHOTO', 'VIDEO'],
-      deliveryMethods: ['EMAIL'],
       dataRetentionDays: 30,
     })
   })
@@ -147,11 +141,10 @@ describe('buildOrderPayload', () => {
     })
 
     expect(payload).toMatchObject({
-      flightPurpose: 'OTHER',
+      flightPurpose: 'Bay kiểm kê mái pin mặt trời',
       monitoringRelationship: 'OTHER',
     })
     expect(payload.deliverables[0].requirement).toMatchObject({
-      otherFlightPurpose: 'Bay kiểm kê mái pin mặt trời',
       otherMonitoringRelationship: 'Đơn vị bảo trì hệ thống',
     })
   })

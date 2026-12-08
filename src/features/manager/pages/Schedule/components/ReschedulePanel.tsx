@@ -1,3 +1,4 @@
+import { timeWindowLabel } from '../../../../customer/lib/createOrder/customPreferredTime'
 import { reworkFlightStartAllowed, reworkMinimumStartInput } from '../../../lib/reworkFlightSchedule'
 import { missionCreatePageMessages } from '../../MissionCreate/MissionCreatePage.messages'
 import { CloseOutlined } from '@ant-design/icons'
@@ -132,7 +133,7 @@ export function ReschedulePanel({
   if (mission.addressText) rows.push([t.location, mission.addressText])
   rows.push([
     t.customerWindow,
-    `${mission.orderPreferredDateFrom ?? '—'} → ${mission.orderPreferredDateTo ?? '—'}${mission.orderPreferredTimeName ? ` · ${mission.orderPreferredTimeName}` : ''}`,
+    `${mission.orderPreferredDateFrom ?? '—'} → ${mission.orderPreferredDateTo ?? '—'}${mission.orderPreferredTimeStart && mission.orderPreferredTimeEnd ? ` · ${timeWindowLabel(mission.orderPreferredTimeStart, mission.orderPreferredTimeEnd)}` : ''}`,
   ])
 
   return (

@@ -19,6 +19,8 @@ import { ChecklistEditor } from '../../../components/checklist/ChecklistEditor'
 import { checklistError } from '../../../lib/checklist/errors'
 import { useOrderChecklistEdit } from '../../../lib/checklist/useOrderChecklistEdit'
 import { localizeServiceName } from '../../../lib/i18n/serviceNames'
+import { localizeTimeslot } from '../../../lib/i18n/timeslots'
+import { suggestedTimeWindows } from '../../../lib/createOrder/customPreferredTime'
 import type { OrderDetailView } from '../../../lib/orders/types'
 
 export type EditableOrderSection =
@@ -121,14 +123,15 @@ export function OrderSectionEditor({
   const [draft, setDraft] = useState<Record<string, string | boolean>>({
     preferredDateFrom: order.dateFrom ?? '',
     preferredDateTo: order.dateTo ?? '',
-    flightPurpose: order.flightPurpose ?? 'SURVEY_MONITORING',
-    otherFlightPurpose: order.otherFlightPurpose ?? '',
+    startTime: order.timeStart?.slice(0, 5) ?? '',
+    endTime: order.timeEnd?.slice(0, 5) ?? '',
+    flightPurpose: order.flightPurpose && !['SURVEY_MONITORING', 'AGRICULTURE', 'CONSTRUCTION_MONITORING', 'INDUSTRIAL_INSPECTION', 'AREA_MONITORING', 'FOREST_MONITORING'].includes(order.flightPurpose) ? 'OTHER' : order.flightPurpose ?? 'SURVEY_MONITORING',
+    otherFlightPurpose: order.flightPurpose && !['SURVEY_MONITORING', 'AGRICULTURE', 'CONSTRUCTION_MONITORING', 'INDUSTRIAL_INSPECTION', 'AREA_MONITORING', 'FOREST_MONITORING'].includes(order.flightPurpose) ? order.flightPurpose : '',
     altitudeM: order.altitudeM?.toString() ?? '',
     siteContactName: order.siteContactName ?? '',
     siteContactPhone: order.siteContactPhone ?? '',
     accessNotes: order.accessNotes ?? '',
     monitoringRelationship: order.monitoringRelationship ?? '',
-    resultFormats: order.resultFormats.join(','),
     dataRetentionDays: '30',
     description: order.description ?? '',
   })
@@ -201,6 +204,10 @@ export function OrderSectionEditor({
   }
 
   async function save() {
+    if (general && (!text('startTime') || !text('endTime') || text('endTime') <= text('startTime'))) {
+      setError(lang === 'vi' ? 'Giờ kết thúc phải sau giờ bắt đầu.' : 'End time must be after start time.')
+      return
+    }
     const start = text('preferredDateFrom')
     const end = text('preferredDateTo')
     if (section === 'general' && start && end && end < start) {
@@ -234,10 +241,11 @@ export function OrderSectionEditor({
       general: [
         'preferredDateFrom',
         'preferredDateTo',
+        'startTime',
+        'endTime',
       ],
       scope: [
         'flightPurpose',
-        'otherFlightPurpose',
         'altitudeM',
       ],
       site: [
@@ -246,14 +254,14 @@ export function OrderSectionEditor({
         'accessNotes',
         'monitoringRelationship',
       ],
-      result: ['resultFormats'],
+      result: [],
       description: ['description'],
     }
     const numeric = new Set([
       'altitudeM',
       'dataRetentionDays',
     ])
-    const arrays = new Set(['resultFormats'])
+    const arrays = new Set<string>()
     const omitWhenBlank = new Set([
       'monitoringRelationship',
       'preferredDateFrom',
@@ -262,6 +270,10 @@ export function OrderSectionEditor({
     const body: Record<string, unknown> = {}
     for (const key of keys[section]) {
       const value = draft[key]
+      if (key === 'flightPurpose') {
+        body.flightPurpose = value === 'OTHER' ? text('otherFlightPurpose').trim() : value
+        continue
+      }
       if (omitWhenBlank.has(key) && value === '') continue
       if (numeric.has(key)) body[key] = value === '' ? null : Number(value)
       else if (arrays.has(key))
@@ -289,7 +301,9 @@ export function OrderSectionEditor({
     if (
       general &&
       body.preferredDateFrom === (order.dateFrom ?? undefined) &&
-      body.preferredDateTo === (order.dateTo ?? undefined)
+      body.preferredDateTo === (order.dateTo ?? undefined) &&
+      body.startTime === order.timeStart?.slice(0, 5) &&
+      body.endTime === order.timeEnd?.slice(0, 5)
     ) {
       // Only the service changed; nothing left to PATCH.
       if (serviceChanged) return onSaved()
@@ -336,6 +350,35 @@ export function OrderSectionEditor({
               value={text('preferredDateTo')}
               onChange={(e) => set('preferredDateTo', e.target.value)}
             />
+          </Field>
+          <div
+            role="group"
+            aria-label={lang === 'vi' ? 'Chọn nhanh khung giờ' : 'Quick time windows'}
+            style={{ display: 'flex', flexWrap: 'wrap', gap: 8, gridColumn: '1 / -1' }}
+          >
+            {suggestedTimeWindows.map((slot) => {
+              const selected = text('startTime') === slot.startTime && text('endTime') === slot.endTime
+              return (
+                <Button
+                  key={slot.id}
+                  htmlType="button"
+                  type={selected ? 'primary' : 'default'}
+                  aria-pressed={selected}
+                  onClick={() => {
+                    set('startTime', slot.startTime)
+                    set('endTime', slot.endTime)
+                  }}
+                >
+                  {localizeTimeslot(slot, lang)}
+                </Button>
+              )
+            })}
+          </div>
+          <Field label={lang === 'vi' ? 'Giờ bắt đầu' : 'Start time'}>
+            <Input type="time" value={text('startTime')} onChange={(e) => set('startTime', e.target.value)} />
+          </Field>
+          <Field label={lang === 'vi' ? 'Giờ kết thúc' : 'End time'}>
+            <Input type="time" value={text('endTime')} onChange={(e) => set('endTime', e.target.value)} />
           </Field>
           {serviceChanged ? (
             <section className="od-inline-checklist" aria-label={t.newChecklist}>
@@ -619,12 +662,6 @@ export function OrderSectionEditor({
       )}
       {section === 'result' && (
         <>
-          <Field label={t.formats}>
-            <Input
-              value={text('resultFormats')}
-              onChange={(e) => set('resultFormats', e.target.value)}
-            />
-          </Field>
           <Field label={t.retention}>
             <Select
               className="od-inline-select"

@@ -14,8 +14,6 @@ const base = () => ({
     address: 'KCN Long Hậu',
     preferredDateFrom: '2026-10-23',
     preferredDateTo: '2026-10-23',
-    resultFormats: ['PHOTO', 'VIDEO'] as ('PHOTO' | 'VIDEO')[],
-    deliveryMethods: ['DOWNLOAD'] as 'DOWNLOAD'[],
   },
   pricingEstimate: null,
   submitting: false,

@@ -5,10 +5,9 @@ import { Icon, type IconName } from '../../../../shared/components/Icon'
 import { catalogPageMessages } from './CatalogPage.messages'
 import { ServicesTab } from './components/ServicesTab'
 import { StationsTab } from './components/StationsTab'
-import { TimeslotsTab } from './components/TimeslotsTab'
 import './catalog.css'
 
-type Tab = 'services' | 'timeslots' | 'stations'
+type Tab = 'services' | 'stations'
 
 export function CatalogPage() {
   const { t } = useI18n(catalogPageMessages)
@@ -16,7 +15,6 @@ export function CatalogPage() {
 
   const tabs: Array<{ key: Tab; label: string; icon: IconName }> = [
     { key: 'services', label: t.services, icon: 'clipboard' },
-    { key: 'timeslots', label: t.timeslots, icon: 'clock' },
     { key: 'stations', label: t.stations, icon: 'map-pin' },
   ]
 
@@ -54,7 +52,6 @@ export function CatalogPage() {
         aria-labelledby={`catalog-tab-${tab}`}
       >
         {tab === 'services' && <ServicesTab />}
-        {tab === 'timeslots' && <TimeslotsTab />}
         {tab === 'stations' && <StationsTab />}
       </div>
     </div>

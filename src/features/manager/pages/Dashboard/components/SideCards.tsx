@@ -1,11 +1,14 @@
 import {
+  AuditOutlined,
   BellOutlined,
   CheckCircleOutlined,
+  ClockCircleOutlined,
   DollarOutlined,
   FileTextOutlined,
   RocketOutlined,
+  UserOutlined,
 } from '@ant-design/icons'
-import { Button, Descriptions, Tag } from 'antd'
+import { Button, Tag } from 'antd'
 import { useState, type ReactNode } from 'react'
 
 import { CardComponent } from '../../../../../shared/components/antd'
@@ -132,11 +135,11 @@ export function PipelineCard({
   const { t, locale } = useI18n(dashboardPageMessages)
   const p = t.pipeline
   const stages = [
-    { label: p.review, value: pipeline.pricingReviewCount },
-    { label: p.quoteReady, value: pipeline.quoteReadyCount },
-    { label: p.waitingCustomer, value: pipeline.waitingCustomerCount },
-    { label: p.waitingDeposit, value: pipeline.waitingDepositCount },
-    { label: p.depositPaid, value: pipeline.depositPaidCount },
+    { label: p.review, hint: p.reviewHint, value: pipeline.pricingReviewCount, tone: 'amber', icon: <AuditOutlined /> },
+    { label: p.quoteReady, hint: p.quoteReadyHint, value: pipeline.quoteReadyCount, tone: 'blue', icon: <FileTextOutlined /> },
+    { label: p.waitingCustomer, hint: p.waitingCustomerHint, value: pipeline.waitingCustomerCount, tone: 'indigo', icon: <UserOutlined /> },
+    { label: p.waitingDeposit, hint: p.waitingDepositHint, value: pipeline.waitingDepositCount, tone: 'orange', icon: <ClockCircleOutlined /> },
+    { label: p.depositPaid, hint: p.depositPaidHint, value: pipeline.depositPaidCount, tone: 'emerald', icon: <CheckCircleOutlined /> },
   ]
   return (
     <CardComponent className="mgr-pipeline-card" title={p.title}>
@@ -144,20 +147,29 @@ export function PipelineCard({
         <DashboardEmptyState variant="NO_DATA" title={p.unavailable} />
       ) : (
         <>
-          <p className="mgr-muted">
-            {locale.startsWith('vi')
-              ? 'Công việc hiện tại, không phụ thuộc bộ lọc ngày. Các nhóm không cộng thành tổng số đơn.'
-              : 'Current workload, independent of the date filter. These groups do not add up to the total order count.'}
-          </p>
-          <Descriptions
-            column={1}
-            size="small"
-            items={stages.map((stage, index) => ({
-              key: stage.label,
-              label: stage.label,
-              children: `${stage.value} ${locale.startsWith('vi') ? (index === 0 ? 'hạng mục' : 'đơn') : index === 0 ? 'items' : 'orders'}`,
-            }))}
-          />
+          <p className="mgr-muted">{p.note}</p>
+          <dl className="mgr-pipeline-summary">
+            {stages.map((stage, index) => (
+              <div
+                key={stage.label}
+                className={`mgr-pipeline-summary-row is-${stage.tone}${stage.value === 0 ? ' is-zero' : ''}`}
+              >
+                <dt>
+                  <span className="mgr-pipeline-summary-icon" aria-hidden="true">
+                    {stage.icon}
+                  </span>
+                  <span>
+                    {stage.label}
+                    <small>{stage.hint}</small>
+                  </span>
+                </dt>
+                <dd>
+                  <strong>{stage.value.toLocaleString(locale)}</strong>
+                  <span>{index === 0 ? p.itemUnit : p.orderUnit}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
         </>
       )}
     </CardComponent>

@@ -47,7 +47,7 @@ describe('ScheduleStep', () => {
     expect(
       screen.getByRole('heading', { name: 'Tóm tắt lịch bay' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('60 m')).toBeInTheDocument()
+    expect(screen.getAllByText('Buổi sáng 08:00–11:00')).toHaveLength(2)
     expect(screen.queryByText('Chi phí dự kiến')).not.toBeInTheDocument()
     expect(screen.queryByText('Tổng dự kiến')).not.toBeInTheDocument()
   })
@@ -95,7 +95,7 @@ describe('ScheduleStep', () => {
       'aria-invalid',
       'true',
     )
-    expect(screen.getByText(/Vui lòng chọn ngày mới để tiếp tục/)).toBeInTheDocument()
+    expect(screen.getByText(/Vui lòng chọn ngày từ mốc đặt lịch tối thiểu/)).toBeInTheDocument()
     expect(update).not.toHaveBeenCalled()
   })
 })
