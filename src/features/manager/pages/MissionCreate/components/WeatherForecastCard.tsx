@@ -9,6 +9,7 @@ import type { ForecastRow } from '../createMissionTypes'
 
 export function WeatherForecastCard({
   customSchedule = false,
+  showOrderLocation = true,
   onCreated,
   forecastTime,
   weatherCheckDate,
@@ -19,6 +20,7 @@ export function WeatherForecastCard({
   forecastRows,
 }: {
   customSchedule?: boolean
+  showOrderLocation?: boolean
   onCreated: ((missionId: string) => void) | undefined
   forecastTime: string
   weatherCheckDate: string
@@ -45,7 +47,7 @@ export function WeatherForecastCard({
         </span>
       </header>
       <div className="odm-or-card-body">
-        {orderLocation && (
+        {showOrderLocation && orderLocation && (
           <p>
             <span className="odm-or-field-label">{t.weatherOrderLocation}</span>
             {' '}

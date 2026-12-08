@@ -18,7 +18,6 @@ export const missionUpdatePanelMessages = defineMessages({
     planInfo: 'Thông tin kế hoạch',
     orderCode: 'Mã đơn hàng:',
     planStatus: 'Trạng thái kế hoạch:',
-    planVersion: (n: number) => `Phiên bản #${n}`,
     location: 'Vị trí:',
     locationFallback: 'Theo đơn hàng',
     needChecklist:
@@ -46,7 +45,6 @@ export const missionUpdatePanelMessages = defineMessages({
     planInfo: 'Plan information',
     orderCode: 'Order code:',
     planStatus: 'Plan status:',
-    planVersion: (n: number) => `Revision #${n}`,
     location: 'Location:',
     locationFallback: 'Per the order',
     needChecklist: 'Select at least one checklist item for the mission.',
