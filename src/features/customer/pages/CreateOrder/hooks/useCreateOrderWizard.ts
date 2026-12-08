@@ -19,6 +19,7 @@ import type { FormErrors, FormState } from '../../../lib/createOrder/types'
 import { canonicalDraftToFormState, type OrderAgentSession } from '../../../lib/createOrder/orderAgent'
 import { validateStep } from '../../../lib/createOrder/validators'
 import { CREATE_ORDER_DRAFT_STORAGE_KEY } from '../../../lib/createOrder/draftStorage'
+import { customPreferredTimeOption } from '../../../lib/createOrder/customPreferredTime'
 
 const formFields = new Set<keyof FormState>([
   'serviceId',
@@ -37,11 +38,7 @@ const formFields = new Set<keyof FormState>([
   'preferredDateFrom',
   'preferredDateTo',
   'preferredTimeId',
-  'customTimeStart',
-  'customTimeEnd',
   'deliverableTypeId',
-  'resultFormats',
-  'deliveryMethods',
   'termsAccepted',
 ])
 
@@ -171,9 +168,7 @@ export function useCreateOrderWizard(assistantStep?: number) {
     submit,
     score,
     service,
-    time: form.preferredTimeId === 'CUSTOM' && form.customTimeStart && form.customTimeEnd
-      ? { id: 'CUSTOM', name: `${form.customTimeStart} – ${form.customTimeEnd}` }
-      : meta.preferredTimes.find((x) => x.id === form.preferredTimeId),
+    time: customPreferredTimeOption(form.preferredTimeId) ?? meta.preferredTimes.find((x) => x.id === form.preferredTimeId),
     deliverable: meta.deliverables.find(
       (d) => d.deliverableTypeId === form.deliverableTypeId,
     ),

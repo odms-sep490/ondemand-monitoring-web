@@ -16,6 +16,13 @@ import { FlightPermitResources } from './FlightPermitResources'
 import { groupStaffAssignments } from './missionDetailHelpers'
 import { managerFeedbackMessages } from '../../feedback.messages'
 import { localizeTimeslot } from '../../lib/viLabels'
+import {
+  customPreferredTimeOption,
+  customPreferredTimeParts,
+  isCustomPreferredTime,
+  timeWindowId,
+  timeWindowLabel,
+} from '../../../customer/lib/createOrder/customPreferredTime'
 
 export function FlightPermitCard({
   mission,
@@ -82,11 +89,12 @@ export function FlightPermitCard({
     mission.orderPreferredDateTo ?? '',
   )
   const [orderPreferredTimeId, setOrderPreferredTimeId] = useState(
-    mission.orderPreferredTimeId ?? '',
+    timeWindowId(mission.orderPreferredTimeStart, mission.orderPreferredTimeEnd),
   )
   const [preferredTimes, setPreferredTimes] = useState<PreferredTimeOption[]>(
     [],
   )
+  const orderTime = customPreferredTimeParts(orderPreferredTimeId)
   const hasSavedPermitFile = Boolean(mission.flightPermitDataUrl?.trim())
   const hasPermitFile = hasSavedPermitFile || file !== null
   const visibleError = hasPermitFile && error === t.permitFileRequired ? '' : error
@@ -212,10 +220,7 @@ export function FlightPermitCard({
     const controller = new AbortController()
     missionsApi
       .listPreferredTimes(controller.signal)
-      .then((items) => {
-        setPreferredTimes(items)
-        setOrderPreferredTimeId((current) => current || items[0]?.id || '')
-      })
+      .then(setPreferredTimes)
       .catch(() => setPreferredTimes([]))
     return () => controller.abort()
   }, [action, rescheduleScope])
@@ -299,6 +304,10 @@ export function FlightPermitCard({
       return
     }
     if (rescheduleScope === 'ORDER_AND_MISSION') {
+      if (!customPreferredTimeOption(orderPreferredTimeId)) {
+        setError(t.invalidOrderTimeWindow)
+        return
+      }
       if (orderDateTo < orderDateFrom) {
         setError(t.invalidOrderDateRange)
         return
@@ -326,10 +335,10 @@ export function FlightPermitCard({
           rescheduleScope === 'ORDER_AND_MISSION' ? orderDateFrom : undefined,
         orderPreferredDateTo:
           rescheduleScope === 'ORDER_AND_MISSION' ? orderDateTo : undefined,
-        orderPreferredTimeId:
-          rescheduleScope === 'ORDER_AND_MISSION'
-            ? orderPreferredTimeId
-            : undefined,
+        orderStartTime:
+          rescheduleScope === 'ORDER_AND_MISSION' ? orderTime.start : undefined,
+        orderEndTime:
+          rescheduleScope === 'ORDER_AND_MISSION' ? orderTime.end : undefined,
       })
       toast.success(t.rescheduled)
       setAction(null)
@@ -765,12 +774,8 @@ export function FlightPermitCard({
                   <div>
                     <dt>{t.preferredTime}</dt>
                     <dd>
-                      {formatPreferredTime(
-                        mission.orderPreferredTimeName,
-                        mission.orderPreferredTimeStart,
-                        mission.orderPreferredTimeEnd,
-                        t.preferredScheduleMissing,
-                      )}
+                      {timeWindowLabel(mission.orderPreferredTimeStart, mission.orderPreferredTimeEnd) ||
+                        t.preferredScheduleMissing}
                     </dd>
                   </div>
                 </dl>
@@ -801,21 +806,24 @@ export function FlightPermitCard({
                   <label>
                     {t.newOrderTime}
                     <select
-                      value={orderPreferredTimeId}
+                      value={
+                        preferredTimes.some(
+                          (item) => item.id === orderPreferredTimeId,
+                        )
+                          ? orderPreferredTimeId
+                          : isCustomPreferredTime(orderPreferredTimeId)
+                            ? 'CUSTOM'
+                            : ''
+                      }
                       onChange={(event) =>
-                        setOrderPreferredTimeId(event.target.value)
+                        setOrderPreferredTimeId(
+                          event.target.value === 'CUSTOM'
+                            ? 'CUSTOM:-'
+                            : event.target.value,
+                        )
                       }
                     >
                       <option value="">{t.selectPreferredTime}</option>
-                      {mission.orderPreferredTimeId === 'CUSTOM' && (
-                        <option value="CUSTOM">
-                          {formatPreferredTime(
-                            mission.orderPreferredTimeName,
-                            mission.orderPreferredTimeStart,
-                            mission.orderPreferredTimeEnd,
-                          )}
-                        </option>
-                      )}
                       {preferredTimes.map((item) => (
                         <option key={item.id} value={item.id}>
                           {localizeTimeslot(item.name)} (
@@ -823,8 +831,35 @@ export function FlightPermitCard({
                           {item.endTime.slice(0, 5)})
                         </option>
                       ))}
+                      <option value="CUSTOM">{t.customTimeWindow}</option>
                     </select>
                   </label>
+                  <div className="odm-flight-permit__schedule-grid">
+                    <label>
+                      {t.orderStartTime}
+                      <input
+                        type="time"
+                        value={orderTime.start}
+                        onChange={(event) =>
+                          setOrderPreferredTimeId(
+                            `CUSTOM:${event.target.value}-${orderTime.end}`,
+                          )
+                        }
+                      />
+                    </label>
+                    <label>
+                      {t.orderEndTime}
+                      <input
+                        type="time"
+                        value={orderTime.end}
+                        onChange={(event) =>
+                          setOrderPreferredTimeId(
+                            `CUSTOM:${orderTime.start}-${event.target.value}`,
+                          )
+                        }
+                      />
+                    </label>
+                  </div>
                 </section>
               ) : null}
               <section className="odm-flight-permit__schedule-step">
@@ -997,19 +1032,6 @@ function formatMissionSchedule(
   if (start && end)
     return `${formatter.format(new Date(start))} – ${formatter.format(new Date(end))}`
   return formatter.format(new Date(start ?? end!))
-}
-
-function formatPreferredTime(
-  name?: string | null,
-  start?: string | null,
-  end?: string | null,
-  fallback = '—',
-) {
-  const range =
-    start && end ? `${start.slice(0, 5)} – ${end.slice(0, 5)}` : null
-  const localizedName = localizeTimeslot(name)
-  if (localizedName && range && localizedName !== range) return `${localizedName} (${range})`
-  return localizedName || range || fallback
 }
 
 function readFile(file: File): Promise<string> {

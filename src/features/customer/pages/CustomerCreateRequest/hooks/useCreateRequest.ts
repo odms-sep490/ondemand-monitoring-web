@@ -1,3 +1,4 @@
+import { customPreferredTimeOption } from '../../../lib/createOrder/customPreferredTime'
 import { useCallback, useMemo, useState } from 'react'
 
 import { useI18n } from '../../../../../shared/i18n'
@@ -25,7 +26,7 @@ export function useCreateRequest() {
 
   const meta = useCreateOrderMeta(form.serviceId, setForm)
   const service = meta.services.find((s) => s.id === form.serviceId)
-  const time = meta.preferredTimes.find((x) => x.id === form.preferredTimeId)
+  const time = customPreferredTimeOption(form.preferredTimeId) ?? meta.preferredTimes.find((x) => x.id === form.preferredTimeId)
   const deliverable = meta.deliverables.find(
     (d) => d.deliverableTypeId === form.deliverableTypeId,
   )

@@ -2350,6 +2350,11 @@
   }
 }
 
+.odm-or-weather-metric-sub {
+  color: var(--or-tx2);
+  font-size: 11.5px;
+}
+
 .odm-or-weather-desc {
   margin-top: 2px;
   color: var(--or-tx2);

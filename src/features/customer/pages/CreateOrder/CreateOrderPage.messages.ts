@@ -50,10 +50,7 @@ export const createOrderPageMessages = defineMessages({
       preferredDateTo: 'Chọn ngày kết thúc.',
       preferredDateOrder: 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.',
       preferredTimeId: 'Chọn khung giờ.',
-      customTimeWindow: 'Nhập giờ bắt đầu và giờ kết thúc muộn hơn.',
       deliverableTypeId: 'Chọn kết quả bàn giao.',
-      resultFormats: 'Chọn ít nhất một định dạng kết quả.',
-      deliveryMethods: 'Chọn ít nhất một phương thức nhận kết quả.',
       termsAccepted:
         'Bạn cần đồng ý điều khoản và cam kết bảo mật để gửi yêu cầu.',
       altitudeM: 'Độ cao giám sát mong muốn phải từ 10 đến 120 m.',
@@ -132,10 +129,7 @@ export const createOrderPageMessages = defineMessages({
       preferredDateTo: 'Select an end date.',
       preferredDateOrder: 'End date must be on or after the start date.',
       preferredTimeId: 'Select a time window.',
-      customTimeWindow: 'Enter a start time and a later end time.',
       deliverableTypeId: 'Select a deliverable.',
-      resultFormats: 'Select at least one result format.',
-      deliveryMethods: 'Select at least one delivery method.',
       termsAccepted:
         'You must accept the terms and the security commitment to submit.',
       altitudeM: 'Flight altitude must be between 10 and 120 m.',

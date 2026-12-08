@@ -51,8 +51,6 @@ function makeBaseForm(overrides: Partial<FormState> = {}): FormState {
     mediaType: 'IMAGE',
     quantity: 1,
     resolution: '4K',
-    resultFormats: ['PHOTO'],
-    deliveryMethods: ['DOWNLOAD'],
     dataRetentionDays: 30,
     termsAccepted: false,
     attachments: [],

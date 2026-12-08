@@ -20,7 +20,8 @@ const be: OrderCreateResponse = {
   radiusM: 300,
   preferredDateFrom: '2026-10-01',
   preferredDateTo: '2026-10-05',
-  preferredTimeName: 'Chiều',
+  preferredTimeStart: '13:00:00',
+  preferredTimeEnd: '17:00:00',
   orderStatus: 'PENDING',
   createdAt: '2026-09-28T02:00:00Z',
   updatedAt: '2026-09-28T02:00:00Z',
@@ -65,7 +66,7 @@ describe('toOrderRow', () => {
       address: 'KCN Long Hậu',
       dateFrom: '2026-10-01',
       dateTo: '2026-10-05',
-      timeName: 'Chiều',
+      timeName: '13:00–17:00',
       serviceName: 'Giám sát công trình',
       status: 'PENDING',
       radiusM: 300,
@@ -115,8 +116,6 @@ describe('toOrderDetail', () => {
     expect(toOrderDetail(be)).toMatchObject({
       status: 'PENDING',
       altitudeM: null,
-      resultFormats: [],
-      deliveryMethods: [],
     })
   })
 })

@@ -93,7 +93,6 @@ export type OrderCreateResponse = {
   serviceName?: string
   description?: string
   flightPurpose?: string
-  otherFlightPurpose?: string
   altitudeM?: number
   siteContactName?: string
   siteContactPhone?: string
@@ -114,10 +113,8 @@ export type OrderCreateResponse = {
   coverageArea?: Record<string, unknown> | null
   preferredDateFrom?: string
   preferredDateTo?: string
-  preferredTimeId?: string
-  preferredTimeName?: string
-  resultFormats?: string[]
-  deliveryMethods?: string[]
+  preferredTimeStart?: string
+  preferredTimeEnd?: string
   dataRetentionDays?: number
   termsAcceptedAt?: string
   executionPlanRevision?: number

@@ -8,11 +8,9 @@
 import {
   FLIGHT_PURPOSES,
   MONITORING_RELATIONSHIPS,
-  RESULT_FORMATS,
   type FlightPurpose,
   type FormState,
   type MonitoringRelationship,
-  type ResultFormat,
   type Step,
 } from './types'
 import { applyConfirmedAgentChanges, type AgentChanges } from './orderAgent'
@@ -76,7 +74,6 @@ export type AgentAction =
   | { type: 'checklist_toggle_item'; index?: number; keyword?: string; selected: boolean }
   | { type: 'checklist_set_images'; count: number }
   | { type: 'checklist_set_videos'; count: number }
-  | { type: 'set_result_formats'; formats: ResultFormat[] }
   | {
       type: 'set_contact'
       name?: string
@@ -131,7 +128,6 @@ export const AGENT_ACTION_TYPES = [
   'checklist_toggle_item',
   'checklist_set_images',
   'checklist_set_videos',
-  'set_result_formats',
   'set_contact',
   'autofill_account_contact',
   'set_schedule',
@@ -299,13 +295,6 @@ export function parseAgentAction(raw: unknown): AgentAction | null {
         (value.count as number) <= 20
         ? { type: 'checklist_set_videos', count: value.count as number }
         : null
-    case 'set_result_formats': {
-      if (!Array.isArray(value.formats)) return null
-      const formats = value.formats.filter((f): f is ResultFormat =>
-        RESULT_FORMATS.includes(f as ResultFormat),
-      )
-      return formats.length > 0 ? { type: 'set_result_formats', formats } : null
-    }
     case 'reopen_selection':
       return SECTION_TARGETS.includes(value.target as SectionTarget)
         ? { type: 'reopen_selection', target: value.target as SectionTarget }
@@ -1769,14 +1758,6 @@ export function executeFormActions(
         )
         break
       }
-      case 'set_result_formats':
-        next = { ...next, resultFormats: action.formats }
-        results.push({
-          action,
-          ok: true,
-          message: `Đã chọn định dạng bàn giao: ${action.formats.join(', ')}.`,
-        })
-        break
       case 'open_map':
         context.handlers.openStep?.(2)
         results.push({

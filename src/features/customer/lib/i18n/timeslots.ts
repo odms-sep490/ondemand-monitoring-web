@@ -20,7 +20,7 @@ export const TIMESLOT_LABELS: Record<Language, Record<TimeslotCode, string>> = {
   },
 }
 
-/** Minimal shape of a BE `/api/preferred-times` item. */
+/** Minimal shape of a time window (a suggestion or an order's own start/end). */
 export type TimeslotRef = {
   id?: string | null
   code?: string | null
@@ -55,7 +55,7 @@ const hhmm = (value: string | null | undefined) => value?.trim().slice(0, 5) || 
 const RANGE_IN_NAME = /\d{1,2}:\d{2}\s*[–-]\s*\d{1,2}:\d{2}/
 
 /**
- * Resolve an order's slot against the BE list: by id, then by exact name.
+ * Resolve an order's slot against the suggested windows: by id, then by exact name.
  * Returns the reference to use (list item merged over the input).
  */
 export function resolveTimeslot(input: TimeslotRef, known: TimeslotRef[] = []): TimeslotRef {

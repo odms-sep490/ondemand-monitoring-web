@@ -6,7 +6,7 @@ import { localizeTimeslot, type TimeslotRef } from '../lib/i18n/timeslots'
 
 let cache: Promise<PreferredTimeOption[]> | null = null
 
-/** Fetches `/api/preferred-times` once per session; failures are not cached. */
+/** Loads the suggested time windows once per session; failures are not cached. */
 function loadPreferredTimes(): Promise<PreferredTimeOption[]> {
   if (!cache) {
     cache = customerApi.listPreferredTimes().catch(() => {
@@ -21,7 +21,7 @@ export function resetPreferredTimesCache() {
   cache = null
 }
 
-/** Returns `(slot) => localized label`, using the cached BE list to map id -> code. */
+/** Returns `(slot) => localized label`, using the suggested windows to map id -> code. */
 export function useTimeslotLabel(): (slot: TimeslotRef) => string {
   const { lang } = useLanguage()
   const [known, setKnown] = useState<PreferredTimeOption[]>([])

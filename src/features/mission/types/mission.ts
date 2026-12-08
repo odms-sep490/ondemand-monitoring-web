@@ -144,7 +144,6 @@ export interface Mission {
   orderCode?: string | null
   orderPreferredDateFrom?: string | null
   orderPreferredDateTo?: string | null
-  orderPreferredTimeName?: string | null
   serviceName?: string | null
   customerName?: string
   missionCode: string

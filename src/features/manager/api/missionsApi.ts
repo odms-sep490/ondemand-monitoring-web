@@ -1,3 +1,4 @@
+import { suggestedTimeWindows } from '../../customer/lib/createOrder/customPreferredTime'
 import { apiRequest } from '../../../shared/api/httpClient'
 import { env } from '../../../config/env'
 import { toISODate } from '../lib/calendarWeek'
@@ -50,8 +51,6 @@ export function toMissionCalendarItem(
     scheduledEndAt: source.scheduledEndAt ?? null,
     orderPreferredDateFrom: source.orderPreferredDateFrom ?? null,
     orderPreferredDateTo: source.orderPreferredDateTo ?? null,
-    orderPreferredTimeName: source.orderPreferredTimeName ?? null,
-    orderPreferredTimeId: source.orderPreferredTimeId ?? null,
     orderPreferredTimeStart: source.orderPreferredTimeStart ?? null,
     orderPreferredTimeEnd: source.orderPreferredTimeEnd ?? null,
     lastRescheduleReason: source.lastRescheduleReason ?? null,
@@ -79,8 +78,8 @@ export function toMissionCalendarItem(
 
 /** MNG-04 / MNG-05 mission-creation + dispatch APIs. See evd/00-PLAN.md §3-5. */
 export const missionsApi = {
-  listPreferredTimes(signal?: AbortSignal): Promise<PreferredTimeOption[]> {
-    return apiRequest<PreferredTimeOption[]>('/api/preferred-times', { signal })
+  listPreferredTimes(_signal?: AbortSignal): Promise<PreferredTimeOption[]> {
+    return Promise.resolve(suggestedTimeWindows)
   },
   /**
    * Canonical planning-only creation command. Requires an idempotency key

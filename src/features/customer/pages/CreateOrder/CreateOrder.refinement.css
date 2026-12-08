@@ -401,6 +401,27 @@
   color: var(--ui-text-3);
 }
 
+.co-review-schedule-value {
+  grid-template-columns: minmax(110px, 140px) minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: baseline;
+}
+
+.co-review-schedule-value > strong {
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .co-review-schedule-value {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .co-review-schedule-value > strong + span {
+    margin-top: 8px;
+  }
+}
+
 .co-review-row .co-sum-edit {
   min-width: 48px;
   min-height: 40px;

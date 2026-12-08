@@ -2,6 +2,7 @@ import type { FormErrors, FormState, Step } from './types'
 import { isInsideOperatingArea, isCoverageInsideOperatingArea, isLocationInsideCoverageArea } from '../../../../shared/lib/serviceArea'
 import { todayPlus } from './format'
 import { isValidCoverageArea } from './coverageGeometry'
+import { customPreferredTimeOption, isCustomPreferredTime } from './customPreferredTime'
 
 export const ALTITUDE_MIN = 10
 export const ALTITUDE_MAX = 120
@@ -23,10 +24,7 @@ export type ValidationMessages = {
   preferredDateTo: string
   preferredDateOrder: string
   preferredTimeId: string
-  customTimeWindow?: string
   deliverableTypeId: string
-  resultFormats: string
-  deliveryMethods: string
   termsAccepted: string
   altitudeM: string
   siteContactPhone: string
@@ -177,12 +175,8 @@ export function validateStep(
     ) {
       errors.preferredDateTo = msg.preferredDateOrder
     }
-    if (!form.preferredTimeId) errors.preferredTimeId = msg.preferredTimeId
-    if (form.preferredTimeId === 'CUSTOM') {
-      const { customTimeStart, customTimeEnd } = form
-      if (!customTimeStart || !customTimeEnd || customTimeStart >= customTimeEnd)
-        errors.preferredTimeId = msg.customTimeWindow ?? msg.preferredTimeId
-    }
+    if (!form.preferredTimeId || (isCustomPreferredTime(form.preferredTimeId) && !customPreferredTimeOption(form.preferredTimeId)))
+      errors.preferredTimeId = msg.preferredTimeId
   }
   if (targetStep >= 6) {
     if (!form.deliverableTypeId) {

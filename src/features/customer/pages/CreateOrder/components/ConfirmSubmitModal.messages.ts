@@ -15,8 +15,6 @@ export const confirmSubmitModalMessages = defineMessages({
     area: 'Diện tích',
     perimeter: 'Chu vi',
     radius: 'Bán kính',
-    resultFormats: 'Định dạng kết quả',
-    deliveryMethods: 'Cách nhận',
     retention: 'Thời hạn lưu trữ',
     retentionDays: (days: number) => `${days} ngày`,
     priceNotePending:
@@ -52,8 +50,6 @@ export const confirmSubmitModalMessages = defineMessages({
     area: 'Area',
     perimeter: 'Perimeter',
     radius: 'Radius',
-    resultFormats: 'Result formats',
-    deliveryMethods: 'Delivery',
     retention: 'Data retention',
     retentionDays: (days: number) => `${days} days`,
     priceNotePending:

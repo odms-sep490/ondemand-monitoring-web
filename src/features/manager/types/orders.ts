@@ -106,7 +106,6 @@ export type OrderDetail = {
   areaFiles?: OrderAttachment[] | null
   description?: string | null
   flightPurpose?: string | null
-  otherFlightPurpose?: string | null
   altitudeM?: number | null
   siteContactName?: string | null
   siteContactPhone?: string | null
@@ -120,8 +119,6 @@ export type OrderDetail = {
   permitDocuments?: OrderPermitDocument[] | null
   permitRequired?: boolean | null
   permitZoneName?: string | null
-  resultFormats?: string[] | null
-  deliveryMethods?: string[] | null
   dataRetentionDays?: number | null
   termsAcceptedAt?: string | null
   deliverables?: OrderDeliverableResponse[] | null
@@ -229,7 +226,6 @@ export type OrderCreateResponse = {
   serviceDescription?: string | null
   description: string
   flightPurpose?: string | null
-  otherFlightPurpose?: string | null
   altitudeM?: number | null
   siteContactName?: string | null
   siteContactPhone?: string | null
@@ -250,12 +246,8 @@ export type OrderCreateResponse = {
   coverageArea: Record<string, unknown> | null
   preferredDateFrom: string
   preferredDateTo: string
-  preferredTimeId: string
-  preferredTimeName: string
   preferredTimeStart?: string | null
   preferredTimeEnd?: string | null
-  resultFormats?: string[] | null
-  deliveryMethods?: string[] | null
   dataRetentionDays?: number | null
   termsAcceptedAt?: string | null
   orderStatus: OrderStatus

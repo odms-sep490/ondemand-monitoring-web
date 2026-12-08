@@ -522,7 +522,6 @@ describe('OrderReviewPage', () => {
     mockPricing()
     vi.spyOn(ordersApi, 'getOrder').mockResolvedValue({
       ...order,
-      resultFormats: ['VIDEO'],
       deliverables: [
         {
           id: 'deliverable-video',

@@ -1,5 +1,9 @@
 import { OrderIcon } from '../../../components/common/OrderIcon'
-import { suitabilityTone, weatherMetric } from '../createMissionHelpers'
+import {
+  rainOutlook,
+  suitabilityTone,
+  weatherMetric,
+} from '../createMissionHelpers'
 import { WeatherGlyph } from './WeatherGlyph'
 import { missionCreatePageMessages } from '../MissionCreatePage.messages'
 import { useI18n } from '../../../../../shared/i18n'
@@ -134,6 +138,16 @@ export function WeatherForecastCard({
                               '%',
                             )}
                           </span>
+                          {row.forecast.precipitationMm != null ? (
+                            <span className="odm-or-weather-metric-sub">
+                              {t.weatherRainAmount(
+                                row.forecast.precipitationMm.toLocaleString(
+                                  locale,
+                                  { maximumFractionDigits: 1 },
+                                ),
+                              )}
+                            </span>
+                          ) : null}
                         </div>
                         <div className="odm-or-weather-metric">
                           <span className="odm-or-weather-metric-label">
@@ -155,6 +169,15 @@ export function WeatherForecastCard({
                           </span>
                         </div>
                       </div>
+                      <p className="odm-or-weather-desc">
+                        <strong>
+                          {t.weatherRainOutlook[rainOutlook(row.forecast)]}
+                        </strong>{' '}
+                        {t.weatherRainScope(
+                          row.forecast.forecastTime?.slice(11, 16) ||
+                            forecastTime,
+                        )}
+                      </p>
                     </>
                   ) : (
                     <div className="odm-or-weather-desc">

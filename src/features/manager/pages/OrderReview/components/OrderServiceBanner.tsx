@@ -57,7 +57,6 @@ export function orderDeliverableLabels(
 ): string[] {
   const raw = [
     ...(order.deliverables ?? []).map((d) => d.deliverableTypeName),
-    ...(order.resultFormats ?? []),
   ]
   const seen = new Set<string>()
   const labels: string[] = []

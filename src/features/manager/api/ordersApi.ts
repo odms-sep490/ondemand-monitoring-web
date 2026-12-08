@@ -1,3 +1,4 @@
+import { timeWindowLabel } from '../../customer/lib/createOrder/customPreferredTime'
 import { coverageRadiusMeters } from '../../../shared/lib/coverageArea'
 import { ApiError, apiRequest } from '../../../shared/api/httpClient'
 import { readOrderChecklistSnapshot } from '../lib/orderChecklistSnapshot'
@@ -114,13 +115,8 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
     preferredDate: order.preferredDateFrom,
     preferredDateFrom: order.preferredDateFrom,
     preferredDateTo: order.preferredDateTo,
-    preferredTimeName: order.preferredTimeName,
-    preferredWindow: order.preferredTimeStart && order.preferredTimeEnd
-      ? [
-          /\d{1,2}:\d{2}/.test(order.preferredTimeName ?? '') ? '' : order.preferredTimeName,
-          `${order.preferredTimeStart.slice(0, 5)}–${order.preferredTimeEnd.slice(0, 5)}`,
-        ].filter(Boolean).join(' · ')
-      : order.preferredTimeName || null,
+    preferredTimeName: timeWindowLabel(order.preferredTimeStart, order.preferredTimeEnd),
+    preferredWindow: timeWindowLabel(order.preferredTimeStart, order.preferredTimeEnd) || null,
     submittedAt: order.createdAt,
     addressText: order.address || null,
     center:
@@ -139,7 +135,6 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
     areaFiles: filesFromDeliverables(order, ['areaFiles']),
     description: order.description,
     flightPurpose: order.flightPurpose ?? null,
-    otherFlightPurpose: order.otherFlightPurpose ?? null,
     altitudeM: order.altitudeM ?? null,
     siteContactName: order.siteContactName ?? null,
     siteContactPhone: order.siteContactPhone ?? null,
@@ -155,8 +150,6 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
     permitDocuments: order.permitDocuments ?? null,
     permitRequired: order.permitRequired ?? null,
     permitZoneName: order.permitZoneName ?? null,
-    resultFormats: order.resultFormats ?? null,
-    deliveryMethods: order.deliveryMethods ?? null,
     dataRetentionDays: order.dataRetentionDays ?? null,
     termsAcceptedAt: order.termsAcceptedAt ?? null,
     deliverables: order.deliverables ?? null,

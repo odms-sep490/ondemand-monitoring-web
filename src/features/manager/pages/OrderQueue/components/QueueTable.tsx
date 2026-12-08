@@ -10,7 +10,7 @@ import {
   orderStatusTone,
 } from '../../../../../shared/lib/statusTone'
 import { StatusTag } from '../../../components/common/StatusTag'
-import { localizeTimeslot } from '../../../lib/viLabels'
+import { timeWindowLabel } from '../../../../customer/lib/createOrder/customPreferredTime'
 import { managerHref } from '../../../routes'
 import type { DepositStatus } from '../../../../finance/types'
 import type { OrderCreateResponse } from '../../../types/orders'
@@ -69,7 +69,7 @@ export function QueueTable({
       render: (_, row) => (
         <span className="mgr-cell-stack mgr-nowrap">
           <span>{new Date(row.preferredDateFrom).toLocaleDateString(locale)}</span>
-          <span className="mgr-cell-sub">{localizeTimeslot(row.preferredTimeName)}</span>
+          <span className="mgr-cell-sub">{timeWindowLabel(row.preferredTimeStart, row.preferredTimeEnd)}</span>
         </span>
       ),
     },

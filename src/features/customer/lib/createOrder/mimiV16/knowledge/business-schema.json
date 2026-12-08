@@ -455,15 +455,6 @@
       "CONTRACTOR",
       "MANAGER_OR_SUPERVISOR",
       "OTHER"
-    ],
-    "resultFormats": [
-      "PHOTO",
-      "VIDEO",
-      "PDF_REPORT"
-    ],
-    "deliveryMethods": [
-      "DOWNLOAD",
-      "EMAIL"
     ]
   },
   "rolePermissions": {

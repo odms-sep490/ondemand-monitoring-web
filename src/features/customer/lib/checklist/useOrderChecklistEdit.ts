@@ -338,7 +338,6 @@ export function useOrderChecklistEdit(
       orderId: order.id,
       areaHa: areaHa && areaHa > 0 ? areaHa : undefined,
       altitudeM: Number.isFinite(order.altitudeM) ? (order.altitudeM ?? 0) : 0,
-      resultFormats: order.resultFormats,
       permitStatus:
         (order.permitStatus as
           'NONE' | 'HAVE_PERMIT' | 'NEED_SUPPORT' | null) ?? undefined,

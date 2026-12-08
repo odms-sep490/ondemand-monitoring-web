@@ -251,3 +251,31 @@ export interface RecommendationResponse {
   devices: ScoredCandidate[]
   staff: ScoredCandidate[]
 }
+
+export interface StaffDeclineResponse {
+  assignmentId: string
+  staffId: string
+  staffName: string
+  missionId: string
+  missionCode: string | null
+  reason: string | null
+  declinedAt: string | null
+}
+
+export interface FailedDeviceCheckResponse {
+  checkId: string
+  phase: 'PRE' | 'POST'
+  deviceId: string | null
+  deviceName: string | null
+  missionId: string
+  missionCode: string | null
+  failedChecks: number
+  totalChecks: number
+  failedItems: string[]
+  checkedAt: string | null
+}
+
+export interface ResourceIssuesResponse {
+  staffDeclines: StaffDeclineResponse[]
+  failedDeviceChecks: FailedDeviceCheckResponse[]
+}
