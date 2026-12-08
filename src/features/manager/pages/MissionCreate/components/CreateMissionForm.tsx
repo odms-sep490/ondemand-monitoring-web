@@ -13,6 +13,7 @@ import { useState, useEffect, useMemo } from 'react'
 import {
   dateRangeFromBrief,
   forecastTimeFromBrief,
+  scheduleFromBrief,
   toLocalInput,
   formatDateLabel,
 } from '../createMissionHelpers'
@@ -161,12 +162,10 @@ export function CreateMissionForm({
   const [submit, setSubmit] = useState<SubmitState>({ kind: 'idle' })
   const [navigateTo, setNavigateTo] = useState<string | null>(null)
   const fillFromCustomer = () => {
-    const first = dateRangeFromBrief(brief)[0]
-    if (!first) return
-    const start = new Date(`${first}T${forecastTimeFromBrief(brief)}`)
-    if (Number.isNaN(start.getTime())) return
-    setScheduledStart(toLocalInput(start))
-    setScheduledEnd(toLocalInput(new Date(start.getTime() + 60 * 60 * 1000)))
+    const schedule = scheduleFromBrief(brief)
+    if (!schedule) return
+    setScheduledStart(schedule.start)
+    setScheduledEnd(schedule.end)
     setSubmit({ kind: 'idle' })
   }
 

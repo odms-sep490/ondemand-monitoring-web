@@ -295,35 +295,35 @@ describe('ChecklistQuoteCard', () => {
     expect(quote).not.toHaveBeenCalled()
   })
 
-  it('recalculates through the backend when VIDEO is selected or removed', async () => {
+  it('recalculates through the backend when the altitude changes', async () => {
     const quote = vi
       .spyOn(checklistPricingApi, 'customerQuote')
       .mockResolvedValue(preview)
     const hook = renderHook(
-      ({ resultFormats }) =>
+      ({ altitudeM }) =>
         useChecklistQuote('A', [{ sourceChecklistId: 'c-roof' }], {
-          resultFormats,
+          altitudeM,
         }),
-      { initialProps: { resultFormats: [] as string[] } },
+      { initialProps: { altitudeM: 0 } },
     )
     await waitFor(() => expect(quote).toHaveBeenCalledTimes(1))
 
-    hook.rerender({ resultFormats: ['VIDEO'] })
+    hook.rerender({ altitudeM: 50 })
     await waitFor(() => expect(quote).toHaveBeenCalledTimes(2))
     expect(quote).toHaveBeenLastCalledWith(
       'A',
       [{ sourceChecklistId: 'c-roof' }],
       expect.any(AbortSignal),
-      { resultFormats: ['VIDEO'] },
+      { altitudeM: 50 },
     )
 
-    hook.rerender({ resultFormats: [] })
+    hook.rerender({ altitudeM: 0 })
     await waitFor(() => expect(quote).toHaveBeenCalledTimes(3))
     expect(quote).toHaveBeenLastCalledWith(
       'A',
       [{ sourceChecklistId: 'c-roof' }],
       expect.any(AbortSignal),
-      { resultFormats: [] },
+      { altitudeM: 0 },
     )
   })
 

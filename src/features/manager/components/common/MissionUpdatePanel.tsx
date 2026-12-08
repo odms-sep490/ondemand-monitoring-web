@@ -20,6 +20,7 @@ import './MissionGridCard.css'
 import {
   dateRangeFromBrief,
   forecastTimeFromBrief,
+  scheduleFromBrief,
   formatDateLabel,
   toLocalInput,
 } from '../../pages/MissionCreate/createMissionHelpers'
@@ -178,12 +179,10 @@ export function MissionUpdatePanel({
   }
 
   const fillFromCustomer = () => {
-    const first = dateRangeFromBrief(brief)[0]
-    if (!first) return
-    const start = new Date(`${first}T${forecastTimeFromBrief(brief)}`)
-    if (Number.isNaN(start.getTime())) return
-    setScheduledStart(toLocalInput(start))
-    setScheduledEnd(toLocalInput(new Date(start.getTime() + 60 * 60 * 1000)))
+    const schedule = scheduleFromBrief(brief)
+    if (!schedule) return
+    setScheduledStart(schedule.start)
+    setScheduledEnd(schedule.end)
     setSubmit({ kind: 'idle' })
   }
 
@@ -448,7 +447,6 @@ export function MissionUpdatePanel({
                 )}
 
                 <WeatherForecastCard
-                  showOrderLocation={false}
                   customSchedule={rework}
                   onCreated={() => {}}
                   forecastTime={weatherCheckTime}

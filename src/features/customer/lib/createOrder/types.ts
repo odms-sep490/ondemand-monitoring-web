@@ -90,10 +90,6 @@ export type MonitoringAuthorizationDocument = CustomerOrderAttachment & {
   notes: string
 }
 
-export const RESULT_FORMATS = ['PHOTO', 'VIDEO', 'PDF_REPORT'] as const
-export type ResultFormat = (typeof RESULT_FORMATS)[number]
-export const DELIVERY_METHODS = ['DOWNLOAD', 'EMAIL'] as const
-export type DeliveryMethod = (typeof DELIVERY_METHODS)[number]
 export const RETENTION_DAYS = [30] as const
 export type RetentionDays = (typeof RETENTION_DAYS)[number]
 
@@ -139,17 +135,11 @@ export type FormState = {
   minimumNoticeDays?: number
   preferredDateTo: string
   preferredTimeId: string
-  customTimeStart?: string
-  customTimeEnd?: string
   /** One answer for every reason a flight might not go ahead. */
   deliverableTypeId: string
   mediaType: 'IMAGE' | 'VIDEO'
   quantity: number
   resolution: string
-  /** Result formats wanted (photo, video, PDF report); at least one. */
-  resultFormats: ResultFormat[]
-  /** How the result is received; at least one. */
-  deliveryMethods: DeliveryMethod[]
   /** Days the result data is kept after handover. */
   dataRetentionDays: RetentionDays
   /** Customer accepted the terms and the data-security commitment. */

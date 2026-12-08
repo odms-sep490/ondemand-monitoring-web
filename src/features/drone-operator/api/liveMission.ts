@@ -75,7 +75,6 @@ export type BackendMission = {
   scheduledEndAt?: string | null
   orderPreferredDateFrom?: string | null
   orderPreferredDateTo?: string | null
-  orderPreferredTimeName?: string | null
   orderPreferredTimeStart?: string | null
   orderPreferredTimeEnd?: string | null
   cockpitUsageStartedAt?: string | null
@@ -415,7 +414,6 @@ export function toFlightMission(source: BackendMission): Mission {
     scheduledAt: source.scheduledStartAt ?? '',
     orderPreferredDateFrom: source.orderPreferredDateFrom ?? null,
     orderPreferredDateTo: source.orderPreferredDateTo ?? null,
-    orderPreferredTimeName: source.orderPreferredTimeName ?? null,
     orderPreferredTimeStart: source.orderPreferredTimeStart ?? null,
     orderPreferredTimeEnd: source.orderPreferredTimeEnd ?? null,
     estimatedMinutes: Math.round((source.plan?.plannedDurationSec ?? 0) / 60),

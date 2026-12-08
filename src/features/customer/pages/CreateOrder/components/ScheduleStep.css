@@ -25,4 +25,4 @@
 @media(max-width:900px) { .co-schedule-layout {grid-template-columns:1fr;gap:16px;} .co-schedule-summary .ant-card-body {display:grid;grid-template-columns:1fr 1fr;gap:16px;} .co-schedule-calendar {grid-column:1/-1;margin:0;} }
 @media(max-width:540px) { .co-schedule-summary .ant-card-body {display:block;padding:18px;} .co-schedule-calendar {margin-bottom:16px;} }
 
-@media(min-width:901px) { .co-schedule-summary { display:flex; } .co-schedule-summary > .ant-card { flex:1; } .co-schedule-form > .ant-card { flex:1; } }
+@media(min-width:901px) { .co-schedule-summary { display:flex; align-self:stretch; } .co-schedule-summary > .ant-card { flex:1; } .co-schedule-form > .ant-card { flex:1; } }

@@ -2,10 +2,8 @@ import type { CreateOrderPayload } from '../../api/customerApi'
 import type { ChecklistInput } from '../checklist/types'
 import { isValidCoverageArea } from './coverageGeometry'
 import {
-  DELIVERY_METHODS,
   FLIGHT_PURPOSES,
   MONITORING_RELATIONSHIPS,
-  RESULT_FORMATS,
   RETENTION_DAYS,
   type FormState,
 } from './types'
@@ -132,7 +130,7 @@ export function canonicalDraftToFormState(
     !draft.monitoringAuthorizationConfirmed ||
     !/^\d{4}-\d{2}-\d{2}$/.test(draft.preferredDateFrom) ||
     !/^\d{4}-\d{2}-\d{2}$/.test(draft.preferredDateTo) ||
-    !draft.preferredTimeId
+    (!draft.startTime || !draft.endTime)
   )
     throw new Error('Bản nháp xác thực còn thiếu dữ liệu.')
   const first = draft.deliverables[0]
@@ -167,13 +165,7 @@ export function canonicalDraftToFormState(
     monitoringAuthorizationConfirmed: draft.monitoringAuthorizationConfirmed,
     preferredDateFrom: draft.preferredDateFrom,
     preferredDateTo: draft.preferredDateTo,
-    preferredTimeId: draft.preferredTimeId,
-    resultFormats: (draft.resultFormats ?? []).map((value) =>
-      member(value, RESULT_FORMATS, 'sản phẩm'),
-    ),
-    deliveryMethods: (draft.deliveryMethods ?? []).map((value) =>
-      member(value, DELIVERY_METHODS, 'bàn giao'),
-    ),
+    preferredTimeId: `CUSTOM:${draft.startTime.slice(0, 5)}-${draft.endTime.slice(0, 5)}`,
     dataRetentionDays: member(
       draft.dataRetentionDays,
       RETENTION_DAYS,

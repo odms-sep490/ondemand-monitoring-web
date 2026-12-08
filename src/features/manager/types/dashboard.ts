@@ -13,7 +13,7 @@ export type DashboardSummary = {
 export type DistributionPoint = { key: string; count: number }
 export type ServiceDistributionPoint = { serviceId: string; serviceName: string; count: number }
 export type OrderTrendPoint = { periodStart: string; completed: number; incomplete: number; rejected: number; cancelled: number }
-export type MissionTrendPoint = { periodStart: string; completed: number; failed: number; incomplete: number }
+export type MissionTrendPoint = { periodStart: string; completed: number; failed: number; incomplete: number; cancelled?: number }
 export type PriceAdjustmentSummary = { approvedAtSystemPrice: number; adjustedByManager: number }
 
 export type ActionItem = {

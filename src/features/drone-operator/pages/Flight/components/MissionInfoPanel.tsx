@@ -34,7 +34,7 @@ function formatMissionTime(
   const timeRange =
     startTime && endTime
       ? `${startTime} – ${endTime}`
-      : mission.orderPreferredTimeName || ''
+      : ''
 
   if (dateRange || timeRange) {
     return [

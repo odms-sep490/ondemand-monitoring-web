@@ -53,8 +53,7 @@
             "checklist"
           ],
           "requiredFields": [
-            "checklist",
-            "resultFormats"
+            "checklist"
           ],
           "optionalFields": [
             "resolution"

@@ -28,8 +28,6 @@ const rejectedMission = {
   scheduledEndAt: '2026-11-02T02:00:00Z',
   orderPreferredDateFrom: '2026-11-10',
   orderPreferredDateTo: '2026-11-12',
-  orderPreferredTimeId: 'pt-morning',
-  orderPreferredTimeName: 'Buổi sáng',
   orderPreferredTimeStart: '08:00:00',
   orderPreferredTimeEnd: '11:00:00',
 } as MissionResponse
@@ -224,7 +222,7 @@ it('shows the order preferred schedule before rescheduling', () => {
   expect(screen.getByText('Lịch khách hàng mong muốn')).toBeInTheDocument()
   expect(screen.getByText('Lịch nhiệm vụ hiện tại')).toBeInTheDocument()
   expect(screen.getByText('10/11/2026 – 12/11/2026')).toBeInTheDocument()
-  expect(screen.getByText('Buổi sáng (08:00 – 11:00)')).toBeInTheDocument()
+  expect(screen.getByText('08:00–11:00')).toBeInTheDocument()
   expect(screen.getByRole('radio', { name: /Chỉ dời nhiệm vụ/ })).toBeChecked()
   expect(
     screen.getByText('Cập nhật lịch thực hiện mới của nhiệm vụ'),
@@ -240,7 +238,7 @@ it('shows the order preferred schedule before rescheduling', () => {
 it('reschedules both Order and Mission when the new time is outside the current preference', async () => {
   vi.spyOn(missionsApi, 'listPreferredTimes').mockResolvedValue([
     {
-      id: 'pt-morning',
+      id: 'CUSTOM:08:00-11:00',
       name: 'Morning',
       startTime: '08:00:00',
       endTime: '11:00:00',
@@ -276,7 +274,7 @@ it('reschedules both Order and Mission when the new time is outside the current 
     target: { value: '2026-11-20' },
   })
   fireEvent.change(screen.getByLabelText('Khung giờ mong muốn mới'), {
-    target: { value: 'pt-morning' },
+    target: { value: 'CUSTOM:08:00-11:00' },
   })
   fireEvent.change(screen.getByLabelText('Bắt đầu mới'), {
     target: { value: '2026-11-15T08:00' },
@@ -298,10 +296,34 @@ it('reschedules both Order and Mission when the new time is outside the current 
         scope: 'ORDER_AND_MISSION',
         orderPreferredDateFrom: '2026-11-15',
         orderPreferredDateTo: '2026-11-20',
-        orderPreferredTimeId: 'pt-morning',
+        orderStartTime: '08:00',
+        orderEndTime: '11:00',
       }),
     ),
   )
+})
+
+it('keeps the order time window when rescheduling and accepts a custom one', async () => {
+  render(
+    <FlightPermitCard
+      mission={{ ...rejectedMission, orderPreferredTimeStart: '08:15:00', orderPreferredTimeEnd: '10:45:00' }}
+      onChanged={vi.fn()}
+      depositPaid
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Đề nghị dời lịch' }))
+  fireEvent.click(
+    screen.getByRole('radio', { name: /Dời lịch đơn hàng và nhiệm vụ/ }),
+  )
+  expect(await screen.findByRole('option', { name: /Buổi chiều/ })).toBeInTheDocument()
+  expect(screen.getByLabelText('Khung giờ mong muốn mới')).toHaveValue('CUSTOM')
+  expect(screen.getByLabelText('Giờ bắt đầu mong muốn')).toHaveValue('08:15')
+  expect(screen.getByLabelText('Giờ kết thúc mong muốn')).toHaveValue('10:45')
+
+  fireEvent.change(screen.getByLabelText('Khung giờ mong muốn mới'), {
+    target: { value: 'CUSTOM:13:00-17:00' },
+  })
+  expect(screen.getByLabelText('Giờ bắt đầu mong muốn')).toHaveValue('13:00')
 })
 
 it('preserves read-only access even after full payment', () => {

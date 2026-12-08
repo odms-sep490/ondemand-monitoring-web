@@ -1,3 +1,4 @@
+import { suggestedTimeWindows, timeWindowLabel } from '../lib/createOrder/customPreferredTime'
 import { apiRequest } from '../../../shared/api/httpClient'
 import { displayOrderCode } from '../../../shared/lib/orderCode'
 import type { OrderStatus } from '../../../shared/types/domain'
@@ -23,9 +24,8 @@ export type CreateOrderPayload = {
   coverageArea: GeoJsonPolygon
   preferredDateFrom: string
   preferredDateTo: string
-  preferredTimeId: string
-  customTimeStart?: string
-  customTimeEnd?: string
+  startTime: string
+  endTime: string
   flightPurpose?: string
   altitudeM?: number
   siteContactName?: string
@@ -47,8 +47,6 @@ export type CreateOrderPayload = {
     dataUrl: string
     notes?: string
   }>
-  resultFormats?: string[]
-  deliveryMethods?: string[]
   dataRetentionDays?: number
   termsAccepted?: boolean
   policyConsent?: import('./orderPolicyApi').OrderPolicyReference
@@ -246,7 +244,7 @@ function toCustomerOrderItem(order: OrderCreateResponse): CustomerOrderItem {
     orderCode,
     addressText: order.address ?? null,
     preferredDate: getPreferredDate(order),
-    preferredTimeLabel: order.preferredTimeName ?? null,
+    preferredTimeLabel: timeWindowLabel(order.preferredTimeStart, order.preferredTimeEnd) || null,
     radiusM: order.radiusM ?? null,
     status,
     serviceNames: order.serviceName ? [order.serviceName] : [],
@@ -302,8 +300,7 @@ export const customerApi = {
       signal,
     }),
 
-  listPreferredTimes: (signal?: AbortSignal) =>
-    apiRequest<PreferredTimeOption[]>('/api/preferred-times', { signal }),
+  listPreferredTimes: (_signal?: AbortSignal) => Promise.resolve(suggestedTimeWindows),
 
   getFlightScheduleSettings: (signal?: AbortSignal) =>
     apiRequest<{ minimumNoticeDays: number }>('/api/customer/flight-schedule-settings', { signal }),

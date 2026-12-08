@@ -98,7 +98,6 @@ export interface Mission {
   scheduledAt: string
   orderPreferredDateFrom?: string | null
   orderPreferredDateTo?: string | null
-  orderPreferredTimeName?: string | null
   orderPreferredTimeStart?: string | null
   orderPreferredTimeEnd?: string | null
   estimatedMinutes: number

@@ -128,7 +128,8 @@ const REQUIRED = [
   'coverageArea',
   'preferredDateFrom',
   'preferredDateTo',
-  'preferredTimeId',
+  'startTime',
+  'endTime',
   'deliverables',
 ] as const
 
@@ -216,7 +217,8 @@ registerMockRoutes([
         coverageArea: b.coverageArea as Record<string, unknown>,
         preferredDateFrom: String(b.preferredDateFrom),
         preferredDateTo: String(b.preferredDateTo),
-        preferredTimeId: String(b.preferredTimeId),
+        preferredTimeStart: String(b.startTime),
+        preferredTimeEnd: String(b.endTime),
         orderStatus: 'PENDING',
         checklistSnapshotAt: now,
         checklistItems: checklist.map((item, displayOrder) => ({

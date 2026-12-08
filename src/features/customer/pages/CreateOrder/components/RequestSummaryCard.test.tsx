@@ -41,7 +41,7 @@ describe('RequestSummaryCard', () => {
     ).not.toBeInTheDocument()
 
     const labels = screen.getAllByRole('term').map((node) => node.textContent)
-    expect(labels.indexOf('Khu vực')).toBeLessThan(labels.indexOf('Thời gian'))
+    expect(labels.indexOf('Khu vực')).toBeLessThan(labels.indexOf('Ngày bay mong muốn'))
   })
 
   it('keeps delivery choices out of the read-only review summary', () => {
@@ -51,8 +51,6 @@ describe('RequestSummaryCard', () => {
         form={{
           ...createDefaultForm(),
           address: 'Cần Đước, Tây Ninh',
-          resultFormats: ['PHOTO', 'PDF_REPORT'],
-          deliveryMethods: ['DOWNLOAD'],
           dataRetentionDays: 30,
         }}
         service={{
@@ -85,5 +83,21 @@ describe('RequestSummaryCard', () => {
     expect(
       screen.queryByRole('button', { name: 'Sửa: Bàn giao' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('shows dates and time as separate labelled values in the review', () => {
+    render(
+      <RequestSummaryCard
+        variant="review"
+        form={{
+          ...createDefaultForm(),
+          preferredDateFrom: '2026-12-15',
+          preferredDateTo: '2026-12-18',
+          preferredTimeId: 'CUSTOM:11:10-19:10',
+        }}
+        time={{ id: 'CUSTOM:11:10-19:10', name: '11:10–19:10', startTime: '11:10', endTime: '19:10' }}
+      />,
+    )
+    expect(screen.getByLabelText(/Ngày bay mong muốn: 15\/12\/2026 → 18\/12\/2026\. Khung giờ: 11:10–19:10/)).toBeInTheDocument()
   })
 })

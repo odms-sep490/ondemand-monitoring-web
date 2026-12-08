@@ -20,6 +20,7 @@ import type {
   StaffWorkloadResponse,
 } from '../types'
 import { StaffWorkloadChart } from './StaffWorkloadChart'
+import { ResourceIssuesPanel } from './ResourceIssuesPanel'
 
 interface OverviewTabProps {
   overview: OverviewResponse | null
@@ -298,6 +299,8 @@ export function OverviewTab({
       </div>
 
       <StaffWorkloadChart staff={staff} />
+
+      <ResourceIssuesPanel />
     </div>
   )
 }

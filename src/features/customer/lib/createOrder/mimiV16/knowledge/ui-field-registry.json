@@ -161,24 +161,7 @@
         "update_field"
       ],
       "dependencies": [
-        "serviceId",
-        "resultFormats"
-      ]
-    },
-    {
-      "field": "resultFormats",
-      "step": 3,
-      "section": "checklist",
-      "controlType": "multi_checkbox",
-      "labelVi": "Định dạng kết quả",
-      "required": true,
-      "options": [
-        "PHOTO",
-        "VIDEO",
-        "PDF_REPORT"
-      ],
-      "allowedTools": [
-        "update_field"
+        "serviceId"
       ]
     },
     {

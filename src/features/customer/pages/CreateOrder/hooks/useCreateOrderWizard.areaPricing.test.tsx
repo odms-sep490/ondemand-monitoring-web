@@ -85,7 +85,7 @@ afterEach(() => {
 })
 
 it('applies all validated data once and opens the existing Review without calling createOrder',async()=>{
-  vi.mocked(customerApi.listPreferredTimes).mockResolvedValue([{id:'morning',name:'Morning'}])
+  vi.mocked(customerApi.listPreferredTimes).mockResolvedValue([{id:'morning',code:'MORNING',name:'Morning',startTime:'07:00',endTime:'11:00'}])
   vi.mocked(customerApi.listServiceDeliverables).mockResolvedValue([{id:'link',serviceId:'construction',deliverableTypeId:'photo',deliverableTypeName:'Photo'}])
   const create=vi.spyOn(customerApi,'createOrder')
   const {result}=renderHook(useCreateOrderWizard)

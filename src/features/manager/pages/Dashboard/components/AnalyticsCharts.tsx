@@ -78,15 +78,20 @@ export function OrderTrendCard({
   data,
   available,
   range = '30D',
+  entity = 'orders',
 }: {
   data: ManagerDashboardData
   available: boolean
   range?: DashboardRange
+  entity?: 'orders' | 'missions'
 }) {
   const { t, locale } = useI18n(dashboardPageMessages)
   const analytics = t.analytics
   const [dateRange, setDateRange] = useState<[string, string] | null>(null)
   const vi = locale.startsWith('vi')
+  const mission = entity === 'missions'
+  const noun = mission ? (vi ? 'nhiệm vụ' : 'missions') : (vi ? 'đơn hàng' : 'orders')
+  const emptyTitle = vi ? `Chưa có ${noun} trong kỳ đã chọn.` : `No ${noun} in the selected period.`
   const customQuery = useApiQuery(
     async (signal) => {
       if (!dateRange) return null
@@ -94,12 +99,12 @@ export function OrderTrendCard({
         from: dateRange[0],
         to: dateRange[1],
       })
-      return response.orderTrend ?? []
+      return (mission ? response.missionTrend : response.orderTrend) ?? []
     },
     [dateRange?.[0], dateRange?.[1], data.generatedAt],
   )
   const weekly = !dateRange && range === '90D'
-  const points = (dateRange ? (customQuery.data ?? []) : data.orderTrend).map(
+  const points = (dateRange ? (customQuery.data ?? []) : mission ? data.missionTrend : data.orderTrend).map(
     (point) => ({
       label: new Intl.DateTimeFormat(locale, {
         day: '2-digit',
@@ -107,8 +112,9 @@ export function OrderTrendCard({
         timeZone: 'Asia/Ho_Chi_Minh',
       }).format(new Date(point.periodStart)),
       completed: point.completed,
-      rejected: point.rejected,
-      cancelled: point.cancelled,
+      rejected: 'rejected' in point ? point.rejected : 0,
+      failed: 'failed' in point ? point.failed : 0,
+      cancelled: point.cancelled ?? 0,
       incomplete: point.incomplete ?? 0,
     }),
   )
@@ -116,15 +122,9 @@ export function OrderTrendCard({
   return (
     <CardComponent
       className="mgr-order-trend-card"
-      title={
-        weekly
-          ? vi
-            ? 'Trạng thái đơn hàng theo tuần'
-            : 'Order statuses by week'
-          : vi
-            ? 'Trạng thái đơn hàng theo ngày'
-            : 'Order statuses by day'
-      }
+      title={vi
+        ? `Trạng thái ${noun} theo ${weekly ? 'tuần' : 'ngày'}`
+        : `${mission ? 'Mission' : 'Order'} statuses by ${weekly ? 'week' : 'day'}`}
       extra={
         <DatePicker.RangePicker
           size="small"
@@ -179,16 +179,14 @@ export function OrderTrendCard({
           title={
             dateRange
               ? vi
-                ? 'Không có đơn hàng trong khoảng ngày đã chọn.'
-                : 'No orders in the selected date range.'
-              : vi
-                ? 'Chưa có đơn hàng trong kỳ đã chọn.'
-                : 'No orders in the selected period.'
+                ? `Không có ${noun} trong khoảng ngày đã chọn.`
+                : `No ${noun} in the selected date range.`
+              : emptyTitle
           }
           description={
             vi
               ? 'Thay đổi bộ lọc thời gian phía trên (7 / 30 / 90 ngày) để xem các kỳ có dữ liệu.'
-              : 'Adjust the period filter above (7 / 30 / 90 days) to inspect periods with recorded orders.'
+              : 'Adjust the period filter above (7 / 30 / 90 days) to inspect periods with recorded data.'
           }
           actionLabel={
             dateRange ? (vi ? 'Xóa lọc ngày' : 'Clear date filter') : undefined
@@ -200,8 +198,8 @@ export function OrderTrendCard({
         <>
           <p className="mgr-muted mgr-order-trend-note">
             {vi
-              ? `${points.reduce((sum, point) => sum + point.completed + point.incomplete + point.rejected + point.cancelled, 0)} đơn hàng. Trạng thái hiện tại theo ngày tạo đơn.`
-              : `${points.reduce((sum, point) => sum + point.completed + point.incomplete + point.rejected + point.cancelled, 0)} orders. Current status by creation date.`}
+              ? `${points.reduce((sum, point) => sum + point.completed + point.incomplete + point.rejected + point.cancelled + point.failed, 0)} ${noun}. Trạng thái hiện tại theo ngày tạo.`
+              : `${points.reduce((sum, point) => sum + point.completed + point.incomplete + point.rejected + point.cancelled + point.failed, 0)} ${noun}. Current status by creation date.`}
             {weekly &&
               (vi
                 ? ' Mỗi cột là tuần bắt đầu vào ngày được ghi.'
@@ -220,27 +218,20 @@ export function OrderTrendCard({
                 label: analytics.trendIncomplete,
                 color: '#F59E0B',
               },
-              {
-                key: 'rejected',
-                label: vi ? 'Từ chối' : 'Rejected',
-                color: '#EF4444',
-              },
-              {
-                key: 'cancelled',
-                label: vi ? 'Đã hủy' : 'Cancelled',
-                color: '#94A3B8',
-              },
+              ...(mission
+                ? [
+                    { key: 'failed', label: vi ? 'Thất bại' : 'Failed', color: '#EF4444' },
+                    { key: 'cancelled', label: vi ? 'Đã hủy' : 'Cancelled', color: '#94A3B8' },
+                  ]
+                : [
+                    { key: 'rejected', label: vi ? 'Từ chối' : 'Rejected', color: '#EF4444' },
+                    { key: 'cancelled', label: vi ? 'Đã hủy' : 'Cancelled', color: '#94A3B8' },
+                  ]),
             ]}
-            empty={
-              vi
-                ? 'Chưa có đơn hàng trong kỳ đã chọn.'
-                : 'No orders in the selected period.'
-            }
-            ariaLabel={
-              vi
-                ? 'Trạng thái đơn hàng theo ngày tạo'
-                : 'Order statuses by creation date'
-            }
+            empty={emptyTitle}
+            ariaLabel={vi
+              ? `Trạng thái ${noun} theo ngày tạo`
+              : `${mission ? 'Mission' : 'Order'} statuses by creation date`}
           />
         </>
       )}

@@ -12,6 +12,8 @@ export type OrderRow = {
   dateTo: string | null
   timeId: string | null
   timeName: string | null
+  timeStart?: string | null
+  timeEnd?: string | null
   serviceId: string | null
   serviceName: string | null
   status: OrderStatus
@@ -76,7 +78,6 @@ export type OrderDetailView = OrderRow & {
   coverageArea: Record<string, unknown> | null
   description: string | null
   flightPurpose: string | null
-  otherFlightPurpose: string | null
   altitudeM: number | null
   siteContactName: string | null
   siteContactPhone: string | null
@@ -96,8 +97,6 @@ export type OrderDetailView = OrderRow & {
   permitDocuments: Array<{ id: string; fileName: string }>
   permitRequired: boolean | null
   permitZoneName: string | null
-  resultFormats: string[]
-  deliveryMethods: string[]
   dataRetentionDays: number | null
   policyAcceptance?: OrderPolicyReceipt | null
   termsAcceptedAt: string | null

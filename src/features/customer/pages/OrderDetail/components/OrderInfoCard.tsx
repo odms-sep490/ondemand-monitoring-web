@@ -10,7 +10,11 @@ import { useTimeslotLabel } from '../../../hooks/usePreferredTimes'
 import { localizeServiceName } from '../../../lib/i18n/serviceNames'
 import { fmtDateTime } from '../../../lib/orderStatus'
 import { formatDateRange } from '../../../lib/orders/format'
-import { coverageAreaMetrics } from '../../../lib/createOrder/coverageGeometry'
+import {
+  coverageAreaMetrics,
+  formatAreaM2,
+  formatLengthM,
+} from '../../../lib/createOrder/coverageGeometry'
 import type { CoverageAreaGeometry } from '../../../lib/createOrder/types'
 import type { OrderDetailView } from '../../../lib/orders/types'
 import { CardTitle } from './CardTitle'
@@ -111,9 +115,10 @@ export function OrderInfoCard({
       : DASH
   const editable = canEdit ?? ['PENDING', 'NEEDS_INFO', 'APPROVED'].includes(order.status)
   const area = order.coverageArea
-  const areaM2 = area?.type === 'Polygon' && Array.isArray(area.coordinates)
-    ? coverageAreaMetrics(area as CoverageAreaGeometry)?.areaM2
-    : undefined
+  const areaMetrics = area?.type === 'Polygon' && Array.isArray(area.coordinates)
+    ? coverageAreaMetrics(area as CoverageAreaGeometry)
+    : null
+  const areaM2 = areaMetrics?.areaM2
   const radiusM = areaM2 && Number.isFinite(areaM2)
     ? Math.sqrt(areaM2 / Math.PI)
     : null
@@ -199,27 +204,17 @@ export function OrderInfoCard({
     <Card>
       <div className="od-info-sections">
         <Section icon="drone" title={t.sectionScope} onSupplement={editable ? () => setEditing('scope') : undefined} editor={editing === 'scope' ? <OrderSectionEditor section="scope" order={order} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onUpdated?.() }} /> : undefined}>
-          {order.flightPurpose && <Field icon="target" label={t.flightPurpose} value={order.flightPurpose === 'OTHER' && order.otherFlightPurpose ? order.otherFlightPurpose : label(order.flightPurpose)} />}
+          {order.flightPurpose && <Field icon="target" label={t.flightPurpose} value={label(order.flightPurpose)} />}
           {coordinates !== DASH && <Field icon="locate" label={t.coordinates} value={coordinates} num />}
+          {areaM2 != null && <Field icon="target" label={t.area} value={formatAreaM2(areaM2)} num />}
           {radiusM != null && <Field icon="target" label={t.radius} value={`${Math.round(radiusM).toLocaleString(locale)} m`} num />}
+          {areaMetrics?.perimeterM != null && <Field icon="target" label={t.perimeter} value={formatLengthM(areaMetrics.perimeterM)} num />}
           {order.altitudeM != null && <Field icon="altitude" label={t.altitude} value={`${order.altitudeM} m`} num />}
         </Section>
         <Section icon="pin" title={t.sectionSite} onSupplement={editable ? () => setEditing('site') : undefined} editor={editing === 'site' ? <OrderSectionEditor section="site" order={order} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onUpdated?.() }} /> : undefined}>
           {(order.siteContactName || order.siteContactPhone) && <Field icon="user" label={t.siteContact} value={[order.siteContactName, order.siteContactPhone].filter(Boolean).join(' · ')} />}
           {order.accessNotes && <Field icon="info" label={t.accessNotes} value={order.accessNotes} />}
           {order.monitoringRelationship && <Field icon="shield" label={t.relationship} value={label(order.monitoringRelationship)} />}
-          {order.monitoringAuthorizationDocuments.length > 0 && <Field icon="file" label={t.siteFiles} value={order.monitoringAuthorizationDocuments.map((file) => [file.otherDocumentType, file.documentName || file.fileName].filter(Boolean).join(' · ')).join(', ')} />}
-          {!!order.areaFileNames?.length && <Field icon="file" label={t.areaFiles} value={order.areaFileNames.join(', ')} />}
-        </Section>
-        {(editable || order.description || Boolean(order.attachmentNames?.length)) && (
-          <Section wide icon="file" title={t.description} onSupplement={editable ? () => setEditing('description') : undefined} editor={editing === 'description' ? <OrderSectionEditor section="description" order={order} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onUpdated?.() }} /> : undefined}>
-            {order.description && <Field icon="file" label={t.description} value={<span className="od-desc-text">{order.description}</span>} />}
-            {Boolean(order.attachmentNames?.length) && (
-              <Field icon="file" label={t.attachments} value={order.attachmentNames?.join(', ')} />
-            )}
-          </Section>
-        )}
-        <Section wide icon="shield" title={t.sectionConfirmations}>
           <Field
             icon="shield"
             label={t.authorization}
@@ -230,6 +225,23 @@ export function OrderInfoCard({
               </span>
             ) : t.notConfirmed}
           />
+          {order.monitoringAuthorizationDocuments.length > 0 && <Field icon="file" label={t.siteFiles} value={order.monitoringAuthorizationDocuments.map((file) => [file.otherDocumentType, file.documentName || file.fileName].filter(Boolean).join(' · ')).join(', ')} />}
+          {!!order.areaFileNames?.length && <Field icon="file" label={t.areaFiles} value={order.areaFileNames.join(', ')} />}
+        </Section>
+        {(editable || order.description || Boolean(order.attachmentNames?.length)) && (
+          <Section icon="file" title={t.description} onSupplement={editable ? () => setEditing('description') : undefined} editor={editing === 'description' ? <OrderSectionEditor section="description" order={order} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onUpdated?.() }} /> : undefined}>
+            {order.description && <Field icon="file" label={t.description} value={<span className="od-desc-text">{order.description}</span>} />}
+            {Boolean(order.attachmentNames?.length) && (
+              <Field icon="file" label={t.attachments} value={order.attachmentNames?.join(', ')} />
+            )}
+          </Section>
+        )}
+        <Section
+          // Sits beside the description; takes the whole row when there is none.
+          wide={!(editable || order.description || order.attachmentNames?.length)}
+          icon="shield"
+          title={t.sectionConfirmations}
+        >
           <Field
             icon="check"
             label={t.terms}

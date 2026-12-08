@@ -1,13 +1,9 @@
 import { todayPlus } from './format'
 import { DEFAULT_ORDER_RADIUS_M } from '../../../../shared/lib/orderAreaDefaults'
 import {
-  DELIVERY_METHODS,
   RETENTION_DAYS,
-  RESULT_FORMATS,
-  type DeliveryMethod,
   type RetentionDays,
   type FormState,
-  type ResultFormat,
   type Step,
   type StoredCreateOrderDraft,
 } from './types'
@@ -52,8 +48,6 @@ export function createDefaultForm(): FormState {
     mediaType: 'IMAGE',
     quantity: 10,
     resolution: '4K',
-    resultFormats: ['PHOTO'],
-    deliveryMethods: ['DOWNLOAD'],
     dataRetentionDays: 30,
     termsAccepted: false,
     attachments: [],
@@ -119,14 +113,6 @@ export function readStoredDraft(): StoredCreateOrderDraft | null {
         coverageAreaShape: draft.form.coverageAreaShape ?? '',
         coverageArea: draft.form.coverageArea ?? null,
         coverageAreaCenter: draft.form.coverageAreaCenter ?? null,
-        resultFormats: draft.form.resultFormats.filter((value) =>
-          RESULT_FORMATS.includes(value as ResultFormat),
-        ) as ResultFormat[],
-        deliveryMethods: Array.isArray(draft.form.deliveryMethods)
-          ? draft.form.deliveryMethods.filter((value) =>
-              DELIVERY_METHODS.includes(value as DeliveryMethod),
-            )
-          : ['DOWNLOAD'],
         dataRetentionDays: RETENTION_DAYS.includes(
           draft.form.dataRetentionDays as RetentionDays,
         )

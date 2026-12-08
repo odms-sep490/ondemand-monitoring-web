@@ -1,3 +1,4 @@
+import { timeWindowId, timeWindowLabel } from '../createOrder/customPreferredTime'
 import { coverageRadiusMeters } from '../../../../shared/lib/coverageArea'
 import { displayOrderCode } from '../../../../shared/lib/orderCode'
 import type { OrderStatus } from '../../../../shared/types/domain'
@@ -49,8 +50,10 @@ export function toOrderRow(order: OrderCreateResponse): OrderRow {
     address: orNull(order.address),
     dateFrom: orNull(order.preferredDateFrom),
     dateTo: orNull(order.preferredDateTo),
-    timeId: orNull(order.preferredTimeId),
-    timeName: orNull(order.preferredTimeName),
+    timeId: orNull(timeWindowId(order.preferredTimeStart, order.preferredTimeEnd)),
+    timeName: orNull(timeWindowLabel(order.preferredTimeStart, order.preferredTimeEnd)),
+    timeStart: orNull(order.preferredTimeStart),
+    timeEnd: orNull(order.preferredTimeEnd),
     serviceId: orNull(order.serviceId),
     serviceName: orNull(order.serviceName),
     status: normalizeStatus(order.orderStatus),
@@ -172,7 +175,6 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
     legalReviewStatus: order.legalReviewStatus ?? 'NOT_REVIEWED',
     description: orNull(order.description),
     flightPurpose: orNull(order.flightPurpose),
-    otherFlightPurpose: orNull(order.otherFlightPurpose),
     altitudeM: orNull(order.altitudeM),
     siteContactName: orNull(order.siteContactName),
     siteContactPhone: orNull(order.siteContactPhone),
@@ -186,8 +188,6 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
     permitDocuments: order.permitDocuments ?? [],
     permitRequired: order.permitRequired ?? null,
     permitZoneName: orNull(order.permitZoneName),
-    resultFormats: order.resultFormats ?? [],
-    deliveryMethods: order.deliveryMethods ?? [],
     dataRetentionDays: orNull(order.dataRetentionDays),
     policyAcceptance: order.policyAcceptance ?? null,
     termsAcceptedAt: orNull(order.termsAcceptedAt),

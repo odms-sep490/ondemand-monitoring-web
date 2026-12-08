@@ -31,6 +31,7 @@ import {
   type DeviceCheckPhase,
 } from '../../api/deviceCheckCriteriaApi'
 import { CriterionCard } from './components/CriterionCard'
+import { BatteryCheckSettings } from './components/BatteryCheckSettings'
 import { CriterionPanel } from './components/CriterionPanel'
 import { CriterionGroupsDialog } from './components/CriterionGroupsDialog'
 import { deviceCheckCriteriaMessages } from './DeviceCheckCriteriaPage.messages'
@@ -40,7 +41,7 @@ type PanelState =
   { open: false } | { open: true; criterion: DeviceCheckCriterion | null }
 
 export function DeviceCheckCriteriaPage() {
-  const { t } = useI18n(deviceCheckCriteriaMessages)
+  const { t, lang } = useI18n(deviceCheckCriteriaMessages)
   const toast = useToast()
   const confirm = useConfirm()
   const [phase, setPhase] = useState<DeviceCheckPhase>('PRE')
@@ -175,6 +176,8 @@ export function DeviceCheckCriteriaPage() {
           onChanged={() => { groups.reload(); reload() }}
         />
       )}
+
+      <BatteryCheckSettings vi={lang === 'vi'} />
 
       <Segmented
         className="adm-crit-tabs"
