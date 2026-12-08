@@ -21,6 +21,7 @@ import {
   fetchLatestPostflightCheck,
 } from '../checkData'
 import { isAwaitingResponse } from '../missionResponse'
+import { MissionMaintenanceAlert } from './MissionMaintenanceAlert'
 import { MissionHeader } from './MissionHeader'
 import { DecisionSummary } from './DecisionSummary'
 import { MissionMapCard } from './MissionMapCard'
@@ -281,6 +282,19 @@ export function MissionDashboard({
         resultApprovalStatus={resultApprovalStatus}
         onStartWorkflow={onStartWorkflow}
       />
+
+      {devices.filter((device) =>
+        (device.deviceStatus ?? (device.deviceId === mission.deviceId ? mission.deviceStatus : null)) === 'MAINTENANCE',
+      ).map((device) => (
+        <MissionMaintenanceAlert
+          key={device.id ?? device.deviceId}
+          missionId={mission.id}
+          device={device}
+          canRequest={Boolean(access?.canOperatePayload || access?.canControlFlight) &&
+            ['PENDING_CONFIRMATION', 'READY'].includes(mission.backendStatus ?? mission.status)}
+          onRequested={refreshWorkspace}
+        />
+      ))}
 
       <MissionWorkflowProgress
         mission={mission}

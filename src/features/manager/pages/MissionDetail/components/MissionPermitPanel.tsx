@@ -22,7 +22,7 @@ export function MissionPermitPanel({ mission, onUpdated }: { mission: MissionRes
   const order = permitContext.data?.order
   const depositPaid = permitContext.data?.depositPaid ?? false
   const orderPermitRejected = order?.legalReviewStatus === 'REJECTED'
-  const permitReadOnly = ['PLANNING', 'COMPLETED', 'FAILED', 'CANCELLED'].includes(mission.status)
+  const permitReadOnly = ['COMPLETED', 'FAILED', 'CANCELLED'].includes(mission.status)
   return (
     <section className="mgr-mission-plan" aria-label={t.tabs.permit}>
       <FlightPurposeDraftReview missionId={mission.id} />

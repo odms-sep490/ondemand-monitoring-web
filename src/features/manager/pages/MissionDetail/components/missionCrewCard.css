@@ -44,3 +44,8 @@
   :root .mgr-layout .mgr-md .mgr-md-resources .mgr-md-staff-item { flex-wrap: wrap; }
   :root .mgr-layout .mgr-md .mgr-md-resources .mgr-md-staff-item > .odm-or-pill { margin-left: 44px; }
 }
+/* The replace-staff action is a link styled as a primary button: keep its label white. */
+:root .mgr-layout .mgr-md .mgr-md-resources .mgr-md-staff-item a.ant-btn-primary:not(.ant-btn-disabled),
+:root .mgr-layout .mgr-md .mgr-md-resources .mgr-md-staff-item a.ant-btn-primary:not(.ant-btn-disabled) > span {
+  color: #fff !important;
+}

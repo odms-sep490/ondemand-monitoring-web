@@ -219,19 +219,15 @@ it('shows the order preferred schedule before rescheduling', () => {
   )
   fireEvent.click(screen.getByRole('button', { name: 'Đề nghị dời lịch' }))
 
-  expect(screen.getByText('Lịch khách hàng mong muốn')).toBeInTheDocument()
-  expect(screen.getByText('Lịch nhiệm vụ hiện tại')).toBeInTheDocument()
+  expect(screen.getByText('Khách mong muốn')).toBeInTheDocument()
+  expect(screen.getByText('Lịch bay hiện tại')).toBeInTheDocument()
   expect(screen.getByText('10/11/2026 – 12/11/2026')).toBeInTheDocument()
   expect(screen.getByText('08:00–11:00')).toBeInTheDocument()
-  expect(screen.getByRole('radio', { name: /Chỉ dời nhiệm vụ/ })).toBeChecked()
+  expect(screen.getByRole('radio', { name: /Chỉ dời lịch bay/ })).toBeChecked()
+  expect(screen.getByText('Lịch bay mới')).toBeInTheDocument()
+  expect(screen.queryByText('Lịch khách muốn đổi sang')).not.toBeInTheDocument()
   expect(
-    screen.getByText('Cập nhật lịch thực hiện mới của nhiệm vụ'),
-  ).toBeInTheDocument()
-  expect(
-    screen.queryByText('Bước 2 · Cập nhật lịch thực hiện mới của nhiệm vụ'),
-  ).not.toBeInTheDocument()
-  expect(
-    screen.getByRole('radio', { name: /Dời lịch đơn hàng và nhiệm vụ/ }),
+    screen.getByRole('radio', { name: /Đổi cả lịch đơn hàng/ }),
   ).toBeInTheDocument()
 })
 
@@ -256,37 +252,37 @@ it('reschedules both Order and Mission when the new time is outside the current 
   )
   fireEvent.click(screen.getByRole('button', { name: 'Đề nghị dời lịch' }))
   fireEvent.click(
-    screen.getByRole('radio', { name: /Dời lịch đơn hàng và nhiệm vụ/ }),
+    screen.getByRole('radio', { name: /Đổi cả lịch đơn hàng/ }),
   )
   expect(
     await screen.findByText(
-      'Bước 1 · Cập nhật lịch mong muốn mới của đơn hàng',
+      'Lịch khách muốn đổi sang',
     ),
   ).toBeInTheDocument()
   expect(screen.getByRole('option', { name: /Buổi sáng/ })).toBeInTheDocument()
   expect(
-    screen.getByText('Bước 2 · Cập nhật lịch thực hiện mới của nhiệm vụ'),
+    screen.getByText('Lịch bay mới'),
   ).toBeInTheDocument()
-  fireEvent.change(screen.getByLabelText('Đơn hàng mong muốn từ ngày'), {
+  fireEvent.change(screen.getByLabelText('Từ ngày'), {
     target: { value: '2026-11-15' },
   })
-  fireEvent.change(screen.getByLabelText('Đơn hàng mong muốn đến ngày'), {
+  fireEvent.change(screen.getByLabelText('Đến ngày'), {
     target: { value: '2026-11-20' },
   })
-  fireEvent.change(screen.getByLabelText('Khung giờ mong muốn mới'), {
+  fireEvent.change(screen.getByLabelText('Khung giờ'), {
     target: { value: 'CUSTOM:08:00-11:00' },
   })
-  fireEvent.change(screen.getByLabelText('Bắt đầu mới'), {
+  fireEvent.change(screen.getByLabelText('Bắt đầu'), {
     target: { value: '2026-11-15T08:00' },
   })
-  fireEvent.change(screen.getByLabelText('Kết thúc mới'), {
+  fireEvent.change(screen.getByLabelText('Kết thúc'), {
     target: { value: '2026-11-15T09:00' },
   })
   fireEvent.click(
-    screen.getByRole('checkbox', { name: /khách hàng đồng ý lịch mới/ }),
+    screen.getByRole('checkbox', { name: /Khách hàng đã đồng ý lịch mới/ }),
   )
   fireEvent.click(
-    screen.getByRole('button', { name: 'Xác nhận dời đơn hàng & nhiệm vụ' }),
+    screen.getByRole('button', { name: 'Xác nhận dời lịch' }),
   )
 
   await waitFor(() =>
@@ -313,17 +309,23 @@ it('keeps the order time window when rescheduling and accepts a custom one', asy
   )
   fireEvent.click(screen.getByRole('button', { name: 'Đề nghị dời lịch' }))
   fireEvent.click(
-    screen.getByRole('radio', { name: /Dời lịch đơn hàng và nhiệm vụ/ }),
+    screen.getByRole('radio', { name: /Đổi cả lịch đơn hàng/ }),
   )
   expect(await screen.findByRole('option', { name: /Buổi chiều/ })).toBeInTheDocument()
-  expect(screen.getByLabelText('Khung giờ mong muốn mới')).toHaveValue('CUSTOM')
-  expect(screen.getByLabelText('Giờ bắt đầu mong muốn')).toHaveValue('08:15')
-  expect(screen.getByLabelText('Giờ kết thúc mong muốn')).toHaveValue('10:45')
+  expect(screen.getByLabelText('Khung giờ')).toHaveValue('CUSTOM')
+  expect(screen.getByLabelText('Từ giờ')).toHaveValue('08:15')
+  expect(screen.getByLabelText('Đến giờ')).toHaveValue('10:45')
 
-  fireEvent.change(screen.getByLabelText('Khung giờ mong muốn mới'), {
+  fireEvent.change(screen.getByLabelText('Khung giờ'), {
     target: { value: 'CUSTOM:13:00-17:00' },
   })
-  expect(screen.getByLabelText('Giờ bắt đầu mong muốn')).toHaveValue('13:00')
+  expect(screen.getByLabelText('Khung giờ')).toHaveValue('CUSTOM:13:00-17:00')
+  expect(screen.queryByLabelText('Từ giờ')).not.toBeInTheDocument()
+
+  fireEvent.change(screen.getByLabelText('Bắt đầu'), {
+    target: { value: '2026-11-15T08:00' },
+  })
+  expect((screen.getByLabelText('Kết thúc') as HTMLInputElement).value).toMatch(/^2026-11-15T/)
 })
 
 it('preserves read-only access even after full payment', () => {

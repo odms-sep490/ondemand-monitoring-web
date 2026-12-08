@@ -2,7 +2,7 @@ import { timeWindowLabel } from '../../../../customer/lib/createOrder/customPref
 import { reworkFlightStartAllowed, reworkMinimumStartInput } from '../../../lib/reworkFlightSchedule'
 import { missionCreatePageMessages } from '../../MissionCreate/MissionCreatePage.messages'
 import { CloseOutlined } from '@ant-design/icons'
-import { Button, Checkbox, Input, Select } from 'antd'
+import { Button, Input, Select } from 'antd'
 import { useState } from 'react'
 import type { MissionCalendarItem, MissionRescheduleReason } from '../../../types/missions'
 import type { PageMessages } from '../scheduleTypes'
@@ -62,7 +62,6 @@ export function ReschedulePanel({
   const [saveError, setSaveError] = useState<string | null>(null)
   const [reason, setReason] = useState<MissionRescheduleReason>('WEATHER_UNSAFE')
   const [note, setNote] = useState('')
-  const [customerConfirmed, setCustomerConfirmed] = useState(false)
 
   const runtimeStarted = Boolean(
     ['CONNECTED', 'PREFLIGHT_CHECKING', 'READY_TO_FLY', 'IN_FLIGHT', 'IN_PROGRESS', 'RETURNING', 'POSTFLIGHT_CHECKING', 'AWAITING_REVIEW', 'PENDING_REVIEW', 'COMPLETED', 'FAILED', 'CANCELLED']
@@ -78,10 +77,6 @@ export function ReschedulePanel({
       setSaveError(t.validationOrder)
       return
     }
-    if (!customerConfirmed) {
-      setSaveError(t.customerConfirmationRequired)
-      return
-    }
     if (mission.purpose === 'REWORK' && !reworkFlightStartAllowed(newStart, mission.planningFinalizedAt)) {
       setSaveError(permitCopy.permitLeadTimeRequired)
       return
@@ -94,7 +89,8 @@ export function ReschedulePanel({
         scheduledEndAt: new Date(newEnd).toISOString(),
         reason,
         note: note.trim() || undefined,
-        customerConfirmed,
+        scope: 'MISSION_ONLY',
+        customerConfirmed: false,
       })
       // Merge only the fields a reschedule changes; the response lacks
       // radiusM, mediaRequirements and flightPlan, so a full spread would wipe them.
@@ -250,12 +246,6 @@ export function ReschedulePanel({
                 onChange={(e) => setNote(e.target.value)}
               />
             </label>
-            <Checkbox
-              checked={customerConfirmed}
-              onChange={(e) => setCustomerConfirmed(e.target.checked)}
-            >
-              {t.customerConfirmed}
-            </Checkbox>
             {saveError && (
               <div className="mgr-form-error" role="alert">
                 {saveError}

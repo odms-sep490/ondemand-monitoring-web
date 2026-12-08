@@ -313,8 +313,26 @@ export function PreflightChecklistPanel({
 
   const confirmingAll = useRef(false)
   const savingIndividualItem = useRef(false)
+  const ticketStorageKey = 'odms:preflight-maintenance:' + replacementAssignmentKey
+  const [ticketOpen, setTicketOpen] = useState(false)
+  const [ticketSubmitting, setTicketSubmitting] = useState(false)
+  const [sentTicketKey, setSentTicketKey] = useState<string | null>(null)
+  const [ticketError, setTicketError] = useState<string | null>(null)
+  let ticketSent = sentTicketKey === ticketStorageKey
+  try {
+    ticketSent ||= window.localStorage.getItem(ticketStorageKey) === 'sent'
+  } catch {
+    // The in-memory marker still covers the current screen.
+  }
+  const ticketLocked = ticketSent || ticketSubmitting
+  const failedDescription = failedItems.map((item) => {
+    const state = itemStates[item.key]
+    const reason = state?.message || state?.detail
+    return reason ? item.label + ': ' + reason : item.label
+  }).join('\n')
+
   async function handleConfirmAll() {
-    if (confirmingAll.current || savingIndividualItem.current || updatingItem || isFailed ||
+    if (ticketLocked || confirmingAll.current || savingIndividualItem.current || updatingItem || isFailed ||
         missionId === NO_MISSION_SENTINEL || deviceId === NO_DRONE_SENTINEL) return
     confirmingAll.current = true
     try {
@@ -357,15 +375,6 @@ export function PreflightChecklistPanel({
       setTriggering(false)
     }
   }
-
-  const [ticketOpen, setTicketOpen] = useState(false)
-  const [ticketSubmitting, setTicketSubmitting] = useState(false)
-  const [ticketSent, setTicketSent] = useState(false)
-  const [ticketError, setTicketError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (isFailed && failedItems.length > 0 && !ticketSent) setTicketOpen(true)
-  }, [isFailed, failedItems.length, ticketSent])
 
   async function handleRequestDroneReplacement() {
     if (
@@ -423,7 +432,7 @@ export function PreflightChecklistPanel({
     message: string,
     measuredValue?: string,
   ) {
-    if (confirmingAll.current || savingIndividualItem.current || isAlreadyInFlight) return
+    if (ticketLocked || confirmingAll.current || savingIndividualItem.current || isAlreadyInFlight) return
     if (!persistedPreflightId && (
       !manualOnly || missionId === NO_MISSION_SENTINEL || deviceId === NO_DRONE_SENTINEL
     )) {
@@ -550,8 +559,8 @@ export function PreflightChecklistPanel({
             error={error}
             hasTriggered={hasTriggered}
             triggering={triggering}
-            handleTriggerCheck={handleTriggerCheck}
-            onConfirmAll={manualOnly ? handleConfirmAll : undefined}
+            handleTriggerCheck={async () => { if (!ticketLocked) await handleTriggerCheck() }}
+            onConfirmAll={manualOnly && !ticketLocked ? handleConfirmAll : undefined}
             hasManualItemsToConfirm={ALL_ITEMS.some((item) =>
               item.key !== 'battery_health' &&
               MANUAL_PREFLIGHT_KEYS.has(item.key) &&
@@ -566,8 +575,19 @@ export function PreflightChecklistPanel({
             replacementRequested={replacementRequested}
             replacementRequestError={replacementRequestError}
             onRequestDroneReplacement={handleRequestDroneReplacement}
+            ticketSent={ticketSent}
+            maintenanceAction={!ticketSent && failedItems.length > 0 ? (
+              <button
+                type="button"
+                className="odm-btn"
+                disabled={Boolean(updatingItem) || triggering || ticketSubmitting}
+                onClick={() => setTicketOpen(true)}
+              >
+                {lang === 'vi' ? 'Lập phiếu bảo trì' : 'Create maintenance ticket'} ({failedItems.length})
+              </button>
+            ) : undefined}
           />
-          {persistedPreflightId && (
+          {persistedPreflightId && !ticketSent && (
             <p className="preflight-telemetry-notice" role="status">
               {triggering
                 ? lang === 'vi'
@@ -585,27 +605,32 @@ export function PreflightChecklistPanel({
                     : 'No valid telemetry is available. Inspect and enter the results manually.'}
             </p>
           )}
-          {isFailed && !ticketSent && (
-            <button type="button" className="odm-btn" onClick={() => setTicketOpen(true)}>
-              Lập phiếu bảo trì
-            </button>
-          )}
-          {ticketSent && <p role="status">Đã gửi phiếu bảo trì.</p>}
           {ticketOpen && isFailed && !ticketSent && (
             <MaintenanceTicketDialog
               droneCode={deviceLabel ?? deviceId}
               missionId={missionLabel ?? missionId}
               defaultIssueType="PHYSICAL_DAMAGE"
-              defaultDescription={failedItems.map((item) => item.label).join(', ')}
+              defaultDescription={failedDescription}
               submitting={ticketSubmitting}
               error={ticketError}
               onCancel={() => setTicketOpen(false)}
               onConfirm={async (issueType, severity, description) => {
+                if (ticketLocked || savingIndividualItem.current || confirmingAll.current) return
                 setTicketSubmitting(true)
                 setTicketError(null)
                 try {
-                  await maintenanceWorkflowApi.createAndSubmitHandover({ deviceId, issueType, severity, description })
-                  setTicketSent(true)
+                  const ticketDescription = description.includes(failedDescription)
+                    ? description
+                    : [failedDescription, description].filter(Boolean).join('\n\n')
+                  await maintenanceWorkflowApi.createAndSubmitHandover({
+                    deviceId, issueType, severity, description: ticketDescription,
+                  })
+                  setSentTicketKey(ticketStorageKey)
+                  try {
+                    window.localStorage.setItem(ticketStorageKey, 'sent')
+                  } catch {
+                    // The in-memory marker still covers the current screen.
+                  }
                   setTicketOpen(false)
                 } catch (cause) {
                   setTicketError(cause instanceof Error ? cause.message : 'Không gửi được phiếu bảo trì.')
@@ -622,7 +647,7 @@ export function PreflightChecklistPanel({
             disabled={triggering}
             onUpdateItem={handleUpdateItem}
             updatingItem={updatingItem}
-            allowEditing={!isAlreadyInFlight && persistedPreflightStatus !== 'CANCELLED'}
+            allowEditing={!ticketLocked && !isAlreadyInFlight && persistedPreflightStatus !== 'CANCELLED'}
           />
         </div>
       </div>

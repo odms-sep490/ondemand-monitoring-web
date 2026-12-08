@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Button, Checkbox, Input, Tag } from 'antd'
+import { Alert, Button, Checkbox, Input, Skeleton, Tag } from 'antd'
 import {
   DownloadOutlined,
+  EyeOutlined,
   FilePdfOutlined,
   UploadOutlined,
   CheckOutlined,
 } from '@ant-design/icons'
 import { ApiError } from '../../shared/api/httpClient'
 import { fetchAsset } from '../../shared/api/fetchAsset'
+import { DocumentPreviewDialog } from '../../shared/components/DocumentPreviewDialog'
 import { useApiQuery } from '../../shared/hooks/useApiQuery'
 import { useI18n } from '../../shared/i18n'
 import { subscribeNotificationRefresh } from '../notifications/notificationRealtime'
@@ -63,6 +65,8 @@ function ContractContent({
   const [file, setFile] = useState<File | null>(null)
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null)
   const [savedPreviewUrl, setSavedPreviewUrl] = useState<string | null>(null)
+  const [previewTarget, setPreviewTarget] = useState<'saved' | 'local' | { submissionId: string; fileName: string } | null>(null)
+  const [previewError, setPreviewError] = useState(false)
   const [reason, setReason] = useState('')
   const [reasonOpen, setReasonOpen] = useState(false)
   const [checkedVersion, setCheckedVersion] = useState<number | null>(null)
@@ -102,6 +106,7 @@ function ContractContent({
     setReplaceOpen(false)
     setReason('')
     setReasonOpen(false)
+    setPreviewTarget(null)
   }, [data?.version])
   useEffect(() => {
     if (!file || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
@@ -115,28 +120,32 @@ function ContractContent({
     }
   }, [file])
   useEffect(() => {
-    if (!data?.document || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    setSavedPreviewUrl(null)
+    setPreviewError(false)
+    if (!previewTarget || previewTarget === 'local' || !data?.document || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
       setSavedPreviewUrl(null)
       return
     }
     let cancelled = false
     let createdBlobUrl: string | null = null
     void contractApi
-      .download(orderId, undefined, quoteId)
+      .download(orderId, previewTarget === 'saved' ? undefined : previewTarget.submissionId, quoteId)
       .then(async (result) => {
         if (cancelled) return
         const resolved = new URL(result.url, window.location.origin)
-        if (!['https:', 'http:'].includes(resolved.protocol)) return
+        if (!['https:', 'http:'].includes(resolved.protocol)) throw new Error('Invalid preview URL')
         const res = await fetchAsset(result.url)
-        if (!res.ok || cancelled) return
+        if (cancelled) return
+        if (!res.ok) throw new Error('Preview unavailable')
         const buf = await res.arrayBuffer()
-        if (cancelled || buf.byteLength === 0) return
+        if (cancelled) return
+        if (buf.byteLength === 0) throw new Error('Empty PDF')
         const pdfBlob = new Blob([buf], { type: 'application/pdf' })
         createdBlobUrl = URL.createObjectURL(pdfBlob)
         setSavedPreviewUrl(createdBlobUrl)
       })
       .catch(() => {
-        if (!cancelled) setSavedPreviewUrl(null)
+        if (!cancelled) setPreviewError(true)
       })
     return () => {
       cancelled = true
@@ -144,7 +153,7 @@ function ContractContent({
         URL.revokeObjectURL(createdBlobUrl)
       }
     }
-  }, [orderId, quoteId, data?.id, data?.version, data?.document?.fileName])
+  }, [previewTarget, orderId, quoteId, data?.id, data?.version, data?.document?.fileName])
   function message(cause: unknown) {
     return cause instanceof ApiError
       ? cause.status === 413
@@ -314,6 +323,10 @@ function ContractContent({
               {data.document.fileName}
               <small>{Math.ceil(data.document.byteSize / 1024)} KB</small>
             </span>
+            <Button icon={<EyeOutlined aria-hidden />} disabled={disabled}
+              onClick={() => setPreviewTarget('saved')}>
+              {t.viewContract}
+            </Button>
             <Button
               icon={<DownloadOutlined aria-hidden />}
               disabled={disabled}
@@ -322,17 +335,18 @@ function ContractContent({
               {t.download}
             </Button>
           </div>
-          {savedPreviewUrl && !localPreviewUrl && (
-            <div className="order-contract-panel__preview">
-              <iframe
-                src={`${savedPreviewUrl}#toolbar=1&navpanes=0`}
-                title={data.document.fileName}
-                className="order-contract-panel__pdf-frame"
-              />
-            </div>
-          )}
         </>
       )}
+      <DocumentPreviewDialog
+        open={previewTarget !== null}
+        title={typeof previewTarget === 'object' && previewTarget ? t.signedView : t.viewContract}
+        src={previewError || !previewTarget ? null : previewTarget === 'local' ? localPreviewUrl : savedPreviewUrl}
+        documentName={previewTarget === 'local' ? file?.name
+          : typeof previewTarget === 'object' && previewTarget ? previewTarget.fileName
+          : data.document?.fileName}
+        fallback={previewError ? <Alert type="error" showIcon message={t.failed} /> : <Skeleton active />}
+        onClose={() => setPreviewTarget(null)}
+      />
       {data.status === 'PENDING_VERIFICATION' && !manager && (
         <Alert type="info" showIcon message={t.pending} />
       )}
@@ -346,7 +360,11 @@ function ContractContent({
             <strong>{latest.document.fileName}</strong>
             <small>{t.currentSigned}</small>
           </span>
-          <Button disabled={disabled} onClick={() => void download(latest.id)}>
+          <Button icon={<EyeOutlined aria-hidden />} disabled={disabled}
+            onClick={() => setPreviewTarget({ submissionId: latest.id, fileName: latest.document.fileName })}>
+            {t.signedView}
+          </Button>
+          <Button icon={<DownloadOutlined aria-hidden />} disabled={disabled} onClick={() => void download(latest.id)}>
             {t.signedDownload}
           </Button>
           {!replaceOpen && (
@@ -403,13 +421,9 @@ function ContractContent({
             </Button>
           </div>
           {file && localPreviewUrl && (
-            <div className="order-contract-panel__preview">
-              <iframe
-                src={`${localPreviewUrl}#toolbar=1&navpanes=0`}
-                title={file.name}
-                className="order-contract-panel__pdf-frame"
-              />
-            </div>
+            <Button icon={<EyeOutlined aria-hidden />} onClick={() => setPreviewTarget('local')}>
+              {t.viewContract}
+            </Button>
           )}
           {canSubmit && (
             <Checkbox
@@ -458,6 +472,10 @@ function ContractContent({
               <strong>{latest.document.fileName}</strong>
               <small>{t.submitted}: {time(latest.submittedAt)}</small>
             </div>
+            <Button icon={<EyeOutlined aria-hidden />} disabled={disabled}
+              onClick={() => setPreviewTarget({ submissionId: latest.id, fileName: latest.document.fileName })}>
+              {t.signedView}
+            </Button>
             <Button
               icon={<DownloadOutlined aria-hidden />}
               disabled={disabled}
@@ -568,13 +586,16 @@ function ContractContent({
               {row.status === 'SUPERSEDED' ? (
                 <p className="order-contract-panel__hint">{t.supersededFile}</p>
               ) : (
-                <Button
-                  size="small"
-                  disabled={disabled}
-                  onClick={() => void download(row.id)}
-                >
-                  {t.signedDownload}
-                </Button>
+                <>
+                  <Button icon={<EyeOutlined aria-hidden />} disabled={disabled}
+                    onClick={() => setPreviewTarget({ submissionId: row.id, fileName: row.document.fileName })}>
+                    {t.signedView}
+                  </Button>{' '}
+                  <Button icon={<DownloadOutlined aria-hidden />} disabled={disabled}
+                    onClick={() => void download(row.id)}>
+                    {t.signedDownload}
+                  </Button>
+                </>
               )}
             </article>
           ))}

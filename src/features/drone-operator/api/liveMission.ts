@@ -295,6 +295,7 @@ export function toOperatorMission(
       deviceRole: assignment.deviceRole,
       status: assignment.status,
       checkupStatus: assignment.checkupStatus,
+      replacementRequestedAt: assignment.replacementRequestedAt,
     })),
     deviceId: source.deviceId ?? source.droneId ?? null,
     deviceCode: source.deviceCode ?? null,

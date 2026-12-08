@@ -559,7 +559,15 @@
   color: var(--tx2);
   white-space: nowrap;
 }
-.preflight-device-option.is-passed .preflight-device-option__status {
+.preflight-device-option__status.is-maintenance {
+  color: #92400e;
+  background: #fef3c7;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.preflight-device-option.is-passed .preflight-device-option__status:not(.is-maintenance) {
   color: var(--green-fg);
 }
 .preflight-workspace .preflight-group-list {

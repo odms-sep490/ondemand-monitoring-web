@@ -47,12 +47,19 @@ export function MissionHeader({
       ? (backendStatus as OperatorMission['status'])
       : mission.status
   const deviceState = mission.deviceAssignmentStatus ?? ''
+  const deviceUnderMaintenance =
+    mission.deviceStatus === 'MAINTENANCE' ||
+    (mission.deviceAssignments ?? []).some(
+      (assignment) => assignment.deviceId && assignment.deviceStatus === 'MAINTENANCE',
+    )
   const canHandover =
+    !deviceUnderMaintenance &&
     backendStatus === 'PENDING_CONFIRMATION' &&
     deviceState === 'READY_TO_FLY' &&
     access?.canOperatePayload === true &&
     !hasAcknowledgedHandover(mission.id)
   const canStartMission =
+    !deviceUnderMaintenance &&
     hasAccepted &&
     backendStatus === 'READY' &&
     (deviceState === 'READY_TO_FLY' || mission.status === 'READY_TO_FLY') &&
@@ -65,6 +72,7 @@ export function MissionHeader({
   const weatherIsReady =
     weatherConditionsReady && weatherStatus?.inspectorAccepted === true
   const canRunPreflight =
+    !deviceUnderMaintenance &&
     !mission.deviceReplacementRequested &&
     access?.canOperatePayload === true &&
     missionPreparing &&

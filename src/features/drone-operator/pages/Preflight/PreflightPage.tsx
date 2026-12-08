@@ -9,8 +9,15 @@ import { NO_MISSION_SENTINEL, NO_DRONE_SENTINEL } from './preflightConstants'
 import {
   humanizePreflightDisplayText,
   isMissionInFlight,
+  replacementRequestErrorText,
 } from './preflightHelpers'
 import { PreflightChecklistPanel } from './components/PreflightChecklistPanel'
+
+const PREFLIGHT_DEVICE_STATUSES = new Set(['AVAILABLE', 'RESERVED', 'PREFLIGHT'])
+
+function isDeviceBlocked(status?: string | null) {
+  return Boolean(status && !PREFLIGHT_DEVICE_STATUSES.has(status))
+}
 
 type PreflightErrorCopy = Pick<
   (typeof preflightPageMessages)['vi'],
@@ -33,18 +40,59 @@ export function PreflightPage({ missionId }: { missionId?: string }) {
   const [startError, setStartError] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null)
+  const [requestingReplacement, setRequestingReplacement] = useState(false)
+  const [replacementFeedback, setReplacementFeedback] = useState<{
+    key: string
+    sent: boolean
+    error?: string
+  } | null>(null)
   const assignments = (mission.data?.deviceAssignments ?? []).filter(a => Boolean(a.deviceId))
   const currentDeviceAssignment = assignments.find(a => a.deviceId === selectedDeviceId)
     ?? assignments.find(a => a.deviceId === mission.data?.deviceId)
     ?? assignments[0]
   const activeDeviceId = currentDeviceAssignment?.deviceId ?? mission.data?.deviceId
+  const selectedDeviceStatus = currentDeviceAssignment?.deviceStatus ??
+    (activeDeviceId === mission.data?.deviceId ? mission.data?.deviceStatus : null)
+  const selectedDeviceBlocked = isDeviceBlocked(selectedDeviceStatus)
+  const unavailableText = lang === 'vi' ? 'Thiết bị chưa sẵn sàng' : 'Device unavailable'
+  const maintenanceText = lang === 'vi' ? 'Đang bảo trì' : 'Under maintenance'
   const [checkedDevices, setCheckedDevices] = useState<Record<string, boolean>>({})
   const keyFor = (id: string | null | undefined) => `${mission.missionId}:${id}`
   const isPassed = (a: (typeof assignments)[number]) =>
-    checkedDevices[keyFor(a.deviceId)] ?? (a.status === 'READY_TO_FLY' && a.checkupStatus === 'PASSED')
+    !isDeviceBlocked(a.deviceStatus) &&
+    (checkedDevices[keyFor(a.deviceId)] ?? (a.status === 'READY_TO_FLY' && a.checkupStatus === 'PASSED'))
   const passedCount = assignments.filter(isPassed).length
   const allDevicesPassed = assignments.length > 0 && passedCount === assignments.length
   const activeKey = keyFor(activeDeviceId)
+  const replacementKey = activeKey + ':' + (currentDeviceAssignment?.id ?? '')
+  const activeReplacementFeedback = replacementFeedback?.key === replacementKey ? replacementFeedback : null
+  const replacementSent = Boolean(currentDeviceAssignment?.replacementRequestedAt || activeReplacementFeedback?.sent)
+  const canRequestReplacement = selectedDeviceStatus === 'MAINTENANCE' &&
+    Boolean(currentDeviceAssignment) &&
+    ['PENDING_CONFIRMATION', 'READY'].includes(mission.data?.status ?? '')
+
+  async function requestReplacement() {
+    if (!canRequestReplacement || replacementSent || requestingReplacement || !mission.missionId) return
+    setRequestingReplacement(true)
+    setReplacementFeedback(null)
+    try {
+      await missionApi.requestDeviceReplacement(
+        mission.missionId,
+        lang === 'vi' ? 'Thiết bị đã được gửi đi bảo trì.' : 'Assigned drone is under maintenance.',
+        currentDeviceAssignment?.id,
+      )
+      setReplacementFeedback({ key: replacementKey, sent: true })
+      mission.reload()
+    } catch (cause) {
+      setReplacementFeedback({
+        key: replacementKey,
+        sent: false,
+        error: replacementRequestErrorText(cause, t.droneReplacementRequestFailed, lang === 'vi'),
+      })
+    } finally {
+      setRequestingReplacement(false)
+    }
+  }
   const onStatusChange = useCallback((passed: boolean) => {
     setCheckedDevices(current => current[activeKey] === passed ? current : { ...current, [activeKey]: passed })
   }, [activeKey])
@@ -89,6 +137,7 @@ export function PreflightPage({ missionId }: { missionId?: string }) {
       )
       const deviceStillPending = assignedDevices.find(
         (assignment) =>
+          isDeviceBlocked(assignment.deviceStatus) ||
           assignment.status !== 'READY_TO_FLY' || assignment.checkupStatus !== 'PASSED',
       )
       if (!assignedDevices.length) throw new Error(t.backendPreflightUnconfirmed)
@@ -96,7 +145,7 @@ export function PreflightPage({ missionId }: { missionId?: string }) {
       if (deviceStillPending) {
         setSelectedDeviceId(deviceStillPending.deviceId ?? null)
         if (deviceStillPending.deviceId === activeDeviceId) {
-          setStartError(t.backendPreflightUnconfirmed)
+          setStartError(isDeviceBlocked(deviceStillPending.deviceStatus) ? unavailableText : t.backendPreflightUnconfirmed)
         }
         return
       }
@@ -146,6 +195,9 @@ export function PreflightPage({ missionId }: { missionId?: string }) {
           {assignments.map((assignment, index) => {
             const selected = assignment.deviceId === activeDeviceId
             const passed = isPassed(assignment)
+            const deviceStatus = assignment.deviceStatus ??
+              (assignment.deviceId === mission.data?.deviceId ? mission.data?.deviceStatus : null)
+            const maintenance = deviceStatus === 'MAINTENANCE'
             return <button type="button" key={assignment.deviceId}
               className={`preflight-device-option${selected ? ' is-selected' : ''}${passed ? ' is-passed' : ''}`}
               aria-pressed={selected} onClick={() => setSelectedDeviceId(assignment.deviceId ?? null)}>
@@ -154,13 +206,36 @@ export function PreflightPage({ missionId }: { missionId?: string }) {
                 <strong>{assignment.deviceCode ?? assignment.deviceSerialNumber ?? assignment.deviceId}</strong>
                 <span>{deviceRoleLabel(assignment.deviceRole)}{selected ? ' · Đang chọn' : ''}</span>
               </span>
-              <span className="preflight-device-option__status">{passed ? 'Đã đạt' : 'Cần kiểm tra'}</span>
+              <span className={`preflight-device-option__status${maintenance ? ' is-maintenance' : ''}`}>
+                {maintenance ? maintenanceText : isDeviceBlocked(deviceStatus) ? unavailableText : passed ? 'Đã đạt' : 'Cần kiểm tra'}
+              </span>
             </button>
           })}
         </nav>
         {!assignments.length && <p className="preflight-device-picker__empty">Chưa có thiết bị được gán cho nhiệm vụ.</p>}
       </section>
-      <PreflightChecklistPanel
+      {selectedDeviceBlocked && !isMissionInFlight(mission.data?.status) ? (
+        <section className="preflight-device-picker" role="alert">
+          <strong>{selectedDeviceStatus === 'MAINTENANCE'
+            ? (lang === 'vi' ? 'Thiết bị đang bảo trì' : 'Device under maintenance')
+            : unavailableText}</strong>
+          <p>{lang === 'vi'
+            ? 'Hãy chọn thiết bị khác hoặc chờ thiết bị được khôi phục rồi kiểm tra lại.'
+            : 'Select another device or wait until this device is available again.'}</p>
+          <button type="button" className="odm-btn" onClick={() => mission.reload()}>
+            {lang === 'vi' ? 'Tải lại trạng thái thiết bị' : 'Refresh device status'}
+          </button>
+          {canRequestReplacement && (
+            <button type="button" className="odm-btn odm-btn-p"
+              disabled={requestingReplacement || replacementSent}
+              onClick={requestReplacement}>
+              {replacementSent ? t.droneReplacementRequestSentShort
+                : requestingReplacement ? t.requestingDroneReplacement : t.requestDroneReplacement}
+            </button>
+          )}
+          {activeReplacementFeedback?.error && <p role="alert">{activeReplacementFeedback.error}</p>}
+        </section>
+      ) : <PreflightChecklistPanel
         key={`${activeDeviceId}:${mission.missionId ?? 'no-mission'}:${preflightAssignmentKey}`}
         missionId={mission.missionId ?? NO_MISSION_SENTINEL}
         missionLabel={
@@ -180,7 +255,7 @@ export function PreflightPage({ missionId }: { missionId?: string }) {
         onReady={() => {
           void handleContinueToHandover()
         }}
-      />
+      />}
     </div>
   )
 }

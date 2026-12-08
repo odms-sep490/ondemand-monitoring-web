@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { SummaryBanner } from './SummaryBanner'
 import type { PreflightItemDef } from './PreflightItem'
 
@@ -23,6 +24,8 @@ export function PreflightSummary({
   replacementRequested,
   replacementRequestError,
   onRequestDroneReplacement,
+  maintenanceAction,
+  ticketSent = false,
 }: {
   nOk: number
   nTotal: number
@@ -45,6 +48,8 @@ export function PreflightSummary({
   replacementRequested: boolean
   replacementRequestError: string | null
   onRequestDroneReplacement: () => void
+  maintenanceAction?: ReactNode
+  ticketSent?: boolean
 }) {
   return (
     <SummaryBanner
@@ -69,6 +74,8 @@ export function PreflightSummary({
       replacementRequested={replacementRequested}
       replacementRequestError={replacementRequestError}
       onRequestDroneReplacement={onRequestDroneReplacement}
+      maintenanceAction={maintenanceAction}
+      ticketSent={ticketSent}
     />
   )
 }

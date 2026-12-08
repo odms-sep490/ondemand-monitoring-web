@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 
 import { Button, Modal } from '../../../../../shared/components/ui'
 import { useI18n } from '../../../../../shared/i18n'
@@ -14,19 +14,17 @@ export function RejectDialog({
   missionCode?: string
   submitting: boolean
   onCancel: () => void
-  onConfirm: (reason: string, notes: string) => void
+  onConfirm: (reason: string) => void
 }) {
   const { t } = useI18n(rejectDialogMessages)
-  const [reason, setReason] = useState(t.reasons[0])
-  const [notes, setNotes] = useState('')
+  // Stored as an index so the choice survives a language change.
+  const [selected, setSelected] = useState(0)
+  const [otherReason, setOtherReason] = useState('')
   const id = useId()
-  const notesId = `${id}-notes`
-
-  // Keep the selected reason valid if the language changes while the dialog
-  // is open (reasons are re-translated, so re-pick the first one by default).
-  useEffect(() => {
-    if (!t.reasons.includes(reason)) setReason(t.reasons[0])
-  }, [t.reasons])
+  const otherId = `${id}-other`
+  // The last option is "Other reason": the typed text is sent as the reason.
+  const isOther = selected === t.reasons.length - 1
+  const reason = isOther ? otherReason.trim() : t.reasons[selected]
 
   return (
     <Modal
@@ -46,8 +44,8 @@ export function RejectDialog({
           <Button
             variant="danger"
             loading={submitting}
-            disabled={submitting}
-            onClick={() => onConfirm(reason, notes)}
+            disabled={submitting || !reason}
+            onClick={() => onConfirm(reason)}
           >
             {submitting ? t.submitting : t.submit}
           </Button>
@@ -65,17 +63,17 @@ export function RejectDialog({
         <fieldset className="odm-reject-reasons" disabled={submitting}>
           <legend>{t.reasonLabel}</legend>
           <div className="odm-reject-options">
-            {t.reasons.map((item) => (
+            {t.reasons.map((item, index) => (
               <label
                 key={item}
-                className={`odm-reject-option${reason === item ? ' is-selected' : ''}`}
+                className={`odm-reject-option${selected === index ? ' is-selected' : ''}`}
               >
                 <input
                   type="radio"
                   name={`${id}-reason`}
                   value={item}
-                  checked={reason === item}
-                  onChange={() => setReason(item)}
+                  checked={selected === index}
+                  onChange={() => setSelected(index)}
                 />
                 <span>{item}</span>
               </label>
@@ -83,20 +81,25 @@ export function RejectDialog({
           </div>
         </fieldset>
 
-        <div className="odm-reject-notes-field">
-          <label className="ui-label" htmlFor={notesId}>
-            {t.notesLabel}
-          </label>
-          <textarea
-            id={notesId}
-            className="odm-reject-notes"
-            rows={3}
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            placeholder={t.notesPlaceholder}
-            disabled={submitting}
-          />
-        </div>
+        {isOther ? (
+          <div className="odm-reject-notes-field">
+            <label className="ui-label" htmlFor={otherId}>
+              {t.otherLabel}
+            </label>
+            <textarea
+              id={otherId}
+              className="odm-reject-notes"
+              rows={3}
+              maxLength={500}
+              autoFocus
+              required
+              value={otherReason}
+              onChange={(event) => setOtherReason(event.target.value)}
+              placeholder={t.otherPlaceholder}
+              disabled={submitting}
+            />
+          </div>
+        ) : null}
       </div>
     </Modal>
   )

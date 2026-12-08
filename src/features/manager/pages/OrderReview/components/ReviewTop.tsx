@@ -1,3 +1,4 @@
+import { apiRequest } from '../../../../../shared/api/httpClient'
 import { ArrowLeftOutlined, CloseCircleOutlined } from '@ant-design/icons'
 import { Button, Form, Input, Modal, message } from 'antd'
 import { useState } from 'react'
@@ -42,6 +43,7 @@ export function ReviewTop({
   viewStage,
   openStage,
   onCancelOrder,
+  onHoursUpdated,
 }: {
   showExecutionPlan: boolean
   stepperProgress: OrderProgress
@@ -50,6 +52,7 @@ export function ReviewTop({
   openStage: (
     stage: 'intake' | 'criteria' | 'decision' | 'deposit' | 'planning',
   ) => void
+  onHoursUpdated?: () => void
   onCancelOrder?: (reason: string) => Promise<void>
 }) {
   const { t, lang } = useI18n(orderReviewPageMessages)
@@ -57,6 +60,37 @@ export function ReviewTop({
   const [cancelReason, setCancelReason] = useState('')
   const [cancelError, setCancelError] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState(false)
+  const vi = lang === 'vi'
+  const [hoursOpen, setHoursOpen] = useState(false)
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const [startTime, setStartTime] = useState('')
+  const [endTime, setEndTime] = useState('')
+  const [savingHours, setSavingHours] = useState(false)
+  const [hoursError, setHoursError] = useState<string | null>(null)
+  const hoursValid = Boolean(startTime && endTime && startTime < endTime)
+  const datesValid = Boolean(dateFrom && dateTo && dateFrom <= dateTo)
+  const hoursTitle = vi ? 'Dời lịch đơn hàng' : 'Reschedule order'
+
+  async function saveHours() {
+    if (!datesValid || !hoursValid || order.status !== 'APPROVED') return
+    setSavingHours(true)
+    setHoursError(null)
+    try {
+      await apiRequest('/api/orders/' + encodeURIComponent(order.id) + '/preferred-schedule', {
+        method: 'PATCH',
+        body: { dateFrom, dateTo, startTime, endTime },
+      })
+      setHoursOpen(false)
+      onHoursUpdated?.()
+      message.success(vi ? 'Đã cập nhật lịch đơn hàng.' : 'Order schedule updated.')
+    } catch (error) {
+      setHoursError(error instanceof Error ? error.message : vi ? 'Không cập nhật được lịch đơn hàng.' : 'Could not update the order schedule.')
+    } finally {
+      setSavingHours(false)
+    }
+  }
+
   const isTerminalStatus =
     order.status === 'CANCELLED' ||
     order.status === 'COMPLETED' ||
@@ -119,6 +153,19 @@ export function ReviewTop({
         }
         actions={
           <div className="odm-or-order-page-actions">
+            {order.status === 'APPROVED' && onHoursUpdated && (
+              <Button onClick={() => {
+                const [start = '', end = ''] = order.preferredWindow?.match(/\d{2}:\d{2}/g) ?? []
+                setDateFrom((order.preferredDateFrom ?? order.preferredDate).slice(0, 10))
+                setDateTo((order.preferredDateTo ?? order.preferredDateFrom ?? order.preferredDate).slice(0, 10))
+                setStartTime(start)
+                setEndTime(end)
+                setHoursError(null)
+                setHoursOpen(true)
+              }}>
+                {vi ? 'Dời lịch' : 'Reschedule'}
+              </Button>
+            )}
             {showCancelButton ? (
               <Button
                 danger
@@ -144,6 +191,42 @@ export function ReviewTop({
           </div>
         ) : null}
       </PageHeader>
+      <Modal
+        open={hoursOpen}
+        title={hoursTitle}
+        okText={vi ? 'Lưu lịch' : 'Save schedule'}
+        cancelText={vi ? 'Đóng' : 'Close'}
+        confirmLoading={savingHours}
+        okButtonProps={{ disabled: !datesValid || !hoursValid || order.status !== 'APPROVED' }}
+        onOk={saveHours}
+        onCancel={() => { if (!savingHours) setHoursOpen(false) }}
+      >
+        <Form layout="vertical">
+          <Form.Item label={vi ? 'Ngày bắt đầu' : 'Start date'} htmlFor="order-start-date">
+            <Input id="order-start-date" type="date" value={dateFrom} disabled={savingHours}
+              onChange={(event) => setDateFrom(event.target.value)} />
+          </Form.Item>
+          <Form.Item label={vi ? 'Ngày kết thúc' : 'End date'} htmlFor="order-end-date">
+            <Input id="order-end-date" type="date" min={dateFrom || undefined} value={dateTo} disabled={savingHours}
+              onChange={(event) => setDateTo(event.target.value)} />
+          </Form.Item>
+          {dateFrom && dateTo && !datesValid && (
+            <p role="alert">{vi ? 'Ngày kết thúc phải từ ngày bắt đầu trở đi.' : 'End date must be on or after start date.'}</p>
+          )}
+          <Form.Item label={vi ? 'Giờ bắt đầu'  : 'Start time'} htmlFor="order-start-hour">
+            <Input id="order-start-hour" type="time" value={startTime} disabled={savingHours}
+              onChange={(event) => setStartTime(event.target.value)} />
+          </Form.Item>
+          <Form.Item label={vi ? 'Giờ kết thúc' : 'End time'} htmlFor="order-end-hour">
+            <Input id="order-end-hour" type="time" value={endTime} disabled={savingHours}
+              onChange={(event) => setEndTime(event.target.value)} />
+          </Form.Item>
+          {startTime && endTime && !hoursValid && (
+            <p role="alert">{vi ? 'Giờ kết thúc phải sau giờ bắt đầu.' : 'End time must be after start time.'}</p>
+          )}
+          {hoursError && <p role="alert">{hoursError}</p>}
+        </Form>
+      </Modal>
       <Modal
         open={cancelModalOpen}
         title={t.cancelOrderTitle}

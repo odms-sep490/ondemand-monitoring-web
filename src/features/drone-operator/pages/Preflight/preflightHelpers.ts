@@ -137,3 +137,15 @@ export function isMissionInFlight(status?: string | null) {
     status === 'IN_FLIGHT' || status === 'IN_PROGRESS' || status === 'RETURNING'
   )
 }
+
+export function replacementRequestErrorText(cause: unknown, fallback: string, vi: boolean): string {
+  const message = typeof cause === 'string' ? cause : cause instanceof Error ? cause.message : fallback
+  if (!vi) return message
+  if (/requires a failed preflight check or a drone under maintenance/i.test(message)) {
+    return 'Chỉ gửi được yêu cầu đổi khi drone đang bảo trì hoặc có mục kiểm tra trước bay không đạt.'
+  }
+  if (/requires a failed preflight check/i.test(message)) {
+    return 'Chưa gửi được yêu cầu đổi thiết bị. Hệ thống vẫn yêu cầu kiểm tra trước bay dù drone đang bảo trì. Hãy tải lại trang và thử gửi lại.'
+  }
+  return message
+}

@@ -60,12 +60,6 @@ function AcceptedOrderTermsLink({ receipt, acceptedAt }: Props) {
               ? 'Chưa ghi nhận xác nhận'
               : 'No acceptance recorded'}
         </span>
-        {receipt && (
-          <small>
-            {vi ? 'Phiên bản' : 'Version'} {receipt.version} ·{' '}
-            {receipt.locale.toUpperCase()}
-          </small>
-        )}
         {timestamp && <small>{terms.termsPrivacyNotice}</small>}
       </div>
     </div>

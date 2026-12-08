@@ -285,6 +285,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
         order={order}
         viewStage={viewStage}
         openStage={openStage}
+        onHoursUpdated={orderQuery.reload}
         onCancelOrder={async (reason) => {
           await apiRequest(`/api/orders/${encodeURIComponent(order.id)}/cancel`, {
             method: 'POST',
@@ -330,7 +331,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
           />
         </div>
       )}
-      {viewingHistory && (
+      {viewingHistory && order.status !== 'CANCELLED' && (
         <ReadonlyBanner onReturn={() => {
           setViewStage(null)
           setPreviousReviewStep(null)

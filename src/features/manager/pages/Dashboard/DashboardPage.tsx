@@ -22,7 +22,6 @@ import {
   AnalyticsCharts,
   OrderTrendCard,
   MissionStatusCard,
-  OrderStatusCard,
 } from './components/AnalyticsCharts'
 import { ReferenceMissionPanel } from './components/ReferenceMissionPanel'
 import { formatDashboardDate } from './dashboardHelpers'
@@ -188,19 +187,9 @@ export function DashboardPage() {
                   />
                 </div>
                 <div className="mgr-dashboard-overview-charts">
-                  <OrderStatusCard
-                    data={data}
-                    available={response.orderStatusDistribution !== undefined}
-                  />
                   <MissionStatusCard
                     data={data}
                     available={availability.totalMissions}
-                  />
-                  <OrderTrendCard
-                    key={range}
-                    data={data}
-                    range={range}
-                    available={response.orderTrend !== undefined}
                   />
                   <OrderTrendCard
                     key={`missions-${range}`}
