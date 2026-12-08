@@ -29,14 +29,41 @@ describe('managerApi.getDashboard (mock mode)', () => {
     let requestedUrl = ''
     setHttpTransport(async (input) => {
       requestedUrl = String(input)
-      return new Response(JSON.stringify({ success: true, data: { summary: {} } }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      })
+      return new Response(
+        JSON.stringify({ success: true, data: { summary: {} } }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      )
     })
 
     await managerApi.getDashboard('90D')
 
     expect(requestedUrl).toContain('/api/manager/dashboard?range=90D')
+  })
+
+  it('requests custom dates from the backend instead of filtering cached buckets', async () => {
+    let requestedUrl = ''
+    setHttpTransport(async (input) => {
+      requestedUrl = String(input)
+      return new Response(
+        JSON.stringify({ success: true, data: { missionTrend: [] } }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      )
+    })
+    await managerApi.getDashboard('CUSTOM', undefined, {
+      from: '2026-11-01',
+      to: '2026-11-10',
+    })
+    const url = new URL(requestedUrl, 'http://localhost')
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      range: 'CUSTOM',
+      from: '2026-11-01',
+      to: '2026-11-10',
+    })
   })
 })

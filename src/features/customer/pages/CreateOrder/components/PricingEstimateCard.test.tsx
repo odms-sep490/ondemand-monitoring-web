@@ -23,7 +23,7 @@ describe('PricingEstimateCard', () => {
       screen.getByText(/Quản lý sẽ gửi báo giá cuối cùng/),
     ).toBeInTheDocument()
     expect(screen.getByText(/báo giá cuối cùng/)).toBeInTheDocument()
-    expect(screen.queryByText('Dịch vụ bổ sung')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Dịch vụ bổ sung' })).not.toBeInTheDocument()
   })
 
   it('shows that manager-quoted requirements are excluded', () => {
@@ -80,7 +80,7 @@ describe('PricingEstimateCard', () => {
     )
 
     expect(
-      screen.getByRole('heading', { name: 'DỊCH VỤ BỔ SUNG' }),
+      screen.getByRole('heading', { name: 'Dịch vụ bổ sung' }),
     ).toBeInTheDocument()
     expect(
       screen.getByText('Kiểm tra tình trạng mái phía sau'),
@@ -88,7 +88,7 @@ describe('PricingEstimateCard', () => {
     expect(screen.getByText('20 ảnh · 2 video')).toBeInTheDocument()
     expect(screen.getByText('Chờ quản lý duyệt báo giá')).toBeInTheDocument()
     expect(
-      screen.getByText('Đang chờ quản lý duyệt báo giá'),
+      screen.getByText('Chờ báo giá'),
     ).toBeInTheDocument()
     expect(screen.getAllByText(/3\.500\.000/)).toHaveLength(2)
     expect(screen.queryByText(/880\.000/)).not.toBeInTheDocument()

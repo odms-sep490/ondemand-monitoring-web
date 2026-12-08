@@ -1,7 +1,14 @@
+import { StackedBarChart } from './charts/StackedBarChart'
 import type { ReactNode } from 'react'
+import { Alert, DatePicker, Skeleton } from 'antd'
+import dayjs from 'dayjs'
+import { useState } from 'react'
 
 import { CardComponent } from '../../../../../shared/components/antd'
 import { useI18n } from '../../../../../shared/i18n'
+import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
+import { managerApi } from '../../../api/dashboardApi'
+import type { DashboardRange } from './DashboardHeader'
 import { managerHref } from '../../../routes'
 import type { ManagerDashboardData } from '../../../types/dashboard'
 import { dashboardPageMessages } from '../DashboardPage.messages'
@@ -46,57 +53,196 @@ export function OrderStatusCard({
           className="mgr-chart-empty"
         />
       ) : (
-        <DonutChart
-          points={points}
-          centerCaption={vi ? 'đơn hàng' : 'orders'}
-          empty={analytics.orderStatusEmpty}
-          ariaLabel={analytics.totalAria}
-          onSelect={() => {
-            window.location.hash = managerHref({ screen: 'orderQueue' })
-          }}
-        />
+        <>
+          <p className="mgr-muted">
+            {vi
+              ? 'Trạng thái hiện tại của các đơn được tạo trong kỳ đã chọn.'
+              : 'Current status of orders created in the selected period.'}
+          </p>
+          <DonutChart
+            points={points}
+            centerCaption={vi ? 'đơn hàng' : 'orders'}
+            empty={analytics.orderStatusEmpty}
+            ariaLabel={analytics.totalAria}
+            onSelect={() => {
+              window.location.hash = managerHref({ screen: 'orderQueue' })
+            }}
+          />
+        </>
       )}
     </CardComponent>
   )
 }
 
-export function MissionStatusCard({
+export function OrderTrendCard({
   data,
   available,
+  range = '30D',
 }: {
   data: ManagerDashboardData
   available: boolean
+  range?: DashboardRange
 }) {
-  const { t, lang } = useI18n(dashboardPageMessages)
+  const { t, locale } = useI18n(dashboardPageMessages)
   const analytics = t.analytics
-  const points = data.missionStatusDistribution.map(({ key, count }) => ({
-    key,
-    label: analytics.statusLabels[key] ?? statusLabel(key),
-    value: count,
-  }))
+  const [dateRange, setDateRange] = useState<[string, string] | null>(null)
+  const vi = locale.startsWith('vi')
+  const customQuery = useApiQuery(
+    async (signal) => {
+      if (!dateRange) return null
+      const response = await managerApi.getDashboard('CUSTOM', signal, {
+        from: dateRange[0],
+        to: dateRange[1],
+      })
+      return response.orderTrend ?? []
+    },
+    [dateRange?.[0], dateRange?.[1], data.generatedAt],
+  )
+  const weekly = !dateRange && range === '90D'
+  const points = (dateRange ? (customQuery.data ?? []) : data.orderTrend).map(
+    (point) => ({
+      label: new Intl.DateTimeFormat(locale, {
+        day: '2-digit',
+        month: '2-digit',
+        timeZone: 'Asia/Ho_Chi_Minh',
+      }).format(new Date(point.periodStart)),
+      completed: point.completed,
+      rejected: point.rejected,
+      cancelled: point.cancelled,
+      incomplete: point.incomplete ?? 0,
+    }),
+  )
 
   return (
     <CardComponent
-      title={analytics.missionStatusTitle}
+      className="mgr-order-trend-card"
+      title={
+        weekly
+          ? vi
+            ? 'Trạng thái đơn hàng theo tuần'
+            : 'Order statuses by week'
+          : vi
+            ? 'Trạng thái đơn hàng theo ngày'
+            : 'Order statuses by day'
+      }
       extra={
-        <a className="mgr-card-link" href={managerHref({ screen: 'missions' })}>
-          {lang === 'vi' ? 'Xem nhiệm vụ' : 'View missions'}
-        </a>
+        <DatePicker.RangePicker
+          size="small"
+          allowClear
+          placement="bottomRight"
+          getPopupContainer={() => document.body}
+          classNames={{ popup: { root: 'mgr-range-picker-dropdown' } }}
+          format="DD/MM/YYYY"
+          value={dateRange ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null}
+          disabledDate={(date) => date.isAfter(dayjs(), 'day')}
+          placeholder={vi ? ['Từ ngày', 'Đến ngày'] : ['From', 'To']}
+          onChange={(dates) =>
+            setDateRange(
+              dates?.[0] && dates[1]
+                ? [dates[0].format('YYYY-MM-DD'), dates[1].format('YYYY-MM-DD')]
+                : null,
+            )
+          }
+        />
       }
     >
-      {available ? (
-        <DonutChart
-          points={points}
-          centerCaption={lang === 'vi' ? 'nhiệm vụ' : 'missions'}
-          empty={analytics.missionStatusEmpty}
-          ariaLabel={(total) => `${analytics.missionStatusTitle}: ${analytics.totalAria(total)}`}
+      {dateRange && customQuery.loading ? (
+        <Skeleton active paragraph={{ rows: 3 }} />
+      ) : dateRange && customQuery.error ? (
+        <Alert
+          type="error"
+          showIcon
+          message={
+            vi
+              ? 'Không tải được thống kê. Hãy thử lại hoặc chọn khoảng tối đa 366 ngày.'
+              : 'Could not load statistics. Retry or select a range of up to 366 days.'
+          }
+          action={
+            <button
+              type="button"
+              className="mgr-card-link"
+              onClick={customQuery.reload}
+            >
+              {vi ? 'Thử lại' : 'Retry'}
+            </button>
+          }
         />
-      ) : (
+      ) : !available && !dateRange ? (
         <DashboardEmptyState
           variant="NO_DATA"
           title={analytics.unavailable}
           className="mgr-chart-empty"
         />
+      ) : points.length === 0 ? (
+        <DashboardEmptyState
+          variant={dateRange ? 'NO_DATA_FOR_FILTER' : 'NO_DATA'}
+          title={
+            dateRange
+              ? vi
+                ? 'Không có đơn hàng trong khoảng ngày đã chọn.'
+                : 'No orders in the selected date range.'
+              : vi
+                ? 'Chưa có đơn hàng trong kỳ đã chọn.'
+                : 'No orders in the selected period.'
+          }
+          description={
+            vi
+              ? 'Thay đổi bộ lọc thời gian phía trên (7 / 30 / 90 ngày) để xem các kỳ có dữ liệu.'
+              : 'Adjust the period filter above (7 / 30 / 90 days) to inspect periods with recorded orders.'
+          }
+          actionLabel={
+            dateRange ? (vi ? 'Xóa lọc ngày' : 'Clear date filter') : undefined
+          }
+          onAction={dateRange ? () => setDateRange(null) : undefined}
+          className="mgr-chart-empty"
+        />
+      ) : (
+        <>
+          <p className="mgr-muted mgr-order-trend-note">
+            {vi
+              ? `${points.reduce((sum, point) => sum + point.completed + point.incomplete + point.rejected + point.cancelled, 0)} đơn hàng. Trạng thái hiện tại theo ngày tạo đơn.`
+              : `${points.reduce((sum, point) => sum + point.completed + point.incomplete + point.rejected + point.cancelled, 0)} orders. Current status by creation date.`}
+            {weekly &&
+              (vi
+                ? ' Mỗi cột là tuần bắt đầu vào ngày được ghi.'
+                : ' Each bar represents the week starting on the labeled date.')}
+          </p>
+          <StackedBarChart
+            data={points}
+            dataKeys={[
+              {
+                key: 'completed',
+                label: analytics.trendCompleted,
+                color: '#10B981',
+              },
+              {
+                key: 'incomplete',
+                label: analytics.trendIncomplete,
+                color: '#F59E0B',
+              },
+              {
+                key: 'rejected',
+                label: vi ? 'Từ chối' : 'Rejected',
+                color: '#EF4444',
+              },
+              {
+                key: 'cancelled',
+                label: vi ? 'Đã hủy' : 'Cancelled',
+                color: '#94A3B8',
+              },
+            ]}
+            empty={
+              vi
+                ? 'Chưa có đơn hàng trong kỳ đã chọn.'
+                : 'No orders in the selected period.'
+            }
+            ariaLabel={
+              vi
+                ? 'Trạng thái đơn hàng theo ngày tạo'
+                : 'Order statuses by creation date'
+            }
+          />
+        </>
       )}
     </CardComponent>
   )
@@ -111,7 +257,7 @@ export function AnalyticsCharts({
   available: boolean
   scope?: 'orders'
 }) {
-  const { t } = useI18n(dashboardPageMessages)
+  const { t, locale } = useI18n(dashboardPageMessages)
   const c = t.analytics
   const adj = data.priceAdjustmentSummary
   const adjTotal = adj.approvedAtSystemPrice + adj.adjustedByManager
@@ -182,6 +328,7 @@ export function AnalyticsCharts({
         title={c.additionalServicesTitle}
       >
         <DonutChart
+          centerCaption={locale.startsWith('vi') ? 'hạng mục' : 'items'}
           points={additionalServicePoints}
           empty={c.additionalServicesEmpty}
           ariaLabel={c.totalAria}
@@ -225,3 +372,46 @@ export function AnalyticsCharts({
     </section>
   )
 }
+
+export function MissionStatusCard({
+  data,
+  available,
+}: {
+  data: ManagerDashboardData
+  available: boolean
+}) {
+  const { t, lang } = useI18n(dashboardPageMessages)
+  const analytics = t.analytics
+  const points = data.missionStatusDistribution.map(({ key, count }) => ({
+    key,
+    label: analytics.statusLabels[key] ?? statusLabel(key),
+    value: count,
+  }))
+
+  return (
+    <CardComponent
+      title={analytics.missionStatusTitle}
+      extra={
+        <a className="mgr-card-link" href={managerHref({ screen: 'missions' })}>
+          {lang === 'vi' ? 'Xem nhiệm vụ' : 'View missions'}
+        </a>
+      }
+    >
+      {available ? (
+        <DonutChart
+          points={points}
+          centerCaption={lang === 'vi' ? 'nhiệm vụ' : 'missions'}
+          empty={analytics.missionStatusEmpty}
+          ariaLabel={(total) => `${analytics.missionStatusTitle}: ${analytics.totalAria(total)}`}
+        />
+      ) : (
+        <DashboardEmptyState
+          variant="NO_DATA"
+          title={analytics.unavailable}
+          className="mgr-chart-empty"
+        />
+      )}
+    </CardComponent>
+  )
+}
+

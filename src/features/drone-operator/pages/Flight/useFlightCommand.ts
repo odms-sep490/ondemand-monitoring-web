@@ -225,8 +225,8 @@ export function useFlightCommand({
             : command === 'auto_plan_start'
             ? constructionChecklist
               ? getLanguage() === 'en'
-                ? 'Mission started'
-                : 'Bắt đầu nhiệm vụ'
+                ? `Construction checklist automation started at ${missionAltitudeM.toFixed(0)} m`
+                : `Đã chạy tự động 2 checklist ở độ cao ${missionAltitudeM.toFixed(0)} m`
               : t.status.autoPlanStarted(routePoints.length)
             : command === 'gps_target_start'
               ? getLanguage() === 'en'

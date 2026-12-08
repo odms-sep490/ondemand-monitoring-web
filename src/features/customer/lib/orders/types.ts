@@ -1,3 +1,4 @@
+import type { OrderPolicyReceipt } from '../../api/orderPolicyApi'
 import type { OrderStatus } from '../../../../shared/types/domain'
 import type { ChecklistSnapshot } from '../checklist/types'
 
@@ -97,6 +98,7 @@ export type OrderDetailView = OrderRow & {
   permitRequired: boolean | null
   permitZoneName: string | null
   dataRetentionDays: number | null
+  policyAcceptance?: OrderPolicyReceipt | null
   termsAcceptedAt: string | null
   executionPlanRevision: number | null
   executionPlanStatus: string | null

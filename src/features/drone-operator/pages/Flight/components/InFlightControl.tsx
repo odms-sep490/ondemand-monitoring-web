@@ -31,7 +31,6 @@ import { PreflightRequiredNotice } from './PreflightRequiredNotice'
 import { MissionControlFooter } from './MissionControlFooter'
 import { GpsCockpitView } from './GpsCockpitView'
 import { MissionControlCamera } from './MissionControlCamera'
-import { isConstructionChecklistMission } from '../planHelpers'
 import { MissionChecklistPanel } from './MissionChecklistPanel'
 import { MissionCapturedMediaPanel, notifyFlightLocalMediaChanged } from './MissionCapturedMediaPanel'
 
@@ -68,7 +67,7 @@ export default function InFlightControl({
   const preflightStorageKey = `omss.droneOperator.preflightReady.${mission.id}.${drone.id}`
   const requiresBackendPreflight = Boolean(onPreflightReady)
   const missionFlightStarted = ['IN_PROGRESS', 'IN_FLIGHT', 'RETURNING'].includes(String(mission.state))
-  const [progress, setProgress] = useState(18.2)
+  const [, setProgress] = useState(18.2)
   const [isOnline, setIsOnline] = useState(false)
   const [lastCommand, setLastCommand] = useState(t.status.waitingController)
   const [busyCommand, setBusyCommand] = useState<FlightCommand | null>(null)
@@ -202,23 +201,6 @@ export default function InFlightControl({
     showBatteryWarning,
     thermalRows,
   } = useFlightTelemetry({ controlStatus })
-  const isConstructionChecklist = isConstructionChecklistMission(
-    mission.serviceLabel,
-  )
-  const autoPlan = controlStatus?.autoPlan
-  const autoPlanStatus = autoPlan?.status?.toUpperCase()
-  const autoPlanProgress =
-    autoPlan?.total && autoPlan.total > 0
-      ? Math.min(
-          100,
-          (Math.max(0, autoPlan.currentIndex ?? 0) / autoPlan.total) * 100,
-        )
-      : null
-  const displayedProgress = isConstructionChecklist
-    ? ['LANDING', 'COMPLETE', 'COMPLETED'].includes(autoPlanStatus ?? '')
-      ? 100
-      : (autoPlanProgress ?? progress)
-    : progress
   const handleOnline = useCallback(() => setIsOnline(true), [])
   const handleOffline = useCallback(() => setIsOnline(false), [])
   const {

@@ -122,12 +122,15 @@ export function OrderQueuePage() {
   }, [])
 
   useEffect(() => {
-    const refresh = () => query.reload()
+    const refresh = () => {
+      query.reload()
+      allQuery.reload()
+    }
     window.addEventListener('focus', refresh)
     return () => {
       window.removeEventListener('focus', refresh)
     }
-  }, [query.reload])
+  }, [query.reload, allQuery.reload])
 
   const pendingOrders = query.data?.pending ?? []
   const approvedOrders = query.data?.approved ?? []
@@ -247,7 +250,10 @@ export function OrderQueuePage() {
             <Button
               icon={<ReloadOutlined aria-hidden="true" />}
               loading={query.loading}
-              onClick={query.reload}
+              onClick={() => {
+                query.reload()
+                allQuery.reload()
+              }}
             >
               {t.refresh}
             </Button>

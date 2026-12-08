@@ -22,12 +22,12 @@ export const pricingEstimateMessages = defineMessages({
     unavailable:
       'Chưa lấy được báo giá cho dịch vụ này. Chi phí sẽ được xác nhận khi duyệt.',
     pickService: 'Chọn dịch vụ để xem chi phí dự kiến.',
-    additionalServices: 'DỊCH VỤ BỔ SUNG',
+    additionalServices: 'Dịch vụ bổ sung',
     mediaCounts: (images: number, videos: number) =>
       `${images} ảnh · ${videos} video`,
-    awaitingManagerQuote: 'Đang chờ quản lý duyệt báo giá',
+    awaitingManagerQuote: 'Chờ báo giá',
     quotePending:
-      'Báo giá dự kiến chưa bao gồm dịch vụ bổ sung. Quản lý sẽ xem xét các yêu cầu ngoài gói và gửi báo giá cuối cùng để bạn xác nhận trước khi thanh toán.',
+      'Báo giá dự kiến chưa bao gồm dịch vụ bổ sung. Quản lý sẽ gửi báo giá chính thức để bạn xác nhận trước khi thanh toán.',
   },
   en: {
     title: 'Estimated cost',
@@ -50,11 +50,11 @@ export const pricingEstimateMessages = defineMessages({
     unavailable:
       'No quote is available for this service yet. The cost is confirmed on approval.',
     pickService: 'Select a service to see the estimated cost.',
-    additionalServices: 'ADDITIONAL SERVICES',
+    additionalServices: 'Additional services',
     mediaCounts: (images: number, videos: number) =>
       `${images} images · ${videos} videos`,
-    awaitingManagerQuote: 'Waiting for Manager quote approval',
+    awaitingManagerQuote: 'Awaiting quote',
     quotePending:
-      'This estimate excludes additional services. A manager will review out-of-package requests and send the final quote for your confirmation before payment.',
+      'This estimate excludes additional services. A manager will send the final quote for your confirmation before payment.',
   },
 })

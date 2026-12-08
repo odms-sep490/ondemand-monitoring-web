@@ -151,6 +151,7 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
     permitRequired: order.permitRequired ?? null,
     permitZoneName: order.permitZoneName ?? null,
     dataRetentionDays: order.dataRetentionDays ?? null,
+    policyAcceptance: order.policyAcceptance ?? null,
     termsAcceptedAt: order.termsAcceptedAt ?? null,
     deliverables: order.deliverables ?? null,
     legalReviewStatus: order.legalReviewStatus ?? 'NOT_REVIEWED',

@@ -28,7 +28,6 @@ const evidenceQueueStageLabel: Record<string, string> = {
 
 type MissionChecklistPanelProps = {
   mission: Mission
-  progress?: number
   onChecklistChanged?: () => void
 }
 

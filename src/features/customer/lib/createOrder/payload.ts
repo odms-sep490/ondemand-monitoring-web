@@ -162,6 +162,7 @@ export function buildOrderPayload(input: {
     endTime: customPreferredTimeParts(form.preferredTimeId).end,
     dataRetentionDays: form.dataRetentionDays,
     termsAccepted: form.termsAccepted,
+    policyConsent: form.policyConsent,
     deliverables: deliverableEntries,
   }
 }

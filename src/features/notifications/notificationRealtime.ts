@@ -1,7 +1,7 @@
 import { Client } from '@stomp/stompjs'
 
 import { env } from '../../config/env'
-import { authSession } from '../auth/api/authApi'
+import { authSession, getReadyAccessToken } from '../auth/api/authApi'
 import type { AppNotification } from './types'
 
 export type MissionWorkspaceEvent = {
@@ -198,7 +198,7 @@ function syncClient() {
     stopClient()
     return
   }
-  if (client && connectedToken === token && !ownerChanged) return
+  if (client?.active && connectedToken === token && !ownerChanged) return
 
   stopClient()
   connectedToken = token
@@ -206,6 +206,20 @@ function syncClient() {
     brokerURL: socketUrl(),
     connectHeaders: { Authorization: `Bearer ${token}` },
     reconnectDelay: 5_000,
+    beforeConnect: async () => {
+      try {
+        const readyToken = await getReadyAccessToken()
+        // A refresh notifies syncClient and replaces this client. Never let
+        // the old instance reconnect with the token captured at construction.
+        if (!isCurrent() || !readyToken) {
+          void next.deactivate()
+          return
+        }
+        next.connectHeaders = { Authorization: `Bearer ${readyToken}` }
+      } catch {
+        void next.deactivate()
+      }
+    },
     heartbeatIncoming: 10_000,
     heartbeatOutgoing: 10_000,
     onConnect: () => {

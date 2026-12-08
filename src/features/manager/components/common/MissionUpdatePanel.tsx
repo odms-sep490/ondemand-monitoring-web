@@ -405,7 +405,7 @@ export function MissionUpdatePanel({
                       <li>
                         {tu.planStatus}{' '}
                         <strong>
-                          {plan.planStatus === 'DRAFT' ? planningCopy.draftBadge : planningCopy.finalizedBadge} ({tu.planVersion(plan.revision)})
+                          {plan.planStatus === 'DRAFT' ? planningCopy.draftBadge : planningCopy.finalizedBadge}
                         </strong>
 
                       </li>
@@ -447,6 +447,7 @@ export function MissionUpdatePanel({
                 )}
 
                 <WeatherForecastCard
+                  showOrderLocation={false}
                   customSchedule={rework}
                   onCreated={() => {}}
                   forecastTime={weatherCheckTime}

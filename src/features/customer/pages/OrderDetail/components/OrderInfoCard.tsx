@@ -240,11 +240,9 @@ export function OrderInfoCard({
           <Field
             icon="check"
             label={t.terms}
+            wide
             value={
-              <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px' }}>
-                <span>{order.termsAcceptedAt ? fmtDateTime(order.termsAcceptedAt, locale) : t.notConfirmed}</span>
-                <OrderTermsLink />
-              </span>
+              <OrderTermsLink receipt={order.policyAcceptance} acceptedAt={order.termsAcceptedAt} />
             }
           />
         </Section>

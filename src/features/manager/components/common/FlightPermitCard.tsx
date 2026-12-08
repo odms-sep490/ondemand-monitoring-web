@@ -3,6 +3,7 @@ import { missionCreatePageMessages } from '../../pages/MissionCreate/MissionCrea
 import { useEffect, useState } from 'react'
 import { missionsApi } from '../../api/missionsApi'
 import { ApiError } from '../../../../shared/api/httpClient'
+import { fetchAsset } from '../../../../shared/api/fetchAsset'
 import { refundApi, type RefundResponse } from '../../../finance/refundApi'
 import type {
   FlightPermitStatus,
@@ -168,7 +169,7 @@ export function FlightPermitCard({
           for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
           blob = new Blob([bytes], { type: mission.flightPermitContentType || 'image/png' })
         } else {
-          const res = await fetch(savedUrl)
+          const res = await fetchAsset(savedUrl)
           if (!res.ok || cancelled) return
           const buf = await res.arrayBuffer()
           if (cancelled || buf.byteLength === 0) return

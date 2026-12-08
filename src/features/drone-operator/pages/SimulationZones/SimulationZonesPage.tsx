@@ -1,4 +1,5 @@
 import { useI18n } from '../../../../shared/i18n'
+import { env } from '../../../../config/env'
 import { simulationZonesMessages } from './SimulationZonesPage.messages'
 
 export default function SimulationZones() {
@@ -37,14 +38,15 @@ export default function SimulationZones() {
           {t.description}
         </p>
       </div>
-      <iframe
-        title={t.iframeTitle}
-        src="http://localhost:8080/simulation-viewer/index.html"
+      <img
+        alt={t.iframeTitle}
+        src={`${env.apiBaseUrl}/simulation-viewer/simulation_map_top.png`}
         style={{
           flex: 1,
           width: '100%',
           minHeight: 0,
           border: 'none',
+          objectFit: 'contain',
           background: 'var(--mgr-card-2)',
         }}
       />

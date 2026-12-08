@@ -54,14 +54,21 @@ export async function fetchCurrentPersistedPreflight(
   return persisted as PersistedPreflightCheck
 }
 
-export async function startPersistedPreflight(missionId: string, deviceId?: string) {
+export async function startPersistedPreflight(
+  missionId: string,
+  deviceId?: string,
+) {
   const response = await authenticatedFetch(
     `${env.apiBaseUrl}/api/missions/${encodeURIComponent(missionId)}/pre-device-checks${deviceId ? `?deviceId=${encodeURIComponent(deviceId)}` : ''}`,
     { method: 'POST' },
   )
   if (!response.ok) {
     const error = await response.json().catch(() => null)
-    throw new Error(error?.message ?? error?.error?.message ?? `Start preflight ${response.status}`)
+    throw new Error(
+      error?.message ??
+        error?.error?.message ??
+        `Start preflight ${response.status}`,
+    )
   }
   const payload = await response.json()
   const persisted = payload?.data ?? payload
@@ -90,11 +97,13 @@ export async function updatePersistedPreflightItem(
   persistedId: string,
   checkType: string,
   update: PersistedPreflightUpdate,
+  signal?: AbortSignal,
 ) {
   const response = await authenticatedFetch(
     `${env.apiBaseUrl}/api/pre-device-checks/${encodeURIComponent(persistedId)}/items/${encodeURIComponent(checkType)}`,
     {
       method: 'PATCH',
+      signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(update),
     },

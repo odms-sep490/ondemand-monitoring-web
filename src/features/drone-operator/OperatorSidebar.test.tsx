@@ -13,7 +13,7 @@ afterEach(() => {
 describe('unified staff navigation', () => {
   it('hides technical, device, and profile links from grouped navigation', () => {
     render(<OperatorSidebar route={{ screen: 'missions' }} />)
-    expect(screen.getByRole('link', { name: 'Nhiệm vụ của tôi' })).toHaveClass(
+    expect(screen.getByRole('link', { name: /^Nhiệm vụ của tôi/ })).toHaveClass(
       'odm-opr-navi',
     )
     expect(screen.getByRole('link', { name: 'Hỗ trợ khách hàng' })).toHaveClass(

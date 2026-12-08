@@ -20,14 +20,14 @@ export const deliveryOptionsCardMessages = defineMessages({
       EMAIL: 'Email',
     },
     retentionLabel: 'Thời hạn lưu trữ dữ liệu',
-    retentionHint: 'Tính từ ngày bàn giao.',
+    retentionHint: 'Tính từ mốc bàn giao đủ điều kiện của đơn hàng.',
     days: (n: number) => `${n} ngày`,
     termsHeading: 'Điều khoản & bảo mật',
     termsRequired: 'Bắt buộc',
     termsLabel:
-      'Tôi xác nhận mục đích giám sát và đồng ý với chính sách xử lý dữ liệu.',
+      'Tôi xác nhận mục đích giám sát, đã đọc và đồng ý với điều khoản sử dụng và chính sách xử lý dữ liệu.',
     termsPrivacyNotice:
-      'Kết quả chỉ dùng cho đơn hàng này và được lưu 30 ngày kể từ ngày bàn giao.',
+      'Ảnh/video kết quả có thời hạn truy cập 30 ngày từ mốc bàn giao đủ điều kiện của đơn hàng. Xem phạm vi và thời điểm xóa trong chính sách.',
   },
   en: {
     cardTitle: 'Result delivery & commitments',
@@ -49,13 +49,13 @@ export const deliveryOptionsCardMessages = defineMessages({
       EMAIL: 'Email',
     },
     retentionLabel: 'Data retention period',
-    retentionHint: 'Counted from the delivery date.',
+    retentionHint: 'From the eligible order handover timestamp.',
     days: (n: number) => `${n} days`,
     termsHeading: 'Terms & privacy',
     termsRequired: 'Required',
     termsLabel:
-      'I confirm the monitoring purpose and agree to the data processing policy.',
+      'I confirm the monitoring purpose, have read and agree to the terms of service and data processing policy.',
     termsPrivacyNotice:
-      'Results are used only for this order and kept for 30 days from delivery.',
+      'Result photos/videos are accessible for 30 days from the eligible order handover timestamp. See the policy for deletion scope and timing.',
   },
 })

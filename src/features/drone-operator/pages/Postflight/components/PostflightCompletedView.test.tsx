@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { setLanguage } from '../../../../../shared/i18n'
@@ -151,7 +151,7 @@ describe('PostflightCompletedView', () => {
       deviceId="d" inspectionResults={null} notes="" telemetrySnapshot={null}
       deviceChecks={perDevice ? [{ id: 'd', label: 'DRN-009', check }] : undefined} />)
     fireEvent.click(screen.getByRole('tab', { name: /Sau bay/ }))
-    if (perDevice) fireEvent.click(screen.getByText('DRN-009', { selector: 'summary strong' }))
+    if (perDevice) fireEvent.click(within(screen.getByRole('tabpanel')).getByText('DRN-009', { selector: 'summary strong' }))
     expect(screen.getByText('Nhật ký liên lạc')).toBeVisible()
     expect(screen.getByText('Kiểm tra sau bay đạt yêu cầu')).toBeVisible()
     expect(screen.getByText('Mức pin khi hạ cánh: 60,0%')).toBeVisible()

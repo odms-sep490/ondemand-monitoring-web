@@ -189,6 +189,7 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
     permitRequired: order.permitRequired ?? null,
     permitZoneName: orNull(order.permitZoneName),
     dataRetentionDays: orNull(order.dataRetentionDays),
+    policyAcceptance: order.policyAcceptance ?? null,
     termsAcceptedAt: orNull(order.termsAcceptedAt),
     executionPlanRevision: orNull(order.executionPlanRevision),
     executionPlanStatus: orNull(order.executionPlanStatus),

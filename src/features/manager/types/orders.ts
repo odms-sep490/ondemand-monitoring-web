@@ -1,3 +1,4 @@
+import type { OrderPolicyReceipt } from '../../customer/api/orderPolicyApi'
 // Types for MNG-02 (order approval queue) and MNG-03 (order review).
 // Field names follow [BE] `OrderCreateResponse` DTO (camelCase) where they
 // overlap; fields only described in [BRIEF]/[TK] are added alongside and
@@ -120,6 +121,7 @@ export type OrderDetail = {
   permitRequired?: boolean | null
   permitZoneName?: string | null
   dataRetentionDays?: number | null
+  policyAcceptance?: OrderPolicyReceipt | null
   termsAcceptedAt?: string | null
   deliverables?: OrderDeliverableResponse[] | null
   legalReviewStatus?: LegalReviewStatus | null
@@ -249,6 +251,7 @@ export type OrderCreateResponse = {
   preferredTimeStart?: string | null
   preferredTimeEnd?: string | null
   dataRetentionDays?: number | null
+  policyAcceptance?: OrderPolicyReceipt | null
   termsAcceptedAt?: string | null
   orderStatus: OrderStatus
   rejectReason: string | null

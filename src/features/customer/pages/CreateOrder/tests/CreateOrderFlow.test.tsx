@@ -1,3 +1,5 @@
+import { orderPolicyApi } from '../../../api/orderPolicyApi'
+import { orderPolicyFixture } from '../testFixtures/orderPolicyFixture'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -40,6 +42,7 @@ const originalScrollIntoView = Object.getOwnPropertyDescriptor(
 )
 
 beforeEach(() => {
+  vi.spyOn(orderPolicyApi, 'current').mockResolvedValue(orderPolicyFixture)
   resetMockDb()
   localStorage.removeItem(CREATE_ORDER_DRAFT_STORAGE_KEY)
   vi.spyOn(customerApi, 'getServiceChecklist').mockImplementation(
@@ -241,7 +244,8 @@ describe('CreateOrderPage wizard', () => {
       await waitFor(() =>
         expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
       )
-      fireEvent.click(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/))
+      await waitFor(() => expect(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/)).not.toBeDisabled())
+    fireEvent.click(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/))
       fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }))
       await screen.findByRole('dialog')
       fireEvent.click(screen.getByRole('button', { name: 'Xác nhận gửi' }))
@@ -363,6 +367,7 @@ describe('CreateOrderPage wizard', () => {
     await waitFor(() =>
       expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
     )
+    await waitFor(() => expect(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/)).not.toBeDisabled())
     fireEvent.click(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/))
 
     expect(
@@ -390,6 +395,7 @@ describe('CreateOrderPage wizard', () => {
     await waitFor(() =>
       expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
     )
+    await waitFor(() => expect(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/)).not.toBeDisabled())
     fireEvent.click(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/))
     fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }))
     await screen.findByRole('dialog')
@@ -440,6 +446,7 @@ describe('CreateOrderPage wizard', () => {
     await waitFor(() =>
       expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
     )
+    await waitFor(() => expect(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/)).not.toBeDisabled())
     fireEvent.click(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/))
     fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }))
     await screen.findByRole('dialog')
@@ -484,6 +491,7 @@ describe('CreateOrderPage wizard', () => {
       await screen.findByText(/Bạn cần đồng ý điều khoản/),
     ).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/)).not.toBeDisabled())
     fireEvent.click(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/))
     fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
@@ -495,6 +503,7 @@ describe('CreateOrderPage wizard', () => {
     await fillService()
     await fillLocation()
     next('Kết quả bàn giao & xác nhận')
+    await waitFor(() => expect(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/)).not.toBeDisabled())
     fireEvent.click(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/))
     fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }))
     await screen.findByRole('dialog')
@@ -503,6 +512,7 @@ describe('CreateOrderPage wizard', () => {
     expect(create.mock.calls[0][0]).toMatchObject({
       dataRetentionDays: 30,
       termsAccepted: true,
+      policyConsent: { version: orderPolicyFixture.version, contentHash: orderPolicyFixture.contentHash, locale: 'vi' },
     })
   }, 45_000)
 
@@ -514,6 +524,7 @@ describe('CreateOrderPage wizard', () => {
     await waitFor(() =>
       expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
     )
+    await waitFor(() => expect(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/)).not.toBeDisabled())
     fireEvent.click(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/))
     fireEvent.click(await screen.findByRole('button', { name: 'Gửi yêu cầu' }))
     await screen.findByRole('dialog')

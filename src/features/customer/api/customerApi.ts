@@ -49,6 +49,7 @@ export type CreateOrderPayload = {
   }>
   dataRetentionDays?: number
   termsAccepted?: boolean
+  policyConsent?: import('./orderPolicyApi').OrderPolicyReference
   deliverables: Array<{
     deliverableTypeId: string
     requirement: Record<string, unknown>

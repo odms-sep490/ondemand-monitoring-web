@@ -94,7 +94,6 @@ function periodSeconds(s: StaffWorkloadResponse, period: Period): number {
   return (s.monthlyActualSeconds ?? 0) + (s.monthlyEstimatedSeconds ?? 0)
 }
 
-const round1 = (n: number) => Math.round(n * 10) / 10
 
 type StaffRow = {
   id: string

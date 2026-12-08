@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { ApiError } from '../../../../../shared/api/httpClient'
 
 import { displayOrderCode } from '../../../../../shared/lib/orderCode'
 import { customerApi, type CreateOrderPayload } from '../../../api/customerApi'
@@ -10,6 +11,7 @@ type Options = {
   buildPayload: () => CreateOrderPayload
   onError: (message: string | null) => void
   onTemplateChanged?: () => void
+  onPolicyChanged?: () => void
 }
 
 /**
@@ -21,6 +23,7 @@ export function useRequestSubmit({
   buildPayload,
   onError,
   onTemplateChanged,
+  onPolicyChanged,
 }: Options) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -43,6 +46,13 @@ export function useRequestSubmit({
       setCreatedId(result.id)
       setCreatedCode(displayOrderCode(result.orderCode, result.id))
     } catch (error: unknown) {
+      if (error instanceof ApiError && error.code === 'ORDER_POLICY_CHANGED') {
+        onPolicyChanged?.()
+        setConfirmOpen(false)
+        window.dispatchEvent(new Event('odms:order-policy-changed'))
+        onError(error.message)
+        return
+      }
       if (isStaleChecklist(error)) {
         onTemplateChanged?.()
         setConfirmOpen(false)

@@ -32,7 +32,11 @@ export type FlightControlStatus = {
   rawPx4BatteryPercent?: number | null
   batteryState?: 'NORMAL' | 'LOW' | 'CRITICAL' | 'EMERGENCY'
   headingDeg?: number
-  connection?: { grpcConnected?: boolean; px4Connected?: boolean }
+  connection?: {
+    grpcConnected?: boolean
+    px4Connected?: boolean
+    lastPx4SeenAgeS?: number | null
+  }
   freshness?: { px4BatteryAgeS?: number | null }
 }
 
@@ -55,9 +59,26 @@ export const flightControlApi = {
       })
     return statusRequest
   },
-  bindSession: async (missionId: string, deviceId: string) => {
+  preflightSnapshot: (signal: AbortSignal) =>
+    request<
+      FlightControlStatus & {
+        updatedAt?: string
+        freshness?: {
+          px4BatteryAgeS?: number | null
+          healthAgeS?: number | null
+          localPositionAgeS?: number | null
+          cameraFrameAgeS?: number | null
+        }
+      }
+    >('/api/control/status', { signal, cache: 'no-store' }),
+  bindSession: async (
+    missionId: string,
+    deviceId: string,
+    signal?: AbortSignal,
+  ) => {
     const authorization = await authenticatedFetch(
       `${env.apiBaseUrl}/api/missions/${encodeURIComponent(missionId)}`,
+      { signal },
     )
     if (!authorization.ok) {
       throw new Error(
@@ -72,6 +93,7 @@ export const flightControlApi = {
       '/api/control/session',
       {
         method: 'POST',
+        signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ missionId, deviceId, accessToken }),
       },

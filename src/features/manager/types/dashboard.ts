@@ -12,7 +12,8 @@ export type DashboardSummary = {
 
 export type DistributionPoint = { key: string; count: number }
 export type ServiceDistributionPoint = { serviceId: string; serviceName: string; count: number }
-export type MissionTrendPoint = { periodStart: string; completed: number; failed: number }
+export type OrderTrendPoint = { periodStart: string; completed: number; incomplete: number; rejected: number; cancelled: number }
+export type MissionTrendPoint = { periodStart: string; completed: number; failed: number; incomplete: number }
 export type PriceAdjustmentSummary = { approvedAtSystemPrice: number; adjustedByManager: number }
 
 export type ActionItem = {
@@ -78,6 +79,7 @@ export type ActiveMission = {
   status: string
   scheduledStartAt: string
   attentionRequired: boolean
+  operationStatus?: string | null
 }
 
 export type DashboardActivity = {
@@ -111,6 +113,7 @@ export type ManagerDashboardData = {
   priceAdjustmentSummary: PriceAdjustmentSummary
   missionStatusDistribution: DistributionPoint[]
   missionTrend: MissionTrendPoint[]
+  orderTrend: OrderTrendPoint[]
   actionItems: ActionItem[]
   recentOrders: RecentOrder[]
   pricingPipeline: PricingPipeline

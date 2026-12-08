@@ -196,9 +196,10 @@ describe('QueuePage', () => {
     await waitFor(() => screen.getByText('ORD-A'))
     expect(screen.getByText('ORD-DONE')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Đang thực hiện' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Đã duyệt' }))
     expect(screen.getByText('ORD-RUN')).toBeInTheDocument()
-    expect(screen.queryByText('ORD-A')).toBeNull()
+    expect(screen.getByText('ORD-A')).toBeInTheDocument()
+    expect(screen.queryByText('ORD-DONE')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Hoàn tất' }))
     expect(screen.queryByText('ORD-RUN')).toBeNull()
     expect(screen.getByText('ORD-DONE')).toBeInTheDocument()
@@ -206,5 +207,19 @@ describe('QueuePage', () => {
       'href',
       '#portal/manager/orders/o-done/results',
     )
+  })
+
+  it('refreshes the all-orders list and completed count together', async () => {
+    vi.spyOn(ordersApi, 'getQueue').mockResolvedValue([])
+    vi.mocked(ordersApi.getManaged)
+      .mockResolvedValueOnce([{ ...rows[0], orderCode: 'ORD-REFRESH', orderStatus: 'UNDER_REVIEW' }])
+      .mockResolvedValue([{ ...rows[0], orderCode: 'ORD-REFRESH', orderStatus: 'COMPLETED' }])
+    render(<OrderQueuePage />)
+    fireEvent.click(await screen.findByRole('button', { name: /Tất cả đơn/ }))
+    await screen.findByText('ORD-REFRESH')
+    expect(screen.getByRole('button', { name: /Đã hoàn thành/ })).toHaveTextContent('0')
+    fireEvent.click(screen.getByRole('button', { name: 'Làm mới' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /Đã hoàn thành/ })).toHaveTextContent('1'))
+    await screen.findByText('ORD-REFRESH')
   })
 })

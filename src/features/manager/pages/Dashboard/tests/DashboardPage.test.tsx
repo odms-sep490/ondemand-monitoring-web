@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../../../../../shared/api/httpClient'
 import { managerApi } from '../../../api/dashboardApi'
+import { missionsApi } from '../../../api/missionsApi'
 import type {
   ManagerDashboardData,
   ManagerDashboardResponse,
@@ -28,6 +29,8 @@ it('keeps one action per mission and prioritizes missing resources', () => {
   expect(screen.queryByText('Finish planning')).not.toBeInTheDocument()
   expect(screen.queryByText('Duplicate resources')).not.toBeInTheDocument()
 })
+
+vi.mock('../components/MissionDrone3DStage', () => ({ default: () => null }))
 
 const sampleData: ManagerDashboardData = {
   summary: {
@@ -55,7 +58,10 @@ const sampleData: ManagerDashboardData = {
     { key: 'SCHEDULED', count: 4 },
     { key: 'COMPLETED', count: 12 },
   ],
-  missionTrend: [{ periodStart: '2026-10-22', completed: 3, failed: 1 }],
+  missionTrend: [
+    { periodStart: '2026-10-22', completed: 3, failed: 1, incomplete: 2 },
+  ],
+  orderTrend: [],
   actionItems: [
     {
       id: 'checklist-1',
@@ -128,110 +134,202 @@ const sampleData: ManagerDashboardData = {
   generatedAt: '2026-10-22T03:30:00Z',
 }
 
+beforeEach(() =>
+  vi.spyOn(missionsApi, 'listMissions').mockResolvedValue({ items: [] }),
+)
 afterEach(() => vi.restoreAllMocks())
 
 describe('DashboardPage', () => {
-  it('shows a skeleton before rendering actionable data', async () => {
+  it('shows loading before rendering backend data', async () => {
     vi.spyOn(managerApi, 'getDashboard').mockResolvedValue(sampleData)
     render(<DashboardPage />)
     expect(screen.getByText('Đang tải bảng điều khiển…')).toBeInTheDocument()
     expect(
       await screen.findByRole('heading', { name: 'Tổng quan điều hành' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText('Dịch vụ bổ sung chờ duyệt giá'),
-    ).toBeInTheDocument()
   })
 
-  it('renders all KPI values and useful navigation', async () => {
+  it('keeps the incoming five KPI tiles and separates order and mission totals', async () => {
+    vi.spyOn(managerApi, 'getDashboard').mockResolvedValue({
+      ...sampleData,
+      summary: { ...sampleData.summary, totalOrders: 5, totalStaff: 4, totalDevices: 3, pendingOrderCount: 2 },
+      orderStatusDistribution: [
+        { key: 'COMPLETED', count: 3 },
+        { key: 'UNDER_REVIEW', count: 2 },
+      ],
+      missionTrend: [
+        { periodStart: '2026-12-04', completed: 5, failed: 0, incomplete: 0 },
+      ],
+    })
+    render(<DashboardPage />)
+    await screen.findByRole('link', { name: 'Tổng số đơn hàng: 5' })
+    expect(
+      screen.getByRole('link', { name: 'Tổng số nhiệm vụ: 16' }),
+    ).toBeInTheDocument()
+    expect(document.querySelectorAll('.mgr-dash-kpi')).toHaveLength(5)
+    expect(screen.queryByText('Sẵn sàng báo giá')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Tổng số đơn hàng: 5' }),
+    ).toHaveAttribute('href', '#portal/manager/orders')
+  })
+
+  it('renders both order charts in the operations tab', async () => {
     vi.spyOn(managerApi, 'getDashboard').mockResolvedValue(sampleData)
     render(<DashboardPage />)
-    await screen.findByRole('heading', { name: 'Tổng quan điều hành' })
+    await screen.findByRole('heading', { name: 'Trạng thái đơn' })
     expect(
-      screen.getByRole('link', { name: /Tổng giá trị báo giá/ }),
-    ).toHaveAttribute('href', '#portal/manager/orders')
+      screen.getByRole('heading', { name: 'Trạng thái đơn hàng theo ngày' }),
+    ).toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: /Lượt đặt cọc thành công.*9/ }),
-    ).toHaveAttribute('href', '#portal/manager/orders')
-    expect(
-      screen.getByRole('link', { name: /Nhiệm vụ đã hoàn thành/ }),
-    ).toHaveAttribute('href', '#portal/manager/missions')
-    expect(screen.getByRole('link', { name: 'Duyệt giá' })).toHaveAttribute(
-      'href',
-      '#portal/manager/orders/order-1',
-    )
-    expect(
-      screen.getByRole('link', { name: 'ORD-2026-00124' }),
-    ).toHaveAttribute('href', '#portal/manager/orders/order-1')
-    expect(
-      screen
-        .getAllByRole('link', { name: 'Xem tất cả' })
-        .some((link) => link.getAttribute('href') === '#portal/manager/orders'),
-    ).toBe(true)
+      document.querySelector('.mgr-dashboard-overview-charts')?.children,
+    ).toHaveLength(3)
   })
 
-  it('reloads period analytics when the date-range preset changes', async () => {
-    const getDashboard = vi
+  it('reloads the selected period and switches daily/weekly titles', async () => {
+    const api = vi
       .spyOn(managerApi, 'getDashboard')
       .mockResolvedValue(sampleData)
     render(<DashboardPage />)
     await screen.findByRole('heading', { name: 'Trạng thái đơn' })
-    expect(getDashboard).toHaveBeenCalledWith('30D', expect.any(AbortSignal))
+    expect(api).toHaveBeenCalledWith('30D', expect.any(AbortSignal))
     fireEvent.click(screen.getByRole('button', { name: '7 ngày' }))
     await waitFor(() =>
-      expect(getDashboard).toHaveBeenCalledWith('7D', expect.any(AbortSignal)),
+      expect(api).toHaveBeenCalledWith('7D', expect.any(AbortSignal)),
     )
+    await screen.findByRole('heading', {
+      name: 'Trạng thái đơn hàng theo ngày',
+    })
+    fireEvent.click(screen.getByRole('button', { name: '90 ngày' }))
+    await screen.findByRole('heading', {
+      name: 'Trạng thái đơn hàng theo tuần',
+    })
+    expect(api).toHaveBeenCalledWith('90D', expect.any(AbortSignal))
+  })
+
+  it('refreshes current workload after returning from another tab', async () => {
+    const api = vi
+      .spyOn(managerApi, 'getDashboard')
+      .mockResolvedValue(sampleData)
+    render(<DashboardPage />)
+    await screen.findByRole('heading', { name: 'Tổng quan điều hành' })
+    fireEvent(window, new Event('focus'))
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(2))
+  })
+
+  it('does not hide ready quotation actions from the work queue', async () => {
+    vi.spyOn(managerApi, 'getDashboard').mockResolvedValue({
+      ...sampleData,
+      actionItems: [
+        {
+          ...sampleData.actionItems[0],
+          type: 'QUOTE_READY',
+          title: 'Báo giá sẵn sàng tạo',
+        },
+      ],
+    })
+    render(<DashboardPage />)
+    expect(await screen.findByText('Báo giá sẵn sàng tạo')).toBeInTheDocument()
+  })
+
+  it('distinguishes missing data from real zero workload', async () => {
+    vi.spyOn(managerApi, 'getDashboard').mockResolvedValue({
+      pricingPipeline: {
+        pricingReviewCount: 0,
+        quoteReadyCount: 0,
+        waitingCustomerCount: 0,
+        waitingDepositCount: 0,
+        depositPaidCount: 0,
+      },
+    } satisfies ManagerDashboardResponse)
+    render(<DashboardPage />)
+    await screen.findByRole('link', { name: 'Tổng số đơn hàng: Chưa có dữ liệu' })
     expect(
-      screen.getByRole('heading', { name: 'Nhiệm vụ theo thời gian' }),
+      screen.getByRole('link', { name: 'Tổng số nhiệm vụ: Chưa có dữ liệu' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Tổng doanh thu: Chưa có dữ liệu' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Chưa tải được danh sách việc cần làm.'),
     ).toBeInTheDocument()
   })
 
-  it('renders null assignments safely and all operational sections', async () => {
-    vi.spyOn(managerApi, 'getDashboard').mockResolvedValue(sampleData)
+  it('opens order data and pricing in their dedicated tab', async () => {
+    vi.spyOn(managerApi, 'getDashboard').mockResolvedValue({
+      ...sampleData,
+      recentOrders: [{ ...sampleData.recentOrders[0], status: 'UNDER_REVIEW' }],
+    })
     render(<DashboardPage />)
     await screen.findByRole('heading', { name: 'Tổng quan điều hành' })
-    expect(screen.getByText(/Chưa phân công/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Đơn hàng & báo giá' }))
+    expect(
+      await screen.findByRole('link', { name: 'ORD-2026-00124' }),
+    ).toHaveAttribute('href', '#portal/manager/orders/order-1')
+    expect(screen.getByText('Đang duyệt')).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: 'Tiến trình báo giá' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText('Đặt cọc cho ORD-2026-00124 đã thành công'),
-    ).toBeInTheDocument()
   })
 
-  it('places dashboard widgets in a balanced two-column grid', async () => {
+  it('opens recorded activity in the activity tab', async () => {
     vi.spyOn(managerApi, 'getDashboard').mockResolvedValue(sampleData)
     render(<DashboardPage />)
     await screen.findByRole('heading', { name: 'Tổng quan điều hành' })
-
-    const layout = document.querySelector('.mgr-dash-columns')
-    expect(layout?.children).toHaveLength(7)
-    expect(layout?.children[0]).toHaveClass('mgr-action-card')
-    expect(layout?.children[1]).toHaveClass('mgr-mission-status-card')
-    expect(layout?.children[2]).toHaveClass('mgr-mission-trend-card')
-    expect(layout?.children[3]).toHaveClass('mgr-recent-orders-card')
-    expect(layout?.children[4]).toHaveClass('mgr-pipeline-card')
-    expect(layout?.children[5]).toHaveClass('mgr-activity-card')
-    expect(layout?.children[6]).toHaveClass('mgr-analytics')
-    expect(document.querySelector('.mgr-analytics')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Hoạt động gần đây' }))
+    expect(
+      await screen.findByText('Đặt cọc cho ORD-2026-00124 đã thành công'),
+    ).toBeInTheDocument()
   })
 
-  it('shows the Vietnamese label for an order under review', async () => {
+  it('shows zero workload instead of inventing active missions', async () => {
     vi.spyOn(managerApi, 'getDashboard').mockResolvedValue({
       ...sampleData,
-      recentOrders: [
-        { ...sampleData.recentOrders[0], status: 'UNDER_REVIEW' },
-      ],
+      activeMissions: [],
+      actionItems: [],
     })
-
     render(<DashboardPage />)
-    await screen.findByRole('heading', { name: 'Tổng quan điều hành' })
-
-    expect(screen.getByText('Đang duyệt')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Đã xử lý hết công việc.'),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByText('Chưa có nhiệm vụ đang chạy'),
+    ).toBeInTheDocument()
   })
 
-  it('shows a retryable error state', async () => {
-    const getDashboard = vi
+  it('makes priority previews expandable without changing the backend counts', async () => {
+    vi.spyOn(managerApi, 'getDashboard').mockResolvedValue({
+      ...sampleData,
+      actionItems: Array.from({ length: 8 }, (_, i) => ({
+        ...sampleData.actionItems[0],
+        id: `a-${i}`,
+        orderId: `order-${i}`,
+        checklistItemId: `checklist-${i}`,
+        title: `Việc ${i}`,
+      })),
+    })
+    render(<DashboardPage />)
+    await screen.findByText('Việc 0')
+    expect(
+      document.querySelectorAll('.mgr-action-card .mgr-dash-row'),
+    ).toHaveLength(6)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Xem tất cả 2 việc còn lại' }),
+    )
+    expect(
+      document.querySelectorAll('.mgr-action-card .mgr-dash-row'),
+    ).toHaveLength(8)
+  })
+
+  it('shows true active mission totals when the preview is limited', async () => {
+    vi.spyOn(managerApi, 'getDashboard').mockResolvedValue(sampleData)
+    render(<DashboardPage />)
+    expect(
+      await screen.findByText('Hiển thị 1/8 nhiệm vụ đang xử lý.'),
+    ).toBeInTheDocument()
+  })
+
+  it('supports retry after an API failure', async () => {
+    const api = vi
       .spyOn(managerApi, 'getDashboard')
       .mockRejectedValueOnce(
         new ApiError('Lỗi', {
@@ -242,245 +340,9 @@ describe('DashboardPage', () => {
       )
       .mockResolvedValueOnce(sampleData)
     render(<DashboardPage />)
-    expect(
-      await screen.findByText('Không thể tải dữ liệu bảng điều khiển.'),
-    ).toBeInTheDocument()
+    await screen.findByText('Không thể tải dữ liệu bảng điều khiển.')
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
-    await waitFor(() => expect(getDashboard).toHaveBeenCalledTimes(2))
-    expect(
-      await screen.findByRole('heading', { name: 'Tổng quan điều hành' }),
-    ).toBeInTheDocument()
-  })
-
-  it('renders professional empty states', async () => {
-    vi.spyOn(managerApi, 'getDashboard').mockResolvedValue({
-      ...sampleData,
-      actionItems: [],
-      recentOrders: [],
-      activeMissions: [],
-      recentActivities: [],
-      orderStatusDistribution: [],
-      serviceDistribution: [],
-      additionalServiceDistribution: [],
-      priceAdjustmentSummary: {
-        approvedAtSystemPrice: 0,
-        adjustedByManager: 0,
-      },
-      missionStatusDistribution: [],
-      missionTrend: [],
-    })
-    render(<DashboardPage />)
     await screen.findByRole('heading', { name: 'Tổng quan điều hành' })
-    expect(screen.getByText('Đã xử lý hết công việc.')).toBeInTheDocument()
-    expect(screen.getByText('Không có nhiệm vụ đang chạy.')).toBeInTheDocument()
-    expect(screen.getByText('Chưa có đơn gần đây.')).toBeInTheDocument()
-    expect(document.querySelector('.mgr-orders-empty-state')).toHaveAttribute(
-      'role',
-      'status',
-    )
-    expect(
-      document.querySelector('.mgr-recent-orders-card .ant-table'),
-    ).toBeNull()
-    expect(
-      screen.getByText('Chưa có dữ liệu phân tích trong khoảng thời gian này.'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { name: 'Nhiệm vụ theo thời gian' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('Chưa có nhiệm vụ trong kỳ này.')).toBeInTheDocument()
-    expect(
-      screen.queryByRole('heading', { name: 'Trạng thái đơn' }),
-    ).not.toBeInTheDocument()
-  })
-
-  it('distinguishes omitted dashboard fields from real zero values', async () => {
-    vi.spyOn(managerApi, 'getDashboard').mockResolvedValue({
-      pricingPipeline: {
-        pricingReviewCount: 0,
-        quoteReadyCount: 0,
-        waitingCustomerCount: 0,
-        waitingDepositCount: 0,
-        depositPaidCount: 0,
-      },
-    } satisfies ManagerDashboardResponse)
-
-    render(<DashboardPage />)
-    await screen.findByRole('heading', { name: 'Tổng quan điều hành' })
-
-    expect(
-      screen.getByRole('link', {
-        name: 'Tổng giá trị báo giá: Chưa có dữ liệu',
-      }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: 'Tổng số đơn hàng: Chưa có dữ liệu' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Số liệu yêu cầu chờ xem xét chưa sẵn sàng.'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Chưa tải được danh sách việc cần làm.'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Chưa tải được danh sách đơn hàng.'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Chưa tải được hoạt động gần đây.'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Chưa có dữ liệu báo giá.'),
-    ).toBeInTheDocument()
-    expect(document.querySelector('.mgr-chart-empty')).toHaveTextContent(
-      'Chưa tải được dữ liệu phân tích.',
-    )
-    expect(document.querySelector('.mgr-analytics-empty')).toHaveTextContent(
-      'Chưa tải được dữ liệu phân tích.',
-    )
-  })
-
-  it('keeps one-order dashboards compact when missions and activity are empty', async () => {
-    const customerName =
-      'Công ty khảo sát địa hình và giám sát công trình miền Tây rất dài'
-    vi.spyOn(managerApi, 'getDashboard').mockResolvedValue({
-      ...sampleData,
-      actionItems: [],
-      recentOrders: [{ ...sampleData.recentOrders[0], customerName }],
-      activeMissions: [],
-      recentActivities: [],
-      orderStatusDistribution: [{ key: 'PENDING', count: 1 }],
-      serviceDistribution: [
-        {
-          serviceId: 'service-one',
-          serviceName: 'Giám sát công trình',
-          count: 1,
-        },
-      ],
-      additionalServiceDistribution: [],
-      missionStatusDistribution: [],
-      missionTrend: [{ periodStart: '2026-10-22', completed: 1, failed: 0 }],
-      priceAdjustmentSummary: {
-        approvedAtSystemPrice: 0,
-        adjustedByManager: 0,
-      },
-      pricingPipeline: {
-        pricingReviewCount: 0,
-        quoteReadyCount: 0,
-        waitingCustomerCount: 0,
-        waitingDepositCount: 0,
-        depositPaidCount: 0,
-      },
-    })
-
-    render(<DashboardPage />)
-
-    expect(await screen.findByText(customerName)).toBeInTheDocument()
-    expect(screen.getByText('Không có nhiệm vụ đang chạy.')).toBeInTheDocument()
-    expect(document.querySelector('.mgr-activity-empty')).toHaveTextContent(
-      'Chưa có hoạt động',
-    )
-    expect(document.querySelectorAll('.mgr-single-chart')).toHaveLength(2)
-    expect(document.querySelector('.mgr-single-trend')).toBeInTheDocument()
-    expect(document.querySelectorAll('.ant-table-row')).toHaveLength(1)
-  })
-
-  it('shows a running mission beside its order when activity is empty', async () => {
-    vi.spyOn(managerApi, 'getDashboard').mockResolvedValue({
-      ...sampleData,
-      recentActivities: [],
-    })
-    render(<DashboardPage />)
-
-    expect(await screen.findByText('MIS-001')).toBeInTheDocument()
-    expect(document.querySelector('.mgr-activity-empty')).toHaveTextContent(
-      'Chưa có hoạt động',
-    )
-    expect(document.querySelectorAll('.ant-table-row')).toHaveLength(1)
-  })
-
-  it('caps recent lists while preserving long text when data is uneven', async () => {
-    const longCustomerName =
-      'Công ty TNHH tư vấn, khảo sát và giám sát xây dựng khu vực phía Tây'
-    const longActionTitle =
-      'Yêu cầu cần đối chiếu phạm vi khảo sát và lịch bay trước khi duyệt'
-    const order = sampleData.recentOrders[0]
-    const activity = sampleData.recentActivities[0]
-    const recentOrders = Array.from({ length: 10 }, (_, index) => ({
-      ...order,
-      orderId: `order-${index + 1}`,
-      orderCode: `ORD-2026-${String(index + 1).padStart(5, '0')}`,
-      customerName: index === 0 ? longCustomerName : `Khách hàng ${index + 1}`,
-    }))
-    const recentActivities = Array.from({ length: 2 }, (_, index) => ({
-      ...activity,
-      id: `activity-${index + 1}`,
-      description: `Hoạt động ${index + 1}`,
-    }))
-
-    vi.spyOn(managerApi, 'getDashboard').mockResolvedValue({
-      ...sampleData,
-      actionItems: [{ ...sampleData.actionItems[0], title: longActionTitle }],
-      recentOrders,
-      recentActivities,
-    })
-    render(<DashboardPage />)
-
-    expect(await screen.findByText(longCustomerName)).toBeInTheDocument()
-    expect(screen.getByText(longActionTitle)).toBeInTheDocument()
-    expect(document.querySelectorAll('.ant-table-row')).toHaveLength(6)
-    expect(document.querySelectorAll('.mgr-activity-list > li')).toHaveLength(2)
-  })
-
-  it('caps long dashboard lists and lets managers expand all action items', async () => {
-    const order = sampleData.recentOrders[0]
-    const mission = sampleData.activeMissions[0]
-    const activity = sampleData.recentActivities[0]
-    const action = sampleData.actionItems[0]
-    vi.spyOn(managerApi, 'getDashboard').mockResolvedValue({
-      ...sampleData,
-      actionItems: Array.from({ length: 12 }, (_, index) => ({
-        ...action,
-        id: `action-${index + 1}`,
-        title: `Việc cần xử lý ${index + 1}`,
-      })),
-      recentOrders: Array.from({ length: 10 }, (_, index) => ({
-        ...order,
-        orderId: `order-${index + 1}`,
-        orderCode: `ORD-${index + 1}`,
-      })),
-      activeMissions: Array.from({ length: 9 }, (_, index) => ({
-        ...mission,
-        missionId: `mission-${index + 1}`,
-        missionCode: `MS-${index + 1}`,
-      })),
-      recentActivities: Array.from({ length: 12 }, (_, index) => ({
-        ...activity,
-        id: `activity-${index + 1}`,
-        description: `Hoạt động ${index + 1}`,
-      })),
-    })
-
-    render(<DashboardPage />)
-
-    expect(await screen.findByText('Việc cần xử lý 1')).toBeInTheDocument()
-    expect(
-      document.querySelectorAll('.mgr-action-card .mgr-dash-row'),
-    ).toHaveLength(6)
-    expect(
-      document.querySelectorAll(
-        '.mgr-mission-status-card .mgr-mission-active-row',
-      ),
-    ).toHaveLength(2)
-    expect(document.querySelectorAll('.ant-table-row')).toHaveLength(6)
-    expect(document.querySelectorAll('.mgr-activity-list > li')).toHaveLength(8)
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Xem tất cả 6 việc còn lại' }),
-    )
-    expect(
-      document.querySelectorAll('.mgr-action-card .mgr-dash-row'),
-    ).toHaveLength(12)
-    expect(
-      document.querySelector('.mgr-action-card .mgr-action-more'),
-    ).toHaveAttribute('aria-expanded', 'true')
+    expect(api).toHaveBeenCalledTimes(2)
   })
 })

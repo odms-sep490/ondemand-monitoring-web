@@ -18,11 +18,13 @@ export type DashboardKpiAvailability = {
   totalOrders: boolean
   totalMissions: boolean
   pendingReview: boolean
-  paidDeposits: boolean
+  paidDeposits?: boolean
+  waitingDeposit?: boolean
+  activeMissions?: boolean
   completed: boolean
 }
 
-type KpiAccent = 'amber' | 'indigo' | 'orange' | 'blue' | 'emerald'
+type KpiAccent = 'indigo' | 'amber' | 'indigo' | 'orange' | 'blue' | 'emerald'
 
 /** Smooth count-up interpolation that respects prefers-reduced-motion and always lands on exact value. */
 function useAnimatedNumber(target: number, enabled: boolean): number {
@@ -117,12 +119,12 @@ function KpiLink({
 export function KpiRow({
   data,
   availability,
-  revenue,
+  revenue = null,
 }: {
   data: ManagerDashboardData
   availability: DashboardKpiAvailability
   /** Net cash collected in the range (received minus refunded); null when finance data is missing. */
-  revenue: number | null
+  revenue?: number | null
 }) {
   const { t, lang } = useI18n(dashboardPageMessages)
   const vi = lang === 'vi'
@@ -132,8 +134,14 @@ export function KpiRow({
     0,
   )
   // Older dashboard payloads lack the totals, so fall back to the resource lists.
-  const devices = useApiQuery((signal) => resourceLifecycleApi.listDrones(signal), [])
-  const staff = useApiQuery((signal) => resourceLifecycleApi.listStaff(signal), [])
+  const devices = useApiQuery(
+    (signal) => typeof s.totalDevices === 'number' ? Promise.resolve([]) : resourceLifecycleApi.listDrones(signal),
+    [s.totalDevices],
+  )
+  const staff = useApiQuery(
+    (signal) => typeof s.totalStaff === 'number' ? Promise.resolve([]) : resourceLifecycleApi.listStaff(signal),
+    [s.totalStaff],
+  )
   const totalDevices =
     typeof s.totalDevices === 'number'
       ? s.totalDevices

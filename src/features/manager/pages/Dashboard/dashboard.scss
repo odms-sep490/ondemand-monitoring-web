@@ -1142,7 +1142,7 @@
     grid-column: span 3;
   }
 
-  .mgr-dash-columns > .mgr-mission-trend-card {
+  .mgr-dash-columns > .mgr-order-trend-card {
     grid-column: span 4;
   }
 
@@ -1279,7 +1279,7 @@
     padding: 10px 0;
   }
 
-  .mgr-mission-trend-card .ant-card-body {
+  .mgr-order-trend-card .ant-card-body {
     min-height: 180px;
   }
 
@@ -1317,7 +1317,7 @@
 
     .mgr-dash-columns > .mgr-action-card,
     .mgr-dash-columns > .mgr-mission-status-card,
-    .mgr-dash-columns > .mgr-mission-trend-card,
+    .mgr-dash-columns > .mgr-order-trend-card,
     .mgr-dash-columns > .mgr-recent-orders-card,
     .mgr-dash-columns > .mgr-pipeline-card,
     .mgr-dash-columns > .mgr-activity-card,
@@ -1388,7 +1388,7 @@
 
     .mgr-dash-columns > .mgr-action-card,
     .mgr-dash-columns > .mgr-mission-status-card,
-    .mgr-dash-columns > .mgr-mission-trend-card,
+    .mgr-dash-columns > .mgr-order-trend-card,
     .mgr-dash-columns > .mgr-recent-orders-card,
     .mgr-dash-columns > .mgr-pipeline-card,
     .mgr-dash-columns > .mgr-activity-card,
@@ -1455,7 +1455,7 @@
   .mgr-dash-columns > .mgr-action-card { grid-column: 1; grid-row: 1; }
   .mgr-dash-columns > .mgr-mission-status-card { grid-column: 2; grid-row: 1; }
   .mgr-dash-columns > .mgr-recent-orders-card { grid-column: 1; grid-row: 2; }
-  .mgr-dash-columns > .mgr-mission-trend-card { grid-column: 2; grid-row: 2; }
+  .mgr-dash-columns > .mgr-order-trend-card { grid-column: 2; grid-row: 2; }
   .mgr-dash-columns > .mgr-pipeline-card { grid-column: 1; grid-row: 3; }
   .mgr-dash-columns > .mgr-activity-card { grid-column: 2; grid-row: 3; }
   .mgr-dash-columns > .mgr-analytics { grid-column: 1 / -1; grid-row: 4; }
@@ -1465,7 +1465,7 @@
   .mgr-dash-columns .ant-card-body { padding: 16px 18px; }
   .mgr-action-card .ant-card-body { min-height: 210px; display: flex; flex-direction: column; justify-content: center; }
   .mgr-mission-status-card .ant-card-body { min-height: 210px; }
-  .mgr-mission-trend-card .ant-card-body { min-height: 180px; }
+  .mgr-order-trend-card .ant-card-body { min-height: 180px; }
   .mgr-empty-fill .mgr-empty { padding: 24px 12px; }
   .mgr-kpi-value, .mgr-mission-count, .mgr-time { font-variant-numeric: tabular-nums; }
 }
@@ -1483,7 +1483,7 @@
     .mgr-dash-kpi { border-bottom: 1px solid var(--mgr-border); min-height: 88px; }
     .mgr-dash-kpi:last-child { grid-column: 1 / -1; border-bottom: 0; }
     .mgr-dash-columns { grid-template-columns: minmax(0, 1fr); }
-    .mgr-dash-columns > :is(.mgr-action-card, .mgr-mission-status-card, .mgr-recent-orders-card, .mgr-mission-trend-card, .mgr-pipeline-card, .mgr-activity-card, .mgr-analytics) { grid-column: 1; grid-row: auto; }
+    .mgr-dash-columns > :is(.mgr-action-card, .mgr-mission-status-card, .mgr-recent-orders-card, .mgr-order-trend-card, .mgr-pipeline-card, .mgr-activity-card, .mgr-analytics) { grid-column: 1; grid-row: auto; }
     .mgr-action-card .ant-card-body, .mgr-mission-status-card .ant-card-body { min-height: 0; }
   }
 }
@@ -1681,7 +1681,7 @@
   .mgr-dash-columns > .ant-card { box-shadow: none; }
   .mgr-action-card .ant-card-body,
   .mgr-mission-status-card .ant-card-body,
-  .mgr-mission-trend-card .ant-card-body { min-height: 0; }
+  .mgr-order-trend-card .ant-card-body { min-height: 0; }
   @media (max-width: 900px) {
     .mgr-dash-finance-grid { grid-template-columns: minmax(0, 1fr); }
   }
@@ -2253,8 +2253,8 @@
 @container manager-dashboard (max-width: 850px) { :root .mgr-layout .mgr-dash .mgr-dashboard-group .mgr-dash-finance-grid { grid-template-columns: minmax(0,1fr); } }
 
 :root .mgr-layout .mgr-dash {
- .mgr-mission-trend-card .ant-card-head-wrapper { align-items: center; gap: 16px; }
- .mgr-mission-trend-card .ant-picker {
+ .mgr-order-trend-card .ant-card-head-wrapper { align-items: center; gap: 16px; }
+ .mgr-order-trend-card .ant-picker {
    width: 244px;
    max-width: 100%;
    height: 32px;
@@ -2263,9 +2263,9 @@
  }
 }
 @container manager-dashboard (max-width: 650px) {
- :root .mgr-layout .mgr-dash .mgr-mission-trend-card .ant-card-head-wrapper { align-items: flex-start; flex-direction: column; padding-block: 14px; }
- :root .mgr-layout .mgr-dash .mgr-mission-trend-card .ant-card-extra { width: 100%; margin: 0; }
- :root .mgr-layout .mgr-dash .mgr-mission-trend-card .ant-picker { width: 100%; }
+ :root .mgr-layout .mgr-dash .mgr-order-trend-card .ant-card-head-wrapper { align-items: flex-start; flex-direction: column; padding-block: 14px; }
+ :root .mgr-layout .mgr-dash .mgr-order-trend-card .ant-card-extra { width: 100%; margin: 0; }
+ :root .mgr-layout .mgr-dash .mgr-order-trend-card .ant-picker { width: 100%; }
 }
 
 :root .mgr-layout .mgr-dash {
@@ -3361,11 +3361,17 @@
     color: #94a3b8;
   }
 
-  /* 5 KPI Instrument Stat Tiles matching .rl-tile identically */
+  /* Four KPI tiles matching the resource lifecycle cards. */
   .mgr-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 14px;
+
+    > .mgr-dash-kpi,
+    > .mgr-dash-kpi:nth-last-child(2),
+    > .mgr-dash-kpi:last-child {
+      grid-column: auto;
+    }
   }
 
   .mgr-dash-kpi.mgr-deck-tile {
@@ -3563,7 +3569,7 @@
 
 @container manager-dashboard (max-width: 1100px) {
   :root .mgr-layout .mgr-dash .mgr-kpi-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

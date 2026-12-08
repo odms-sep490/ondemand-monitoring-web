@@ -48,7 +48,7 @@ export const rotationControls: {
 
 export const mediaCaptureControls: {
   command: FlightCommand
-  labelKey: keyof ControlsText
+  labelKey: 'photo' | 'video'
   icon: IconName
 }[] = [
   { command: 'photo', labelKey: 'photo', icon: 'photo' },
