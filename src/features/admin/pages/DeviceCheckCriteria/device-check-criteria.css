@@ -288,3 +288,43 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.adm-battery {
+  margin-bottom: 16px;
+}
+
+.adm-battery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.adm-battery-field {
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border, #e2e8f0);
+  border-radius: 12px;
+}
+
+.adm-battery-field .ant-form-item {
+  margin: 0;
+}
+
+.adm-battery-field .ant-form-item-label label {
+  font-weight: 700;
+}
+
+.adm-battery-field .ant-input-number,
+.adm-battery-field .ant-input-number-affix-wrapper {
+  width: 140px;
+}
+
+.adm-battery-field .ant-form-item-extra {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.adm-battery-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}

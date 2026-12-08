@@ -7,7 +7,6 @@ import {
   Modal,
   Popconfirm,
   Space,
-  Switch,
   Table,
   Tag,
 } from 'antd'
@@ -17,10 +16,9 @@ type Criterion = {
   code: string
   title: string
   description: string
-  required: boolean
   type: 'AUTO' | 'MANUAL'
 }
-type InputValues = Pick<Criterion, 'title' | 'description' | 'required'>
+type InputValues = Pick<Criterion, 'title' | 'description'>
 const endpoint = '/api/admin/order-review-criteria'
 export function OrderCriteriaTab() {
   const query = useApiQuery(
@@ -36,7 +34,7 @@ export function OrderCriteriaTab() {
   const open = (row: Criterion | null) => {
     setError(null)
     setEditing(row)
-    form.setFieldsValue(row ?? { title: '', description: '', required: true })
+    form.setFieldsValue(row ?? { title: '', description: '' })
   }
   const save = async () => {
     const values = await form.validateFields()
@@ -83,8 +81,9 @@ export function OrderCriteriaTab() {
         <div>
           <h2 style={{ margin: 0 }}>Tiêu chí duyệt đơn hàng</h2>
           <p>
-            Quản lý các điều kiện dùng khi Manager đánh giá đơn. Xóa tiêu chí sẽ
-            ngừng áp dụng, kết quả cũ vẫn được lưu.
+            Quản lý các điều kiện dùng khi Manager đánh giá đơn. Mọi tiêu chí đều
+            bắt buộc đạt mới được duyệt đơn. Xóa tiêu chí sẽ ngừng áp dụng, kết
+            quả cũ vẫn được lưu.
           </p>
         </div>
         <Button type="primary" onClick={() => open(null)}>
@@ -124,12 +123,6 @@ export function OrderCriteriaTab() {
             dataIndex: 'type',
             width: 150,
             render: () => <Tag>Quản lý xác nhận</Tag>,
-          },
-          {
-            title: 'Bắt buộc',
-            dataIndex: 'required',
-            width: 100,
-            render: (v) => (v ? 'Có' : 'Không'),
           },
           {
             title: 'Thao tác',
@@ -188,13 +181,6 @@ export function OrderCriteriaTab() {
             ]}
           >
             <Input.TextArea rows={3} maxLength={1000} />
-          </Form.Item>
-          <Form.Item
-            name="required"
-            label="Bắt buộc đạt để duyệt đơn"
-            valuePropName="checked"
-          >
-            <Switch />
           </Form.Item>
         </Form>
       </Modal>

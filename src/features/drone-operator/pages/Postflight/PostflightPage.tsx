@@ -8,6 +8,7 @@ import {
 } from '../../../../shared/components/odm/StateView'
 import { useI18n } from '../../../../shared/i18n'
 import { useActiveMission } from '../../api/useActiveMission'
+import { apiRequest } from '../../../../shared/api/httpClient'
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import { missionApi } from '../../../mission/api/missionApi'
 import { operatorHref } from '../../routes'
@@ -167,13 +168,25 @@ function PostflightDevicePage({ inspectionOnly, missionId, selectedDeviceId, sel
     [effectiveMissionId, Boolean(completed), allDevicesDone],
   )
 
+  const batterySettings = useApiQuery(
+    (signal) => apiRequest<{ postflightPercent: number }>('/api/device-check/battery-settings', { signal }),
+    [],
+  )
+  const landingMinimum = batterySettings.data?.postflightPercent ?? 0
+  const landingBatteryKey = categories.flatMap((category) => category.items)
+    .find((item) => item.backendKeys.includes('e1'))?.key
+  const effectiveResults: ResultsState =
+    landingBatteryKey && landingBattery !== null && landingBattery < landingMinimum
+      ? { ...results, [landingBatteryKey]: 'fail' }
+      : results
+
   const items: PostflightItem[] = useMemo(
     () =>
-      allKeys.filter((k) => results[k]).map((k) => ({
+      allKeys.filter((k) => effectiveResults[k]).map((k) => ({
         key: k,
-        result: results[k] as PreflightItemResult,
+        result: effectiveResults[k] as PreflightItemResult,
       })),
-    [allKeys, results],
+    [allKeys, effectiveResults],
   )
 
   const summary = postflightSummary(items, allKeys.length)
@@ -181,14 +194,14 @@ function PostflightDevicePage({ inspectionOnly, missionId, selectedDeviceId, sel
   const telemetrySnapshot: ManualPostflightReadings | null = landingBattery === null
     ? null : { batteryPercent: landingBattery }
   const failItems = useMemo(
-    () => allKeys.filter((k) => results[k] === 'fail'),
-    [allKeys, results],
+    () => allKeys.filter((k) => effectiveResults[k] === 'fail'),
+    [allKeys, effectiveResults],
   )
   const allAssessed = items.length === allKeys.length
   const inspectionResults = useMemo(() => {
     if (!allAssessed) return null
-    return buildInspectionResults(categories, results)
-  }, [allAssessed, categories, results])
+    return buildInspectionResults(categories, effectiveResults)
+  }, [allAssessed, categories, effectiveResults])
 
   const { handleSetResult, handlePassAll, handleComplete, handleCreateTicket } =
     usePostflightAssessment({
@@ -199,7 +212,7 @@ function PostflightDevicePage({ inspectionOnly, missionId, selectedDeviceId, sel
       allAssessed: allAssessed && landingBattery !== null,
       setSaving,
       activeData,
-      results,
+      results: effectiveResults,
       failItems,
       deviceId,
       notes,
@@ -357,7 +370,7 @@ function PostflightDevicePage({ inspectionOnly, missionId, selectedDeviceId, sel
                 key={cat.title}
                 index={index + 1}
                 cat={cat}
-                results={results}
+                results={effectiveResults}
                 handleSetResult={handleSetResult}
               />
             ))}

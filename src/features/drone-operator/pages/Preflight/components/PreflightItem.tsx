@@ -31,8 +31,8 @@ export function preflightGroups(
           'battery_health',
           text('Pin máy bay', 'Aircraft battery'),
           text(
-            'Nhập mức pin từ 0 đến 100%. Pin phải trên 90% và đáp ứng ngưỡng của thiết bị.',
-            'Enter a battery level from 0 to 100%. It must be above 90% and meet the device minimum.',
+            'Nhập mức pin từ 0 đến 100%. Pin phải đáp ứng ngưỡng kiểm tra và ngưỡng của thiết bị.',
+            'Enter a battery level from 0 to 100%. It must meet the configured threshold and device minimum.',
           ),
         ),
         item(

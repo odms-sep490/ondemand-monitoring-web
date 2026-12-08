@@ -215,18 +215,6 @@ export function OrderInfoCard({
           {(order.siteContactName || order.siteContactPhone) && <Field icon="user" label={t.siteContact} value={[order.siteContactName, order.siteContactPhone].filter(Boolean).join(' · ')} />}
           {order.accessNotes && <Field icon="info" label={t.accessNotes} value={order.accessNotes} />}
           {order.monitoringRelationship && <Field icon="shield" label={t.relationship} value={label(order.monitoringRelationship)} />}
-          {order.monitoringAuthorizationDocuments.length > 0 && <Field icon="file" label={t.siteFiles} value={order.monitoringAuthorizationDocuments.map((file) => [file.otherDocumentType, file.documentName || file.fileName].filter(Boolean).join(' · ')).join(', ')} />}
-          {!!order.areaFileNames?.length && <Field icon="file" label={t.areaFiles} value={order.areaFileNames.join(', ')} />}
-        </Section>
-        {(editable || order.description || Boolean(order.attachmentNames?.length)) && (
-          <Section wide icon="file" title={t.description} onSupplement={editable ? () => setEditing('description') : undefined} editor={editing === 'description' ? <OrderSectionEditor section="description" order={order} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onUpdated?.() }} /> : undefined}>
-            {order.description && <Field icon="file" label={t.description} value={<span className="od-desc-text">{order.description}</span>} />}
-            {Boolean(order.attachmentNames?.length) && (
-              <Field icon="file" label={t.attachments} value={order.attachmentNames?.join(', ')} />
-            )}
-          </Section>
-        )}
-        <Section wide icon="shield" title={t.sectionConfirmations}>
           <Field
             icon="shield"
             label={t.authorization}
@@ -237,6 +225,23 @@ export function OrderInfoCard({
               </span>
             ) : t.notConfirmed}
           />
+          {order.monitoringAuthorizationDocuments.length > 0 && <Field icon="file" label={t.siteFiles} value={order.monitoringAuthorizationDocuments.map((file) => [file.otherDocumentType, file.documentName || file.fileName].filter(Boolean).join(' · ')).join(', ')} />}
+          {!!order.areaFileNames?.length && <Field icon="file" label={t.areaFiles} value={order.areaFileNames.join(', ')} />}
+        </Section>
+        {(editable || order.description || Boolean(order.attachmentNames?.length)) && (
+          <Section icon="file" title={t.description} onSupplement={editable ? () => setEditing('description') : undefined} editor={editing === 'description' ? <OrderSectionEditor section="description" order={order} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onUpdated?.() }} /> : undefined}>
+            {order.description && <Field icon="file" label={t.description} value={<span className="od-desc-text">{order.description}</span>} />}
+            {Boolean(order.attachmentNames?.length) && (
+              <Field icon="file" label={t.attachments} value={order.attachmentNames?.join(', ')} />
+            )}
+          </Section>
+        )}
+        <Section
+          // Sits beside the description; takes the whole row when there is none.
+          wide={!(editable || order.description || order.attachmentNames?.length)}
+          icon="shield"
+          title={t.sectionConfirmations}
+        >
           <Field
             icon="check"
             label={t.terms}

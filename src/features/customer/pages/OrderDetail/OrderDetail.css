@@ -1794,3 +1794,39 @@
   justify-content: space-between;
   gap: 4px 12px;
 }
+
+/* Order summary: each column takes the width its content needs, so the schedule stays on one line. */
+@media (min-width: 901px) {
+  .od-order-summary dl {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .od-order-summary-item {
+    flex: 1 0 auto;
+    max-width: 100%;
+  }
+}
+
+/* Description text and the terms card carry their own heading, so they span the whole section. */
+.od-page .od-order-panel .od-info-list .od-field:has(.order-policy-receipt),
+.od-page .od-order-panel .od-info-list .od-field:has(.od-desc-text) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-column: 1 / -1;
+}
+
+.od-page .od-order-panel .od-info-list .od-field:has(.order-policy-receipt) dt,
+.od-page .od-order-panel .od-info-list .od-field:has(.od-desc-text) dt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.od-page .od-order-panel .od-info-list .od-field .od-desc-text {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
