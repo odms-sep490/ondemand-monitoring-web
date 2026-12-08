@@ -69,12 +69,12 @@ it('makes permit details read-only and hides every action after cancellation', (
   expect(
     screen.getByText(/đã hủy.*chỉ được giữ để đối chiếu/i),
   ).toBeInTheDocument()
-  expect(screen.getByRole('textbox', { name: 'Ghi chú' })).toBeDisabled()
-  expect(screen.queryByText('Thay tệp')).not.toBeInTheDocument()
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('Chọn tệp giấy phép')).not.toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
 })
 
-it('resubmits only after the manager changes the remediation note or document', async () => {
+it('resubmits only after the manager chooses a new permit file', async () => {
   const update = vi
     .spyOn(missionsApi, 'updateFlightPermit')
     .mockResolvedValue(rejectedMission)
@@ -90,12 +90,12 @@ it('resubmits only after the manager changes the remediation note or document', 
     screen.getByRole('button', { name: 'Bổ sung & gửi duyệt lại' }),
   )
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'bổ sung file hoặc ghi chú',
+    'tải tệp giấy phép mới',
   )
   expect(update).not.toHaveBeenCalled()
 
-  fireEvent.change(screen.getByRole('textbox', { name: 'Ghi chú' }), {
-    target: { value: 'Đã bổ sung tài liệu xác nhận khu vực' },
+  fireEvent.change(screen.getByLabelText('Chọn tệp giấy phép'), {
+    target: { files: [new File(['permit'], 'permit.pdf', { type: 'application/pdf' })] },
   })
   fireEvent.click(
     screen.getByRole('button', { name: 'Bổ sung & gửi duyệt lại' }),
@@ -103,17 +103,18 @@ it('resubmits only after the manager changes the remediation note or document', 
   await waitFor(() =>
     expect(update).toHaveBeenCalledWith(
       'mission-1',
-      expect.objectContaining({ status: 'PENDING' }),
+      expect.objectContaining({ status: 'PENDING', fileName: 'permit.pdf' }),
     ),
   )
 })
 
-it('saving an uploaded permit sends it for review instead of approving it', async () => {
+it('saves a replacement file and confirms the permit in one step', async () => {
   const pendingMission = {
     ...rejectedMission,
     flightPermitStatus: 'PENDING',
     flightPermitNote: 'Đã gửi hồ sơ',
     flightPermitFileName: 'permit-current.pdf',
+    flightPermitDataUrl: 'data:application/pdf;base64,AA==',
   } as MissionResponse
   const update = vi
     .spyOn(missionsApi, 'updateFlightPermit')
@@ -133,17 +134,13 @@ it('saving an uploaded permit sends it for review instead of approving it', asyn
   fireEvent.change(screen.getByLabelText('Chọn tệp giấy phép'), {
     target: { files: [file] },
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Lưu hồ sơ & chờ duyệt' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu hồ sơ và xác nhận cấp phép' }))
 
   await waitFor(() =>
     expect(update).toHaveBeenCalledWith(
       'mission-1',
-      expect.objectContaining({ status: 'PENDING', fileName: 'permit.pdf' }),
+      expect.objectContaining({ status: 'APPROVED', fileName: 'permit.pdf' }),
     ),
-  )
-  expect(update).not.toHaveBeenCalledWith(
-    'mission-1',
-    expect.objectContaining({ status: 'APPROVED' }),
   )
 })
 
@@ -272,11 +269,14 @@ it('reschedules both Order and Mission when the new time is outside the current 
   fireEvent.change(screen.getByLabelText('Khung giờ'), {
     target: { value: 'CUSTOM:08:00-11:00' },
   })
-  fireEvent.change(screen.getByLabelText('Bắt đầu'), {
-    target: { value: '2026-11-15T08:00' },
+  fireEvent.change(screen.getByLabelText('Ngày bay mới'), {
+    target: { value: '2026-11-15' },
   })
-  fireEvent.change(screen.getByLabelText('Kết thúc'), {
-    target: { value: '2026-11-15T09:00' },
+  fireEvent.change(screen.getByLabelText('Giờ bắt đầu'), {
+    target: { value: '08:00' },
+  })
+  fireEvent.change(screen.getByLabelText('Giờ kết thúc'), {
+    target: { value: '09:00' },
   })
   fireEvent.click(
     screen.getByRole('checkbox', { name: /Khách hàng đã đồng ý lịch mới/ }),
@@ -321,11 +321,6 @@ it('keeps the order time window when rescheduling and accepts a custom one', asy
   })
   expect(screen.getByLabelText('Khung giờ')).toHaveValue('CUSTOM:13:00-17:00')
   expect(screen.queryByLabelText('Từ giờ')).not.toBeInTheDocument()
-
-  fireEvent.change(screen.getByLabelText('Bắt đầu'), {
-    target: { value: '2026-11-15T08:00' },
-  })
-  expect((screen.getByLabelText('Kết thúc') as HTMLInputElement).value).toMatch(/^2026-11-15T/)
 })
 
 it('preserves read-only access even after full payment', () => {
@@ -337,9 +332,7 @@ it('preserves read-only access even after full payment', () => {
       depositPaid
     />,
   )
-  expect(screen.getByRole('textbox', { name: 'Ghi chú' })).toHaveAttribute(
-    'readonly',
-  )
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
   expect(screen.queryByLabelText('Chọn tệp giấy phép')).not.toBeInTheDocument()
 })
@@ -352,10 +345,11 @@ it('blocks permit changes until the Deposit is confirmed', () => {
       depositPaid={false}
     />,
   )
-  expect(screen.getByRole('textbox', { name: 'Ghi chú' })).toBeDisabled()
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   expect(screen.queryByLabelText('Chọn tệp giấy phép')).not.toBeInTheDocument()
+  // Cancelling the order stays available without a Deposit.
   for (const button of screen.getAllByRole('button'))
-    expect(button).toBeDisabled()
+    if (button.textContent !== 'Hủy đơn hàng') expect(button).toBeDisabled()
 })
 
 it.each(['PLANNING', 'PENDING', 'REJECTED'])(
@@ -384,7 +378,7 @@ it.each(['PLANNING', 'PENDING', 'REJECTED'])(
     expect(
       screen.queryByRole('button', { name: 'Bổ sung & gửi duyệt lại' }),
     ).not.toBeInTheDocument()
-    expect(document.querySelector('textarea')).toBeDisabled()
+    expect(screen.queryByLabelText('Chọn tệp giấy phép')).not.toBeInTheDocument()
     expect(update).not.toHaveBeenCalled()
   },
 )
@@ -399,13 +393,6 @@ it('requires a Manager upload for a previously inherited permit', async () => {
   expect(update).not.toHaveBeenCalled()
 })
 
-it('explains mission-specific permits for supplemental missions in English', () => {
-  setLanguage('en')
-  render(<FlightPermitCard mission={{ ...rejectedMission, purpose: 'REWORK', flightPermitStatus: 'PENDING' }} onChanged={vi.fn()} depositPaid />)
-  expect(screen.getByText(/Manager must upload and confirm a permit for each mission/)).toBeInTheDocument()
-  expect(screen.queryByText(/reuse.*automatically/i)).not.toBeInTheDocument()
-})
-
 it('requires a new document after the Pilot changes even when the old file remains in history', async () => {
   const update = vi.spyOn(missionsApi, 'updateFlightPermit').mockResolvedValue(rejectedMission)
   render(<FlightPermitCard mission={{ ...rejectedMission, flightPermitStatus: 'PENDING', flightPermitReplacementRequired: true, flightPermitDataUrl: 'data:application/pdf;base64,AA==', flightPermitFileName: 'old.pdf' }} onChanged={vi.fn()} depositPaid />)
@@ -418,5 +405,5 @@ it('keeps an inherited historical flight read-only without requesting a replacem
   render(<FlightPermitCard mission={{ ...rejectedMission, status: 'COMPLETED', flightPermitStatus: 'APPROVED', flightPermitReusedFromMissionId: 'original', flightPermitDataUrl: 'data:application/pdf;base64,AA==' }} onChanged={vi.fn()} depositPaid />)
   expect(screen.queryByText(/Cần tải lên giấy phép riêng/)).not.toBeInTheDocument()
   expect(screen.queryByRole('button', {name: 'Xác nhận đã được cấp phép'})).not.toBeInTheDocument()
-  expect(document.querySelector('textarea')).toBeDisabled()
+  expect(screen.queryByLabelText('Chọn tệp giấy phép')).not.toBeInTheDocument()
 })

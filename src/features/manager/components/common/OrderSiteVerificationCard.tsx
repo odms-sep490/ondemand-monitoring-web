@@ -158,7 +158,7 @@ export function OrderSiteVerificationCard({
           label: t.location,
           value: order.addressText,
           icon: 'pin',
-          wide: Boolean(order.accessNotes) ? false : true,
+          wide: !order.accessNotes,
         }
       : null,
     order.accessNotes
@@ -167,7 +167,7 @@ export function OrderSiteVerificationCard({
           label: t.accessNotes,
           value: order.accessNotes,
           icon: 'info',
-          wide: Boolean(order.addressText) ? false : true,
+          wide: !order.addressText,
         }
       : null,
   ].filter((item): item is SiteTile => item !== null)

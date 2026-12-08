@@ -155,6 +155,7 @@ export interface Mission {
   deviceAssignments?: Array<{
     deviceId: string
     deviceRole: 'MAIN' | 'BACKUP' | string
+    deviceStatus?: string | null
     status: MissionDeviceAssignmentStatus
     checkupStatus: MissionDeviceCheckStatus
     replacementRequestedAt?: string | null

@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 import { setLanguage } from '../../../../../shared/i18n'
 import { operatorApi } from '../../../api/operatorApi'
@@ -34,7 +34,7 @@ describe('MissionListPage', () => {
     expect(screen.getByText('Retry')).toBeTruthy()
   })
 
-  it('shows the latest backend status and action in the upcoming rail', async () => {
+  it('shows the latest backend status and action in the upcoming tab', async () => {
     vi.spyOn(operatorApi, 'getProfile').mockResolvedValue({
       id: 'staff-1',
       fullName: 'Seed Staff 1',
@@ -62,9 +62,9 @@ describe('MissionListPage', () => {
           permissions: {
             canControlFlight: true,
             canOperatePayload: true,
-            canInspectDevice: true,
-            canMaintainDevice: true,
-            canUploadMedia: true,
+            canInspectDevice: false,
+            canMaintainDevice: false,
+            canUploadMedia: false,
           },
         },
       ],
@@ -72,7 +72,8 @@ describe('MissionListPage', () => {
 
     render(<MissionListPage searchQuery="" />)
 
-    expect(await screen.findByText('Đang kiểm tra trước bay')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('tab', { name: /Sắp/ }))
+    expect(screen.getByText('Đang kiểm tra trước bay')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Kiểm tra trước bay' })).toBeTruthy()
     expect(screen.queryByText('Đã nhận')).toBeNull()
     expect(screen.queryByRole('link', { name: 'Xem kết quả' })).toBeNull()

@@ -125,7 +125,7 @@ it('resumes an 8/11 checklist, saves telemetry and preserves a direct manual cor
   ).toBe('FAILED')
   expect(updatePersistedPreflightItem).toHaveBeenCalledTimes(4)
   expect(screen.getByText(/Đã ghi nhận các mục có dữ liệu telemetry/)).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Lập phiếu bảo trì' }))
+  fireEvent.click(screen.getByRole('button', { name: /Lập phiếu bảo trì/ }))
   expect(await screen.findByRole('dialog')).toBeInTheDocument()
   view.unmount()
   render(
