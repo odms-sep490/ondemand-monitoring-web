@@ -447,7 +447,6 @@ export function MissionUpdatePanel({
                 )}
 
                 <WeatherForecastCard
-                  showOrderLocation={false}
                   customSchedule={rework}
                   onCreated={() => {}}
                   forecastTime={weatherCheckTime}

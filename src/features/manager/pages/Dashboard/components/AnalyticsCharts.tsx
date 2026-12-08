@@ -114,7 +114,7 @@ export function OrderTrendCard({
       completed: point.completed,
       rejected: 'rejected' in point ? point.rejected : 0,
       failed: 'failed' in point ? point.failed : 0,
-      cancelled: 'cancelled' in point ? point.cancelled : 0,
+      cancelled: point.cancelled ?? 0,
       incomplete: point.incomplete ?? 0,
     }),
   )
@@ -219,7 +219,10 @@ export function OrderTrendCard({
                 color: '#F59E0B',
               },
               ...(mission
-                ? [{ key: 'failed', label: vi ? 'Thất bại' : 'Failed', color: '#EF4444' }]
+                ? [
+                    { key: 'failed', label: vi ? 'Thất bại' : 'Failed', color: '#EF4444' },
+                    { key: 'cancelled', label: vi ? 'Đã hủy' : 'Cancelled', color: '#94A3B8' },
+                  ]
                 : [
                     { key: 'rejected', label: vi ? 'Từ chối' : 'Rejected', color: '#EF4444' },
                     { key: 'cancelled', label: vi ? 'Đã hủy' : 'Cancelled', color: '#94A3B8' },

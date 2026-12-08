@@ -2350,6 +2350,20 @@
   }
 }
 
+.odm-weather-location {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.odm-weather-location svg {
+  flex: none;
+  margin-top: 2px;
+}
+
 .odm-or-weather-metric-sub {
   color: var(--or-tx2);
   font-size: 11.5px;
