@@ -145,7 +145,7 @@ it('switching missions clears unsent correction form and never mixes targets', a
   await screen.findByLabelText('Nội dung cần bổ sung: Inspect fence')
   expect(screen.queryByDisplayValue('Local draft')).not.toBeInTheDocument()
 })
-it('staff supplemental links stay in the staff portal', async () => {
+it('does not show a direct supplemental mission link in the request card', async () => {
   vi.spyOn(inspectionCorrectionApi, 'list').mockResolvedValue([
     {
       ...batch,
@@ -155,10 +155,8 @@ it('staff supplemental links stay in the staff portal', async () => {
     },
   ])
   render(<InspectionCorrectionPanel missionId="m1" canRespond />)
-  expect(await screen.findByRole('link', { name: 'MS-I1' })).toHaveAttribute(
-    'href',
-    expect.stringContaining('#portal/staff/'),
-  )
+  await screen.findByText('Inspect fence')
+  expect(screen.queryByRole('link', { name: 'MS-I1' })).not.toBeInTheDocument()
 })
 it('manager opens the shared planning workspace instead of creating from the result panel', async () => {
   vi.spyOn(inspectionCorrectionApi, 'list').mockResolvedValue([batch])
@@ -301,7 +299,7 @@ it('offers creating a replacement for a failed internal Mission while preserving
   expect(
     await screen.findByRole('link', { name: 'Lập kế hoạch bổ sung' }),
   ).toHaveAttribute('href', '#portal/manager/orders/order/inspection/m1/c')
-  expect(screen.getByRole('link', { name: 'MS-FAILED' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'MS-FAILED' })).not.toBeInTheDocument()
 })
 
 it('keeps dossier adjustments out of Manager flight planning', async () => {
