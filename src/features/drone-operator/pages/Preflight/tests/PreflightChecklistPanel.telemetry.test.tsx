@@ -99,8 +99,8 @@ beforeEach(() => {
     },
   )
 })
-it('resumes an 8/11 checklist and counts the three telemetry items immediately, then lets staff change one', async () => {
-  render(
+it('resumes an 8/11 checklist, saves telemetry and preserves a direct manual correction after remount', async () => {
+  const view = render(
     <PreflightChecklistPanel
       missionId="mission"
       deviceId="device"
@@ -112,9 +112,8 @@ it('resumes an 8/11 checklist and counts the three telemetry items immediately, 
   expect(updatePersistedPreflightItem).toHaveBeenCalledTimes(3)
   expect(server.progressPercent).toBe(100)
   const row = screen
-    .getByText('Hệ thống camera')
+    .getByText('Hệ thống camera', { selector: '.preflight-item-row__title' })
     .closest('.preflight-item-row') as HTMLElement
-  fireEvent.click(within(row).getByRole('button', { name: /Sửa/ }))
   fireEvent.click(within(row).getByRole('button', { name: 'Không đạt' }))
   fireEvent.change(within(row).getByRole('textbox'), {
     target: { value: 'Camera bị mờ' },
@@ -128,6 +127,16 @@ it('resumes an 8/11 checklist and counts the three telemetry items immediately, 
   expect(screen.getByText(/Đã ghi nhận các mục có dữ liệu telemetry/)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Lập phiếu bảo trì' }))
   expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  view.unmount()
+  render(
+    <PreflightChecklistPanel missionId="mission" deviceId="device"
+      deviceAssignmentId="assignment" manualOnly />,
+  )
+  expect(await screen.findByText('10/11')).toBeInTheDocument()
+  const restoredRow = screen.getByText('Hệ thống camera', { selector: '.preflight-item-row__title' }).closest('.preflight-item-row') as HTMLElement
+  expect(within(restoredRow).getByRole('button', { name: 'Không đạt' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(restoredRow).queryByRole('button', { name: /Sửa/ })).not.toBeInTheDocument()
+  expect(updatePersistedPreflightItem).toHaveBeenCalledTimes(4)
 })
 it('keeps the saved 8/11 results and manual controls when telemetry cannot be read', async () => {
   vi.mocked(collectPreflightSuggestions).mockResolvedValue({})

@@ -78,7 +78,6 @@ it('allows a confirmed result to be corrected manually', async () => {
       onUpdate={onUpdate}
     />,
   )
-  fireEvent.click(screen.getByRole('button', { name: /Sửa/ }))
   fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '92' } })
   fireEvent.click(screen.getByRole('button', { name: 'Ghi nhận pin' }))
   await waitFor(() =>
@@ -156,4 +155,14 @@ it('does not select either result for a physical inspection without telemetry', 
     'aria-pressed',
     'false',
   )
+})
+
+it('keeps direct decisions unavailable when the workflow is read-only', () => {
+  render(
+    <RuntimePreflightItemRow
+      def={{ key: 'camera_health', code: 'camera_health', label: 'Camera', detail: 'Camera' }}
+      state={{ result: 'ok' }} manual allowEditing={false} updating={false} onUpdate={vi.fn()} />,
+  )
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  expect(screen.getByText('Đạt')).toBeInTheDocument()
 })

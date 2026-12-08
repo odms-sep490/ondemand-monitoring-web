@@ -36,9 +36,7 @@ export function RuntimePreflightItemRow({
   const passed = result === 'ok'
   const checking = state.status === 'CHECKING'
   const dirtyRef = useRef(false)
-  const decided = state.result === 'ok' || state.result === 'fail'
-  const [editing, setEditing] = useState(false)
-  const canEnterResult = manual && allowEditing && (!decided || editing)
+  const canEnterResult = manual && allowEditing
   const [showFailureReason, setShowFailureReason] = useState(false)
   const [failureReason, setFailureReason] = useState('')
   const [batteryPercent, setBatteryPercent] = useState(
@@ -155,7 +153,7 @@ export function RuntimePreflightItemRow({
                     'PASSED',
                     'Người vận hành nhập mức pin thủ công',
                     String(value),
-                  ).then(() => setEditing(false)).catch(() => undefined)
+                  ).catch(() => undefined)
                 }}
               >
                 {updating ? t.itemChecking : t.recordBattery}
@@ -182,7 +180,6 @@ export function RuntimePreflightItemRow({
                   state.measuredValue ?? suggestion?.measuredValue ?? undefined,
                 )
                   .then(() => {
-                    setEditing(false)
                     setShowFailureReason(false)
                   })
                   .catch(() => undefined)
@@ -216,31 +213,9 @@ export function RuntimePreflightItemRow({
                 ? `${resultLabel} · ${state.measuredValue}`
                 : resultLabel}
             </span>
-            {manual && allowEditing && decided ? (
-              <button type="button" className="odm-btn" disabled={updating}
-                aria-label={t.editItemResult(def.label)}
-                onClick={() => setEditing(true)}>
-                {t.editResult}
-              </button>
-            ) : null}
           </div>
         )}
       </div>
-
-      {canEnterResult && editing && decided ? (
-        <button type="button" className="odm-btn" disabled={updating}
-          onClick={() => {
-            dirtyRef.current = false
-            setSelection(null)
-            setEditing(false)
-            setShowFailureReason(false)
-            setFailureReason('')
-            setBatteryPercent(state.measuredValue?.replace('%', '') ?? '')
-            setBatteryError(null)
-          }}>
-          {t.cancelEditResult}
-        </button>
-      ) : null}
 
       {canEnterResult && showFailureReason ? (
         <div className="preflight-item-row__failure">
@@ -263,7 +238,6 @@ export function RuntimePreflightItemRow({
                 state.measuredValue ?? suggestion?.measuredValue ?? undefined,
               )
                 .then(() => {
-                  setEditing(false)
                   setShowFailureReason(false)
                   setFailureReason('')
                 })
