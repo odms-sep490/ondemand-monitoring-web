@@ -135,7 +135,7 @@ export const liveDispatchPageMessages = defineMessages({
     openOrder: 'Xem đơn hàng',
     missionStatuses: {
       CREATED: 'Đã tạo',
-      PENDING_CONFIRMATION: 'Chờ staff & kiểm tra drone',
+      PENDING_CONFIRMATION: 'Chờ xác nhận',
       RESOURCE_ASSIGNING: 'Đang phân công nguồn lực',
       PLANNING: 'Chờ nhân sự nhận nhiệm vụ và kiểm tra thiết bị trước bay',
       READY: 'Sẵn sàng chờ nghiệm thu',
@@ -277,7 +277,7 @@ export const liveDispatchPageMessages = defineMessages({
     openOrder: 'View order',
     missionStatuses: {
       CREATED: 'Created',
-      PENDING_CONFIRMATION: 'Awaiting staff and drone checks',
+      PENDING_CONFIRMATION: 'Awaiting confirmation',
       RESOURCE_ASSIGNING: 'Assigning resources',
       PLANNING: 'Waiting for staff and preflight',
       READY: 'Ready for inspector start',

@@ -16,7 +16,7 @@ export const STATUS_TONE = {
 export const STATUS_LABEL: Record<string, string> = {
   PLANNING: 'Đang chuẩn bị trước bay',
   CREATED: 'Đã tạo Mission',
-  PENDING_CONFIRMATION: 'Chờ staff xác nhận / kiểm tra drone',
+  PENDING_CONFIRMATION: 'Chờ xác nhận',
   READY: 'Sẵn sàng chờ nghiệm thu',
   WAITING_DEPOSIT: 'Chờ xác nhận đặt cọc',
   RESOURCE_ASSIGNING: 'Đang phân công nguồn lực',

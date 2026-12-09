@@ -48,7 +48,7 @@ export const missionListPageMessages = defineMessages({
     accepted: 'Đã nhận',
     statusLabel: {
       PLANNING: 'Đang chuẩn bị trước bay',
-      PENDING_CONFIRMATION: 'Chờ đội bay xác nhận',
+      PENDING_CONFIRMATION: 'Chờ xác nhận',
       READY: 'Sẵn sàng chờ nghiệm thu',
       ACCEPTED: 'Đã nhận',
       SCHEDULED: 'Đang chuẩn bị trước bay',
@@ -126,7 +126,7 @@ export const missionListPageMessages = defineMessages({
     accepted: 'Accepted',
     statusLabel: {
       PLANNING: 'Preparing for preflight',
-      PENDING_CONFIRMATION: 'Awaiting flight crew confirmation',
+      PENDING_CONFIRMATION: 'Awaiting confirmation',
       READY: 'Ready for inspector start',
       ACCEPTED: 'Accepted',
       SCHEDULED: 'Preflight preparation',

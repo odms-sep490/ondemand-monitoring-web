@@ -56,7 +56,7 @@ function statusText(status: string | null | undefined, isEnglish: boolean) {
     PLANNING: { vi: 'Đang lập kế hoạch', en: 'Planning' },
     CREATED: { vi: 'Đã tạo nhiệm vụ', en: 'Created' },
     WAITING_DEPOSIT: { vi: 'Chờ thanh toán cọc', en: 'Awaiting deposit' },
-    PENDING_CONFIRMATION: { vi: 'Chờ staff & kiểm tra drone', en: 'Awaiting staff and drone checks' },
+    PENDING_CONFIRMATION: { vi: 'Chờ xác nhận', en: 'Awaiting confirmation' },
     RESOURCE_ASSIGNING: { vi: 'Đang phân công', en: 'Assigning resources' },
     WAITING_OPERATOR_ACCEPTANCE: { vi: 'Chờ staff nhận việc', en: 'Awaiting staff acceptance' },
     READY: { vi: 'Sẵn sàng nghiệm thu', en: 'Ready for acceptance' },
