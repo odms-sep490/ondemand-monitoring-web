@@ -36,6 +36,7 @@ interface PolicyPreset {
   key: string
   label: string
   summary: string
+  /** Plain-language line telling the manager when to pick this preset. */
   values: Record<string, unknown>
 }
 
@@ -81,37 +82,34 @@ const POLICY_PRESETS: Record<PolicyFamily, PolicyPreset[]> = {
   WORKFORCE: [
     {
       key: 'standard',
-      label: 'Hành chính chuẩn',
-      summary: '8h/ngày · 40h/tuần · nghỉ 10h',
+      label: 'Mức chuẩn',
+      summary: 'Tối đa 8 giờ/ngày, 40 giờ/tuần.',
       values: {
         name: 'Chính sách giờ làm việc chuẩn (8h/ngày)',
         maxDailyHours: 8,
         maxWeeklyHours: 40,
-        minRestHours: 10,
         reason: 'Đảm bảo giới hạn giờ làm việc chuẩn và thời gian nghỉ giữa ca cho nhân sự vận hành.',
       },
     },
     {
       key: 'peak',
-      label: 'Cao điểm vận hành',
-      summary: '10h/ngày · 48h/tuần · nghỉ 8h',
+      label: 'Cho làm nhiều giờ hơn',
+      summary: 'Tối đa 10 giờ/ngày, 48 giờ/tuần.',
       values: {
         name: 'Chính sách giai đoạn cao điểm (10h/ngày)',
         maxDailyHours: 10,
         maxWeeklyHours: 48,
-        minRestHours: 8,
-        reason: 'Mở rộng hạn mức ca bay giai đoạn cao điểm, vẫn đảm bảo nghỉ tối thiểu 8 giờ.',
+        reason: 'Mở rộng hạn mức ca bay giai đoạn cao điểm.',
       },
     },
     {
       key: 'safe',
-      label: 'An toàn cao / Bay đêm',
-      summary: '6h/ngày · 32h/tuần · nghỉ 12h',
+      label: 'Cho làm ít giờ hơn',
+      summary: 'Tối đa 6 giờ/ngày, 32 giờ/tuần.',
       values: {
         name: 'Chính sách giảm tải an toàn (6h/ngày)',
         maxDailyHours: 6,
         maxWeeklyHours: 32,
-        minRestHours: 12,
         reason: 'Giảm tải công việc và tăng thời gian phục hồi cho nhân sự thực hiện nhiệm vụ đặc thù.',
       },
     },
@@ -197,11 +195,6 @@ const RULE_LABELS: Record<
     label: 'Giới hạn tháng',
     format: (v) => `Tối đa ${v} giờ/tháng`,
     color: 'geekblue',
-  },
-  minRestHours: {
-    label: 'Nghỉ tối thiểu',
-    format: (v) => `Nghỉ tối thiểu ${v} giờ`,
-    color: 'cyan',
   },
   maxFlightHours: {
     label: 'Ngưỡng giờ hoạt động',
@@ -393,7 +386,6 @@ export function PoliciesTab({
             ? {
                 maxDailyHours: values.maxDailyHours,
                 maxWeeklyHours: values.maxWeeklyHours,
-                minRestHours: values.minRestHours ?? 8,
                 warningPercent: values.warningPercent ?? 80,
               }
             : {
@@ -582,22 +574,45 @@ export function PoliciesTab({
           }}
         >
           <div style={{ fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 8 }}>
-            Chọn nhanh mẫu gợi ý (tự điền thông số, có thể chỉnh lại):
+            Chọn mẫu nhanh:
           </div>
-          <Space wrap size={[6, 6]}>
-            {POLICY_PRESETS[family].map((preset) => (
-              <Button
-                key={preset.key}
-                size="small"
-                onClick={() => form.setFieldsValue(preset.values)}
-              >
-                <strong>{preset.label}</strong>
-                <span style={{ marginLeft: 4, color: '#64748b', fontSize: 11.5 }}>
-                  ({preset.summary})
-                </span>
-              </Button>
-            ))}
-          </Space>
+          {family === 'WORKFORCE' ? (
+            <div style={{ display: 'grid', gap: 6 }}>
+              {POLICY_PRESETS[family].map((preset) => (
+                <Button
+                  key={preset.key}
+                  onClick={() => form.setFieldsValue(preset.values)}
+                  style={{
+                    height: 'auto',
+                    padding: '6px 12px',
+                    textAlign: 'left',
+                    whiteSpace: 'normal',
+                    display: 'block',
+                  }}
+                >
+                  <strong style={{ display: 'block' }}>{preset.label}</strong>
+                  <span style={{ display: 'block', color: '#334155', fontSize: 12.5 }}>
+                    {preset.summary}
+                  </span>
+                </Button>
+              ))}
+            </div>
+          ) : (
+            <Space wrap size={[6, 6]}>
+              {POLICY_PRESETS[family].map((preset) => (
+                <Button
+                  key={preset.key}
+                  size="small"
+                  onClick={() => form.setFieldsValue(preset.values)}
+                >
+                  <strong>{preset.label}</strong>
+                  <span style={{ marginLeft: 4, color: '#64748b', fontSize: 11.5 }}>
+                    ({preset.summary})
+                  </span>
+                </Button>
+              ))}
+            </Space>
+          )}
         </div>
 
         <Form form={form} layout="vertical">
@@ -861,26 +876,6 @@ export function PoliciesTab({
                   placeholder="VD: 40"
                   style={{ width: '100%' }}
                 />
-              </Form.Item>
-              <Form.Item
-                name="minRestHours"
-                label="Thời gian nghỉ tối thiểu (giờ)"
-                initialValue={8}
-                extra={
-                  <Space wrap size={[4, 4]} style={{ marginTop: 6 }}>
-                    {[8, 10, 12].map((v) => (
-                      <Tag
-                        key={v}
-                        style={{ cursor: 'pointer', margin: 0 }}
-                        onClick={() => form.setFieldValue('minRestHours', v)}
-                      >
-                        {v} giờ
-                      </Tag>
-                    ))}
-                  </Space>
-                }
-              >
-                <InputNumber min={0} style={{ width: '100%' }} />
               </Form.Item>
             </>
           )}

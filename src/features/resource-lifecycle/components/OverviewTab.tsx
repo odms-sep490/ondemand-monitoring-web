@@ -1,10 +1,8 @@
 import { Card, Skeleton } from 'antd'
 import {
-  Area,
   CartesianGrid,
   Cell,
   ComposedChart,
-  Legend,
   Line,
   Pie,
   PieChart,
@@ -54,8 +52,6 @@ type DronePoint = {
   fullName: string
   lifetimeHours: number
   lifetimeSeconds: number
-  sinceMaintenanceHours: number
-  sinceMaintenanceSeconds: number
   cycles: number
 }
 
@@ -72,18 +68,8 @@ function DroneHoursTooltip({
     <div className="rl-tooltip">
       <div className="rl-tooltip-title">{d.fullName}</div>
       <div className="rl-tooltip-row">
-        <span>Tổng giờ tích lũy</span>
-        <strong>{d.lifetimeHours} giờ</strong>
-      </div>
-      <div className="rl-tooltip-row">
         <span>Thời gian đã hoạt động</span>
         <strong>{formatHMS(d.lifetimeSeconds)}</strong>
-      </div>
-      <div className="rl-tooltip-row">
-        <span>Từ lần bảo trì gần nhất</span>
-        <strong>
-          {d.sinceMaintenanceHours} giờ ({formatHMS(d.sinceMaintenanceSeconds)})
-        </strong>
       </div>
     </div>
   )
@@ -135,8 +121,6 @@ export function OverviewTab({
     fullName: d.deviceName || `Drone ${idx + 1}`,
     lifetimeHours: toHours(d.lifetimeActualSeconds),
     lifetimeSeconds: d.lifetimeActualSeconds ?? 0,
-    sinceMaintenanceHours: toHours(d.sinceMaintenanceSeconds),
-    sinceMaintenanceSeconds: d.sinceMaintenanceSeconds ?? 0,
     cycles: d.sinceMaintenanceCycles,
   }))
 
@@ -233,18 +217,6 @@ export function OverviewTab({
                 data={droneHoursData}
                 margin={{ top: 14, right: 16, left: 0, bottom: 20 }}
               >
-                <defs>
-                  <linearGradient
-                    id="rlLifetimeGrad"
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop offset="5%" stopColor="#2563eb" stopOpacity={0.34} />
-                    <stop offset="95%" stopColor="#2563eb" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
                 <CartesianGrid
                   strokeDasharray="3 3"
                   stroke="#e2e8f0"
@@ -267,26 +239,9 @@ export function OverviewTab({
                   tickLine={false}
                 />
                 <Tooltip content={<DroneHoursTooltip />} />
-                <Legend
-                  verticalAlign="top"
-                  height={28}
-                  formatter={(value) =>
-                    value === 'lifetimeHours'
-                      ? 'Tổng giờ tích lũy'
-                      : 'Từ lần bảo trì gần nhất'
-                  }
-                />
-                <Area
-                  type="monotone"
-                  dataKey="lifetimeHours"
-                  stroke="#2563eb"
-                  strokeWidth={2.4}
-                  fill="url(#rlLifetimeGrad)"
-                  activeDot={{ r: 5, fill: '#2563eb', stroke: '#fff', strokeWidth: 2 }}
-                />
                 <Line
                   type="monotone"
-                  dataKey="sinceMaintenanceHours"
+                  dataKey="lifetimeHours"
                   stroke="#0d9488"
                   strokeWidth={2.4}
                   dot={{ r: 4, fill: '#ffffff', stroke: '#0d9488', strokeWidth: 2 }}

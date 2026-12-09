@@ -66,7 +66,6 @@ export interface StaffWorkloadResponse {
   monthlyEstimatedSeconds: number
   yearlyActualSeconds?: number
   yearlyEstimatedSeconds?: number
-  restSecondsBeforeNextMission: number | null
   workloadStatus: string
   maxUtilizationPercent: number | null
   blocked: boolean
@@ -74,48 +73,6 @@ export interface StaffWorkloadResponse {
   activePolicyName: string | null
   blockingReasons: string[]
   warningReasons: string[]
-}
-
-export interface UsageRequest {
-  resourceId: string
-  resourceKind: 'DEVICE' | 'STAFF'
-  missionId?: string | null
-  assignmentId?: string | null
-  role?: string | null
-  startedAt: string
-  endedAt: string
-  seconds: number
-  cycles?: number | null
-  distanceM?: number | null
-  idempotencyKey: string
-  reason: string
-  evidenceReference: string
-  supersedes?: string | null
-}
-
-export interface UsageResponse {
-  id: string
-  resourceId: string
-  resourceKind: 'DEVICE' | 'STAFF'
-  missionId: string | null
-  assignmentId: string | null
-  role: string | null
-  startedAt: string
-  endedAt: string
-  actualSeconds: number
-  estimatedSeconds: number
-  cycles: number | null
-  distanceM: number | null
-  source: UsageSource
-  status: 'PENDING' | 'VERIFIED' | 'SUPERSEDED'
-  evidenceReference: string | null
-  reason: string
-  idempotencyKey: string
-  createdBy: string
-  createdAt: string
-  verifiedBy: string | null
-  verifiedAt: string | null
-  supersedes: string | null
 }
 
 export interface PolicyRequest {
@@ -167,89 +124,6 @@ export interface PolicyImpactPreview {
   newlyBlockedCount: number
   newlyWarningCount: number
   impactedResources: ImpactedResource[]
-}
-
-export interface MaintenanceCycleResponse {
-  id: string
-  deviceId: string
-  deviceName: string
-  policyId: string
-  policyName: string
-  cycle: number
-  ticketId: string | null
-  ticketCode: string | null
-  ticketStatus: string | null
-  detectedAt: string
-  workNotes: string | null
-  evidenceReference: string | null
-  completedBy: string | null
-  submittedAt: string | null
-  inspectionPassed: boolean | null
-  inspectedBy: string | null
-  inspectedAt: string | null
-  checkpointAt: string | null
-  checkpointSeconds: number | null
-  checkpointCycles: number | null
-}
-
-export interface AlertResponse {
-  id: string
-  resourceId: string
-  missionId: string | null
-  type: string
-  severity: string
-  description: string
-  status: 'OPEN' | 'ACKNOWLEDGED' | 'RESOLVED'
-  detectedAt: string
-  acknowledgedBy: string | null
-  resolvedBy: string | null
-  resolutionNote: string | null
-  updatedAt: string
-}
-
-export interface ScheduleForecastItem {
-  deviceId: string
-  deviceName: string
-  currentSinceMaintenanceSeconds: number | null
-  scheduledProjectedSeconds: number
-  remainingSecondsAfterSchedule: number | null
-  projectedBreach: boolean
-  forecastBasis: string
-}
-
-export interface AuditLogResponse {
-  id: string
-  actorId: string
-  action: string
-  entityId: string
-  beforeJson: Record<string, unknown>
-  afterJson: Record<string, unknown>
-  reason: string
-  createdAt: string
-}
-
-export interface ScoredCandidate {
-  resourceId: string
-  resourceKind: string
-  displayName: string
-  eligible: boolean
-  totalScore: number | null
-  scoreBreakdown: Record<string, number>
-  missingDataFlags: string[]
-  blockingReasons: string[]
-  warningReasons: string[]
-}
-
-export interface RecommendationResponse {
-  evaluationId: string
-  missionId: string
-  algorithmVersion: string
-  componentType: string
-  elapsedMs: number
-  aiExplanation: string
-  aiExplanationAvailable: boolean
-  devices: ScoredCandidate[]
-  staff: ScoredCandidate[]
 }
 
 export interface StaffDeclineResponse {

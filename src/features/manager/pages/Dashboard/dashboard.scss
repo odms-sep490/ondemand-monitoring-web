@@ -4010,3 +4010,18 @@
     color: var(--stage-fg);
   }
 }
+
+/* Tracked missions beside the action list: the card is stretched to the row height, so let the
+   list fill it instead of stopping at 332px and leaving an empty band under clipped cards. */
+@container manager-dashboard (min-width: 851px) {
+  :root .mgr-layout .mgr-dash .mgr-group-grid > .mgr-mission-compact-card > .ant-card-body {
+    overflow: hidden;
+  }
+
+  :root .mgr-layout .mgr-dash .mgr-group-grid > .mgr-mission-compact-card .mgr-scroll-list {
+    flex: 1 1 0;
+    min-height: 280px;
+    max-height: none;
+    padding-block: 2px 4px;
+  }
+}

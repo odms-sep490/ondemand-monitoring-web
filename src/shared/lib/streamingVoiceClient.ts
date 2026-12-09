@@ -9,7 +9,7 @@
  * - Continuous microphone capture with echoCancellation + noiseSuppression + autoGainControl
  * - Binary PCM16 transport (20ms frames, zero Base64 / WebM decode overhead)
  * - Real-time partial transcripts + immediate VAD-triggered finalization
- * - True audio-driven barge-in while SPEAKING (speech onset -> VAD -> cancel signal -> stop audio)
+ * - Pause recognition during playback to prevent speaker echo from interrupting speech
  * - Automatic WebSocket reconnect with exponential backoff & duplicate transcript prevention
  */
 
@@ -54,10 +54,7 @@ export class MimiStreamingVoiceClient {
   private closedByUser = false
   private reconnectAttempt = 0
   private lastDeliveredUtteranceId = ''
-  private speechFramesDuringTts = 0
-  // Loud and long enough to be the customer, not MiMi's voice leaking from the speakers.
-  private readonly bargeInRmsThreshold = 0.06
-  private readonly bargeInFrames = 8
+  private resumeMicAt = 0
 
   private readonly wsUrl: string
   private readonly callbacks: StreamingVoiceCallbacks
@@ -80,7 +77,7 @@ export class MimiStreamingVoiceClient {
 
   setTtsPlaying(playing: boolean): void {
     this.ttsPlaying = playing
-    this.speechFramesDuringTts = 0
+    this.resumeMicAt = playing ? 0 : performance.now() + 250
     if (playing) {
       this.setState('SPEAKING')
     } else if (this.state === 'SPEAKING') {
@@ -129,6 +126,7 @@ export class MimiStreamingVoiceClient {
         if (typeof evt.data !== 'string') return
         try {
           const msg = JSON.parse(evt.data) as Record<string, unknown>
+          if (msg.type !== 'ready' && (this.ttsPlaying || performance.now() < this.resumeMicAt)) return
           if (msg.type === 'ready') {
             this.callbacks.onReady?.({
               model: String(msg.model ?? 'PhoWhisper-small'),
@@ -202,20 +200,7 @@ export class MimiStreamingVoiceClient {
     this.workletNode.port.onmessage = (evt: MessageEvent<{ pcm16: ArrayBuffer; rms: number }>) => {
       const { pcm16, rms } = evt.data
       this.callbacks.onRmsLevel?.(rms)
-      // Local barge-in: 8 consecutive loud 20 ms frames (160 ms).
-      if (this.ttsPlaying) {
-        if (rms >= this.bargeInRmsThreshold) {
-          this.speechFramesDuringTts += 1
-          if (this.speechFramesDuringTts >= this.bargeInFrames) {
-            this.speechFramesDuringTts = 0
-            this.ttsPlaying = false
-            this.setState('INTERRUPTED')
-            this.callbacks.onBargeInDetected(performance.now())
-          }
-        } else {
-          this.speechFramesDuringTts = 0
-        }
-      }
+      if (this.ttsPlaying || performance.now() < this.resumeMicAt) return
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(pcm16)
       }
