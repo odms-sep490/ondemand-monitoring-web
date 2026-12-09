@@ -373,8 +373,8 @@ it('translates English backend schedule errors to Vietnamese when loading device
   )
 })
 
-it('translates plain Error schedule messages from recommendations API to Vietnamese', async () => {
-  vi.spyOn(missionsApi, 'generateRecommendations').mockRejectedValue(
+it('translates plain Error schedule messages from AI resource estimate API to Vietnamese', async () => {
+  vi.spyOn(missionsApi, 'estimateResources').mockRejectedValue(
     new Error('Mission schedule is required for availability'),
   )
   renderMissionCard(mission)
@@ -383,4 +383,114 @@ it('translates plain Error schedule messages from recommendations API to Vietnam
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Vui lòng cập nhật lịch bay (giờ bắt đầu và kết thúc) trước khi phân công nhân sự hoặc thiết bị.',
   )
+})
+
+it('renders AI device and staff estimate, daily fulfillment ratios, combinations, and dismisses cleanly', async () => {
+  vi.spyOn(missionsApi, 'estimateResources').mockResolvedValue({
+    devicesByType: [
+      { deviceTypeCode: 'RGB_DRONE', quantity: 1 },
+      { deviceTypeCode: 'THERMAL_DRONE', quantity: 2 },
+    ],
+    reason: 'Chạy song song 1 RGB_DRONE và 2 THERMAL_DRONE cho 2 checklist.',
+    staffRequirement: {
+      requiredPilotStaff: 3,
+      requiredSupportStaff: 3,
+      requiredTotalStaff: 6,
+    },
+    dateFrom: '2026-12-11',
+    dateTo: '2026-12-12',
+    startTime: '08:00:00',
+    endTime: '11:00:00',
+    dailyAvailability: [
+      {
+        date: '2026-12-11',
+        requiredTotalDevices: 3,
+        matchedTotalDevices: 3,
+        fulfillmentRatio: 1,
+        fullySatisfied: true,
+        byDeviceType: [
+          { deviceTypeCode: 'RGB_DRONE', requiredQuantity: 1, matchedQuantity: 1, shortageQuantity: 0, fulfillmentRatio: 1 },
+          { deviceTypeCode: 'THERMAL_DRONE', requiredQuantity: 2, matchedQuantity: 2, shortageQuantity: 0, fulfillmentRatio: 1 },
+        ],
+        availableCombinations: [
+          { deviceTypeCodes: ['RGB_DRONE', 'THERMAL_DRONE'], availableCount: 2 },
+          { deviceTypeCodes: ['THERMAL_DRONE'], availableCount: 1 },
+        ],
+        staff: {
+          requiredPilotStaff: 3,
+          requiredSupportStaff: 3,
+          requiredTotalStaff: 6,
+          availableStaffCount: 9,
+          matchedStaffCount: 6,
+          shortageStaffCount: 0,
+          fulfillmentRatio: 1,
+          fullySatisfied: true,
+        },
+        overallFullySatisfied: true,
+      },
+      {
+        date: '2026-12-12',
+        requiredTotalDevices: 3,
+        matchedTotalDevices: 2,
+        fulfillmentRatio: 0.6667,
+        fullySatisfied: false,
+        byDeviceType: [
+          { deviceTypeCode: 'RGB_DRONE', requiredQuantity: 1, matchedQuantity: 1, shortageQuantity: 0, fulfillmentRatio: 1 },
+          { deviceTypeCode: 'THERMAL_DRONE', requiredQuantity: 2, matchedQuantity: 1, shortageQuantity: 1, fulfillmentRatio: 0.5 },
+        ],
+        availableCombinations: [
+          { deviceTypeCodes: ['RGB_DRONE', 'THERMAL_DRONE'], availableCount: 2 },
+        ],
+        staff: {
+          requiredPilotStaff: 3,
+          requiredSupportStaff: 3,
+          requiredTotalStaff: 6,
+          availableStaffCount: 4,
+          matchedStaffCount: 4,
+          shortageStaffCount: 2,
+          fulfillmentRatio: 0.6667,
+          fullySatisfied: false,
+        },
+        overallFullySatisfied: false,
+      },
+    ],
+  })
+  renderMissionCard(mission)
+
+  fireEvent.click(screen.getByRole('button', { name: /Gợi ý lịch & nguồn lực/ }))
+
+  expect(await screen.findByText('AI đề xuất 3 thiết bị (chạy song song)')).toBeInTheDocument()
+  expect(screen.getByText('Nhân sự cần: 6 người (3 phi công + 3 vai trò hỗ trợ)')).toBeInTheDocument()
+  expect(screen.getByText('Chạy song song 1 RGB_DRONE và 2 THERMAL_DRONE cho 2 checklist.')).toBeInTheDocument()
+  expect(screen.getByText('1/2 ngày đủ nguồn lực')).toBeInTheDocument()
+
+  // Auto-selects the best day (2026-12-11, 100% devices & staff) and shows its detail & combinations directly
+  expect(screen.getByText('Đáp ứng 3/3 thiết bị (100%)')).toBeInTheDocument()
+  expect(screen.getByText('Đáp ứng 6/6 nhân sự (100%)')).toBeInTheDocument()
+  expect(screen.getByText('Rảnh 9 nhân sự · Cần 3 phi công + 3 hỗ trợ')).toBeInTheDocument()
+  expect(screen.getByText('Tổ hợp thiết bị rảnh (2)')).toBeInTheDocument()
+  expect(screen.getByText('RGB_DRONE + THERMAL_DRONE')).toBeInTheDocument()
+  expect(screen.queryByText('Đáp ứng 2/3 thiết bị (67%)')).toBeNull()
+
+  // Filter to shortage days switches the detail card to 2026-12-12
+  fireEvent.click(screen.getByRole('button', { name: 'Thiếu (1)' }))
+  expect(screen.getByText('Đáp ứng 2/3 thiết bị (67%)')).toBeInTheDocument()
+  expect(screen.getByText('Đáp ứng 4/6 nhân sự (67%)')).toBeInTheDocument()
+  expect(screen.getByText('Rảnh 4 nhân sự · Cần 3 phi công + 3 hỗ trợ')).toBeInTheDocument()
+  expect(screen.getByText('Thiếu 2')).toBeInTheDocument()
+  expect(screen.getByText('Tổ hợp thiết bị rảnh (1)')).toBeInTheDocument()
+
+  // Switch back to all days and navigate between day tiles
+  fireEvent.click(screen.getByRole('button', { name: 'Tất cả (2)' }))
+  const dayOptions = screen.getAllByRole('option')
+  expect(dayOptions).toHaveLength(2)
+  fireEvent.click(dayOptions[1])
+  expect(screen.getByText('Đáp ứng 2/3 thiết bị (67%)')).toBeInTheDocument()
+  expect(screen.getByText('Đáp ứng 4/6 nhân sự (67%)')).toBeInTheDocument()
+  fireEvent.click(dayOptions[0])
+  expect(screen.getByText('Đáp ứng 3/3 thiết bị (100%)')).toBeInTheDocument()
+  expect(screen.getByText('Đáp ứng 6/6 nhân sự (100%)')).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Đóng gợi ý' }))
+  expect(screen.queryByText('AI đề xuất 3 thiết bị (chạy song song)')).toBeNull()
 })

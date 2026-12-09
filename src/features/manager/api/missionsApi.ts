@@ -12,7 +12,6 @@ import type {
   Mission,
   MissionCalendarItem,
   MissionResponse,
-  MissionRecommendationsResponse,
   MissionResultResponse,
   PatchScheduleRequest,
   PreferredTimeOption,
@@ -151,15 +150,6 @@ export const missionsApi = {
   estimateResources(missionId: string): Promise<AiResourceEstimateResponse> {
     return apiRequest<AiResourceEstimateResponse>(
       `/api/manager/missions/${encodeURIComponent(missionId)}/ai/resource-estimate`,
-      { method: 'POST' },
-    )
-  },
-
-  generateRecommendations(
-    missionId: string,
-  ): Promise<MissionRecommendationsResponse> {
-    return apiRequest<MissionRecommendationsResponse>(
-      `/api/missions/${encodeURIComponent(missionId)}/recommendations`,
       { method: 'POST' },
     )
   },
