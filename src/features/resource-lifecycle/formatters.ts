@@ -35,6 +35,7 @@ const REASON_VI: Record<string, string> = {
   MONTHLY_WORKLOAD_LIMIT_EXCEEDED: 'Vượt giới hạn giờ làm trong tháng',
   MONTHLY_WORKLOAD_NEAR_LIMIT: 'Gần chạm ngưỡng giờ làm trong tháng',
   DEVICE_IN_MAINTENANCE: 'Thiết bị đang bảo trì',
+  VERIFIED_USAGE_OR_POLICY_MISSING: 'Chưa có giờ bay để tính bảo trì',
   DEVICE_NOT_FOUND: 'Không tìm thấy thiết bị',
   STAFF_NOT_FOUND: 'Không tìm thấy nhân sự',
   PROJECTED_MISSION_EXCEEDS_REMAINING_MAINTENANCE_BUDGET:
@@ -46,6 +47,24 @@ const REASON_VI: Record<string, string> = {
   CONFLICTING_TELEMETRY: 'Dữ liệu telemetry xung đột',
 }
 
+const DEVICE_STATUS_VI: Record<string, string> = {
+  MAINTENANCE: 'Drone đang bảo trì',
+  OUT_OF_SERVICE: 'Drone đã ngừng dùng',
+  OFFLINE: 'Drone mất kết nối',
+  RESERVED: 'Drone đã được đặt trước',
+  PREFLIGHT: 'Drone đang kiểm tra trước bay',
+  IN_MISSION: 'Drone đang bay',
+  ACTIVE_MISSION: 'Drone đang bay',
+  RETURNING: 'Drone đang trở về',
+  CHARGING: 'Drone đang sạc',
+  IDLE_CHARGING: 'Drone đang sạc',
+}
+
 export function reasonVi(reason: string): string {
-  return REASON_VI[reason] ?? reason
+  if (REASON_VI[reason]) return REASON_VI[reason]
+  if (reason.startsWith('DEVICE_STATUS_')) {
+    const status = reason.slice('DEVICE_STATUS_'.length)
+    return DEVICE_STATUS_VI[status] ?? 'Drone chưa sẵn sàng'
+  }
+  return reason
 }
