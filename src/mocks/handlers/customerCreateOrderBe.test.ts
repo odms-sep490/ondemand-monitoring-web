@@ -41,15 +41,6 @@ describe('reference lists', () => {
   })
 })
 
-describe('/api/zones', () => {
-  it('returns a monitoring zone and a restricted zone with closed rings', async () => {
-    const { payload } = await call('GET', '/api/zones')
-    expect(payload.data.map((z: any) => z.restricted)).toEqual([false, true])
-    const ring = payload.data[0].coordinates
-    expect(ring[0]).toEqual(ring[ring.length - 1])
-  })
-})
-
 describe('POST /api/orders (BE shape)', () => {
   const valid = {
     title: 'Đơn thử',

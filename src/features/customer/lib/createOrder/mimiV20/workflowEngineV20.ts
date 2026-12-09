@@ -1145,7 +1145,7 @@ export function runMimiV20Turn(params: {
     const resolveSingleDate = (text: string, normText: string): string | null => {
       const isoM = text.match(/(\d{4})-(\d{2})-(\d{2})/)
       if (isoM) return `${isoM[1]}-${isoM[2]}-${isoM[3]}`
-      const dmyM = text.match(/(\d{1,2})\s*[/\-]\s*(\d{1,2})(?:\s*[/\-]\s*(\d{4}))?/)
+      const dmyM = text.match(/(\d{1,2})\s*[/-]\s*(\d{1,2})(?:\s*[/-]\s*(\d{4}))?/)
       if (dmyM) {
         const yr = dmyM[3] ? Number(dmyM[3]) : baseY || today.getFullYear()
         return `${yr}-${pad2(Number(dmyM[2]))}-${pad2(Number(dmyM[1]))}`

@@ -85,35 +85,3 @@ describe('PUT /api/admin/config/weights', () => {
     expect(payload.code).toBe('WEIGHT_SUM_ERROR')
   })
 })
-
-describe('GET /api/admin/config/no-fly-zones', () => {
-  it('returns no-fly zones', async () => {
-    const { status, payload } = await call('GET', '/api/admin/config/no-fly-zones')
-    expect(status).toBe(200)
-    expect(Array.isArray(payload.data.items)).toBe(true)
-    expect(payload.data.items.length).toBe(4)
-  })
-})
-
-describe('POST /api/admin/config/no-fly-zones', () => {
-  it('creates a new zone', async () => {
-    const { status, payload } = await call('POST', '/api/admin/config/no-fly-zones', {
-      name: 'Test Zone',
-      source: 'Test',
-      zoneType: 'TEMPORARY',
-      lat: 10.0,
-      lon: 106.0,
-      radiusM: 200,
-      maxAltitudeM: 50,
-      effectiveFrom: '2026-10-01',
-    })
-    expect(status).toBe(200)
-    expect(payload.data.name).toBe('Test Zone')
-    expect(payload.data.isActive).toBe(true)
-  })
-
-  it('returns 400 when name missing', async () => {
-    const { status } = await call('POST', '/api/admin/config/no-fly-zones', { zoneType: 'TEMPORARY' })
-    expect(status).toBe(400)
-  })
-})

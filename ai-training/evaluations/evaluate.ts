@@ -14,7 +14,6 @@ import {
   executeFormActions,
   parseUtterance,
   replyFromResults,
-  type AgentAction,
 } from '../../src/features/customer/lib/createOrder/orderActionAgent'
 import {
   makeInitialDraft,

@@ -2,12 +2,19 @@ import { useCallback, useEffect, useState } from 'react'
 import { Alert, Button, Card, Table, Tag } from 'antd'
 import { resourceLifecycleApi } from '../api'
 import type {
+  DeviceReplacementRequestResponse,
   FailedDeviceCheckResponse,
   ResourceIssuesResponse,
   StaffDeclineResponse,
 } from '../types'
 
 const PAGINATION = { pageSize: 5, hideOnSinglePage: true, size: 'small' } as const
+
+const REPLACEMENT_STATE = {
+  PENDING: { label: 'Chờ đổi', color: 'gold' },
+  REPLACED: { label: 'Đã đổi', color: 'green' },
+  CLOSED: { label: 'Đã đóng', color: 'default' },
+} as const
 
 function formatTime(value: string | null): string {
   return value
@@ -60,7 +67,7 @@ export function ResourceIssuesPanel() {
       <Alert
         type="error"
         showIcon
-        message="Không tải được danh sách từ chối và kiểm tra không đạt."
+        message="Không tải được danh sách theo dõi nhân sự và thiết bị."
         action={
           <Button size="small" onClick={() => void load()}>
             Thử lại
@@ -72,7 +79,8 @@ export function ResourceIssuesPanel() {
 
   const declines = data?.staffDeclines ?? []
   const checks = data?.failedDeviceChecks ?? []
-  const droneName = (row: FailedDeviceCheckResponse) =>
+  const replacements = data?.deviceReplacementRequests ?? []
+  const droneName = (row: { deviceName: string | null }) =>
     row.deviceName ?? 'Không rõ drone'
 
   return (
@@ -132,6 +140,54 @@ export function ResourceIssuesPanel() {
                 `${row.failedChecks}/${row.totalChecks}`,
             },
             { title: 'Thời gian', render: (_, row) => formatTime(row.checkedAt) },
+          ]}
+        />
+      </Card>
+
+      <Card
+        className="rl-chart-card"
+        style={{ gridColumn: '1 / -1' }}
+        title={`Yêu cầu đổi thiết bị (${replacements.length})`}
+      >
+        <Tally names={replacements.map(droneName)} />
+        <Table<DeviceReplacementRequestResponse>
+          size="small"
+          rowKey="assignmentId"
+          loading={!data}
+          dataSource={replacements}
+          pagination={PAGINATION}
+          scroll={{ x: 'max-content' }}
+          locale={{ emptyText: 'Chưa có yêu cầu đổi thiết bị' }}
+          columns={[
+            { title: 'Thiết bị', render: (_, row) => droneName(row) },
+            {
+              title: 'Nhiệm vụ',
+              render: (_, row) => row.missionCode ?? '—',
+            },
+            {
+              title: 'Người yêu cầu',
+              render: (_, row) => row.requestedByName ?? '—',
+            },
+            {
+              title: 'Lý do',
+              render: (_, row) => (
+                <div style={{ maxWidth: 360, whiteSpace: 'normal' }}>
+                  {row.reason || '—'}
+                </div>
+              ),
+            },
+            {
+              title: 'Trạng thái',
+              render: (_, row) => (
+                <>
+                  <Tag color={REPLACEMENT_STATE[row.state].color}>
+                    {REPLACEMENT_STATE[row.state].label}
+                  </Tag>
+                  {row.replacementDeviceName && `→ ${row.replacementDeviceName}`}
+                </>
+              ),
+            },
+            { title: 'Thời gian', render: (_, row) => formatTime(row.requestedAt) },
           ]}
         />
       </Card>

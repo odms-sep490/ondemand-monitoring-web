@@ -12,7 +12,6 @@ import {
   deliverableSummary,
   addOnItems,
   dateOnly,
-  dateTime,
 } from './requestDetailHelpers'
 import { FactSection } from './FactSection'
 import { OrderAttachmentsCard } from './OrderAttachmentsCard'
@@ -150,20 +149,12 @@ export function OrderCustomerRequestDetails({
     },
   ]
 
-  const termsFacts: DetailItem[] = [
-    {
-      label: m.submittedAt,
-      value: dateTime(order.submittedAt),
-    },
-  ]
-
   const hasDetails =
     visibleItems([
       ...scopeFacts,
       ...siteFacts,
       ...permitFacts,
       ...resultFacts,
-      ...termsFacts,
     ]).length > 0 ||
     (order.deliverables != null && order.deliverables.length > 0) ||
     (order.mediaRequirements != null && order.mediaRequirements.length > 0)
@@ -214,7 +205,7 @@ export function OrderCustomerRequestDetails({
           <FactSection
             title={m.termsSection}
             icon="check"
-            items={termsFacts}
+            items={[]}
           >
             <OrderTermsLink receipt={order.policyAcceptance} acceptedAt={order.termsAcceptedAt} />
           </FactSection>

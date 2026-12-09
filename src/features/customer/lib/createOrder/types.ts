@@ -20,37 +20,6 @@ export type ReadinessScore = {
   notes: string[]
 }
 
-export type SimulationMapMeta = {
-  image?: string
-  imageVersion?: string
-  minX: number
-  maxX: number
-  minY: number
-  maxY: number
-  imageBounds?: { minX: number; maxX: number; minY: number; maxY: number }
-  width?: number
-  height?: number
-}
-
-/** Raw zone item as returned by `GET /api/zones` (all fields optional). */
-export type ZonePayload = {
-  id?: string
-  code?: string
-  name?: string
-  zoneType?: string
-  restricted?: boolean
-  coordinates?: number[][]
-}
-
-export type SimulationZone = {
-  id: string
-  code: string
-  name: string
-  zoneType: string
-  restricted: boolean
-  coordinates: [number, number][]
-}
-
 /** Flight purpose per Decree 288/2025/ND-CP, Article 4.3 — only the classes this service sells. */
 export const FLIGHT_PURPOSES = [
   'SURVEY_MONITORING',

@@ -82,8 +82,7 @@ function main() {
     })
 
     let actualTools: string[] = []
-    let finalServiceId = form.serviceId
-    let semanticPassed = false
+    let semanticPassed: boolean
 
     if (item.isConsultation) {
       actualTools = v9.actions.map((a) => a.type)
@@ -111,7 +110,7 @@ function main() {
           reopenSection: () => {},
         },
       })
-      finalServiceId = exec.form.serviceId
+      const finalServiceId = exec.form.serviceId
       const toolsOk = item.expectedTools.every((t) => actualTools.includes(t))
       const svcOk = !item.expectedServiceId || finalServiceId === item.expectedServiceId
       semanticPassed = toolsOk && svcOk

@@ -456,8 +456,6 @@ export function OrderConversation(p: Props) {
       const normalizedKey = chunkText.trim()
       const cached = speechBlobCache.get(normalizedKey)
       if (cached) return cached
-      // Primary TTS: ElevenLabs MiMi Streaming TTS via backend proxy (never exposes API key).
-      // Does NOT silently fall back to browser TTS on failure — surfaces actual provider error.
       const blob = await apiRequest<Blob>(
         `/api/customer/order-conversations/${activeSessionId}/speech`,
         {
@@ -465,11 +463,11 @@ export function OrderConversation(p: Props) {
           body: { text: normalizedKey },
           responseType: 'blob',
           signal: controller.signal,
-          timeoutMs: 25_000,
+          timeoutMs: 95_000,
         },
       )
       if (!blob || blob.size < 128) {
-        throw new Error('ElevenLabs: Không nhận được dữ liệu âm thanh hợp lệ.')
+        throw new Error('Không nhận được âm thanh hợp lệ từ MiMi.')
       }
       rememberSpeechBlob(normalizedKey, blob)
       return blob

@@ -80,7 +80,7 @@ for (const [category, target] of BUCKET_TARGETS) {
     const svc = SERVICES[i % SERVICES.length]
     const forbidden = WORKFLOW_STEPS_V20.filter((s) => s.stepIndex !== step).flatMap((s) => s.requiredFields)
 
-    let utterance = ''
+    let utterance: string
     let expectedIntent = 'GUIDE_CURRENT_STEP'
     let expectedTool = stepDef.availableTools[0] ?? 'get_form_state'
     let expectedNextField: string | null = stepDef.requiredFields[0] ?? null

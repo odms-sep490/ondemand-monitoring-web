@@ -26,8 +26,6 @@ export const deliveryOptionsCardMessages = defineMessages({
     termsRequired: 'Bắt buộc',
     termsLabel:
       'Tôi xác nhận mục đích giám sát, đã đọc và đồng ý với điều khoản sử dụng và chính sách xử lý dữ liệu.',
-    termsPrivacyNotice:
-      'Ảnh/video kết quả có thời hạn truy cập 30 ngày từ mốc bàn giao đủ điều kiện của đơn hàng. Xem phạm vi và thời điểm xóa trong chính sách.',
   },
   en: {
     cardTitle: 'Result delivery & commitments',
@@ -55,7 +53,5 @@ export const deliveryOptionsCardMessages = defineMessages({
     termsRequired: 'Required',
     termsLabel:
       'I confirm the monitoring purpose, have read and agree to the terms of service and data processing policy.',
-    termsPrivacyNotice:
-      'Result photos/videos are accessible for 30 days from the eligible order handover timestamp. See the policy for deletion scope and timing.',
   },
 })

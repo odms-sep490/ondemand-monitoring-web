@@ -30,7 +30,7 @@ export function notificationHref(
           ? '?tab=contract'
           : notification.type === 'ORDER_DEPOSIT_REQUIRED'
             ? '?tab=payment'
-            : notification.type === 'ORDER_FEEDBACK_REQUESTED'
+            : ['ORDER_FEEDBACK_REQUESTED', 'ORDER_RESULT_AVAILABLE'].includes(notification.type)
               ? '?tab=results'
                         : ['ORDER_APPROVED', 'ORDER_QUOTE_APPROVED'].includes(notification.type)
               ? '?tab=finance'

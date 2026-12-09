@@ -63,7 +63,6 @@ function BoundaryMap({ vertices, onChange, disabled, vi }: {
       shapes.current = null
     }
     // The editor mounts a fresh map when switching regions.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onChange, vi])
 
   useEffect(() => {

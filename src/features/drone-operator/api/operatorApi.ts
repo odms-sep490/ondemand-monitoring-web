@@ -18,7 +18,6 @@ export const operatorApi = {
       email: user.email,
       rank: '',
       station: '',
-      certExpiry: '',
     }
   },
 

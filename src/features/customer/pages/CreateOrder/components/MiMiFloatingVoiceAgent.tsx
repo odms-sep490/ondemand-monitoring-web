@@ -4,7 +4,7 @@
  * Replaces the old duplicated OrderConversation modal with a compact, non-blocking
  * floating voice overlay at the bottom-right corner. Interacts directly with the
  * original CreateOrderPage single source of truth (`FormState`, `step`, `checklist`,
- * `submit.openConfirm`) with real UI scroll/highlight verification and ElevenLabs MiMi TTS.
+ * `submit.openConfirm`) with real UI scroll/highlight verification and MiMi TTS.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -24,8 +24,8 @@ import {
   type BrowserRecognitionSession,
 } from '../../../../../shared/lib/browserSpeechRecognition'
 import { MimiStreamingVoiceClient } from '../../../../../shared/lib/streamingVoiceClient'
+import { playMimiPcm } from '../../../../../shared/lib/playMimiPcm'
 import {
-  classifyElevenLabsError,
   MIMI_VOICE_STATE_LABEL_VI,
   MiMiAudioCache,
   MiMiVoiceStateMachine,
@@ -38,6 +38,7 @@ import { routeWithMimiLlm } from '../../../lib/createOrder/mimiV27/mimiLlmRouter
 import { tryHybridFastPath } from '../../../lib/createOrder/mimiV27/hybridFastPathRouter'
 import { AIAnimatedMascot, type AIMascotState } from './AIAnimatedMascot'
 import type { FormState, Step } from '../../../lib/createOrder/types'
+import { ALTITUDE_MAX, ALTITUDE_MIN } from '../../../lib/createOrder/validators'
 import {
   DraftHistory,
   executeFormActions,
@@ -86,12 +87,23 @@ import {
   runMimiV22Turn,
   type ConversationMemoryV22,
 } from '../../../lib/createOrder/mimiV22/intelligentBrainV22'
-import { answerVoiceGuard, normalizeSpoken, rejectFreeTextBleed } from '../../../lib/createOrder/voiceGuards'
+import {
+  answerVoiceGuard,
+  asksToCheckMapPlace,
+  normalizeSpoken,
+  rejectFreeTextBleed,
+  spokenAddressQuery,
+  spokenAltitudeM,
+  mentionsReviewStep,
+} from '../../../lib/createOrder/voiceGuards'
 import {
   MiMiVoiceDiagnosticsPanel,
   type MiMiDiagnosticsSnapshot,
 } from './MiMiVoiceDiagnosticsPanel'
 import './MiMiFloatingVoiceAgent.css'
+
+/** Fields shown on the "Chi tiết & quyền giám sát" step. */
+const SITE_DETAIL_FIELDS = ['siteContactName', 'siteContactPhone', 'accessNotes', 'monitoringRelationship']
 
 export interface MiMiFloatingVoiceAgentProps {
   form: FormState
@@ -133,6 +145,11 @@ export function MiMiFloatingVoiceAgent({
   const [muted, setMuted] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [liveTranscript, setLiveTranscript] = useState('')
+  const rmsShownAtRef = useRef(0)
+  // Voice turns run from callbacks created on an earlier render; the page's submit check must
+  // see the current form, or it reports filled fields as missing and jumps back to them.
+  const finalConfirmRef = useRef(onRequestFinalConfirm)
+  finalConfirmRef.current = onRequestFinalConfirm
   const [subtitle, setSubtitle] = useState('Dạ, MiMi chào bạn nè! Nhấn Micro rồi nói yêu cầu, MiMi sẽ điền trực tiếp trên trang giúp bạn nha.')
   const [voiceError, setVoiceError] = useState('')
   const [history, setHistory] = useState<HistoryEntry[]>([])
@@ -156,6 +173,8 @@ export function MiMiFloatingVoiceAgent({
     ttsPlaybackState: 'IDLE',
     ttsFirstAudibleMs: null,
     bargeInCount: 0,
+    ttsUnderruns: 0,
+    ttsUnderrunMs: 0,
     totalResponseLatencyMs: null,
   })
 
@@ -222,7 +241,6 @@ export function MiMiFloatingVoiceAgent({
   const speculativeQueryRef = useRef<string>('')
   const ttsAbortRef = useRef<AbortController | null>(null)
   const audioCtxRef = useRef<AudioContext | null>(null)
-  const activeSourceRef = useRef<AudioBufferSourceNode | null>(null)
   const activeHtmlAudioRef = useRef<HTMLAudioElement | null>(null)
   const silenceTimerRef = useRef<number | undefined>(undefined)
 
@@ -242,14 +260,6 @@ export function MiMiFloatingVoiceAgent({
     if (ttsAbortRef.current) {
       ttsAbortRef.current.abort()
       ttsAbortRef.current = null
-    }
-    if (activeSourceRef.current) {
-      try {
-        activeSourceRef.current.stop()
-      } catch {
-        // ignore
-      }
-      activeSourceRef.current = null
     }
     if (activeHtmlAudioRef.current) {
       try {
@@ -384,12 +394,10 @@ export function MiMiFloatingVoiceAgent({
   )
 
   /**
-   * V14 ElevenLabs Realtime Streaming TTS ("MiMi" — Cute Southern Vietnamese).
-   * - Streams audio via /api/customer/order-conversations/{sid}/speech/stream (eleven_flash_v2_5)
+   * Plays MiMi voice chunks from the order conversation speech endpoint.
    * - Pipelined sentence chunking: plays chunk N while prefetching chunk N+1
-   * - LRU cache + in-flight dedup: 0 duplicate ElevenLabs calls
+   * - LRU cache and in-flight deduplication for repeated speech.
    * - Generation-token guard: 0 overlapping / stale audio after barge-in
-   * - Never silently falls back to browser TTS; reports exact ElevenLabs error while keeping UI actions active.
    */
   const speakWithMiMi = useCallback(
     async (text: string, onFinished?: () => void) => {
@@ -434,6 +442,35 @@ export function MiMiFloatingVoiceAgent({
           }
         }
 
+        if (ctx && analyser) {
+          await ctx.resume()
+          if (controller.signal.aborted || !stateMachineRef.current.isCurrentTurn(turnToken)) return
+          const pcm = await apiRequest<Response>(
+            `/api/customer/order-conversations/${sid}/speech/stream`,
+            {
+              method: 'POST',
+              body: { text: clean },
+              headers: { Accept: 'application/octet-stream' },
+              responseType: 'stream',
+              signal: controller.signal,
+              timeoutMs: 95_000,
+            },
+          )
+          if (!pcm?.body || !pcm.headers.get('Content-Type')?.startsWith('application/octet-stream')) {
+            await pcm?.body?.cancel()
+            throw new Error('Không nhận được luồng âm thanh từ MiMi.')
+          }
+          await playMimiPcm(pcm.body, ctx, analyser, controller.signal, () => {
+            const firstAudibleMs = Math.max(1, Math.round(performance.now() - ttsStartedAt))
+            setDiag((d) => ({ ...d, ttsPlaybackState: 'PLAYING', ttsFirstAudibleMs: firstAudibleMs }))
+            const w = window as unknown as { __MIMI_TTS_METRICS__?: Array<{ ts: number; firstAudibleMs: number; chunks: number }> }
+            w.__MIMI_TTS_METRICS__ = [...(w.__MIMI_TTS_METRICS__ ?? []), { ts: Date.now(), firstAudibleMs, chunks: 1 }]
+          }, (silence) => {
+            setDiag((d) => ({ ...d, ttsUnderruns: d.ttsUnderruns + 1, ttsUnderrunMs: d.ttsUnderrunMs + Math.round(silence * 1000) }))
+          })
+          return
+        }
+
         const fetchChunk = async (chunkText: string): Promise<Blob> => {
           const { blob } = await mimiAudioCache.getOrFetch(chunkText, async () => {
             const res = await apiRequest<Blob>(`/api/customer/order-conversations/${sid}/speech/stream`, {
@@ -441,10 +478,10 @@ export function MiMiFloatingVoiceAgent({
               body: { text: chunkText },
               responseType: 'blob',
               signal: controller.signal,
-              timeoutMs: 20_000,
+              timeoutMs: 95_000,
             })
             if (!res || res.size < 128) {
-              throw new Error('ElevenLabs trả về dữ liệu âm thanh rỗng.')
+              throw new Error('Không nhận được âm thanh hợp lệ từ MiMi.')
             }
             return res
           })
@@ -458,63 +495,40 @@ export function MiMiFloatingVoiceAgent({
           nextPromise = i + 1 < chunks.length ? fetchChunk(chunks[i + 1]) : null
           if (controller.signal.aborted || !stateMachineRef.current.isCurrentTurn(turnToken) || !activeRef.current) break
 
-          if (ctx && analyser && typeof currentBlob.arrayBuffer === 'function' && typeof ctx.decodeAudioData === 'function') {
-            if (ctx.state === 'suspended') {
-              await ctx.resume().catch(() => {})
+          const url = URL.createObjectURL(currentBlob)
+          await new Promise<void>((resolve) => {
+            const el = new Audio(url)
+            activeHtmlAudioRef.current = el
+            const done = () => {
+              URL.revokeObjectURL(url)
+              if (activeHtmlAudioRef.current === el) activeHtmlAudioRef.current = null
+              resolve()
             }
-            const raw = await currentBlob.arrayBuffer()
-            if (controller.signal.aborted || !stateMachineRef.current.isCurrentTurn(turnToken)) break
-            const decoded = await ctx.decodeAudioData(raw.slice(0))
-            if (controller.signal.aborted || !stateMachineRef.current.isCurrentTurn(turnToken)) break
-            await new Promise<void>((resolve) => {
-              const src = ctx!.createBufferSource()
-              src.buffer = decoded
-              src.connect(analyser!)
-              activeSourceRef.current = src
-              src.onended = () => {
-                if (activeSourceRef.current === src) activeSourceRef.current = null
-                resolve()
-              }
+            el.onplaying = () => {
               if (i === 0) {
                 const firstAudibleMs = Math.max(1, Math.round(performance.now() - ttsStartedAt))
                 setDiag((d) => ({ ...d, ttsPlaybackState: 'PLAYING', ttsFirstAudibleMs: firstAudibleMs }))
-                const w = window as unknown as { __MIMI_TTS_METRICS__?: Array<{ ts: number; firstAudibleMs: number; chunks: number }> }
-                w.__MIMI_TTS_METRICS__ = [...(w.__MIMI_TTS_METRICS__ ?? []), { ts: Date.now(), firstAudibleMs, chunks: chunks.length }]
               }
-              src.start(0)
-            })
-          } else {
-            const url = URL.createObjectURL(currentBlob)
-            await new Promise<void>((resolve) => {
-              const el = new Audio(url)
-              activeHtmlAudioRef.current = el
-              const done = () => {
-                URL.revokeObjectURL(url)
-                if (activeHtmlAudioRef.current === el) activeHtmlAudioRef.current = null
-                resolve()
-              }
-              el.onplaying = () => {
-                if (i === 0) {
-                  const firstAudibleMs = Math.max(1, Math.round(performance.now() - ttsStartedAt))
-                  setDiag((d) => ({ ...d, ttsPlaybackState: 'PLAYING', ttsFirstAudibleMs: firstAudibleMs }))
-                }
-              }
-              el.onended = done
-              el.onerror = done
-              void el.play().catch(done)
-            })
-          }
+            }
+            el.onended = done
+            el.onerror = done
+            void el.play().catch(done)
+          })
         }
       } catch (err) {
         if (!controller.signal.aborted && stateMachineRef.current.isCurrentTurn(turnToken)) {
-          const info = classifyElevenLabsError(err)
-          setVoiceError(info.message)
-          setMachineState('ERROR', info.message)
+          const message = err instanceof Error ? err.message : 'Giọng MiMi local chưa sẵn sàng.'
+          setVoiceError(message)
+          setMachineState('ERROR', message)
           setDiag((d) => ({ ...d, ttsPlaybackState: 'ERROR' }))
         }
       } finally {
         if (ttsAbortRef.current === controller) {
           ttsAbortRef.current = null
+          if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+            void audioCtxRef.current.close().catch(() => {})
+            audioCtxRef.current = null
+          }
           setSpeechAnalyser(null)
           streamingClientRef.current?.setTtsPlaying(false)
           setDiag((d) => ({ ...d, ttsPlaybackState: 'IDLE' }))
@@ -570,7 +584,7 @@ export function MiMiFloatingVoiceAgent({
       const turnTracer = new MimiTurnTracer(heard)
       turnTracer.mark('stt_final_transcript')
       let reply = ''
-      let guardReply: string | null = null
+      let guardReply: string | null
       let executedActionId: DirectUiActionId | undefined
       let shouldResumeMic = true
       let effectiveForm: FormState = cur.form
@@ -617,7 +631,7 @@ export function MiMiFloatingVoiceAgent({
       )
       const mapDone = /\b(?:da |vua )?(?:chon|ve|khoanh)(?: (?:diem|vi tri|vung|khu vuc))? xong\b|\b(?:xong roi|hoan tat|kiem tra (?:lai |giup )?(?:ban do|vi tri|vung))\b/.test(mapCommand)
       const mapHelp = /\b(?:cach|huong dan|lam sao|the nao)\b.*\b(?:chon|ve|khoanh|ban do)\b/.test(mapCommand)
-      const mapNext = /^(?:(?:cho |giup )?(?:minh |toi |con |em )?)?(?:tiep tuc|tiep theo|sang buoc (?:sau|3|ba)|qua buoc (?:sau|3|ba)|chuyen sang buoc (?:sau|3|ba))(?: (?:di|nhe|nha|a))?$/.test(mapCommand)
+      const mapNext = /^(?:(?:cho |giup )?(?:minh |toi |con |em )?)?(?:tiep tuc|tiep theo|(?:sang|qua|chuyen sang) buoc (?:sau|3|ba|noi dung giam sat))(?: (?:di|nhe|nha|a))?[.!?]?$/.test(mapCommand)
       const mapConfirmed = awaitingMapAdvanceRef.current &&
         /^(?:ok(?:ay)?|vang|da(?: vang)?|dong y|duoc(?: roi)?|co|uh|u)(?: (?:nhe|nha|a))?$/.test(mapCommand)
       awaitingMapAdvanceRef.current = false
@@ -627,6 +641,9 @@ export function MiMiFloatingVoiceAgent({
           reply = `MiMi chưa rõ bạn muốn chuyển sang bước nào. ${currentQuestion.question}`
         } else if (partialPhone || (intentHint === 'clarify_phone' && !/\d/.test(mapCommand))) {
           reply = 'MiMi chưa nghe đủ số điện thoại. Bạn đọc lại toàn bộ số của người liên hệ, bắt đầu từ số 0, hoặc nhập trực tiếp vào ô Số điện thoại nhé.'
+        } else if (cur.step > 2 && /^quay lai buoc (?:chon )?(?:vi tri|2)(?: giup (?:toi|minh))?[.!?]?$/.test(mapCommand)) {
+          applyStepUpdate(2)
+          reply = 'Đã quay lại bước Chọn vị trí. Bạn có thể tìm địa chỉ hoặc chọn điểm trực tiếp trên bản đồ.'
         } else if (cur.step === 2 && (mapDone || mapHelp || mapNext || mapConfirmed || (intentHint === 'map_review' && !/\b(?:tim|doi|ban kinh|met|ha)\b|\d/.test(mapCommand)))) {
           const locationConfirmed = cur.form.locationStatus === 'confirmed' && Boolean(cur.form.locationConfirmedAt)
           if (!locationConfirmed) {
@@ -775,20 +792,28 @@ export function MiMiFloatingVoiceAgent({
               }
             }
 
-            const patch = llmRoute.draftPatch ?? {}
+            const patch = { ...llmRoute.draftPatch }
+            // The router has no altitude field, so the height on the details step is read here.
+            const altitude = cur.step === 4 ? spokenAltitudeM(spoken) : undefined
+            const altitudeValid = altitude !== undefined && altitude >= ALTITUDE_MIN && altitude <= ALTITUDE_MAX
+            if (altitudeValid) patch.altitudeM = altitude
+            delete patch.termsAccepted
             if (Object.keys(patch).length > 0) {
               nextForm = { ...nextForm, ...patch }
               mutatedByLlm = true
             }
 
-            // Execute map action via existing GeoAI/map tool if requested by LLM
-            if (llmRoute.mapAction && llmRoute.mapAction.type !== 'NONE') {
+            const spokenAddress = cur.step === 2 ? spokenAddressQuery(spoken) : undefined
+            let mapReply: string | undefined
+            if ((llmRoute.mapAction && llmRoute.mapAction.type !== 'NONE') || spokenAddress) {
               let geoCmd = ''
-              if (llmRoute.mapAction.type === 'SEARCH_PLACE' && llmRoute.mapAction.query) {
+              if (llmRoute.mapAction?.type === 'SEARCH_PLACE' && llmRoute.mapAction.query) {
                 geoCmd = `tìm ${llmRoute.mapAction.query}`
-              } else if (llmRoute.mapAction.type === 'CLEAR_AREA') {
+              } else if (spokenAddress) {
+                geoCmd = `tìm ${spokenAddress}`
+              } else if (llmRoute.mapAction?.type === 'CLEAR_AREA') {
                 geoCmd = 'xóa vùng'
-              } else if (llmRoute.mapAction.type === 'DRAW_AREA') {
+              } else if (llmRoute.mapAction?.type === 'DRAW_AREA') {
                 const shapeVi =
                   llmRoute.mapAction.shape === 'RECTANGLE'
                     ? 'hình chữ nhật'
@@ -809,6 +834,7 @@ export function MiMiFloatingVoiceAgent({
                   step: cur.step,
                   pendingDisambiguation: pendingGeoDisambiguationRef.current,
                 })
+                if (geoRes.handled) mapReply = geoRes.reply
                 if (geoRes.pendingDisambiguation !== undefined) {
                   pendingGeoDisambiguationRef.current = geoRes.pendingDisambiguation
                 }
@@ -819,10 +845,17 @@ export function MiMiFloatingVoiceAgent({
               }
             }
 
-            // Execute checklist action if requested by LLM
+            let checklistReply: string | undefined
             if (llmRoute.checklistAction && llmRoute.checklistAction.type !== 'NONE' && cur.checklistActions) {
               if (llmRoute.checklistAction.type === 'SELECT_ALL') {
-                cur.checklistActions.checklistSelectAll?.()
+                const count = cur.checklistActions.checklistSelectAll?.()
+                checklistReply = count == null
+                  ? 'Danh sách hạng mục chưa sẵn sàng. Bạn mở bước Nội dung giám sát rồi thử lại nhé.'
+                  : count === 0
+                    ? cur.step === 3
+                      ? 'Các hạng mục trong gói đã được chọn đủ rồi. Bạn nói "tiếp tục" để sang bước Chi tiết hiện trường nhé.'
+                      : 'Các hạng mục trong gói đã được chọn sẵn. Bạn có thể xem lại ở bước Nội dung giám sát.'
+                    : `MiMi đã chọn thêm ${count} hạng mục trong gói. Bạn có thể xem lại ở bước Nội dung giám sát.`
               } else if (llmRoute.checklistAction.type === 'CLEAR_ALL') {
                 cur.checklistActions.checklistClearAll?.()
               } else if (llmRoute.checklistAction.type === 'TOGGLE_ITEM' && llmRoute.checklistAction.itemName) {
@@ -844,21 +877,47 @@ export function MiMiFloatingVoiceAgent({
               totalResponseLatencyMs: llmRoute.elapsedMs ?? null,
             }))
 
-            // Execute step navigation requested by LLM
-            if (llmRoute.navigation === 'NEXT_STEP' && cur.step < 6) {
-              applyStepUpdate((cur.step + 1) as Step)
+            const movingPastMap = cur.step === 2 && (
+              llmRoute.navigation === 'NEXT_STEP' ||
+              (llmRoute.navigation === 'GOTO_STEP' && (llmRoute.targetStep ?? 0) > 2)
+            )
+            const mapNeedsAttention = movingPastMap && !cur.stepValidity[2]
+            if (mapNeedsAttention) {
+              mapReply ??= 'Bạn chọn đúng vị trí trên bản đồ và khoanh vùng giám sát xong thì MiMi mới chuyển sang bước Nội dung giám sát nhé.'
+            } else if (llmRoute.navigation === 'NEXT_STEP' && cur.step < 6) {
+              // "Qua bước rà soát" from an earlier step: open review if everything before it is done,
+              // so the screen matches what MiMi says.
+              const toReview = mentionsReviewStep(`${spoken} ${llmRoute.reply}`) &&
+                ([1, 2, 3, 4, 5] as Step[]).every((s) => s === cur.step || cur.stepValidity[s])
+              applyStepUpdate(toReview ? 6 : ((cur.step + 1) as Step))
             } else if (llmRoute.navigation === 'PREV_STEP' && cur.step > 1) {
               applyStepUpdate((cur.step - 1) as Step)
             } else if (llmRoute.navigation === 'GOTO_STEP' && llmRoute.targetStep) {
               applyStepUpdate(llmRoute.targetStep)
+            } else if (cur.step === 3 && cur.checklistValid && SITE_DETAIL_FIELDS.some((key) => key in patch)) {
+              // Show the step that holds what was just filled in.
+              applyStepUpdate(4)
             }
 
             if (llmRoute.openSubmitConfirm) {
               executedActionId = 'REQUEST_FINAL_CONFIRMATION'
-              window.setTimeout(() => onRequestFinalConfirm(), mutatedByLlm ? 120 : 0)
+              window.setTimeout(() => finalConfirmRef.current(), mutatedByLlm ? 120 : 0)
             }
 
-            reply = llmRoute.reply
+            reply = mapReply || checklistReply || llmRoute.reply
+            if (altitude !== undefined) {
+              reply = altitudeValid
+                ? `MiMi đã đặt độ cao giám sát ${altitude} mét.`
+                : `Độ cao giám sát phải từ ${ALTITUDE_MIN} đến ${ALTITUDE_MAX} mét. Bạn đọc lại độ cao giúp MiMi nhé.`
+            }
+            // The review step is already open, so do not ask whether to open it.
+            if (cur.step !== 6 && effectiveStep === 6 && !llmRoute.openSubmitConfirm) {
+              reply = 'MiMi đã mở bước rà soát. Bạn kiểm tra lại thông tin, đánh dấu ô đồng ý rồi bấm Gửi yêu cầu nhé.'
+            }
+            // Never ask the customer to confirm a place that was not looked up.
+            if (cur.step === 2 && !mapReply && !nextForm.address && asksToCheckMapPlace(reply)) {
+              reply = 'MiMi chưa tìm được địa điểm đó trên bản đồ. Bạn nói "địa chỉ là" rồi đọc tên địa điểm giúp MiMi nhé.'
+            }
           } else {
           // 1a-00. Offline Fallback: V22 Contextual STT Correction, Short-Answer, Strict Mutation Guard, Location & Verify-Before-Response
           const v22 = runMimiV22Turn(spoken, {
@@ -955,7 +1014,7 @@ export function MiMiFloatingVoiceAgent({
               return true
             },
             readActualStep: () => confirmedStep,
-            onRequestFinalConfirm: () => onRequestFinalConfirm(),
+            onRequestFinalConfirm: () => finalConfirmRef.current(),
           })
           if (v20Turn.handled) {
             if (v20Turn.mutated && v20Turn.nextForm !== cur.form) {
@@ -966,9 +1025,9 @@ export function MiMiFloatingVoiceAgent({
               executedActionId = 'REQUEST_FINAL_CONFIRMATION'
               if (v20Turn.mutated) {
                 // Allow React to commit `termsAccepted = true` before opening ConfirmSubmitModal
-                window.setTimeout(() => onRequestFinalConfirm(), 120)
+                window.setTimeout(() => finalConfirmRef.current(), 120)
               } else {
-                onRequestFinalConfirm()
+                finalConfirmRef.current()
               }
             }
             reply = v20Turn.reply
@@ -993,7 +1052,7 @@ export function MiMiFloatingVoiceAgent({
             preferredTimes: cur.preferredTimes,
             checklistValid: cur.checklistValid,
             onNavigateStep: (targetStep) => applyStepUpdate(targetStep),
-            onSubmitOrder: () => onRequestFinalConfirm(),
+            onSubmitOrder: () => finalConfirmRef.current(),
           })
           mimiV16ContextRef.current = v16Turn.nextContext
 
@@ -1044,7 +1103,7 @@ export function MiMiFloatingVoiceAgent({
 
           // Explicit final confirmation modal (never auto-submits silently)
           if (proactive.openFinalConfirmModal) {
-            onRequestFinalConfirm()
+            finalConfirmRef.current()
             executedActionId = 'REQUEST_FINAL_CONFIRMATION'
           }
 
@@ -1125,7 +1184,7 @@ export function MiMiFloatingVoiceAgent({
         }
       }
 
-      // Final V20 Workflow Guard BEFORE display & ElevenLabs TTS (uses effectiveStep/effectiveForm so fresh transitions aren't overwritten by stale refs!)
+      // Use the updated step and form to validate the reply before display and speech.
       const guardSnap = captureApplicationStateV20({
         stateVersion: v20SessionRef.current.stateVersion,
         step: effectiveStep,
@@ -1151,6 +1210,12 @@ export function MiMiFloatingVoiceAgent({
             ? 'MiMi chưa ghi câu này vào đơn vì nghe giống câu hỏi hoặc thông tin của mục khác. Phần này đội vận hành sẽ tư vấn thêm, còn bạn muốn điền mục nào tiếp theo ạ?'
             : 'MiMi đã cập nhật thông tin bạn vừa nói và giữ nguyên các mục khác rồi nè. Bạn muốn điền mục nào tiếp theo ạ?'
 
+      if (executedActionId === 'REQUEST_FINAL_CONFIRMATION' && effectiveStep === 6) {
+        reply = cur.form.termsAccepted
+          ? 'Bạn kiểm tra lại thông tin trong hộp xác nhận rồi bấm Xác nhận gửi. Yêu cầu sẽ được gửi sau khi bạn bấm nút đó.'
+          : 'Bạn đọc và đánh dấu ô đồng ý trong mục Điều khoản & bảo mật. Sau đó bấm Gửi yêu cầu để mở hộp xác nhận.'
+      }
+
       setSubtitle(reply)
       v22MemoryRef.current = { ...v22MemoryRef.current, pendingQuestion: reply }
       setHistory((prev) => [
@@ -1173,7 +1238,7 @@ export function MiMiFloatingVoiceAgent({
         }
       })
     },
-    [callSupportLlm, onOpenStep, onRequestFinalConfirm, setMachineState, speakWithMiMi, stopAudio],
+    [callSupportLlm, onOpenStep, setMachineState, speakWithMiMi, stopAudio],
   )
 
   const startListening = useCallback(() => {
@@ -1299,6 +1364,10 @@ export function MiMiFloatingVoiceAgent({
         ;(window as unknown as { __MIMI_PIPELINE_MODE__?: string }).__MIMI_PIPELINE_MODE__ = 'streaming_ws_gpu'
       },
       onRmsLevel: (rms) => {
+        // Only the diagnostics panel shows this; a re-render per mic frame stalls audio playback.
+        const now = performance.now()
+        if (now - rmsShownAtRef.current < 250) return
+        rmsShownAtRef.current = now
         setDiag((d) => (Math.abs(d.inputVolumeRms - rms) > 0.015 ? { ...d, inputVolumeRms: rms } : d))
       },
       onStateChange: (st) => {
@@ -1402,12 +1471,9 @@ export function MiMiFloatingVoiceAgent({
     }
 
     if (cur.step === 1) {
-      const names =
-        cur.services.map((s) => s.name).join(', ') ||
-        'Kiểm tra nhà xưởng, Giám sát khu vực, Giám sát rừng, Giám sát công trình'
       if (!cur.form.serviceId) {
         startWithIntro(
-          `Chào bạn nè! Hiện chưa có dịch vụ nào được chọn. Hệ thống có ${cur.services.length || 4} gói: ${names}. Bạn có thể nói nhu cầu bay để MiMi tư vấn gói phù hợp, hoặc nói tên gói bạn muốn chọn nha!`,
+          'Chào bạn, bạn muốn giám sát gì để MiMi chọn dịch vụ giúp bạn nha?',
           '.co-service-grid',
         )
         return

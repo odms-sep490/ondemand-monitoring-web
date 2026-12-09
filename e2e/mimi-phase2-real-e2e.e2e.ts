@@ -86,7 +86,7 @@ test('Phase 2 Real Browser E2E: Virtual Mic + Live DeepSeek + Real UI + Web Audi
     const elapsedMs = Date.now() - t0
     realDeepSeekCalls += 1
     const raw = json.choices?.[0]?.message?.content ?? '{}'
-    let parsed: Record<string, unknown> = {}
+    let parsed: Record<string, unknown>
     try {
       parsed = JSON.parse(raw)
     } catch {

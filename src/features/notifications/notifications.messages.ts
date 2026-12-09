@@ -4,6 +4,8 @@ export const notificationsMessages = defineMessages({
   vi: {
     missionActionTitles: { CUSTOMER_REVISION: 'Khách hàng yêu cầu chỉnh sửa', REWORK_PLANNING: 'Cần lập kế hoạch thực hiện lại', INSPECTION_FLIGHT_PLANNING: 'Inspector yêu cầu bay bổ sung' },
     missionActionDescription: 'Nhiệm vụ {reference} có yêu cầu cần xử lý. Mở để xem đúng nội dung yêu cầu.',
+    resultAvailableTitle: 'Đã có kết quả giám sát',
+    resultAvailableDescription: 'Ảnh/video xem trước của đơn {reference} đã sẵn sàng để bạn duyệt.',
     depositRequiredTitle: 'Yêu cầu thanh toán cọc',
     depositRequiredDescription: 'Vui lòng thanh toán cọc {amount} cho đơn {reference} để tiếp tục lập kế hoạch.',
     contractIssuedTitle: 'Hợp đồng đã được phát hành',
@@ -90,6 +92,8 @@ export const notificationsMessages = defineMessages({
   en: {
     missionActionTitles: { CUSTOMER_REVISION: 'Customer requested changes', REWORK_PLANNING: 'Rework planning required', INSPECTION_FLIGHT_PLANNING: 'Inspector requested a supplemental flight' },
     missionActionDescription: 'Mission {reference} requires action. Open to view the request.',
+    resultAvailableTitle: 'Monitoring results available',
+    resultAvailableDescription: 'Preview media for order {reference} is ready for your review.',
     depositRequiredTitle: 'Deposit payment required',
     depositRequiredDescription: 'Please pay the {amount} deposit for order {reference} to continue planning.',
     contractIssuedTitle: 'Contract issued',

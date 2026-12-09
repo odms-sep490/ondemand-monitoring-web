@@ -275,7 +275,22 @@ export interface FailedDeviceCheckResponse {
   checkedAt: string | null
 }
 
+export interface DeviceReplacementRequestResponse {
+  assignmentId: string
+  deviceId: string | null
+  deviceName: string | null
+  missionId: string
+  missionCode: string | null
+  requestedByName: string | null
+  reason: string | null
+  state: 'PENDING' | 'REPLACED' | 'CLOSED'
+  replacementDeviceName: string | null
+  requestedAt: string | null
+}
+
 export interface ResourceIssuesResponse {
   staffDeclines: StaffDeclineResponse[]
   failedDeviceChecks: FailedDeviceCheckResponse[]
+  /** Absent while the backend has not been updated yet. */
+  deviceReplacementRequests?: DeviceReplacementRequestResponse[]
 }

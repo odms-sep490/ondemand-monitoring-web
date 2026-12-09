@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createDefaultForm } from './draftStorage'
-import { answerVoiceGuard, normalizeSpoken, rejectFreeTextBleed } from './voiceGuards'
+import {
+  answerVoiceGuard,
+  asksToCheckMapPlace,
+  normalizeSpoken,
+  rejectFreeTextBleed,
+  spokenAddressQuery,
+  spokenAltitudeM,
+  mentionsReviewStep,
+} from './voiceGuards'
 
 describe('rejectFreeTextBleed', () => {
   const before = createDefaultForm()
@@ -69,5 +77,36 @@ describe('answerVoiceGuard', () => {
   it('ignores unrelated sentences', () => {
     for (const text of ['Chọn dịch vụ giám sát rừng', 'Khoanh hình chữ nhật', 'Giá bao nhiêu?', 'Mô tả là kiểm tra tất cả hạng mục mái'])
       expect(answerVoiceGuard(text)).toBeNull()
+  })
+})
+
+describe('spoken address', () => {
+  it('reads the place even when STT mishears "địa chỉ"', () => {
+    for (const text of ['Địa chỉ là Nhà Văn hóa Sinh viên.', 'đây chỉ là Nhà Văn hóa Sinh viên.'])
+      expect(spokenAddressQuery(text)).toBe('Nhà Văn hóa Sinh viên')
+    expect(spokenAddressQuery('mái nhà đang xây')).toBeUndefined()
+  })
+
+  it('spots replies that send the customer to a place on the map', () => {
+    expect(asksToCheckMapPlace('Bác xác nhận đúng địa điểm trên bản đồ giúp MiMi.')).toBe(true)
+    expect(asksToCheckMapPlace('Bác cho MiMi xin địa điểm giám sát ạ.')).toBe(false)
+  })
+})
+
+describe('spokenAltitudeM', () => {
+  it('reads a height only when the customer talks about it', () => {
+    expect(spokenAltitudeM('đổi độ cao giám sát thành ba mươi mét.')).toBe(30)
+    expect(spokenAltitudeM('Độ cao 45m')).toBe(45)
+    expect(spokenAltitudeM('độ cao một trăm hai mươi mét')).toBe(120)
+    expect(spokenAltitudeM('bán kính năm mươi mét')).toBeUndefined()
+    expect(spokenAltitudeM('độ cao bao nhiêu mét?')).toBeUndefined()
+  })
+})
+
+describe('mentionsReviewStep', () => {
+  it('spots a request for the review step, even without tone marks', () => {
+    expect(mentionsReviewStep('Mình qua bước rà soát để kiểm tra lại đơn nha.')).toBe(true)
+    expect(mentionsReviewStep('đất muốn qua bước ra soát đơn')).toBe(true)
+    expect(mentionsReviewStep('Mình qua bước chọn thời gian nha.')).toBe(false)
   })
 })

@@ -33,6 +33,20 @@ describe('ResourceIssuesPanel', () => {
           checkedAt: '2026-12-08T03:00:00Z',
         },
       ],
+      deviceReplacementRequests: [
+        {
+          assignmentId: 'd-1',
+          deviceId: 'drone-3',
+          deviceName: 'Drone Gamma',
+          missionId: 'm-3',
+          missionCode: 'MS-003',
+          requestedByName: 'Trần Thị B',
+          reason: 'Hỏng động cơ',
+          state: 'REPLACED',
+          replacementDeviceName: 'Drone Delta',
+          requestedAt: '2026-12-08T04:00:00Z',
+        },
+      ],
     })
 
     render(<ResourceIssuesPanel />)
@@ -41,6 +55,10 @@ describe('ResourceIssuesPanel', () => {
     expect(screen.getByText('Cánh quạt')).toBeTruthy()
     expect(screen.getByText('Trước bay')).toBeTruthy()
     expect(screen.getByText('Drone Beta × 1')).toBeTruthy()
+    expect(screen.getByText('Yêu cầu đổi thiết bị (1)')).toBeTruthy()
+    expect(screen.getByText('Hỏng động cơ')).toBeTruthy()
+    expect(screen.getByText('Đã đổi')).toBeTruthy()
+    expect(screen.getByText('→ Drone Delta')).toBeTruthy()
   })
 
   it('offers a retry when loading fails', async () => {

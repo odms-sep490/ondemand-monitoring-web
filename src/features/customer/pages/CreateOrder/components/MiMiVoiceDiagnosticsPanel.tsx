@@ -15,6 +15,9 @@ export interface MiMiDiagnosticsSnapshot {
   ttsPlaybackState: 'IDLE' | 'FETCHING' | 'PLAYING' | 'INTERRUPTED' | 'ERROR'
   ttsFirstAudibleMs: number | null
   bargeInCount: number
+  /** Times MiMi's audio ran out mid-sentence, and the silence that caused. */
+  ttsUnderruns: number
+  ttsUnderrunMs: number
   totalResponseLatencyMs: number | null
 }
 
@@ -99,6 +102,7 @@ export function MiMiVoiceDiagnosticsPanel({ visible, onClose, snapshot }: MiMiVo
         <div>LLM Lat: <strong>{snapshot.llmLatencyMs != null ? `${snapshot.llmLatencyMs}ms` : '—'}</strong></div>
         <div>TTS 1st Aud: <strong>{snapshot.ttsFirstAudibleMs != null ? `${snapshot.ttsFirstAudibleMs}ms` : '—'}</strong></div>
         <div>Barge-in: <strong style={{ color: '#f472b6' }}>{snapshot.bargeInCount}</strong></div>
+        <div>Hụt tiếng: <strong style={{ color: '#fbbf24' }}>{snapshot.ttsUnderruns} lần · {snapshot.ttsUnderrunMs}ms</strong></div>
         <div>Total E2E: <strong style={{ color: '#34d399' }}>{snapshot.totalResponseLatencyMs != null ? `${snapshot.totalResponseLatencyMs}ms` : '—'}</strong></div>
       </div>
 

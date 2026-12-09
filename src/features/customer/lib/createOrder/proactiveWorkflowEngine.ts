@@ -811,7 +811,7 @@ export function processProactiveTurn(
   const spoken = rawUtterance.trim()
   const norm = normalizeVi(spoken)
   const memory = ctx.memory
-  let nextForm: FormState = { ...ctx.form }
+  const nextForm: FormState = { ...ctx.form }
   let nextStep: Step = ctx.step
   const uiActions: ExecutedUiChange[] = []
   const extractedSlots: Record<string, unknown> = {}
@@ -1027,7 +1027,7 @@ export function processProactiveTurn(
       norm,
     )
   ) {
-    let answer = ''
+    let answer: string
     if (/(gia bao nhieu|chi phi)/.test(norm) || v10.intent === 'ASK_PRICE') {
       const mentioned = inferServiceFromText(norm, ctx.services, memory.previousServiceId, nextForm.serviceId).service
       const target = mentioned ?? ctx.services.find((s) => s.id === nextForm.serviceId)
@@ -1192,7 +1192,7 @@ export function processProactiveTurn(
 
   // 7. Multi-Field Extraction & Direct Form Mutation
   const confirmations: string[] = []
-  let isCorrection = /(thoi|doi sang|doi lai|doi dich vu|chuyen sang|chon lai|sua|khong muon|khong chon|khong lay|bo )/.test(norm)
+  const isCorrection = /(thoi|doi sang|doi lai|doi dich vu|chuyen sang|chon lai|sua|khong muon|khong chon|khong lay|bo )/.test(norm)
 
   // 7a. Skip optional fields (attachments or description)
   if (/(khong can dinh kem|bo qua tep|khong co tep|khong gui kem|khong can gui kem|khoi dinh kem|khong can gi het)/.test(norm)) {

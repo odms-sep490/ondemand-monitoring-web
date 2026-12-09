@@ -12,7 +12,6 @@ import { filterMissions, missionsByTab } from '../../lib/filterMissions'
 import type { OperatorMissionTab } from '../../types/mission'
 import { missionListPageMessages } from './MissionListPage.messages'
 import { MissionListHeader } from './components/MissionListHeader'
-import { CertExpiryBanner } from './components/CertExpiryBanner'
 import { KpiRow } from './components/KpiRow'
 import { MissionTabs } from './components/MissionTabs'
 
@@ -37,9 +36,7 @@ export function MissionListPage({ searchQuery }: { searchQuery: string }) {
   )
   const kpis = useMemo(
     () =>
-      profileQuery.data
-        ? computeKpis(allMissions, profileQuery.data, now)
-        : null,
+      profileQuery.data ? computeKpis(allMissions, now) : null,
     [allMissions, profileQuery.data, now],
   )
   const tabItems = useMemo(
@@ -83,8 +80,6 @@ export function MissionListPage({ searchQuery }: { searchQuery: string }) {
   return (
     <div className="odm-opr-page">
       <MissionListHeader profile={profile} now={now} />
-
-      {profile.certExpiry && <CertExpiryBanner profile={profile} kpis={kpis} />}
 
       <KpiRow kpis={kpis} />
 

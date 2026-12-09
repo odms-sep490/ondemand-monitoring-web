@@ -250,6 +250,7 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
     <div
       ref={pageRef}
       className={`cus-page co-page${step === 1 ? ' is-service-selection' : ''}${step === 3 ? ' is-content-step' : ''}${step === 6 ? ' is-review-step' : ''}`}
+      data-confirming-order={submit.confirmOpen || undefined}
     >
       <h1 className="odm-visually-hidden">
         {step === 6 ? t.reviewTitle : t.pageTitle}
@@ -272,7 +273,7 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
         services={meta.services}
         preferredTimes={meta.preferredTimes}
         stepValidity={Object.fromEntries(([1, 2, 3, 4, 5, 6] as Step[]).map((target) => [target,
-          Object.keys(validateStep(target, form, { monitoringValid: form.locationStatus === 'confirmed', blockedZoneNames: [] }, t.validation)).length === 0 && (target < 3 || checklist.valid),
+          Object.keys(validateStep(target, form, { monitoringValid: form.locationStatus === 'confirmed' }, t.validation)).length === 0 && (target < 3 || checklist.valid),
         ]))}
         checklistValid={checklist.valid}
         onRequestFinalConfirm={openSubmitConfirmation}

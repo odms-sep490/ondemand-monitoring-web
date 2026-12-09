@@ -16,7 +16,6 @@ export type ValidationMessages = {
   locationOutsideCoverage?: string
   locationUnconfirmed: string
   outsideZone: string
-  blockedZone: (zoneNames: string) => string
   serviceId: string
   flightPurpose: string
   preferredDateFrom: string
@@ -45,7 +44,6 @@ export type ValidationMessages = {
 
 export type LocationCheck = {
   monitoringValid: boolean
-  blockedZoneNames: string[]
 }
 
 /**
@@ -94,9 +92,6 @@ export function validateStep(
       errors.address = msg.outsideZone
     }
     if (!location.monitoringValid) errors.address = msg.locationUnconfirmed
-    if (location.blockedZoneNames.length > 0) {
-      errors.address = msg.blockedZone(location.blockedZoneNames.join(', '))
-    }
     if (!form.coverageAreaShape || !isValidCoverageArea(form.coverageArea)) {
       errors.coverageArea = msg.coverageArea
     } else if (!isCoverageInsideOperatingArea(form.coverageArea)) {

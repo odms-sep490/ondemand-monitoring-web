@@ -51,9 +51,6 @@
           {
             "code": "HT",
             "fullName": "Hoàng Đức Thắng",
-            "licenseClass": "Hạng B",
-            "licenseNumber": "VN-UAV-0412-2024",
-            "licenseExpiry": "2026-10-11",
             "score": 88,
             "missionsWithModel": 14,
             "successRatePct": 96,
@@ -64,9 +61,6 @@
           {
             "code": "BT",
             "fullName": "Bùi Anh Tuấn",
-            "licenseClass": "Hạng B",
-            "licenseNumber": "VN-UAV-0517-2024",
-            "licenseExpiry": "2027-08-02",
             "score": 81,
             "missionsWithModel": 9,
             "successRatePct": 91,
@@ -77,9 +71,6 @@
           {
             "code": "NP",
             "fullName": "Ngô Thị Lan Phương",
-            "licenseClass": "Hạng B",
-            "licenseNumber": "VN-UAV-0233-2025",
-            "licenseExpiry": "2026-12-10",
             "score": 76,
             "missionsWithModel": 6,
             "successRatePct": 93,

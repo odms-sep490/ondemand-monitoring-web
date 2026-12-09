@@ -1,4 +1,3 @@
-.co-schedule-summary { align-self:start; }
 .co-schedule-date { padding:6px 0 20px; display:flex; flex-direction:column; gap:8px; }
 .co-schedule-date > span,.co-schedule-time span { color:#5b687d; font-size:13px; }
 .co-schedule-date strong { font-size:21px; line-height:1.4; color:#122b4f; font-variant-numeric:tabular-nums; }
@@ -13,9 +12,9 @@
 
 .co-schedule-layout { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr); gap:24px; width:100%; align-items:stretch; }
 .co-schedule-form { display:flex; flex-direction:column; gap:16px; min-width:0; }
-.co-schedule-form > .ant-card { width:100%; min-width:0; max-width:none; margin:0; }
-.co-schedule-summary { min-width:0; width:100%; }
-.co-schedule-summary > .ant-card { width:100%; margin:0; overflow:hidden; }
+.co-schedule-layout .co-schedule-form > .ant-card { width:100%; min-width:0; max-width:none; margin:0; flex:1; height:100%; }
+.co-schedule-summary { min-width:0; width:100%; display:flex; align-self:stretch; }
+.co-schedule-layout .co-schedule-summary > .ant-card { width:100%; margin:0; overflow:hidden; flex:1; height:100%; }
 .co-schedule-summary .ant-card-body { padding:22px; }
 .co-schedule-calendar { display:flex; align-items:center; gap:10px; color:#2466bc; margin-bottom:18px; font-size:13px; }
 .co-schedule-calendar .anticon { display:grid; place-items:center; width:44px; height:44px; background:#eaf2ff; border-radius:12px; font-size:23px; }
@@ -24,5 +23,3 @@
 .co-schedule-summary .co-schedule-time { padding:15px; }
 @media(max-width:900px) { .co-schedule-layout {grid-template-columns:1fr;gap:16px;} .co-schedule-summary .ant-card-body {display:grid;grid-template-columns:1fr 1fr;gap:16px;} .co-schedule-calendar {grid-column:1/-1;margin:0;} }
 @media(max-width:540px) { .co-schedule-summary .ant-card-body {display:block;padding:18px;} .co-schedule-calendar {margin-bottom:16px;} }
-
-@media(min-width:901px) { .co-schedule-summary { display:flex; align-self:stretch; } .co-schedule-summary > .ant-card { flex:1; } .co-schedule-form > .ant-card { flex:1; } }

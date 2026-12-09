@@ -6,13 +6,10 @@ import type {
   UpdateStationPayload,
 } from '../types/catalog'
 import type {
-  CreateNoFlyZonePayload,
   DispatchWeight,
-  NoFlyZone,
   OperatingPolicy,
   OrderExpirationSettingAudit,
   OrderExpirationSettings,
-  UpdateNoFlyZonePayload,
   UpdateOrderExpirationSettingsPayload,
   UpdatePolicyPayload,
   UpdateWeightsPayload,
@@ -100,24 +97,6 @@ export const adminApi = {
       '/api/admin/config/order-expiration/audit',
       { signal },
     ),
-
-  // Operating Config — No-fly Zones
-  listNoFlyZones: (signal?: AbortSignal) =>
-    apiRequest<{ items: NoFlyZone[] }>('/api/admin/config/no-fly-zones', {
-      signal,
-    }),
-
-  createNoFlyZone: (payload: CreateNoFlyZonePayload) =>
-    apiRequest<NoFlyZone>('/api/admin/config/no-fly-zones', {
-      method: 'POST',
-      body: payload,
-    }),
-
-  updateNoFlyZone: (zoneId: string, payload: UpdateNoFlyZonePayload) =>
-    apiRequest<NoFlyZone>(`/api/admin/config/no-fly-zones/${zoneId}`, {
-      method: 'PATCH',
-      body: payload,
-    }),
 
   // Audit Log
   listAuditLog: (filters: AuditLogFilters = {}, signal?: AbortSignal) => {

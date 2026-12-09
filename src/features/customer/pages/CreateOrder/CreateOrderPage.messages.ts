@@ -39,8 +39,6 @@ export const createOrderPageMessages = defineMessages({
         'Xác nhận lại vị trí để đồng bộ địa chỉ, tọa độ và điểm trên bản đồ.',
       outsideZone:
         'Vui lòng chọn lại điểm trong vùng hoạt động.',
-      blockedZone: (zoneNames: string) =>
-        `Vùng giám sát chạm vùng cấm: ${zoneNames}. Vui lòng chọn điểm hoặc giảm bán kính.`,
       serviceId: 'Chọn dịch vụ giám sát.',
       flightPurpose: 'Chọn mục đích chuyến bay.',
       otherFlightPurpose: 'Nhập mục đích chuyến bay cụ thể.',
@@ -118,8 +116,6 @@ export const createOrderPageMessages = defineMessages({
         'Confirm this location so the address, coordinates, and map point stay in sync.',
       outsideZone:
         'Please pick a point inside an operating area.',
-      blockedZone: (zoneNames: string) =>
-        `The monitoring area touches a no-fly zone: ${zoneNames}. Please pick another point or reduce the radius.`,
       serviceId: 'Select a monitoring service.',
       flightPurpose: 'Select a flight purpose.',
       otherFlightPurpose: 'Enter the specific flight purpose.',

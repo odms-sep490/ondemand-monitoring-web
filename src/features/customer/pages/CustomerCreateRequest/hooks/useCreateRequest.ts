@@ -49,7 +49,6 @@ export function useCreateRequest() {
       form,
       {
         monitoringValid: true,
-        blockedZoneNames: [],
       },
       t.validation,
     )

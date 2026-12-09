@@ -92,59 +92,5 @@
     { "key": "OP_ACCEPT", "label": "Tỉ lệ chấp nhận", "value": 20, "group": "OPERATOR" },
     { "key": "OP_AREA", "label": "Quen khu vực", "value": 15, "group": "OPERATOR" },
     { "key": "OP_BALANCE", "label": "Cân bằng workload", "value": 15, "group": "OPERATOR" }
-  ],
-  "noFlyZones": [
-    {
-      "id": "nfz-tan-son-nhat",
-      "name": "Vùng cấm bay TSN",
-      "source": "Cục Hàng không Việt Nam",
-      "zoneType": "AIRPORT",
-      "lat": 10.8179,
-      "lon": 106.6527,
-      "radiusM": 5000,
-      "maxAltitudeM": null,
-      "effectiveFrom": "2026-01-01",
-      "effectiveTo": null,
-      "isActive": true
-    },
-    {
-      "id": "nfz-military-binh-duong",
-      "name": "Khu quân sự Bình Dương",
-      "source": "Bộ Quốc phòng",
-      "zoneType": "MILITARY",
-      "lat": 10.9800,
-      "lon": 106.6500,
-      "radiusM": 3000,
-      "maxAltitudeM": null,
-      "effectiveFrom": "2026-01-01",
-      "effectiveTo": null,
-      "isActive": true
-    },
-    {
-      "id": "nfz-restricted-govt",
-      "name": "Khu vực chính phủ Q1",
-      "source": "UBND TP.HCM",
-      "zoneType": "RESTRICTED",
-      "lat": 10.7756,
-      "lon": 106.7019,
-      "radiusM": 1000,
-      "maxAltitudeM": 120,
-      "effectiveFrom": "2026-01-01",
-      "effectiveTo": null,
-      "isActive": true
-    },
-    {
-      "id": "nfz-temp-event",
-      "name": "Sự kiện tạm thời Q7",
-      "source": "Sở TTTT TP.HCM",
-      "zoneType": "TEMPORARY",
-      "lat": 10.7286,
-      "lon": 106.7218,
-      "radiusM": 500,
-      "maxAltitudeM": 80,
-      "effectiveFrom": "2026-09-15",
-      "effectiveTo": "2026-09-30",
-      "isActive": true
-    }
   ]
 }

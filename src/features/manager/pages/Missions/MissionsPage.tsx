@@ -30,7 +30,6 @@ import { matchesMissionSearch } from './missionsHelpers'
 type MissionsListPageProps = { missionId?: string }
 
 // missionId is accepted for route compatibility but the list page does not use it yet.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function MissionsPage(_props: MissionsListPageProps = {}) {
   const { t, lang } = useI18n(missionsPageMessages)
   const [statusFilter, setStatusFilter] = useState<StatusChip>('ALL')

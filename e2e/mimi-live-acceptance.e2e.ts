@@ -115,7 +115,7 @@ test('Final Live App Acceptance: Real RTX 3050 WS Pipeline + Diagnostics + 13-Tu
     })
     const json = (await resp.json()) as { model?: string; choices?: Array<{ message?: { content?: string } }> }
     const elapsedMs = Date.now() - t0
-    let parsed: Record<string, unknown> = {}
+    let parsed: Record<string, unknown>
     try {
       parsed = JSON.parse(json.choices?.[0]?.message?.content ?? '{}')
     } catch {

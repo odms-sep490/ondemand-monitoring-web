@@ -139,3 +139,42 @@ export function answerVoiceGuard(spoken: string, checklist?: AgentChecklistActio
   }
   return null
 }
+
+/** Address from "địa chỉ là …". PhoWhisper often hears "địa chỉ" as "đây chỉ" or "đại chỉ". */
+export function spokenAddressQuery(spoken: string): string | undefined {
+  return spoken.match(/^\s*(?:(?:địa|đây|đại|đĩa)\s+chỉ|địa điểm|vị trí)\s+(?:là|ở)\s+(.+?)\s*[.!?]?$/iu)?.[1]
+}
+
+/** True when a reply asks the customer to check a place on the map. */
+export function asksToCheckMapPlace(reply: string): boolean {
+  return /xác nhận[^.!?]*(?:địa điểm|địa chỉ|vị trí)/iu.test(reply)
+}
+
+/** Metres from "độ cao … ba mươi mét" or "độ cao 30m". */
+export function spokenAltitudeM(spoken: string): number | undefined {
+  const text = plain(spoken)
+  if (isQuestion(spoken) || !/\bdo cao\b/.test(text)) return undefined
+  const digits = text.match(/(\d+)\s*(?:m|met)\b/)?.[1]
+  if (digits) return Number(digits)
+  const words = text.match(/((?:(?:mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin|muoi|tram|le|linh)\s+)+)met\b/)?.[1]
+  if (!words) return undefined
+  let total = 0
+  let digit = 0
+  for (const word of words.trim().split(/\s+/)) {
+    if (word === 'tram') {
+      total += (digit || 1) * 100
+      digit = 0
+    } else if (word === 'muoi') {
+      total += (digit || 1) * 10
+      digit = 0
+    } else if (word !== 'le' && word !== 'linh') {
+      digit = Number(DIGITS[word])
+    }
+  }
+  return total + digit
+}
+
+/** True when the customer or MiMi's reply talks about opening the review step. */
+export function mentionsReviewStep(text: string): boolean {
+  return /\b(?:ra soat|xem lai don|kiem tra lai don)\b/.test(plain(text))
+}

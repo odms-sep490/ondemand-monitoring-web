@@ -187,9 +187,5 @@ const REASON_VI: Record<string, string> = {
 }
 
 export function reasonVi(reason: string): string {
-  if (reason.startsWith('MISSING_CERTIFICATE:')) {
-    const cert = reason.slice('MISSING_CERTIFICATE:'.length)
-    return `Thiếu chứng chỉ: ${cert}`
-  }
   return REASON_VI[reason] ?? reason
 }

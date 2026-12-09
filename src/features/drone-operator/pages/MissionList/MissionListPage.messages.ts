@@ -24,10 +24,6 @@ export const missionListPageMessages = defineMessages({
     pilotRank: (rank: string) => ` · phi công hạng ${rank}`,
     declareAvailability: 'Khai báo lịch rảnh',
     manageMaintenance: 'Quản lý Bảo trì & Sự cố',
-    certExpiring: (expiry: string, daysLeft: number) =>
-      `Chứng chỉ hết hạn ${expiry}, còn ${daysLeft} ngày.`,
-    certExpiringHint: 'Gia hạn để không bị chặn phân công.',
-    viewProfile: 'Xem hồ sơ',
     kpi: {
       pending: 'Chờ phản hồi',
       pendingSub: (deadline: string) => `trước ${deadline}`,
@@ -37,10 +33,6 @@ export const missionListPageMessages = defineMessages({
       upcoming: 'Sắp bay',
       active: 'Đang thực hiện',
       completed: 'Đã hoàn thành',
-      certValid: 'Chứng chỉ còn hiệu lực',
-      certDays: (days: number) => `${days} ngày`,
-      certNoData: 'Chưa có dữ liệu',
-      certExpirySub: (expiry: string) => `hết hạn ${expiry}`,
     },
     upcomingSoon: 'Sắp tới giờ',
     noUpcomingMission: 'Không có nhiệm vụ sắp bay.',
@@ -102,10 +94,6 @@ export const missionListPageMessages = defineMessages({
     pilotRank: (rank: string) => ` · pilot rank ${rank}`,
     declareAvailability: 'Set availability',
     manageMaintenance: 'Manage maintenance & incidents',
-    certExpiring: (expiry: string, daysLeft: number) =>
-      `Certificate expires ${expiry}, ${daysLeft} days left.`,
-    certExpiringHint: 'Renew it so assignments are not blocked.',
-    viewProfile: 'View profile',
     kpi: {
       pending: 'Awaiting reply',
       pendingSub: (deadline: string) => `by ${deadline}`,
@@ -115,10 +103,6 @@ export const missionListPageMessages = defineMessages({
       upcoming: 'Upcoming flights',
       active: 'In progress',
       completed: 'Completed missions',
-      certValid: 'Certificate valid for',
-      certDays: (days: number) => `${days} days`,
-      certNoData: 'No data yet',
-      certExpirySub: (expiry: string) => `expires ${expiry}`,
     },
     upcomingSoon: 'Coming up soon',
     noUpcomingMission: 'No upcoming missions.',

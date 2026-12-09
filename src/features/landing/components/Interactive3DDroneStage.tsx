@@ -477,7 +477,7 @@ export function Interactive3DDroneStage({
     scene.add(scanRing)
 
     // Synthetic closed flight curve orbiting all 3 peaks & central courtyard
-    let targetCoords = DEFAULT_PEAK_TARGETS.map((t) => ({
+    const targetCoords = DEFAULT_PEAK_TARGETS.map((t) => ({
       ...t,
       vec: new THREE.Vector3(...t.pos),
     }))

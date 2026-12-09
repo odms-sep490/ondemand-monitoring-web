@@ -55,7 +55,9 @@ export class MimiStreamingVoiceClient {
   private reconnectAttempt = 0
   private lastDeliveredUtteranceId = ''
   private speechFramesDuringTts = 0
-  private readonly bargeInRmsThreshold = 0.035
+  // Loud and long enough to be the customer, not MiMi's voice leaking from the speakers.
+  private readonly bargeInRmsThreshold = 0.06
+  private readonly bargeInFrames = 8
 
   private readonly wsUrl: string
   private readonly callbacks: StreamingVoiceCallbacks
@@ -200,11 +202,11 @@ export class MimiStreamingVoiceClient {
     this.workletNode.port.onmessage = (evt: MessageEvent<{ pcm16: ArrayBuffer; rms: number }>) => {
       const { pcm16, rms } = evt.data
       this.callbacks.onRmsLevel?.(rms)
-      // Fast local VAD barge-in detection (3 consecutive 20ms frames = 60ms onset!)
+      // Local barge-in: 8 consecutive loud 20 ms frames (160 ms).
       if (this.ttsPlaying) {
         if (rms >= this.bargeInRmsThreshold) {
           this.speechFramesDuringTts += 1
-          if (this.speechFramesDuringTts >= 3) {
+          if (this.speechFramesDuringTts >= this.bargeInFrames) {
             this.speechFramesDuringTts = 0
             this.ttsPlaying = false
             this.setState('INTERRUPTED')

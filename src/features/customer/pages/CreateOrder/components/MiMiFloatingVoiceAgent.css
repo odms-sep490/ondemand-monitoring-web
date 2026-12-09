@@ -18,6 +18,10 @@
   pointer-events: auto;
 }
 
+.co-page[data-confirming-order] .mimi-dock-root {
+  visibility: hidden;
+}
+
 /* Launcher Pill (when MiMi is idle/closed) */
 .mimi-launcher {
   display: inline-flex;

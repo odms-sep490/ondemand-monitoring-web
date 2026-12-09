@@ -79,7 +79,6 @@ export function useCreateOrderWizard(assistantStep?: number) {
     setErrors: f.setErrors,
     location: {
       monitoringValid: form.locationStatus === 'confirmed',
-      blockedZoneNames: [],
     },
     messages: t.validation,
     canAdvance: (current) => current !== 3 || checklist.valid,
@@ -163,7 +162,7 @@ export function useCreateOrderWizard(assistantStep?: number) {
       if(checklist.status!=='ready' || next.agentChecklistItems?.some(item=>item.sourceChecklistId &&
         checklist.rows.find(row=>row.sourceChecklistId===item.sourceChecklistId)?.version!==item.expectedChecklistVersion))
         throw new Error('Nội dung giám sát đã thay đổi. Hãy tải lại và kiểm tra bản nháp trước khi xem lại.')
-      const errors=validateStep(6,next,{monitoringValid:next.locationStatus==='confirmed',blockedZoneNames:[]},t.validation)
+      const errors=validateStep(6,next,{monitoringValid:next.locationStatus==='confirmed'},t.validation)
       if(Object.keys(errors).length) {
         f.setErrors(errors)
         throw new Error('Vui lòng bổ sung các trường còn thiếu trên biểu mẫu trước khi xem lại.')

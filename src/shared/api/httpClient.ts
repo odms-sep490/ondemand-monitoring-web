@@ -30,7 +30,7 @@ export type ApiRequestOptions = {
   query?: Record<string, string | number | boolean | undefined>
   signal?: AbortSignal
   headers?: Record<string, string>
-  responseType?: 'json' | 'blob'
+  responseType?: 'json' | 'blob' | 'stream'
   /** Abort and fail with code `TIMEOUT` when no response arrives in time. */
   timeoutMs?: number
 }
@@ -208,6 +208,8 @@ export async function apiRequest<T>(
       path,
     })
   }
+
+  if (responseType === 'stream' && response.ok) return response as T
 
   const isBinaryResponse =
     responseType === 'blob' &&

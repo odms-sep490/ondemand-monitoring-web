@@ -25,7 +25,6 @@ const msg: ValidationMessages = {
   locationUnconfirmed: 'locationUnconfirmed',
   coverageArea: 'coverageArea',
   outsideZone: 'outside',
-  blockedZone: (n) => `blocked:${n}`,
   serviceId: 'service',
   flightPurpose: 'flightPurpose',
   otherFlightPurpose: 'otherFlightPurpose',
@@ -51,7 +50,7 @@ const msg: ValidationMessages = {
   monitoringAuthorizationConfirmed: 'monitoringAuthorizationConfirmed',
   monitoringAuthorizationDocuments: 'monitoringAuthorizationDocuments',
 }
-const okLocation = { monitoringValid: true, blockedZoneNames: [] }
+const okLocation = { monitoringValid: true }
 const withService = {
   ...createDefaultForm(),
   siteContactName: 'An',
@@ -158,18 +157,10 @@ describe('validateStep', () => {
       validateStep(
         2,
         form,
-        { monitoringValid: false, blockedZoneNames: [] },
+        { monitoringValid: false },
         msg,
       ).address,
     ).toBe('locationUnconfirmed')
-    expect(
-      validateStep(
-        2,
-        form,
-        { monitoringValid: false, blockedZoneNames: ['X', 'Y'] },
-        msg,
-      ).address,
-    ).toBe('blocked:X, Y')
   })
 
   it('step 2 rejects non-numeric coordinates', () => {

@@ -141,7 +141,7 @@ export function AgreementSection({
         checked={checked}
         disabled={catalog.loading || Boolean(catalog.error) || !policy}
         aria-invalid={Boolean(error)}
-        aria-describedby={`${id}-privacy${error ? ` ${id}-error` : ''}`}
+        aria-describedby={error ? `${id}-error` : undefined}
         onChange={(event) => {
           update(
             'policyConsent',
@@ -158,7 +158,6 @@ export function AgreementSection({
       >
         <span className="co-terms-check-copy">
           <strong>{t.termsLabel}</strong>
-          <small id={`${id}-privacy`}>{t.termsPrivacyNotice}</small>
         </span>
       </Checkbox>
       {error && (
@@ -188,10 +187,6 @@ export function AgreementSection({
       >
         {content && (
           <>
-            <p className="co-policy-version">
-              {vi ? 'Phiên bản' : 'Version'} {policy?.version} ·{' '}
-              {vi ? 'Hiệu lực' : 'Effective'} {policy?.effectiveDate}
-            </p>
             <div className="co-policy-document" tabIndex={0}>
               {content.sections.map((section) => (
                 <section key={section.heading}>

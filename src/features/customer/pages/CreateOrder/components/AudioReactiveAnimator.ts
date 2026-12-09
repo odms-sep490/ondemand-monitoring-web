@@ -41,7 +41,7 @@ export function useAudioReactiveLevel(
     const tick = (now: number) => {
       if (!running) return
 
-      let raw = 0
+      let raw: number
       let isReal = false
       if (analyser && samples) {
         analyser.getByteTimeDomainData(samples)

@@ -13,7 +13,6 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   SIMULATED_SERVICES,
-  SIMULATED_TODAY,
   SYNTHETIC_CUSTOMERS,
   type BenchmarkScenario,
 } from '../domain/drone-monitoring-domain'

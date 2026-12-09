@@ -41,7 +41,6 @@ describe('MissionListPage', () => {
       email: 'seed@example.com',
       rank: '',
       station: '',
-      certExpiry: '',
     })
     vi.spyOn(operatorApi, 'listMissions').mockResolvedValue({
       items: [

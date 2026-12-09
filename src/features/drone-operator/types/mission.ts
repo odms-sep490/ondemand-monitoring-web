@@ -132,7 +132,6 @@ export type OperatorProfile = {
   email: string
   rank: string
   station: string
-  certExpiry: string
 }
 
 export type OperatorMissionTab = 'pending' | 'upcoming' | 'history'

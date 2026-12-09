@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Empty, Input, Modal, Select, Space, Spin, Tag } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { promptApi, type PromptSummaryView } from '../../api/promptApi'
+import { PromptContentEditor } from './PromptContentEditor'
 
 const PROMPT_TYPE_LABEL: Record<string, string> = {
   SYSTEM: 'Hệ thống',
@@ -186,7 +187,7 @@ export function PromptManagementWorkspace() {
         <div>
           <h2>Quản lý Prompt động</h2>
           <small>
-            Quản lý danh sách và thông tin prompt AI mà không cần sửa mã nguồn hay khởi động lại dịch vụ.
+            Xem, sửa và áp dụng prompt AI mà không cần sửa mã nguồn hay khởi động lại dịch vụ.
           </small>
         </div>
         <Space wrap>
@@ -246,7 +247,7 @@ export function PromptManagementWorkspace() {
             ))}
           </div>
 
-          {/* Phải: Thông tin prompt */}
+          {/* Phải: Thông tin và nội dung prompt */}
           {selectedPrompt ? (
             <div className="aiops-prompt-detail">
               <div className="aiops-prompt-detail-head">
@@ -282,6 +283,14 @@ export function PromptManagementWorkspace() {
                   </Space>
                 </div>
               </div>
+
+              <PromptContentEditor
+                key={selectedPrompt.promptKey}
+                prompt={selectedPrompt}
+                onChanged={loadPrompts}
+                onNotice={setNotice}
+                onError={setError}
+              />
             </div>
           ) : (
             <Empty description="Chọn một prompt trong danh sách bên trái." />
