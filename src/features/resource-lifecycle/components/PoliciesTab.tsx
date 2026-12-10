@@ -36,6 +36,7 @@ interface PolicyPreset {
   key: string
   label: string
   summary: string
+  /** Plain-language line telling the manager when to pick this preset. */
   values: Record<string, unknown>
 }
 
@@ -81,37 +82,34 @@ const POLICY_PRESETS: Record<PolicyFamily, PolicyPreset[]> = {
   WORKFORCE: [
     {
       key: 'standard',
-      label: 'Hành chính chuẩn',
-      summary: '8h/ngày · 40h/tuần · nghỉ 10h',
+      label: 'Mức chuẩn',
+      summary: 'Tối đa 8 giờ/ngày, 40 giờ/tuần.',
       values: {
         name: 'Chính sách giờ làm việc chuẩn (8h/ngày)',
         maxDailyHours: 8,
         maxWeeklyHours: 40,
-        minRestHours: 10,
         reason: 'Đảm bảo giới hạn giờ làm việc chuẩn và thời gian nghỉ giữa ca cho nhân sự vận hành.',
       },
     },
     {
       key: 'peak',
-      label: 'Cao điểm vận hành',
-      summary: '10h/ngày · 48h/tuần · nghỉ 8h',
+      label: 'Cho làm nhiều giờ hơn',
+      summary: 'Tối đa 10 giờ/ngày, 48 giờ/tuần.',
       values: {
         name: 'Chính sách giai đoạn cao điểm (10h/ngày)',
         maxDailyHours: 10,
         maxWeeklyHours: 48,
-        minRestHours: 8,
-        reason: 'Mở rộng hạn mức ca bay giai đoạn cao điểm, vẫn đảm bảo nghỉ tối thiểu 8 giờ.',
+        reason: 'Mở rộng hạn mức ca bay giai đoạn cao điểm.',
       },
     },
     {
       key: 'safe',
-      label: 'An toàn cao / Bay đêm',
-      summary: '6h/ngày · 32h/tuần · nghỉ 12h',
+      label: 'Cho làm ít giờ hơn',
+      summary: 'Tối đa 6 giờ/ngày, 32 giờ/tuần.',
       values: {
         name: 'Chính sách giảm tải an toàn (6h/ngày)',
         maxDailyHours: 6,
         maxWeeklyHours: 32,
-        minRestHours: 12,
         reason: 'Giảm tải công việc và tăng thời gian phục hồi cho nhân sự thực hiện nhiệm vụ đặc thù.',
       },
     },
@@ -198,11 +196,6 @@ const RULE_LABELS: Record<
     format: (v) => `Tối đa ${v} giờ/tháng`,
     color: 'geekblue',
   },
-  minRestHours: {
-    label: 'Nghỉ tối thiểu',
-    format: (v) => `Nghỉ tối thiểu ${v} giờ`,
-    color: 'cyan',
-  },
   maxFlightHours: {
     label: 'Ngưỡng giờ hoạt động',
     format: (v) => `Giới hạn ${v} giờ hoạt động`,
@@ -262,20 +255,24 @@ const VERSION_ACTION_LABELS: Record<string, { label: string; color: string }> = 
   DEACTIVATED: { label: 'Tạm tắt', color: 'default' },
 }
 
-const IMPACT_STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  ELIGIBLE: { label: 'Đủ điều kiện', color: 'green' },
-  INELIGIBLE: { label: 'Không đủ điều kiện', color: 'red' },
-  AVAILABLE: { label: 'Sẵn sàng', color: 'green' },
-  UNAVAILABLE: { label: 'Không khả dụng', color: 'red' },
-  HEALTHY: { label: 'Tốt', color: 'green' },
-  NORMAL: { label: 'Bình thường', color: 'green' },
-  MONITOR: { label: 'Cần theo dõi', color: 'blue' },
-  WARNING: { label: 'Cảnh báo', color: 'orange' },
-  MAINTENANCE_DUE_SOON: { label: 'Sắp đến hạn bảo trì', color: 'orange' },
-  MAINTENANCE_REQUIRED: { label: 'Cần bảo trì ngay', color: 'red' },
-  BLOCKED: { label: 'Bị chặn phân bổ', color: 'red' },
-  OVERLOADED: { label: 'Quá tải', color: 'red' },
-  UNKNOWN: { label: 'Chưa xác định', color: 'default' },
+const LIMIT_PERIOD_VI: Record<string, string> = {
+  DAILY: 'ngày',
+  WEEKLY: 'tuần',
+  MONTHLY: 'tháng',
+}
+
+/** Gộp các lý do "vượt giới hạn giờ làm" (ngày/tuần/tháng) thành một dòng. */
+function mergeLimitReasons(reasons: string[]): string[] {
+  const periods: string[] = []
+  const others: string[] = []
+  for (const reason of reasons) {
+    const match = /^(DAILY|WEEKLY|MONTHLY)_(?:WORKLOAD_)?LIMIT_EXCEEDED$/.exec(reason)
+    if (match) periods.push(LIMIT_PERIOD_VI[match[1]])
+    else others.push(reasonVi(reason))
+  }
+  return periods.length
+    ? [`Vượt giới hạn giờ làm (${periods.join(', ')})`, ...others]
+    : others
 }
 
 function formatRuleChips(rules: Record<string, unknown> | null | undefined) {
@@ -393,7 +390,6 @@ export function PoliciesTab({
             ? {
                 maxDailyHours: values.maxDailyHours,
                 maxWeeklyHours: values.maxWeeklyHours,
-                minRestHours: values.minRestHours ?? 8,
                 warningPercent: values.warningPercent ?? 80,
               }
             : {
@@ -582,22 +578,45 @@ export function PoliciesTab({
           }}
         >
           <div style={{ fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 8 }}>
-            Chọn nhanh mẫu gợi ý (tự điền thông số, có thể chỉnh lại):
+            Chọn mẫu nhanh:
           </div>
-          <Space wrap size={[6, 6]}>
-            {POLICY_PRESETS[family].map((preset) => (
-              <Button
-                key={preset.key}
-                size="small"
-                onClick={() => form.setFieldsValue(preset.values)}
-              >
-                <strong>{preset.label}</strong>
-                <span style={{ marginLeft: 4, color: '#64748b', fontSize: 11.5 }}>
-                  ({preset.summary})
-                </span>
-              </Button>
-            ))}
-          </Space>
+          {family === 'WORKFORCE' ? (
+            <div style={{ display: 'grid', gap: 6 }}>
+              {POLICY_PRESETS[family].map((preset) => (
+                <Button
+                  key={preset.key}
+                  onClick={() => form.setFieldsValue(preset.values)}
+                  style={{
+                    height: 'auto',
+                    padding: '6px 12px',
+                    textAlign: 'left',
+                    whiteSpace: 'normal',
+                    display: 'block',
+                  }}
+                >
+                  <strong style={{ display: 'block' }}>{preset.label}</strong>
+                  <span style={{ display: 'block', color: '#334155', fontSize: 12.5 }}>
+                    {preset.summary}
+                  </span>
+                </Button>
+              ))}
+            </div>
+          ) : (
+            <Space wrap size={[6, 6]}>
+              {POLICY_PRESETS[family].map((preset) => (
+                <Button
+                  key={preset.key}
+                  size="small"
+                  onClick={() => form.setFieldsValue(preset.values)}
+                >
+                  <strong>{preset.label}</strong>
+                  <span style={{ marginLeft: 4, color: '#64748b', fontSize: 11.5 }}>
+                    ({preset.summary})
+                  </span>
+                </Button>
+              ))}
+            </Space>
+          )}
         </div>
 
         <Form form={form} layout="vertical">
@@ -862,26 +881,6 @@ export function PoliciesTab({
                   style={{ width: '100%' }}
                 />
               </Form.Item>
-              <Form.Item
-                name="minRestHours"
-                label="Thời gian nghỉ tối thiểu (giờ)"
-                initialValue={8}
-                extra={
-                  <Space wrap size={[4, 4]} style={{ marginTop: 6 }}>
-                    {[8, 10, 12].map((v) => (
-                      <Tag
-                        key={v}
-                        style={{ cursor: 'pointer', margin: 0 }}
-                        onClick={() => form.setFieldValue('minRestHours', v)}
-                      >
-                        {v} giờ
-                      </Tag>
-                    ))}
-                  </Space>
-                }
-              >
-                <InputNumber min={0} style={{ width: '100%' }} />
-              </Form.Item>
             </>
           )}
           {family === 'ALLOCATION' && (
@@ -928,21 +927,20 @@ export function PoliciesTab({
 
       <Modal
         open={Boolean(preview)}
-        title="Xem trước ảnh hưởng chính sách"
+        title="Xem trước khi áp dụng"
         onCancel={() => setPreview(null)}
         footer={null}
         width={720}
       >
         {preview && (() => {
-          const statusTag = (status: string) => {
-            const info = IMPACT_STATUS_LABELS[String(status).toUpperCase()]
-            return (
-              <Tag color={info?.color ?? 'default'} style={{ marginInlineEnd: 0 }}>
-                {info?.label ?? status}
-              </Tag>
-            )
-          }
-          const rows = [...preview.impactedResources].sort((a, b) => {
+          const rows = preview.impactedResources
+            .map((item) => ({
+              ...item,
+              reasons: item.reasons.filter(
+                (reason) => reason !== 'VERIFIED_USAGE_OR_POLICY_MISSING',
+              ),
+            }))
+            .sort((a, b) => {
             const ca = a.previousStatus !== a.projectedStatus ? 0 : 1
             const cb = b.previousStatus !== b.projectedStatus ? 0 : 1
             if (ca !== cb) return ca - cb
@@ -953,6 +951,7 @@ export function PoliciesTab({
           ).length
           const violatingCount = rows.filter((r) => r.reasons.length > 0).length
           const okCount = rows.length - violatingCount
+          const blockedCount = violatingCount
           const hasImpact = preview.newlyBlockedCount + preview.newlyWarningCount > 0
           const stat = (label: string, value: number, color: string) => (
             <div
@@ -971,27 +970,24 @@ export function PoliciesTab({
           return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ color: '#595959', fontSize: 13 }}>
-                Mô phỏng: nếu áp dụng chính sách này ngay bây giờ, trạng thái
-                phân bổ của từng nguồn lực sẽ thay đổi như thế nào. Chưa có gì
-                được lưu.
+                Kết quả nếu áp dụng ngay. Chưa lưu gì.
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                {stat('Đã kiểm tra', preview.totalEvaluated, '#262626')}
-                {stat('Sẽ bị chặn thêm', preview.newlyBlockedCount, '#cf1322')}
-                {stat('Sẽ bị cảnh báo thêm', preview.newlyWarningCount, '#d46b08')}
-                {stat('Đạt quy tắc', okCount, '#389e0d')}
+                {stat('Đã xét', preview.totalEvaluated, '#262626')}
+                {stat('Không đủ điều kiện', blockedCount, '#cf1322')}
+                {stat('Đủ điều kiện', okCount, '#389e0d')}
               </div>
               <Alert
                 type={hasImpact ? 'warning' : 'success'}
                 showIcon
                 message={
                   hasImpact
-                    ? `Áp dụng chính sách sẽ làm thay đổi trạng thái của ${changedCount} nguồn lực.`
-                    : 'Áp dụng chính sách không làm thay đổi trạng thái của nguồn lực nào.'
+                    ? `${changedCount} nguồn lực sẽ đổi trạng thái.`
+                    : 'Không có nguồn lực nào đổi trạng thái.'
                 }
                 description={
                   !hasImpact && violatingCount > 0
-                    ? `${violatingCount} nguồn lực đang vi phạm quy tắc nhưng vốn đã bị chặn từ trước, nên không bị ảnh hưởng thêm.`
+                    ? `${violatingCount} nguồn lực đang có vấn đề từ trước, chính sách này không làm thay đổi gì thêm.`
                     : undefined
                 }
               />
@@ -1008,38 +1004,26 @@ export function PoliciesTab({
                     width: 170,
                   },
                   {
-                    title: 'Trạng thái (hiện tại → sau áp dụng)',
-                    width: 260,
-                    render: (_, r) => {
-                      const changed = r.previousStatus !== r.projectedStatus
-                      return (
-                        <Space size={6} wrap>
-                          {statusTag(r.previousStatus)}
-                          {changed ? (
-                            <>
-                              <span style={{ color: '#8c8c8c' }}>→</span>
-                              {statusTag(r.projectedStatus)}
-                            </>
-                          ) : (
-                            <span style={{ color: '#8c8c8c', fontSize: 12 }}>
-                              Không đổi
-                            </span>
-                          )}
-                        </Space>
-                      )
-                    },
+                    title: 'Trạng thái',
+                    width: 200,
+                    render: (_, r) =>
+                      r.reasons.length > 0 ? (
+                        <Tag color="red" style={{ marginInlineEnd: 0 }}>Không đủ điều kiện</Tag>
+                      ) : (
+                        <Tag color="green" style={{ marginInlineEnd: 0 }}>Đủ điều kiện</Tag>
+                      ),
                   },
                   {
-                    title: 'Vi phạm quy tắc',
+                    title: 'Vấn đề',
                     render: (_, r) =>
                       r.reasons.length ? (
                         <ul style={{ margin: 0, paddingInlineStart: 16 }}>
-                          {r.reasons.map((reason) => (
-                            <li key={reason}>{reasonVi(reason)}</li>
+                          {mergeLimitReasons(r.reasons).map((line) => (
+                            <li key={line}>{line}</li>
                           ))}
                         </ul>
                       ) : (
-                        <span style={{ color: '#389e0d' }}>✓ Đạt tất cả quy tắc</span>
+                        <span style={{ color: '#389e0d' }}>✓ Bình thường</span>
                       ),
                   },
                 ]}

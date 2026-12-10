@@ -5,7 +5,7 @@ import { playMimiPcm } from './playMimiPcm'
 const pcm = (seconds: number) => new Uint8Array(Math.round(seconds * 48_000) * 2)
 
 function fakeContext() {
-  const starts: number[] = []
+  const durations: number[] = []
   const context = {
     currentTime: 0,
     createBuffer: (_channels: number, frames: number, rate: number) => ({
@@ -18,20 +18,20 @@ function fakeContext() {
         onended: undefined as (() => void) | undefined,
         connect: () => {},
         disconnect: () => {},
-        start: (when: number) => {
-          starts.push(when)
+        start: () => {
+          durations.push(source.buffer!.duration)
           queueMicrotask(() => source.onended?.())
         },
       }
       return source
     },
   }
-  return { context, starts }
+  return { context, durations }
 }
 
 describe('playMimiPcm', () => {
-  it('waits longer after each underrun instead of stuttering', async () => {
-    const { context, starts } = fakeContext()
+  it('waits for delayed chunks and plays the reply as a single buffer', async () => {
+    const { context, durations } = fakeContext()
     // Each chunk arrives after the previous one has finished playing.
     const arrivals = [0, 1, 2, 3]
     const stream = new ReadableStream<Uint8Array>({
@@ -47,28 +47,29 @@ describe('playMimiPcm', () => {
         const { done, value } = await reader.read()
         if (done) return controller.close()
         context.currentTime = arrivals[chunk++]
+        expect(durations).toEqual([])
         controller.enqueue(value)
       },
     })
 
     await playMimiPcm(timed, context as unknown as AudioContext, {} as AudioNode, new AbortController().signal, () => {})
 
-    const leads = starts.map((when, i) => +(when - arrivals[i]).toFixed(2))
-    expect(leads).toEqual([0.18, 0.36, 0.72, 0.8])
+    expect(durations).toEqual([0.4])
   })
 
-  it('plays chunks back to back when audio arrives in time', async () => {
-    const { context, starts } = fakeContext()
+  it('preserves PCM samples split across chunk boundaries', async () => {
+    const { context, durations } = fakeContext()
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(pcm(0.2))
-        controller.enqueue(pcm(0.2))
+        const bytes = pcm(0.4)
+        controller.enqueue(bytes.subarray(0, 101))
+        controller.enqueue(bytes.subarray(101))
         controller.close()
       },
     })
 
     await playMimiPcm(stream, context as unknown as AudioContext, {} as AudioNode, new AbortController().signal, () => {})
 
-    expect(starts).toEqual([0.18, 0.38])
+    expect(durations).toEqual([0.4])
   })
 })

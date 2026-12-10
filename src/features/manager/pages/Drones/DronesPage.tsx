@@ -15,6 +15,8 @@ import './components/droneFleetRoom.scss'
 import { DroneFleetRoom } from './components/DroneFleetRoom'
 import { StatusChangeModal } from './components/StatusChangeModal'
 import { CreateDroneModal } from './components/CreateDroneModal'
+import { EditDroneModal } from './components/EditDroneModal'
+import { DeleteDroneModal } from './components/DeleteDroneModal'
 
 type DronesPageProps = {
   droneId?: string
@@ -29,6 +31,8 @@ export function DronesPage({ droneId, assignmentMissionId }: DronesPageProps) {
     null,
   )
   const [creatingDrone, setCreatingDrone] = useState(false)
+  const [editingDrone, setEditingDrone] = useState<DeviceResponse | null>(null)
+  const [deletingDrone, setDeletingDrone] = useState<DeviceResponse | null>(null)
   const [drones, setDrones] = useState<DeviceResponse[] | null>(null)
 
   const query = useApiQuery((signal) => dronesApi.listDrones({ signal }), [])
@@ -80,6 +84,18 @@ export function DronesPage({ droneId, assignmentMissionId }: DronesPageProps) {
     const base = drones ?? query.data?.items ?? []
     setDrones(base.map((drone) => (drone.id === updated.id ? updated : drone)))
     setChangingDrone(null)
+  }
+
+  function handleEdited(updated: DeviceResponse) {
+    const base = drones ?? query.data?.items ?? []
+    setDrones(base.map((drone) => (drone.id === updated.id ? updated : drone)))
+    setEditingDrone(null)
+  }
+
+  function handleDeleted(droneId: string) {
+    const base = drones ?? query.data?.items ?? []
+    setDrones(base.filter((drone) => drone.id !== droneId))
+    setDeletingDrone(null)
   }
 
   function handleCreated(created: DeviceResponse) {
@@ -136,6 +152,8 @@ export function DronesPage({ droneId, assignmentMissionId }: DronesPageProps) {
         error={query.error}
         onRetry={query.reload}
         onChangeStatus={setChangingDrone}
+        onEdit={setEditingDrone}
+        onDelete={setDeletingDrone}
         initialDroneId={droneId}
         assignmentMissionId={activeAssignmentMissionId}
         returnMissionId={assignmentMissionId}
@@ -148,6 +166,22 @@ export function DronesPage({ droneId, assignmentMissionId }: DronesPageProps) {
           drone={changingDrone}
           onClose={() => setChangingDrone(null)}
           onChanged={handleChanged}
+        />
+      )}
+
+      {editingDrone && (
+        <EditDroneModal
+          drone={editingDrone}
+          onClose={() => setEditingDrone(null)}
+          onSaved={handleEdited}
+        />
+      )}
+
+      {deletingDrone && (
+        <DeleteDroneModal
+          drone={deletingDrone}
+          onClose={() => setDeletingDrone(null)}
+          onDeleted={handleDeleted}
         />
       )}
 

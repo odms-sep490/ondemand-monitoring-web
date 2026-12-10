@@ -52,12 +52,7 @@ describe('ResourceLifecyclePage', () => {
       },
     ])
     vi.spyOn(resourceLifecycleApi, 'listStaff').mockResolvedValue([])
-    vi.spyOn(resourceLifecycleApi, 'listUsage').mockResolvedValue([])
     vi.spyOn(resourceLifecycleApi, 'listPolicies').mockResolvedValue([])
-    vi.spyOn(resourceLifecycleApi, 'listMaintenanceCycles').mockResolvedValue([])
-    vi.spyOn(resourceLifecycleApi, 'listAlerts').mockResolvedValue([])
-    vi.spyOn(resourceLifecycleApi, 'getScheduleForecasts').mockResolvedValue([])
-    vi.spyOn(resourceLifecycleApi, 'listAudits').mockResolvedValue([])
   })
 
   it('renders overview KPI cards, tabs, and fleet charts without PX4 notice', async () => {

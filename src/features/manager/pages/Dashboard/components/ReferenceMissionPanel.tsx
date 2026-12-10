@@ -28,6 +28,9 @@ import { MissionDroneStaticFallback } from './MissionDroneStaticFallback'
 const MissionDrone3DStage = lazy(() => import('./MissionDrone3DStage'))
 
 const MAX_VISIBLE_MISSIONS = 6
+// Every card in the default view gets a live drone; each stage pauses when scrolled out of view.
+// Cards shown after "Xem thêm" use the static drone to stay well under the browser's WebGL limit.
+const MAX_3D_STAGES = MAX_VISIBLE_MISSIONS
 
 const MISSION_STATUS_STEP: Record<string, number> = {
   CREATED: 0,
@@ -210,9 +213,6 @@ export function ReferenceMissionPanel({
   const { lang } = useLanguage()
   const vi = lang === 'vi'
   const [isExpanded, setIsExpanded] = useState(false)
-  const [active3DMissionId, setActive3DMissionId] = useState<string | null>(
-    null,
-  )
   const recent = useApiQuery(
     (signal) =>
       missions?.length
@@ -359,10 +359,7 @@ export function ReferenceMissionPanel({
                 const isLive =
                   m.status === 'IN_PROGRESS' &&
                   ['IN_PROGRESS', 'RETURNING'].includes(m.operationStatus ?? '')
-                // Keep at most 1 active WebGL context across all visible mission cards
-                const is3DActive = active3DMissionId
-                  ? active3DMissionId === m.missionId
-                  : idx === 0
+                const is3DActive = idx < MAX_3D_STAGES
                 const stageAria = vi
                   ? `Mô phỏng drone 3D — ${m.missionCode} (${statusLabel(m.status)})`
                   : `3D drone visualization — ${m.missionCode} (${statusLabel(m.status)})`
@@ -371,17 +368,10 @@ export function ReferenceMissionPanel({
                     key={m.missionId}
                     className={`mgr-dash-row mgr-task-row mgr-dash-mission-item${isLive ? ' is-live' : ''}`}
                     style={{ ['--mission-accent' as string]: accent }}
-                    onMouseEnter={() => {
-                      if (visibleItems.length > 1)
-                        setActive3DMissionId(m.missionId)
-                    }}
                   >
                     <div className="mgr-dash-mission-top">
                       <div
                         className={`mgr-dash-drone3d-box${is3DActive ? ' is-webgl' : ''}`}
-                        onClick={() => {
-                          if (!is3DActive) setActive3DMissionId(m.missionId)
-                        }}
                       >
                         {is3DActive ? (
                           <Suspense

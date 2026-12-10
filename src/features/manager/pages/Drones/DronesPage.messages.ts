@@ -101,6 +101,23 @@ export const dronesPageMessages = defineMessages({
     loading: 'Đang tải đội drone...',
     changeStatus: 'Đổi trạng thái',
     create: 'Thêm thiết bị',
+    editDrone: 'Sửa thông tin',
+    deleteDrone: 'Xóa drone',
+    editModal: {
+      title: 'Sửa thông tin drone',
+      save: 'Lưu thay đổi',
+      saving: 'Đang lưu...',
+      saved: 'Đã cập nhật thông tin drone.',
+    },
+    deleteModal: {
+      title: 'Xóa drone?',
+      body: (name: string) =>
+        `Drone "${name}" sẽ bị xóa vĩnh viễn và không thể khôi phục.`,
+      hint: 'Drone đã từng bay nhiệm vụ hoặc bảo trì sẽ không xóa được, hãy chuyển trạng thái sang Ngừng hoạt động.',
+      confirm: 'Xóa',
+      deleting: 'Đang xóa...',
+      deleted: 'Đã xóa drone.',
+    },
     createModal: {
       title: 'Thêm thiết bị drone',
       serial: 'Số serial',
@@ -234,6 +251,23 @@ export const dronesPageMessages = defineMessages({
     loading: 'Loading drone fleet...',
     changeStatus: 'Change status',
     create: 'Add device',
+    editDrone: 'Edit details',
+    deleteDrone: 'Delete drone',
+    editModal: {
+      title: 'Edit drone',
+      save: 'Save changes',
+      saving: 'Saving...',
+      saved: 'Drone details updated.',
+    },
+    deleteModal: {
+      title: 'Delete drone?',
+      body: (name: string) =>
+        `Drone "${name}" will be permanently deleted and cannot be restored.`,
+      hint: 'Drones with mission or maintenance history cannot be deleted; set them to Out of service instead.',
+      confirm: 'Delete',
+      deleting: 'Deleting...',
+      deleted: 'Drone deleted.',
+    },
     createModal: {
       title: 'Add drone device',
       serial: 'Serial number',

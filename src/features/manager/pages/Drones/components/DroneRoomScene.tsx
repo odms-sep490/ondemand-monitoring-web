@@ -29,6 +29,8 @@ type DroneModel = {
   root: THREE.Group
   materials: THREE.Material[]
   statusRing: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>
+  statusTag: THREE.Sprite
+  statusTagKey: string
   baseY: number
 }
 
@@ -78,23 +80,84 @@ const DEFAULT_TARGET = new THREE.Vector3(0, 0.85, 0.4)
 const MIN_ZOOM = 0.58
 const MAX_ZOOM = 3.2
 
+const STATUS_COLOR_AVAILABLE = 0x10b981
+const STATUS_COLOR_IN_MISSION = 0x2563eb
+const STATUS_COLOR_UNAVAILABLE = 0xf59e0b
+
+/** Three colours only: ready, on a mission, unavailable (maintenance, out of service, offline). */
 function statusColorHex(status?: string | null): number {
   const normalized = status?.trim().toUpperCase() ?? ''
-  if (normalized === 'AVAILABLE' || normalized === 'READY') return 0x10b981
   if (
-    normalized === 'MAINTENANCE' ||
+    normalized === 'AVAILABLE' ||
+    normalized === 'READY' ||
     normalized === 'CHARGING' ||
-    normalized === 'PREFLIGHT'
+    normalized === 'IDLE_CHARGING'
   )
-    return 0xf59e0b
+    return STATUS_COLOR_AVAILABLE
   if (
-    normalized === 'OUT_OF_SERVICE' ||
-    normalized === 'RETIRED' ||
-    normalized === 'OFFLINE' ||
-    normalized === 'FAULT'
+    normalized === 'RESERVED' ||
+    normalized === 'PREFLIGHT' ||
+    normalized === 'IN_MISSION' ||
+    normalized === 'ACTIVE_MISSION' ||
+    normalized === 'RETURNING'
   )
-    return 0xef4444
-  return 0x1565e8
+    return STATUS_COLOR_IN_MISSION
+  return STATUS_COLOR_UNAVAILABLE
+}
+
+function drawStatusTag(sprite: THREE.Sprite, text: string, colorHex: number) {
+  const material = sprite.material
+  const canvas = (material.map?.image as HTMLCanvasElement | undefined) ?? document.createElement('canvas')
+  const context = canvas.getContext('2d')
+  if (!context) return
+  const font = '700 34px Inter, Arial, sans-serif'
+  context.font = font
+  const width = Math.ceil(context.measureText(text).width) + 56
+  canvas.width = width
+  canvas.height = 76
+  context.font = font
+  context.fillStyle = `#${colorHex.toString(16).padStart(6, '0')}`
+  context.strokeStyle = 'rgba(255, 255, 255, 0.95)'
+  context.lineWidth = 4
+  context.beginPath()
+  context.roundRect(4, 6, width - 8, 64, 30)
+  context.fill()
+  context.stroke()
+  context.fillStyle = '#ffffff'
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  context.fillText(text, width / 2, 39)
+  sprite.scale.set((width / 76) * 0.75, 0.75, 1)
+  if (!material.map) {
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    material.map = texture
+    material.needsUpdate = true
+  } else {
+    material.map.needsUpdate = true
+  }
+}
+
+function createStatusTag(droneId: string, text: string, colorHex: number) {
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      sizeAttenuation: true,
+    }),
+  )
+  sprite.name = 'DRONE_STATUS_TAG'
+  sprite.userData.droneId = droneId
+  sprite.position.set(0, 2.0, 0)
+  sprite.renderOrder = 6
+  drawStatusTag(sprite, text, colorHex)
+  return sprite
+}
+
+function disposeStatusTag(tag: THREE.Sprite) {
+  tag.material.map?.dispose()
+  tag.material.dispose()
 }
 
 function disposeObjectTree(root: THREE.Object3D) {
@@ -123,6 +186,7 @@ function cloneDrone(
   template: THREE.Object3D,
   droneId: string,
   status: string | null | undefined,
+  statusText: string,
   pad: THREE.Object3D,
 ): DroneModel {
   const root = new THREE.Group()
@@ -174,7 +238,17 @@ function cloneDrone(
   statusRing.userData.droneId = droneId
   root.add(statusRing)
 
-  return { root, materials: clonedMaterials, statusRing, baseY }
+  const statusTag = createStatusTag(droneId, statusText, statusColorHex(status))
+  root.add(statusTag)
+
+  return {
+    root,
+    materials: clonedMaterials,
+    statusRing,
+    statusTag,
+    statusTagKey: `${status ?? ''}|${statusText}`,
+    baseY,
+  }
 }
 
 function createRenderer() {
@@ -288,6 +362,7 @@ export function DroneRoomScene({
   const dronesRef = useRef(drones)
   const selectedDroneIdRef = useRef(selectedDroneId)
   const onSelectRef = useRef(onSelect)
+  const langRef = useRef(lang)
   const [sceneLoading, setSceneLoading] = useState(true)
   const [sceneError, setSceneError] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
@@ -296,6 +371,7 @@ export function DroneRoomScene({
   dronesRef.current = drones
   selectedDroneIdRef.current = selectedDroneId
   onSelectRef.current = onSelect
+  langRef.current = lang
 
   useEffect(() => {
     const onFullscreenChange = () => {
@@ -789,6 +865,7 @@ export function DroneRoomScene({
             model.materials.forEach((material) => material.dispose())
             model.statusRing.geometry.dispose()
             model.statusRing.material.dispose()
+            disposeStatusTag(model.statusTag)
             runtime.models.delete(droneId)
           }
 
@@ -799,12 +876,21 @@ export function DroneRoomScene({
                 ? runtime?.pads.get(index)
                 : runtime?.expansionPads.get(index - CORE_DRONE_PADS)
             if (!runtime || !pad) return
+            const statusText = getDroneStatusLabel(
+              drone.status as DroneStatus,
+              langRef.current === 'en' ? 'en' : 'vi',
+            )
             if (!model) {
-              model = cloneDrone(runtime.template, drone.id, drone.status, pad)
+              model = cloneDrone(runtime.template, drone.id, drone.status, statusText, pad)
               runtime.models.set(drone.id, model)
               runtime.scene.add(model.root)
             } else {
               model.statusRing.material.color.setHex(statusColorHex(drone.status))
+              const tagKey = `${drone.status ?? ''}|${statusText}`
+              if (model.statusTagKey !== tagKey) {
+                drawStatusTag(model.statusTag, statusText, statusColorHex(drone.status))
+                model.statusTagKey = tagKey
+              }
             }
             const anchor = pad.getWorldPosition(new THREE.Vector3())
             model.baseY = anchor.y + 0.08
@@ -864,6 +950,7 @@ export function DroneRoomScene({
           model.materials.forEach((material) => material.dispose())
           model.statusRing.geometry.dispose()
           model.statusRing.material.dispose()
+          disposeStatusTag(model.statusTag)
         })
         disposeObjectTree(active.scene)
         active.renderer.dispose()
@@ -875,7 +962,7 @@ export function DroneRoomScene({
 
   useEffect(() => {
     runtimeRef.current?.syncDrones()
-  }, [drones])
+  }, [drones, lang])
 
   useEffect(() => {
     const runtime = runtimeRef.current

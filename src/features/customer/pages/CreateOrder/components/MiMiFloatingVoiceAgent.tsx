@@ -24,7 +24,7 @@ import {
   type BrowserRecognitionSession,
 } from '../../../../../shared/lib/browserSpeechRecognition'
 import { MimiStreamingVoiceClient } from '../../../../../shared/lib/streamingVoiceClient'
-import { playMimiPcm } from '../../../../../shared/lib/playMimiPcm'
+import { playMimiBuffer, playMimiPcm } from '../../../../../shared/lib/playMimiPcm'
 import {
   MIMI_VOICE_STATE_LABEL_VI,
   MiMiAudioCache,
@@ -275,6 +275,7 @@ export function MiMiFloatingVoiceAgent({
       audioCtxRef.current = null
     }
     setSpeechAnalyser(null)
+    streamingClientRef.current?.setTtsPlaying(false)
   }, [])
 
   const stopListening = useCallback(() => {
@@ -445,29 +446,58 @@ export function MiMiFloatingVoiceAgent({
         if (ctx && analyser) {
           await ctx.resume()
           if (controller.signal.aborted || !stateMachineRef.current.isCurrentTurn(turnToken)) return
-          const pcm = await apiRequest<Response>(
-            `/api/customer/order-conversations/${sid}/speech/stream`,
-            {
-              method: 'POST',
-              body: { text: clean },
-              headers: { Accept: 'application/octet-stream' },
-              responseType: 'stream',
-              signal: controller.signal,
-              timeoutMs: 95_000,
-            },
-          )
-          if (!pcm?.body || !pcm.headers.get('Content-Type')?.startsWith('application/octet-stream')) {
-            await pcm?.body?.cancel()
-            throw new Error('Không nhận được luồng âm thanh từ MiMi.')
+          const audioContext = ctx
+          const output = analyser
+          const isCurrent = () => !controller.signal.aborted &&
+            stateMachineRef.current.isCurrentTurn(turnToken) && activeRef.current
+          const fetchSentence = async (text: string) => {
+            const response = await apiRequest<Response>(
+              `/api/customer/order-conversations/${sid}/speech/stream`,
+              {
+                method: 'POST',
+                body: { text },
+                headers: { Accept: 'application/octet-stream' },
+                responseType: 'stream',
+                signal: controller.signal,
+                timeoutMs: 95_000,
+              },
+            )
+            const contentType = response.headers.get('Content-Type') ?? ''
+            if (!response.body || (!contentType.startsWith('audio/') &&
+                !contentType.startsWith('application/octet-stream'))) {
+              await response.body?.cancel()
+              throw new Error('Không nhận được luồng âm thanh từ MiMi.')
+            }
+            return { contentType, bytes: await response.arrayBuffer() }
           }
-          await playMimiPcm(pcm.body, ctx, analyser, controller.signal, () => {
+          const prepare = (text: string) => {
+            // Observe early rejection while the preceding sentence is still playing.
+            return fetchSentence(text).then(audio => ({ audio }), error => ({ error }))
+          }
+          let started = false
+          const onStart = () => {
+            if (started) return
+            started = true
             const firstAudibleMs = Math.max(1, Math.round(performance.now() - ttsStartedAt))
             setDiag((d) => ({ ...d, ttsPlaybackState: 'PLAYING', ttsFirstAudibleMs: firstAudibleMs }))
             const w = window as unknown as { __MIMI_TTS_METRICS__?: Array<{ ts: number; firstAudibleMs: number; chunks: number }> }
-            w.__MIMI_TTS_METRICS__ = [...(w.__MIMI_TTS_METRICS__ ?? []), { ts: Date.now(), firstAudibleMs, chunks: 1 }]
-          }, (silence) => {
-            setDiag((d) => ({ ...d, ttsUnderruns: d.ttsUnderruns + 1, ttsUnderrunMs: d.ttsUnderrunMs + Math.round(silence * 1000) }))
-          })
+            w.__MIMI_TTS_METRICS__ = [...(w.__MIMI_TTS_METRICS__ ?? []), { ts: Date.now(), firstAudibleMs, chunks: chunks.length }]
+          }
+
+          let pending = prepare(chunks[0])
+          for (let i = 0; i < chunks.length && isCurrent(); i++) {
+            const result = await pending
+            if (!isCurrent()) break
+            if ('error' in result) throw result.error
+            const { contentType, bytes } = result.audio
+            if (i + 1 < chunks.length) pending = prepare(chunks[i + 1])
+            if (contentType.startsWith('application/octet-stream')) {
+              await playMimiPcm(bytes, audioContext, output, controller.signal, onStart)
+            } else {
+              const buffer = await audioContext.decodeAudioData(bytes)
+              if (isCurrent()) await playMimiBuffer(buffer, audioContext, output, controller.signal, onStart)
+            }
+          }
           return
         }
 
@@ -524,6 +554,7 @@ export function MiMiFloatingVoiceAgent({
         }
       } finally {
         if (ttsAbortRef.current === controller) {
+          controller.abort()
           ttsAbortRef.current = null
           if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
             void audioCtxRef.current.close().catch(() => {})
@@ -1244,7 +1275,7 @@ export function MiMiFloatingVoiceAgent({
   const startListening = useCallback(() => {
     // If continuous AudioWorklet + GPU WebSocket STT is already open, stay hands-free without restarting mic!
     if (streamingClientRef.current && streamingActiveRef.current) {
-      streamingClientRef.current.setTtsPlaying(false)
+      stopAudio(true)
       setMachineState('LISTENING')
       return
     }
