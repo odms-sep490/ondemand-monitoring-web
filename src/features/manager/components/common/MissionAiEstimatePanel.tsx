@@ -3,40 +3,64 @@ import {
   CalendarOutlined,
   ClockCircleOutlined,
   CloseOutlined,
+  RightOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
 import { useEffect, useMemo, useState } from 'react'
-import type { AiDailyAvailabilityEstimate, AiResourceEstimateResponse } from '../../types/missions'
+import { createPortal } from 'react-dom'
+import { Modal } from '../../../../shared/components/ui/Modal'
+import { OrderIcon } from './OrderIcon'
+import type {
+  AiDailyAvailabilityEstimate,
+  AiResourceEstimateResponse,
+} from '../../types/missions'
 
 type FilterMode = 'ALL' | 'FULFILLED' | 'SHORT'
-type Tone = 'is-low' | 'is-medium' | 'is-high'
+type Tone = 'is-low' | 'is-medium'
+type DeviceRole = 'MAIN' | 'SUPPORT'
+
+/** What the panel needs to assign suggested resources; omitted when the mission cannot be edited. */
+export interface MissionAiAssignContext {
+  /** Mission flight date as YYYY-MM-DD in local time, or null when no schedule is set. */
+  scheduledDate: string | null
+  assignedDeviceIds: ReadonlySet<string>
+  assignedStaffIds: ReadonlySet<string>
+  /** Mission roles still open; one click gives a person all of them. */
+  openRoleCount: number
+  /** True while the card is saving; buttons wait for it. */
+  busy: boolean
+  /** Starts the assignment and its flight from the clicked row; the panel closes the list. */
+  /** The mission already has a MAIN device; only one is allowed. */
+  hasMainDevice: boolean
+  onAssignDevice: (deviceId: string, role: DeviceRole, source: HTMLElement | null) => void
+  onAssignStaff: (staffId: string, name: string, source: HTMLElement | null) => void
+}
 
 export interface MissionAiEstimatePanelMessages {
   recommendationTitle: string
   recommendationClose: string
-  recommendationAiTotal: (total: number) => string
-  recommendationStaffTotal: (total: number, pilots: number, support: number) => string
+  recommendationWhy: string
   recommendationDaysReady: (ready: number, total: number) => string
   recommendationDailySectionTitle: string
   recommendationFilterAll: (count: number) => string
   recommendationFilterFull: (count: number) => string
   recommendationFilterShort: (count: number) => string
-  recommendationFilterEmpty: string
-  recommendationDeviceShortage: (count: number) => string
-  recommendationDeviceMet: string
-  recommendationTileDeviceShort: (pct: number) => string
-  recommendationTileStaffShort: (pct: number) => string
-  recommendationDeviceSectionTitle: string
-  recommendationStaffSectionTitle: string
-  recommendationMatchedSummary: (matched: number, required: number, pct: number) => string
-  recommendationStaffMatchedSummary: (matched: number, required: number, pct: number) => string
-  recommendationStaffAvailableDetail: (available: number, pilots: number, support: number) => string
-  recommendationFulfilledBadge: string
-  recommendationPartialBadge: (pct: number) => string
-  recommendationByTypeHeading: string
-  recommendationCombinationsHeading: (count: number) => string
+  recommendationReady: string
+  recommendationTypeName: (code: string) => string
+  recommendationDevicesPicked: (count: number) => string
+  recommendationMoreDevices: (count: number) => string
+  recommendationNoStaff: string
+  recommendationAssign: string
+  recommendationAlreadyAssigned: string
+  recommendationRolesFull: string
+  deviceRoleAria: string
+  deviceRoleShortMain: string
+  deviceRoleShortSupport: string
+  recommendationNoSchedule: string
+  recommendationOtherDay: (date: string) => string
+  recommendationStaffFree: (free: number) => string
+  recommendationMissingTypes: string
   recommendationNoCombinations: string
-  recommendationCombinationCount: (count: number) => string
   recommendationEmpty: string
 }
 
@@ -44,6 +68,7 @@ interface MissionAiEstimatePanelProps {
   data: AiResourceEstimateResponse
   locale: 'vi-VN' | 'en-US'
   t: MissionAiEstimatePanelMessages
+  assign?: MissionAiAssignContext
   onClose: () => void
 }
 
@@ -80,10 +105,30 @@ function formatRangeDate(isoDate: string, locale: 'vi-VN' | 'en-US'): string {
   }).format(date)
 }
 
-function ratioToTone(ratio: number, satisfied: boolean): Tone {
-  if (satisfied) return 'is-low'
-  if (ratio >= 0.5) return 'is-medium'
-  return 'is-high'
+function statusTone(satisfied: boolean): Tone {
+  return satisfied ? 'is-low' : 'is-medium'
+}
+
+/** Picks one free device per required unit, preferring devices that can do nothing else. */
+function pickDevices(day: AiDailyAvailabilityEstimate) {
+  const free = day.availableCombinations
+    .flatMap((combo) =>
+      (combo.devices ?? []).map((device) => ({ ...device, types: combo.deviceTypeCodes })),
+    )
+    .sort((a, b) => a.types.length - b.types.length)
+  const picked = new Set<(typeof free)[number]>()
+  const candidates = (code: string) => free.filter((device) => device.types.includes(code))
+
+  ;[...day.byDeviceType]
+    .sort((a, b) => candidates(a.deviceTypeCode).length - candidates(b.deviceTypeCode).length)
+    .forEach((need) => {
+      candidates(need.deviceTypeCode)
+        .filter((device) => !picked.has(device))
+        .slice(0, need.requiredQuantity)
+        .forEach((device) => picked.add(device))
+    })
+
+  return [...picked]
 }
 
 function isDayOverallReady(day: AiDailyAvailabilityEstimate): boolean {
@@ -131,6 +176,7 @@ export function MissionAiEstimatePanel({
   data,
   locale,
   t,
+  assign,
   onClose,
 }: MissionAiEstimatePanelProps) {
   const [filter, setFilter] = useState<FilterMode>('ALL')
@@ -138,15 +184,15 @@ export function MissionAiEstimatePanel({
     pickBestDate(data.dailyAvailability),
   )
 
+  const [openList, setOpenList] = useState<'devices' | 'staff' | null>(null)
+  const [deviceRoles, setDeviceRoles] = useState<Record<string, DeviceRole>>({})
+
   useEffect(() => {
     setFilter('ALL')
     setSelectedDate(pickBestDate(data.dailyAvailability))
+    setOpenList(null)
   }, [data])
 
-  const totalAiDevices = useMemo(
-    () => data.devicesByType.reduce((sum, item) => sum + item.quantity, 0),
-    [data.devicesByType],
-  )
   const fullDaysCount = useMemo(
     () => data.dailyAvailability.filter(isDayOverallReady).length,
     [data.dailyAvailability],
@@ -170,14 +216,9 @@ export function MissionAiEstimatePanel({
 
   const startShort = data.startTime.slice(0, 5)
   const endShort = data.endTime.slice(0, 5)
-  const readinessTone: Tone =
-    data.dailyAvailability.length === 0
-      ? 'is-high'
-      : fullDaysCount === data.dailyAvailability.length
-        ? 'is-low'
-        : fullDaysCount > 0
-          ? 'is-medium'
-          : 'is-high'
+  const readinessTone = statusTone(
+    data.dailyAvailability.length > 0 && fullDaysCount === data.dailyAvailability.length,
+  )
 
   return (
     <section className="odm-mcard-ai-estimate-result odm-mcard-recommendations odm-ai-panel">
@@ -218,285 +259,248 @@ export function MissionAiEstimatePanel({
         </div>
       </div>
 
-      {/* AI Demand Summary */}
-      <div className="odm-ai-demand-card">
-        <div className="odm-ai-demand-top">
-          <strong>{t.recommendationAiTotal(totalAiDevices)}</strong>
-          <ul className="odm-mcard-recommendation-chips">
-            {data.devicesByType.map((item) => (
-              <li key={item.deviceTypeCode}>
-                <span>{item.deviceTypeCode}</span>
-                <b>× {item.quantity}</b>
-              </li>
-            ))}
-          </ul>
-        </div>
-        {data.staffRequirement && (
-          <div className="odm-ai-staff-demand">
-            <TeamOutlined aria-hidden="true" />
-            <span>
-              {t.recommendationStaffTotal(
-                data.staffRequirement.requiredTotalStaff,
-                data.staffRequirement.requiredPilotStaff,
-                data.staffRequirement.requiredSupportStaff,
-              )}
-            </span>
-          </div>
-        )}
-        {data.reason && <p className="odm-mcard-recommendation-reason">{data.reason}</p>}
-      </div>
+      {data.reason && (
+        <details className="odm-ai-why">
+          <summary>{t.recommendationWhy}</summary>
+          <p>{data.reason}</p>
+        </details>
+      )}
 
       {/* Daily Availability Master-Detail */}
       {data.dailyAvailability.length === 0 ? (
         <p className="odm-ai-empty">{t.recommendationEmpty}</p>
       ) : (
-        <div className="odm-ai-days-section">
-          <div className="odm-ai-days-toolbar">
-            <span className="odm-ai-days-heading">{t.recommendationDailySectionTitle}</span>
-            {data.dailyAvailability.length > 1 && (
-              <div className="odm-ai-filter-group" role="group" aria-label={t.recommendationDailySectionTitle}>
+        <>
+          {/* Filtering only helps when ready and short days are mixed */}
+          {fullDaysCount > 0 && shortDaysCount > 0 && (
+            <div className="odm-ai-filter-group" role="group" aria-label={t.recommendationDailySectionTitle}>
+              {(
+                [
+                  ['ALL', t.recommendationFilterAll(data.dailyAvailability.length)],
+                  ['FULFILLED', t.recommendationFilterFull(fullDaysCount)],
+                  ['SHORT', t.recommendationFilterShort(shortDaysCount)],
+                ] as const
+              ).map(([mode, label]) => (
                 <button
+                  key={mode}
                   type="button"
-                  className={filter === 'ALL' ? 'is-active' : ''}
-                  aria-pressed={filter === 'ALL'}
-                  onClick={() => setFilter('ALL')}
+                  className={filter === mode ? 'is-active' : ''}
+                  aria-pressed={filter === mode}
+                  onClick={() => setFilter(mode)}
                 >
-                  {t.recommendationFilterAll(data.dailyAvailability.length)}
+                  {label}
                 </button>
+              ))}
+            </div>
+          )}
+
+          <div className="odm-ai-day-strip" role="listbox" aria-label={t.recommendationDailySectionTitle}>
+            {visibleDays.map((day) => {
+              const overallReady = isDayOverallReady(day)
+              const isSelected = activeDay?.date === day.date
+
+              return (
                 <button
+                  key={day.date}
                   type="button"
-                  className={filter === 'FULFILLED' ? 'is-active' : ''}
-                  aria-pressed={filter === 'FULFILLED'}
-                  onClick={() => setFilter('FULFILLED')}
+                  role="option"
+                  aria-selected={isSelected}
+                  className={`odm-ai-day-tile${isSelected ? ' is-selected' : ''}`}
+                  onClick={() => setSelectedDate(day.date)}
                 >
-                  {t.recommendationFilterFull(fullDaysCount)}
+                  <span className="odm-ai-day-tile-date">
+                    {formatShortWeekday(day.date, locale)} {formatShortDate(day.date, locale)}
+                  </span>
+                  {overallReady && (
+                    <span className="odm-ai-day-tile-status is-low">{t.recommendationReady}</span>
+                  )}
                 </button>
-                <button
-                  type="button"
-                  className={filter === 'SHORT' ? 'is-active' : ''}
-                  aria-pressed={filter === 'SHORT'}
-                  onClick={() => setFilter('SHORT')}
-                >
-                  {t.recommendationFilterShort(shortDaysCount)}
-                </button>
-              </div>
-            )}
+              )
+            })}
           </div>
 
-          {visibleDays.length === 0 ? (
-            <p className="odm-ai-empty">{t.recommendationFilterEmpty}</p>
-          ) : (
-            <>
-              <div className="odm-ai-day-strip" role="listbox" aria-label={t.recommendationDailySectionTitle}>
-                {visibleDays.map((day) => {
-                  const devicePct = Math.round(day.fulfillmentRatio * 100)
-                  const staffPct = day.staff ? Math.round(day.staff.fulfillmentRatio * 100) : null
-                  const deviceTone = ratioToTone(day.fulfillmentRatio, day.fullySatisfied)
-                  const staffTone = day.staff
-                    ? ratioToTone(day.staff.fulfillmentRatio, day.staff.fullySatisfied)
-                    : deviceTone
-                  const overallReady = isDayOverallReady(day)
-                  const minRatio = bottleneckRatio(day)
-                  const minPct = Math.round(minRatio * 100)
-                  const tileTone = ratioToTone(minRatio, overallReady)
-                  const isSelected = activeDay?.date === day.date
+          {activeDay && (() => {
+            const devices = pickDevices(activeDay)
+            const freeDeviceCount = activeDay.availableCombinations.reduce(
+              (sum, combo) => sum + combo.availableCount,
+              0,
+            )
+            const extraDevices = Math.max(0, freeDeviceCount - devices.length)
+            const missingTypes = activeDay.byDeviceType.filter((match) => match.shortageQuantity > 0)
+            const staff = activeDay.staff
+            const freeStaff = staff?.availableStaff ?? []
+            const dayLabel = formatFullDate(activeDay.date, locale)
+            const blockedReason = !assign
+              ? null
+              : !assign.scheduledDate
+                ? t.recommendationNoSchedule
+                : assign.scheduledDate !== activeDay.date
+                  ? t.recommendationOtherDay(formatRangeDate(assign.scheduledDate, locale))
+                  : null
 
-                  return (
-                    <button
-                      key={day.date}
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      className={`odm-ai-day-tile ${tileTone}${isSelected ? ' is-selected' : ''}`}
-                      onClick={() => setSelectedDate(day.date)}
-                    >
-                      <span className="odm-ai-day-tile-weekday">
-                        {formatShortWeekday(day.date, locale)}
+            function assignButton(
+              done: boolean,
+              unavailable: string | null,
+              start: (source: HTMLElement | null) => void,
+            ) {
+              if (!assign) return null
+              if (done) return <span className="odm-ai-assigned">{t.recommendationAlreadyAssigned}</span>
+              return (
+                <button
+                  type="button"
+                  className="odm-btn odm-btn-sm odm-btn-p"
+                  disabled={assign.busy || Boolean(blockedReason) || Boolean(unavailable)}
+                  title={blockedReason ?? unavailable ?? undefined}
+                  onClick={(event) => {
+                    // Measure the row before the list closes so the flight starts from it.
+                    start(event.currentTarget.closest('li'))
+                    setOpenList(null)
+                  }}
+                >
+                  {t.recommendationAssign}
+                </button>
+              )
+            }
+
+            const modalNotes = (
+              <>
+                {blockedReason && <p className="odm-ai-modal-hint">{blockedReason}</p>}
+              </>
+            )
+            const deviceNote =
+              freeDeviceCount === 0
+                ? t.recommendationNoCombinations
+                : missingTypes.length > 0
+                  ? `${t.recommendationMissingTypes}: ${missingTypes
+                      .map((match) => `${t.recommendationTypeName(match.deviceTypeCode)} × ${match.shortageQuantity}`)
+                      .join(', ')}`
+                  : extraDevices > 0
+                    ? t.recommendationMoreDevices(extraDevices)
+                    : t.recommendationReady
+
+            return (
+              <>
+                <div className="odm-ai-boxes" aria-label={dayLabel}>
+                  <button type="button" className="odm-ai-box" onClick={() => setOpenList('devices')}>
+                    <span className="odm-ai-box-icon" aria-hidden="true">
+                      <OrderIcon name="drone" size={18} />
+                    </span>
+                    <span className="odm-ai-box-copy">
+                      <strong>{t.recommendationDevicesPicked(devices.length)}</strong>
+                      <small>{deviceNote}</small>
+                    </span>
+                    <span className="odm-ai-box-cta">
+                      <RightOutlined aria-hidden="true" />
+                    </span>
+                  </button>
+                  {staff && (
+                    <button type="button" className="odm-ai-box" onClick={() => setOpenList('staff')}>
+                      <span className="odm-ai-box-icon" aria-hidden="true">
+                        <TeamOutlined />
                       </span>
-                      <strong className="odm-ai-day-tile-date">
-                        {formatShortDate(day.date, locale)}
-                      </strong>
-                      {staffPct === null ? (
-                        <span className={`odm-ai-day-tile-pct ${deviceTone}`}>{devicePct}%</span>
-                      ) : (
-                        <span className="odm-ai-day-tile-metrics">
-                          <span className={`odm-ai-day-tile-pct ${deviceTone}`}>
-                            {t.recommendationTileDeviceShort(devicePct)}
-                          </span>
-                          <span className={`odm-ai-day-tile-pct ${staffTone}`}>
-                            {t.recommendationTileStaffShort(staffPct)}
-                          </span>
-                        </span>
-                      )}
-                      <span className="odm-ai-day-tile-bar" aria-hidden="true">
-                        <i className={tileTone} style={{ width: `${Math.min(100, Math.max(0, minPct))}%` }} />
+                      <span className="odm-ai-box-copy">
+                        <strong>{t.recommendationStaffFree(staff.availableStaffCount)}</strong>
+                        <small>{freeStaff.slice(0, 3).map((person) => person.name).join(', ')}</small>
+                      </span>
+                      <span className="odm-ai-box-cta">
+                        <RightOutlined aria-hidden="true" />
                       </span>
                     </button>
-                  )
-                })}
-              </div>
+                  )}
+                </div>
 
-              {activeDay && (() => {
-                const devicePct = Math.round(activeDay.fulfillmentRatio * 100)
-                const deviceTone = ratioToTone(activeDay.fulfillmentRatio, activeDay.fullySatisfied)
-                const staff = activeDay.staff
-                const staffPct = staff ? Math.round(staff.fulfillmentRatio * 100) : null
-                const staffTone = staff
-                  ? ratioToTone(staff.fulfillmentRatio, staff.fullySatisfied)
-                  : deviceTone
-                const overallReady = isDayOverallReady(activeDay)
-                const overallRatio = bottleneckRatio(activeDay)
-                const overallPct = Math.round(overallRatio * 100)
-                const overallTone = ratioToTone(overallRatio, overallReady)
-
-                return (
-                  <article className="odm-ai-day-detail">
-                    <div className="odm-ai-day-detail-head">
-                      <strong className="odm-ai-day-detail-date">
-                        {formatFullDate(activeDay.date, locale)}
-                      </strong>
-                      <span className={`odm-ai-status-pill ${overallTone}`}>
-                        {overallReady
-                          ? t.recommendationFulfilledBadge
-                          : t.recommendationPartialBadge(overallPct)}
-                      </span>
-                    </div>
-
-                    {/* Dual Fulfillment KPIs: Devices + Staff */}
-                    <div className={staff ? 'odm-ai-kpi-grid' : 'odm-ai-kpi-grid is-single'}>
-                      <div className="odm-ai-kpi-card">
-                        <div className="odm-ai-kpi-head">
-                          <span className="odm-ai-detail-col-title">
-                            {t.recommendationDeviceSectionTitle}
-                          </span>
-                          <span className={`odm-ai-kpi-badge ${deviceTone}`}>
-                            {activeDay.fullySatisfied
-                              ? t.recommendationDeviceMet
-                              : t.recommendationDeviceShortage(
-                                  Math.max(0, activeDay.requiredTotalDevices - activeDay.matchedTotalDevices),
-                                )}
-                          </span>
-                        </div>
-                        <p className="odm-ai-kpi-summary">
-                          {t.recommendationMatchedSummary(
-                            activeDay.matchedTotalDevices,
-                            activeDay.requiredTotalDevices,
-                            devicePct,
-                          )}
-                        </p>
-                        <div
-                          className="odm-mcard-recommendation-bar"
-                          role="progressbar"
-                          aria-label={t.recommendationDeviceSectionTitle}
-                          aria-valuenow={devicePct}
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                        >
-                          <span
-                            className={deviceTone}
-                            style={{ width: `${Math.min(100, Math.max(0, devicePct))}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      {staff && staffPct !== null && (
-                        <div className="odm-ai-kpi-card">
-                          <div className="odm-ai-kpi-head">
-                            <span className="odm-ai-detail-col-title">
-                              {t.recommendationStaffSectionTitle}
+                {openList === 'devices' && (
+                  // Rendered on <body>: the card's hover transform would otherwise scale a fixed dialog.
+                  createPortal(
+                    <Modal
+                      title={t.recommendationDevicesPicked(devices.length)}
+                      subtitle={dayLabel}
+                      icon="cpu"
+                      width={560}
+                      onClose={() => setOpenList(null)}
+                    >
+                      {modalNotes}
+                      <ul className="odm-ai-modal-list">
+                        {devices.map((device) => (
+                          <li key={device.id}>
+                            <span className="odm-ai-modal-name">
+                              {device.name}
+                              <small>{device.types.map(t.recommendationTypeName).join(', ')}</small>
                             </span>
-                            <span className={`odm-ai-kpi-badge ${staffTone}`}>
-                              {staff.fullySatisfied
-                                ? t.recommendationDeviceMet
-                                : t.recommendationDeviceShortage(staff.shortageStaffCount)}
-                            </span>
-                          </div>
-                          <p className="odm-ai-kpi-summary">
-                            {t.recommendationStaffMatchedSummary(
-                              staff.matchedStaffCount,
-                              staff.requiredTotalStaff,
-                              staffPct,
-                            )}
-                          </p>
-                          <div
-                            className="odm-mcard-recommendation-bar"
-                            role="progressbar"
-                            aria-label={t.recommendationStaffSectionTitle}
-                            aria-valuenow={staffPct}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                          >
-                            <span
-                              className={staffTone}
-                              style={{ width: `${Math.min(100, Math.max(0, staffPct))}%` }}
-                            />
-                          </div>
-                          <small className="odm-ai-kpi-sub">
-                            {t.recommendationStaffAvailableDetail(
-                              staff.availableStaffCount,
-                              staff.requiredPilotStaff,
-                              staff.requiredSupportStaff,
-                            )}
-                          </small>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="odm-ai-day-detail-grid">
-                      <div className="odm-ai-detail-col">
-                        <span className="odm-ai-detail-col-title">
-                          {t.recommendationByTypeHeading}
-                        </span>
-                        <ul className="odm-mcard-recommendation-type-list">
-                          {activeDay.byDeviceType.map((match) => (
-                            <li key={match.deviceTypeCode}>
-                              <span className="odm-ai-type-code">{match.deviceTypeCode}</span>
-                              <span className="odm-ai-type-metric">
-                                <b>
-                                  {match.matchedQuantity}/{match.requiredQuantity}
-                                </b>
-                                <small className={match.shortageQuantity > 0 ? 'is-short' : 'is-met'}>
-                                  {match.shortageQuantity > 0
-                                    ? t.recommendationDeviceShortage(match.shortageQuantity)
-                                    : t.recommendationDeviceMet}
-                                </small>
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <div className="odm-ai-detail-col">
-                        <span className="odm-ai-detail-col-title">
-                          {t.recommendationCombinationsHeading(activeDay.availableCombinations.length)}
-                        </span>
-                        {activeDay.availableCombinations.length === 0 ? (
-                          <div className="odm-ai-empty-combos">
-                            {t.recommendationNoCombinations}
-                          </div>
-                        ) : (
-                          <ul className="odm-ai-combo-list">
-                            {activeDay.availableCombinations.map((combo) => {
-                              const label = combo.deviceTypeCodes.join(' + ')
+                            {(() => {
+                              const done = Boolean(assign?.assignedDeviceIds.has(device.id))
+                              const role: DeviceRole = assign?.hasMainDevice
+                                ? 'SUPPORT'
+                                : (deviceRoles[device.id] ?? 'MAIN')
                               return (
-                                <li key={label}>
-                                  <span className="odm-ai-combo-codes">{label}</span>
-                                  <span className="odm-ai-combo-count">
-                                    {t.recommendationCombinationCount(combo.availableCount)}
-                                  </span>
-                                </li>
+                                <span className="odm-ai-modal-actions">
+                                  {assign && !done && (
+                                    <select
+                                      className="odm-ai-role-select"
+                                      aria-label={`${t.deviceRoleAria}: ${device.name}`}
+                                      value={role}
+                                      onChange={(event) =>
+                                        setDeviceRoles((current) => ({
+                                          ...current,
+                                          [device.id]: event.target.value as DeviceRole,
+                                        }))
+                                      }
+                                    >
+                                      {/* Only one MAIN device per mission */}
+                                      <option value="MAIN" disabled={assign.hasMainDevice}>
+                                        {t.deviceRoleShortMain}
+                                      </option>
+                                      <option value="SUPPORT">{t.deviceRoleShortSupport}</option>
+                                    </select>
+                                  )}
+                                  {assignButton(done, null, (source) =>
+                                    assign!.onAssignDevice(device.id, role, source),
+                                  )}
+                                </span>
                               )
-                            })}
-                          </ul>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                )
-              })()}
-            </>
-          )}
-        </div>
+                            })()}
+                          </li>
+                        ))}
+                      </ul>
+                      {devices.length === 0 && <p className="odm-ai-empty">{t.recommendationNoCombinations}</p>}
+                      {extraDevices > 0 && <p className="odm-ai-empty">{t.recommendationMoreDevices(extraDevices)}</p>}
+                    </Modal>,
+                    document.body,
+                  )
+                )}
+
+                {openList === 'staff' && staff && (
+                  // Rendered on <body>: the card's hover transform would otherwise scale a fixed dialog.
+                  createPortal(
+                    <Modal
+                      title={t.recommendationStaffFree(staff.availableStaffCount)}
+                      subtitle={dayLabel}
+                      icon="users"
+                      width={560}
+                      onClose={() => setOpenList(null)}
+                    >
+                      {modalNotes}
+                      <ul className="odm-ai-modal-list">
+                        {freeStaff.map((person) => (
+                          <li key={person.id}>
+                            <span className="odm-ai-modal-name">{person.name}</span>
+                            {assignButton(
+                              Boolean(assign?.assignedStaffIds.has(person.id)),
+                              assign && assign.openRoleCount === 0 ? t.recommendationRolesFull : null,
+                              (source) => assign!.onAssignStaff(person.id, person.name, source),
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                      {freeStaff.length === 0 && <p className="odm-ai-empty">{t.recommendationNoStaff}</p>}
+                    </Modal>,
+                    document.body,
+                  )
+                )}
+              </>
+            )
+          })()}
+        </>
       )}
     </section>
   )

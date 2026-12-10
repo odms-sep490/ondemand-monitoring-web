@@ -719,10 +719,13 @@ function extractContactName(raw: string, lastAskedFieldId: string | null): strin
 }
 
 function extractRelationship(norm: string): MonitoringRelationship | null {
-  if (/\b(chu so huu|chu nha|chu dat|chu dau tu)\b/.test(norm)) return 'OWNER'
+  if (/\bchu dau tu\b/.test(norm)) return 'INVESTOR'
+  if (/\b(chu so huu|chu nha|chu dat)\b/.test(norm)) return 'OWNER'
   if (/\b(uy quyen|duoc uy quyen|dai dien)\b/.test(norm)) return 'AUTHORIZED_PERSON'
   if (/\b(nha thau|thau thi cong)\b/.test(norm)) return 'CONTRACTOR'
-  if (/\b(quan ly|giam sat vien|ban quan ly)\b/.test(norm)) return 'MANAGER_OR_SUPERVISOR'
+  if (/\bdon vi thi cong\b/.test(norm)) return 'CONSTRUCTION_UNIT'
+  if (/\b(tu van giam sat|giam sat vien)\b/.test(norm)) return 'SUPERVISION_CONSULTANT'
+  if (/\b(don vi quan ly|ban quan ly)\b/.test(norm)) return 'MANAGEMENT_UNIT'
   return null
 }
 

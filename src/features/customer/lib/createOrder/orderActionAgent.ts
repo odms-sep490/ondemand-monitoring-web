@@ -1247,11 +1247,14 @@ export function parseUtterance(raw: string, context: ParseContext): ParseResult 
       ? 'AUTHORIZED_PERSON'
       : /\bnha thau\b/.test(text)
         ? 'CONTRACTOR'
-        : /\b(don vi quan ly|tu van giam sat)\b/.test(text)
-          ? 'MANAGER_OR_SUPERVISOR'
-          : /\b(chu so huu|chu dat|chu dau tu)\b/.test(text)
+        : /\bdon vi quan ly\b/.test(text)
+          ? 'MANAGEMENT_UNIT'
+          : /\b(chu so huu|chu dat)\b/.test(text)
             ? 'OWNER'
-            : undefined
+            : /\bchu dau tu\b/.test(text) ? 'INVESTOR'
+              : /\bdon vi thi cong\b/.test(text) ? 'CONSTRUCTION_UNIT'
+                : /\btu van giam sat\b/.test(text) ? 'SUPERVISION_CONSULTANT'
+                  : undefined
     : undefined
   const authConfirmed = /\b(xac nhan quyen giam sat|dong y quyen giam sat)\b/.test(text)
     ? true

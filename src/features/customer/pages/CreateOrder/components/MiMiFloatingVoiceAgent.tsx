@@ -25,6 +25,8 @@ import {
 } from '../../../../../shared/lib/browserSpeechRecognition'
 import { MimiStreamingVoiceClient } from '../../../../../shared/lib/streamingVoiceClient'
 import { playMimiBuffer, playMimiPcm } from '../../../../../shared/lib/playMimiPcm'
+import { orderPolicyApi } from '../../../api/orderPolicyApi'
+import { customPreferredTimeOption, timeWindowId } from '../../../lib/createOrder/customPreferredTime'
 import {
   MIMI_VOICE_STATE_LABEL_VI,
   MiMiAudioCache,
@@ -110,6 +112,7 @@ export interface MiMiFloatingVoiceAgentProps {
   setForm: (updater: (prev: FormState) => FormState) => void
   step: Step
   onOpenStep: (step: Step) => void
+  getStepError?: (step: Step, draft: FormState) => string | undefined
   services: AgentServiceOption[]
   preferredTimes: PreferredTimeCatalogItem[]
   stepValidity: Record<number, boolean>
@@ -132,6 +135,7 @@ export function MiMiFloatingVoiceAgent({
   setForm,
   step,
   onOpenStep,
+  getStepError,
   services,
   preferredTimes,
   stepValidity,
@@ -620,6 +624,7 @@ export function MiMiFloatingVoiceAgent({
       let shouldResumeMic = true
       let effectiveForm: FormState = cur.form
       let effectiveStep: Step = cur.step
+      let navigationError: string | undefined
       let bleedRejected = false
       const applyFormUpdate = (proposed: FormState) => {
         const next = rejectFreeTextBleed(spoken, effectiveForm, proposed)
@@ -635,6 +640,16 @@ export function MiMiFloatingVoiceAgent({
       }
       const applyStepUpdate = (next: Step) => {
         if (bleedRejected) return
+        if (next > effectiveStep) {
+          const requiredStep = (next - 1) as Step
+          navigationError = getStepError
+            ? getStepError(requiredStep, effectiveForm)
+            : cur.stepValidity[requiredStep] === false ? 'Bạn điền đủ các mục bắt buộc nha.' : undefined
+          if (!navigationError && requiredStep >= 3 && !cur.checklistValid) {
+            navigationError = 'Bạn hoàn tất nội dung giám sát ở bước 3 nha.'
+          }
+          if (navigationError) return
+        }
         if (next !== effectiveStep) {
           effectiveStep = next
           onOpenStep(next)
@@ -651,6 +666,11 @@ export function MiMiFloatingVoiceAgent({
       }))
       const intentHint = detectMimiContextIntent(spoken, cur.step, currentQuestion.nextField)
       const mapCommand = normalizeVietnamese(spoken)
+      const policyCommand = mapCommand.match(/^(?:(?:mimi|cho toi|cho minh)\s+)*(mo|xem|doc|tom tat|xem tom tat)\s+(?:giup (?:toi|minh)\s+)?(dieu khoan(?: su dung)?|chinh sach (?:xu ly du lieu|bao mat))(?:\s+(?:giup toi|giup minh|nha|a))*$/)
+      const previousRequest = historyRef.current.filter((entry) => entry.role === 'user').at(-1)
+      const endTimeEdit = mapCommand.match(/^\s*(?:(?:doi|sua|chinh) )?gio ket thuc (?:thanh|sang|la) (.+)$/)
+        ?? (previousRequest && /\bgio ket thuc\b/.test(normalizeVietnamese(previousRequest.text))
+          ? mapCommand.match(/^(?:doi|sua|chinh) (?:sang|thanh) (.+)$/) : null)
       const contactCommand = cur.step === 4 && (
         /^(?:chuyen|qua|sang|quay lai)\b/.test(mapCommand) &&
         !/\b(?:buoc|truoc|sau|tiep)\b/.test(mapCommand)
@@ -672,6 +692,47 @@ export function MiMiFloatingVoiceAgent({
           reply = `MiMi chưa rõ bạn muốn chuyển sang bước nào. ${currentQuestion.question}`
         } else if (partialPhone || (intentHint === 'clarify_phone' && !/\d/.test(mapCommand))) {
           reply = 'MiMi chưa nghe đủ số điện thoại. Bạn đọc lại toàn bộ số của người liên hệ, bắt đầu từ số 0, hoặc nhập trực tiếp vào ô Số điện thoại nhé.'
+        } else if (policyCommand) {
+          const kind = policyCommand[2].startsWith('dieu khoan') ? 'terms' : 'privacy'
+          if (policyCommand[1].includes('tom tat')) {
+            try {
+              const policy = await orderPolicyApi.current()
+              const document = policy.translations.vi[kind]
+              const points = document.sections.slice(0, 4).map(({ heading, paragraphs }) => {
+                const firstSentence = paragraphs.find((paragraph) => paragraph.trim())
+                  ?.match(/^.*?[.!?](?=\s|$)/)?.[0]
+                return firstSentence ? `${heading}: ${firstSentence}` : heading
+              })
+              reply = `${document.title}. Các ý chính: ${points.join(' ')} Bạn có thể mở tài liệu để đọc đầy đủ trước khi đồng ý.`
+            } catch {
+              reply = 'MiMi chưa tải được tài liệu để tóm tắt. Bạn thử lại sau nha.'
+            }
+          } else {
+            const link = document.querySelector<HTMLButtonElement>(`.co-review-agreement [data-mimi-policy="${kind}"]`)
+            if (link && !link.disabled) {
+              link.click()
+              reply = kind === 'terms' ? 'MiMi đã mở điều khoản sử dụng.' : 'MiMi đã mở chính sách xử lý dữ liệu.'
+            } else {
+              reply = 'Bạn có thể mở tài liệu trong mục Điều khoản & bảo mật ở bước rà soát.'
+            }
+          }
+        } else if (cur.step >= 5 && endTimeEdit) {
+          const slot = customPreferredTimeOption(cur.form.preferredTimeId)
+            ?? cur.preferredTimes.find((item) => item.id === cur.form.preferredTimeId)
+          const time = endTimeEdit[1].match(/^(\d{1,2}|muoi)(?::([0-5]\d)|\s*gio(?:\s+([0-5]?\d)\s*phut)?)?(?:\s+(sang|chieu|toi))?$/)
+          const hour = time?.[1] === 'muoi' ? 10 : Number(time?.[1])
+          const period = time?.[4]
+          const hour24 = (period === 'chieu' || period === 'toi') && hour < 12 ? hour + 12 : hour
+          const end = `${String(hour24).padStart(2, '0')}:${(time?.[2] ?? time?.[3] ?? '0').padStart(2, '0')}`
+          const updated = time && customPreferredTimeOption(timeWindowId(slot?.startTime, end))
+          if (updated) {
+            applyFormUpdate({ ...effectiveForm, preferredTimeId: updated.id })
+            reply = effectiveForm.preferredTimeId === updated.id
+              ? `Khung giờ mong muốn hiện là ${updated.name}.`
+              : 'MiMi chưa đổi được giờ kết thúc. Bạn kiểm tra lại lịch bay mong muốn nha.'
+          } else {
+            reply = 'Bạn nói rõ giờ kết thúc theo định dạng 24 giờ, ví dụ 10:00, và chọn giờ sau giờ bắt đầu nha.'
+          }
         } else if (cur.step > 2 && /^quay lai buoc (?:chon )?(?:vi tri|2)(?: giup (?:toi|minh))?[.!?]?$/.test(mapCommand)) {
           applyStepUpdate(2)
           reply = 'Đã quay lại bước Chọn vị trí. Bạn có thể tìm địa chỉ hoặc chọn điểm trực tiếp trên bản đồ.'
@@ -683,7 +744,7 @@ export function MiMiFloatingVoiceAgent({
             reply = 'Ở mục Khoanh vùng giám sát, chọn Tự vẽ vùng, Đa giác, Chữ nhật hoặc Hình tròn rồi vẽ trực tiếp trên bản đồ. Hãy để điểm đã chọn nằm trong vùng và kiểm tra diện tích hiển thị. Xong rồi bạn nói “đã chọn xong” để MiMi kiểm tra nhé.'
           } else if (mapNext || mapConfirmed) {
             applyStepUpdate(3)
-            reply = 'Đã sang bước 3: Nội dung giám sát. Bạn có thể chọn các hạng mục cần giám sát ở bước này.'
+            reply = 'Đã sang bước 3: Nội dung giám sát. Bạn chọn các hạng mục cần giám sát hoặc nói “thêm nội dung” để MiMi mở ô nhập nha.'
           } else {
             awaitingMapAdvanceRef.current = true
             reply = 'MiMi đã kiểm tra vị trí và vùng giám sát hợp lệ. Bạn muốn sang bước 3: Nội dung giám sát không?'
@@ -697,6 +758,14 @@ export function MiMiFloatingVoiceAgent({
             reply = 'MiMi hoàn tác thao tác vừa rồi cho bạn rồi đó! Bạn muốn chọn lại mục nào nè?'
           } else {
             reply = restored.reason
+          }
+        } else if (cur.step === 3 && /^(?:(?:mimi|toi muon|minh muon|cho toi|cho minh)\s+)*(?:them|bo sung|mo)\s+(?:(?:mot|1)\s+)?(?:noi dung(?: giam sat)?|hang muc|muc)(?:\s+(?:moi|giup toi|giup minh|nha|a))*[.!?]?$/.test(mapCommand)) {
+          const addButton = document.querySelector<HTMLButtonElement>('.co-content-editor .checklist-add-top')
+          if (addButton && !addButton.disabled) {
+            addButton.click()
+            reply = 'Bạn nhập nội dung giám sát mới, chọn số ảnh hoặc video cần bàn giao, rồi bấm Xong nha.'
+          } else {
+            reply = 'Hiện chưa thể mở mục thêm nội dung. Bạn kiểm tra nút Thêm nội dung ở bước này nha.'
           }
         } else if ((guardReply = answerVoiceGuard(spoken, cur.checklistActions)) !== null) {
           reply = guardReply
@@ -1247,7 +1316,15 @@ export function MiMiFloatingVoiceAgent({
           : 'Bạn đọc và đánh dấu ô đồng ý trong mục Điều khoản & bảo mật. Sau đó bấm Gửi yêu cầu để mở hộp xác nhận.'
       }
 
+      const currentStepError = effectiveStep === 4 || effectiveStep === 5
+        ? getStepError?.(effectiveStep, effectiveForm) : undefined
+      if (navigationError || currentStepError) {
+        reply = `Mình vẫn đang ở bước ${effectiveStep}. ${navigationError ?? currentStepError}`
+      }
       setSubtitle(reply)
+      if (/mục đích (?:chuyến )?bay/i.test(reply) && !liveRef.current.form.flightPurpose) {
+        window.dispatchEvent(new Event('mimi:choose-flight-purpose'))
+      }
       v22MemoryRef.current = { ...v22MemoryRef.current, pendingQuestion: reply }
       setHistory((prev) => [
         ...prev.slice(-18),
@@ -1269,7 +1346,7 @@ export function MiMiFloatingVoiceAgent({
         }
       })
     },
-    [callSupportLlm, onOpenStep, setMachineState, speakWithMiMi, stopAudio],
+    [callSupportLlm, getStepError, onOpenStep, setMachineState, speakWithMiMi, stopAudio],
   )
 
   const startListening = useCallback(() => {
@@ -1487,6 +1564,9 @@ export function MiMiFloatingVoiceAgent({
     const cur = liveRef.current
     const startWithIntro = (introReply: string, selector: string | null) => {
       setSubtitle(introReply)
+      if (selector?.includes('#co-flight-purpose') && !cur.form.flightPurpose) {
+        window.dispatchEvent(new Event('mimi:choose-flight-purpose'))
+      }
       if (selector) highlightRealUiTarget(selector)
       if (!mutedRef.current) {
         void speakWithMiMi(introReply, () => {
@@ -1511,7 +1591,7 @@ export function MiMiFloatingVoiceAgent({
       }
       if (!cur.form.flightPurpose) {
         startWithIntro(
-          'Dạ, tiếp theo mình chọn mục đích chuyến bay để ghi vào giấy phép bay nha! Bạn muốn giám sát tiến độ công trình, kiểm tra nhà xưởng, đo đạc khảo sát từ trên cao, giám sát khu vực, giám sát rừng, nông nghiệp hay mục đích khác ạ?',
+          'Bạn chọn mục đích chuyến bay trong danh sách, hoặc nói mục bạn muốn để MiMi điền giúp nha.',
           '#co-flight-purpose, select[aria-label*="Mục đích"]',
         )
         return
@@ -1530,6 +1610,12 @@ export function MiMiFloatingVoiceAgent({
         )
         return
       }
+    }
+
+    const siteError = cur.step === 4 ? getStepError?.(4, cur.form) : undefined
+    if (siteError) {
+      startWithIntro(`Mình đang ở bước 4. ${siteError}`, null)
+      return
     }
 
     const intro = processProactiveTurn('Xin chào', {

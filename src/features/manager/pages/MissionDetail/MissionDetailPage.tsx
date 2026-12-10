@@ -1,4 +1,5 @@
 import { ReportStudio } from '../../../inspection-report/ReportStudio'
+import { AI_REPORTS_ENABLED } from '../../../inspection-report/aiReportsFeature'
 import { OrderContractPanel } from '../../../contract/OrderContractPanel'
 import { InspectionCorrectionPanel } from '../../../mission/inspection/InspectionCorrectionPanel'
 // MNG-08: Mission detail & result page (opened from the mission list).
@@ -69,6 +70,8 @@ const missionDetailTabs: readonly MissionDetailTab[] = [
 function readMissionDetailTab(hash: string): MissionDetailTab {
   const query = hash.split('?')[1] ?? ''
   const requestedTab = new URLSearchParams(query).get('tab')
+  // Old links to the hidden AI report tab fall back to the result tab
+  if (requestedTab === 'reports' && !AI_REPORTS_ENABLED) return 'result'
   return missionDetailTabs.includes(requestedTab as MissionDetailTab)
     ? (requestedTab as MissionDetailTab)
     : 'result'
@@ -323,7 +326,7 @@ function MissionDetail({
               />
             </div>
 
-            {reportsVisited && (
+            {AI_REPORTS_ENABLED && reportsVisited && (
               <div className="mgr-md-report-panel" hidden={activeTab !== 'reports'}>
                 <ReportStudio missionId={mission.id} reviewOnly active={activeTab === 'reports'} />
               </div>

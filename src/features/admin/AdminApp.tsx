@@ -40,6 +40,7 @@ const AuditLogPage = lazy(() =>
 const RefundManagementPage = lazy(() =>
   import('./pages/Refunds').then((m) => ({ default: m.RefundManagementPage })),
 )
+const AI_OPS_ENABLED = false
 const AiOperationsPage = lazy(() =>
   import('./pages/AiOperations').then((m) => ({ default: m.AiOperationsPage })),
 )
@@ -64,6 +65,11 @@ import { parseAdminRoute } from './routes'
 import type { AdminRoute } from './routes'
 
 function renderScreen(route: AdminRoute, notFoundText: string) {
+  const notFound = (
+    <div style={{ padding: 40, textAlign: 'center', color: 'var(--tx3)' }}>
+      {notFoundText}
+    </div>
+  )
   switch (route.screen) {
     case 'dashboard':
       return <AdminDashboardPage />
@@ -94,13 +100,10 @@ function renderScreen(route: AdminRoute, notFoundText: string) {
     case 'resourceLifecycle':
       return <ResourceLifecyclePage />
     case 'aiOps':
-      return <AiOperationsPage initialTab={route.tab} />
+      // Hidden for now: direct links show the not-found view.
+      return AI_OPS_ENABLED ? <AiOperationsPage initialTab={route.tab} /> : notFound
     default:
-      return (
-        <div style={{ padding: 40, textAlign: 'center', color: 'var(--tx3)' }}>
-          {notFoundText}
-        </div>
-      )
+      return notFound
   }
 }
 

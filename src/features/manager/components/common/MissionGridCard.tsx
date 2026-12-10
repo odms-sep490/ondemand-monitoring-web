@@ -31,6 +31,7 @@ import {
 import { MissionGridAddDeviceForm } from './MissionGridAddDeviceForm'
 import { MissionGridFlyingDrone } from './MissionGridDroneSprite'
 import { useDroneAssignmentAnimation } from './useDroneAssignmentAnimation'
+import { flyStaffChip } from './flyStaffChip'
 import { useI18n } from '../../../../shared/i18n'
 import { missionGridCardMessages } from './MissionGridCard.messages'
 import './MissionGridCard.css'
@@ -85,6 +86,8 @@ export function MissionGridCard({
   missionIdRef.current = mission.id
   const animation = useDroneAssignmentAnimation(cardRef)
   const sourceRefs = useRef(new Map<string, HTMLDivElement>())
+  const staffSectionRef = useRef<HTMLDivElement>(null)
+  const deviceListRef = useRef<HTMLDivElement>(null)
   const assignmentAttemptRef = useRef(0)
   const recommendationAttemptRef = useRef(0)
   const deviceLoadAttemptRef = useRef(0)
@@ -176,6 +179,19 @@ export function MissionGridCard({
   const assignableDrones = availableDrones.filter(
     (drone) => !assignedDeviceIds.has(drone.id),
   )
+  const scheduledDate = mission.scheduledStartAt
+    ? new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date(mission.scheduledStartAt))
+    : null
+  // The four roles a mission needs; one person may hold all of them.
+  const assignedRoleSet = new Set<string>(assignedStaff.map((assignment) => assignment.assignedRole))
+  const openStaffRoles = (['PILOT', 'OPERATOR', 'MAINTAINER', 'INSPECTOR'] as const).filter(
+    (role) => !assignedRoleSet.has(role),
+  )
   const maxStaff = 10
   const maxDevices = 10
 
@@ -239,7 +255,11 @@ export function MissionGridCard({
   }
 
   // Submit Add Device
-  function handleConfirmAddDevice(deviceId: string) {
+  function handleConfirmAddDevice(
+    deviceId: string,
+    options: { source?: HTMLElement | null; role?: string } = {},
+  ) {
+    const deviceRole = options.role ?? selectedDeviceRole
     if (!deviceId || busy || assignmentInProgressRef.current) return
     const missionId = mission.id
     const intentId = assignmentAttemptRef.current
@@ -260,8 +280,8 @@ export function MissionGridCard({
       const requestSettled = { current: false }
       try {
         const flight = animation.flyToTarget(
-          sourceRefs.current.get(deviceId) ?? null,
-          animation.targetRef.current,
+          options.source ?? sourceRefs.current.get(deviceId) ?? null,
+          animation.targetRef.current ?? deviceListRef.current,
           () => {
             if (isCurrentRequest() && !requestSettled.current) {
               animation.awaitConfirmation()
@@ -269,7 +289,7 @@ export function MissionGridCard({
           },
         )
         const assignment = missionsApi
-          .assignDevice(missionId, deviceId, selectedDeviceRole)
+          .assignDevice(missionId, deviceId, deviceRole)
           .then(
             (response) => {
               requestSettled.current = true
@@ -425,6 +445,31 @@ export function MissionGridCard({
     }
   }
 
+  /** Assigns one suggested device with the drone flight, in the role picked in the list. */
+  function handleAssignSuggestedDevice(deviceId: string, role: string, source: HTMLElement | null) {
+    handleConfirmAddDevice(deviceId, { source, role })
+  }
+
+  /** Gives one suggested person every open mission role while their name flies to the staff list. */
+  async function handleAssignSuggestedStaff(staffId: string, name: string, source: HTMLElement | null) {
+    if (busy) return
+    const flight = flyStaffChip(source, staffSectionRef.current, name)
+    setBusy(true)
+    setErrorMsg('')
+    try {
+      await Promise.all([missionsApi.assignStaff(mission.id, staffId, [...openStaffRoles]), flight])
+      try {
+        await onPlanChanged()
+      } catch {
+        // The parent query owns refresh errors.
+      }
+    } catch (err: unknown) {
+      setErrorMsg(planningError(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const cardStatusClass = isCancelled
     ? 'is-cancelled'
     : isReady
@@ -550,6 +595,21 @@ export function MissionGridCard({
           data={recommendationData}
           locale={locale}
           t={t}
+          assign={
+            canEditResources
+              ? {
+                  scheduledDate,
+                  assignedDeviceIds,
+                  assignedStaffIds: new Set(assignedStaff.map((assignment) => assignment.staffId)),
+                  openRoleCount: openStaffRoles.length,
+                  busy,
+                  hasMainDevice: currentDevices.some((device) => device.deviceRole === 'MAIN'),
+                  onAssignDevice: handleAssignSuggestedDevice,
+                  onAssignStaff: (staffId, name, source) =>
+                    void handleAssignSuggestedStaff(staffId, name, source),
+                }
+              : undefined
+          }
           onClose={() => setRecommendationData(null)}
         />
       )}
@@ -612,7 +672,7 @@ export function MissionGridCard({
       </div>
 
       {/* Staff Section */}
-      <div className="odm-mcard-section odm-mcard-section--staff">
+      <div ref={staffSectionRef} className="odm-mcard-section odm-mcard-section--staff">
         <div className="odm-mcard-sec-head odm-mcard-staff-head">
           <span>{t.staffHead(assignedStaffCount, maxStaff)}</span>
           <div className="odm-mcard-staff-actions">
@@ -688,6 +748,7 @@ export function MissionGridCard({
           </p>
         ) : (
           <>
+            <div ref={deviceListRef}>
             <MissionGridDeviceList
               t={t}
               devices={currentDevices}
@@ -696,6 +757,7 @@ export function MissionGridCard({
               onRemove={handleRemoveDevice}
               enteringDeviceId={revealedDeviceId}
             />
+            </div>
 
             {canEditResources &&
               hasFlightWindow &&
@@ -737,7 +799,7 @@ export function MissionGridCard({
                   setShowAddDevice(false)
                   setErrorMsg('')
                 }}
-                onAssign={handleConfirmAddDevice}
+                onAssign={(deviceId) => handleConfirmAddDevice(deviceId)}
                 onSourceRef={(deviceId, element) => {
                   if (element) sourceRefs.current.set(deviceId, element)
                   else sourceRefs.current.delete(deviceId)

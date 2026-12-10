@@ -270,6 +270,10 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
         setForm={f.setForm}
         step={step}
         onOpenStep={f.setStep}
+        getStepError={(target, draft) => {
+          const issues = validateStep(target, draft, { monitoringValid: draft.locationStatus === 'confirmed' }, t.validation)
+          return Object.values(issues)[0]
+        }}
         services={meta.services}
         preferredTimes={meta.preferredTimes}
         stepValidity={Object.fromEntries(([1, 2, 3, 4, 5, 6] as Step[]).map((target) => [target,

@@ -37,6 +37,17 @@ export function QueueTable({
   const { t, locale, lang } = useI18n(orderQueuePageMessages)
   const labels = lang === 'en' ? orderStatusLabelEn : orderStatusLabel
   const actionLabel = mode === 'pending' ? t.review : mode === 'ready' ? t.plan : t.view
+  const dateFormat = new Intl.DateTimeFormat(locale, {
+    timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric',
+  })
+  const submittedFormat = new Intl.DateTimeFormat(locale, {
+    timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  })
+  const formatPreferredDate = (value?: string | null) => {
+    const date = new Date(value?.slice(0, 10) ?? '')
+    return Number.isFinite(date.getTime()) ? dateFormat.format(date) : ''
+  }
 
   const columns: ColumnsType<OrderCreateResponse> = [
     {
@@ -66,12 +77,25 @@ export function QueueTable({
       title: t.columns.preferred,
       key: 'preferred',
       responsive: ['md'],
-      render: (_, row) => (
+      render: (_, row) => {
+        const from = formatPreferredDate(row.preferredDateFrom)
+        const to = formatPreferredDate(row.preferredDateTo)
+        return (
         <span className="mgr-cell-stack mgr-nowrap">
-          <span>{new Date(row.preferredDateFrom).toLocaleDateString(locale)}</span>
-          <span className="mgr-cell-sub">{timeWindowLabel(row.preferredTimeStart, row.preferredTimeEnd)}</span>
+          <span>{from && to && from !== to ? `${from} – ${to}` : from || to || '—'}</span>
+          <span className="mgr-cell-sub">{timeWindowLabel(row.preferredTimeStart, row.preferredTimeEnd) || '—'}</span>
         </span>
-      ),
+        )
+      },
+    },
+    {
+      title: t.columns.submitted,
+      key: 'submitted',
+      responsive: ['md'],
+      render: (_, row) => {
+        const submitted = new Date(row.createdAt)
+        return <span className="mgr-nowrap">{Number.isFinite(submitted.getTime()) ? submittedFormat.format(submitted) : '—'}</span>
+      },
     },
     {
       title: t.columns.status,

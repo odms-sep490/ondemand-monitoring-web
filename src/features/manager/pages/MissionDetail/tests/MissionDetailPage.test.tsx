@@ -165,24 +165,18 @@ afterEach(() => {
   window.history.replaceState(null, '', window.location.pathname)
 })
 describe('Manager Mission Detail monitoring review', () => {
-  it('opens the report tab lazily and preserves work when switching tabs', async () => {
+  it('hides the AI report tab and header button', async () => {
     render(<MissionDetailPage missionId="m" />)
-    const reports = await screen.findByRole('tab', { name: 'Báo cáo giám sát' })
-    expect(screen.queryByTestId('mission-report-studio')).not.toBeInTheDocument()
-    fireEvent.click(reports)
-    expect(reports).toHaveAttribute('aria-selected', 'true')
-    expect(window.location.hash).toContain('tab=reports')
-    expect(screen.getByTestId('mission-report-studio')).toHaveTextContent('Báo cáo nhiệm vụ m')
-    fireEvent.change(screen.getByLabelText('Nội dung báo cáo thử'), { target: { value: 'Đang sửa báo cáo' } })
-    fireEvent.click(screen.getByRole('tab', { name: 'Kết quả nhiệm vụ' }))
-    fireEvent.click(reports)
-    expect(screen.getByLabelText('Nội dung báo cáo thử')).toHaveValue('Đang sửa báo cáo')
+    expect(await screen.findByRole('tab', { name: 'Kết quả nhiệm vụ' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Báo cáo giám sát' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Báo cáo giám sát' })).toBeNull()
+    expect(screen.queryByTestId('mission-report-studio')).toBeNull()
   })
-  it('restores the reports tab from a shared link', async () => {
+  it('falls back to results when opening an old reports link', async () => {
     window.history.replaceState(null, '', '#portal/manager/missions/m?tab=reports')
     render(<MissionDetailPage missionId="m" />)
-    expect(await screen.findByTestId('mission-report-studio')).toHaveTextContent('Báo cáo nhiệm vụ m')
-    expect(screen.getByRole('tab', { name: 'Báo cáo giám sát' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('tab', { name: 'Kết quả nhiệm vụ' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByTestId('mission-report-studio')).toBeNull()
   })
 
   it.each([undefined, false, true])(

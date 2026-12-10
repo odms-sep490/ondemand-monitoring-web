@@ -952,10 +952,13 @@ export function runMimiV20Turn(params: {
 
     // 7b. Relationship extraction
     let rel: FormState['monitoringRelationship'] | null = null
-    if (/(chu so huu|chu nha|chu dat|chu dau tu|cua toi|cua minh)/.test(norm)) rel = 'OWNER'
+    if (/\bchu dau tu\b/.test(norm)) rel = 'INVESTOR'
+    else if (/\b(chu so huu|chu nha|chu dat)\b/.test(norm)) rel = 'OWNER'
     else if (/(uy quyen|dai dien)/.test(norm)) rel = 'AUTHORIZED_PERSON'
-    else if (/(nha thau|thau thi cong|don vi thi cong)/.test(norm)) rel = 'CONTRACTOR'
-    else if (/(quan ly|giam sat vien|ban quan ly)/.test(norm)) rel = 'MANAGER_OR_SUPERVISOR'
+    else if (/\bdon vi thi cong\b/.test(norm)) rel = 'CONSTRUCTION_UNIT'
+    else if (/\b(nha thau|thau thi cong)\b/.test(norm)) rel = 'CONTRACTOR'
+    else if (/\b(tu van giam sat|giam sat vien)\b/.test(norm)) rel = 'SUPERVISION_CONSULTANT'
+    else if (/\b(don vi quan ly|ban quan ly)\b/.test(norm)) rel = 'MANAGEMENT_UNIT'
     else if (activeMissing === 'monitoringRelationship' && /\bkhac\b/.test(norm)) rel = 'OTHER'
     if (rel) {
       currentForm = { ...currentForm, monitoringRelationship: rel }
@@ -968,9 +971,11 @@ export function runMimiV20Turn(params: {
             ? 'Người được ủy quyền'
             : rel === 'CONTRACTOR'
               ? 'Nhà thầu'
-              : rel === 'MANAGER_OR_SUPERVISOR'
-                ? 'Quản lý / Giám sát'
-                : 'Khác'
+              : rel === 'INVESTOR' ? 'Chủ đầu tư'
+                : rel === 'CONSTRUCTION_UNIT' ? 'Đơn vị thi công'
+                  : rel === 'MANAGEMENT_UNIT' ? 'Đơn vị quản lý'
+                    : rel === 'SUPERVISION_CONSULTANT' ? 'Tư vấn giám sát'
+                      : 'Khác'
       updatedParts.push(`vai trò ${relLabel}`)
     }
 

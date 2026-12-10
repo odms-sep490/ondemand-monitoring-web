@@ -40,9 +40,16 @@ export type AiDeviceTypeMatch = {
   fulfillmentRatio: number
 }
 
+/** A concrete device or staff member that is free in the requested window. */
+export type AiResourceRef = {
+  id: string
+  name: string
+}
+
 export type AiCombinationSupply = {
   deviceTypeCodes: string[]
   availableCount: number
+  devices?: AiResourceRef[]
 }
 
 export type AiStaffRequirement = {
@@ -60,6 +67,7 @@ export type AiStaffAvailabilityEstimate = {
   shortageStaffCount: number
   fulfillmentRatio: number
   fullySatisfied: boolean
+  availableStaff?: AiResourceRef[]
 }
 
 export type AiDailyAvailabilityEstimate = {

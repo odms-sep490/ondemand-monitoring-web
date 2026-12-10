@@ -115,6 +115,7 @@ export function AgreementSection({
         <div className="co-policy-links">
           <Button
             type="link"
+            data-mimi-policy="terms"
             icon={<FileTextOutlined aria-hidden="true" />}
             onClick={() => {
               setDocument('terms')
@@ -125,6 +126,7 @@ export function AgreementSection({
           </Button>
           <Button
             type="link"
+            data-mimi-policy="privacy"
             icon={<SafetyCertificateOutlined aria-hidden="true" />}
             onClick={() => {
               setDocument('privacy')
