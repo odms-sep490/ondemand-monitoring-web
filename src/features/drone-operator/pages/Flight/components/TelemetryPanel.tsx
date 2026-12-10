@@ -38,46 +38,6 @@ export const TelemetryPanel = memo(function TelemetryPanel({
     >
       <div
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 8,
-        }}
-      >
-        <div
-          style={{
-            fontSize: 12,
-            fontWeight: 950,
-            color: '#cbd5e1',
-            letterSpacing: '.08em',
-            textTransform: 'uppercase',
-          }}
-        >
-          {t.telemetry.title}
-        </div>
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            color: status?.online === false ? '#fca5a5' : '#93c5fd',
-            fontSize: 10,
-            fontWeight: 900,
-          }}
-        >
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: '50%',
-              background: status?.online === false ? '#ef4444' : '#38bdf8',
-            }}
-          />
-          {status?.online === false ? t.telemetry.offline : t.telemetry.live}
-        </span>
-      </div>
-      <div
-        style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
           gap: 6,

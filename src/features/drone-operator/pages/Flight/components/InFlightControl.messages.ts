@@ -48,9 +48,6 @@ export const inFlightControlMessages = defineMessages({
       north: 'B',
     },
     telemetry: {
-      title: 'Telemetry trực tiếp',
-      offline: 'Ngoại tuyến',
-      live: 'MAVLink trực tiếp',
       altitude: 'Độ cao',
       speed: 'Tốc độ',
       battery: 'Pin',
@@ -328,9 +325,6 @@ export const inFlightControlMessages = defineMessages({
       north: 'N',
     },
     telemetry: {
-      title: 'Live Telemetry',
-      offline: 'Offline',
-      live: 'MAVLink Live',
       altitude: 'Altitude',
       speed: 'Speed',
       battery: 'Battery',
