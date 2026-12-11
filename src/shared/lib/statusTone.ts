@@ -31,7 +31,7 @@ export const orderStatusTone: Record<OrderStatus, StatusTone> = {
   REJECTED: 'red',
   IN_PROGRESS: 'blue',
   COMPLETED: 'green',
-  CANCELLED: 'gray',
+  CANCELLED: 'red',
 }
 
 export const missionStatusTone: Record<MissionStatus, StatusTone> = {
@@ -56,7 +56,7 @@ export const missionStatusTone: Record<MissionStatus, StatusTone> = {
   PENDING_REVIEW: 'blue',
   COMPLETED: 'green',
   FAILED: 'red',
-  CANCELLED: 'gray',
+  CANCELLED: 'red',
 }
 
 export const droneStatusTone: Record<DroneStatus, StatusTone> = {

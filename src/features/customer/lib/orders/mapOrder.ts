@@ -207,6 +207,7 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
     latitude: orNull(order.latitude),
     longitude: orNull(order.longitude),
     rejectReason: orNull(order.rejectReason),
+    cancellationNote: orNull(order.cancellationNote),
     requestedUpdateScope: orNull(order.requestedUpdateScope),
     reviewByName: orNull(order.reviewByName),
     reviewAt: orNull(order.reviewAt),

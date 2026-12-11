@@ -40,6 +40,7 @@ export function MissionsPage(_props: MissionsListPageProps = {}) {
     { value: 'IN_FLIGHT', label: t.statusChips.IN_FLIGHT },
     { value: 'COMPLETED', label: t.statusChips.COMPLETED },
     { value: 'FAILED', label: t.statusChips.FAILED },
+    { value: 'CANCELLED', label: t.statusChips.CANCELLED },
     { value: 'PLANNING', label: t.statusChips.PLANNING },
     { value: 'CREATED', label: t.statusChips.CREATED },
   ]

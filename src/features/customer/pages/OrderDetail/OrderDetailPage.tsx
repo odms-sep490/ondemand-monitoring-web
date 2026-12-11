@@ -20,6 +20,7 @@ import { OrderHeader } from './components/OrderHeader'
 import { OrderInfoCard } from './components/OrderInfoCard'
 import { OrderOverviewVisualCard } from './components/OrderOverviewVisualCard'
 import { ReviewNotice } from './components/ReviewNotice'
+import { OrderCancellationNotice } from '../../../contract/OrderCancellationNotice'
 import { OrderFeedbackCard } from './components/OrderFeedbackCard'
 import { CardTitle } from './components/CardTitle'
 import { useOrderDetail } from './hooks/useOrderDetail'
@@ -347,6 +348,12 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         onRefresh={handleRefreshAll}
         refreshing={detail.loading || missionQuery.loading || finance.loading}
       />
+      {order.status === 'CANCELLED' && (
+        <OrderCancellationNotice
+          orderId={order.id}
+          note={order.cancellationNote}
+        />
+      )}
       <ReviewNotice
         order={order}
         onInformationSubmitted={detail.reload}

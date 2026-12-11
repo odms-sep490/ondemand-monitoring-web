@@ -322,7 +322,7 @@ export function OrderLocationCard({
 
         {resolved ? (
           <div className="odm-or-map-badge odm-or-gps-badge">
-            TARGET · {resolved.center.lat.toFixed(6)},{' '}
+            {tl.target} · {resolved.center.lat.toFixed(6)},{' '}
             {resolved.center.lon.toFixed(6)}
           </div>
         ) : null}

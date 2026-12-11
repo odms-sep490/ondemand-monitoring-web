@@ -37,13 +37,10 @@ export function notificationHref(
             : '')
       )
     if (role === 'MANAGER' || role === 'ADMIN')
-      return (
-        managerHref({
-          screen: 'orderReview',
-          orderId: notification.entityId,
-        }) +
-        (notification.type === 'ORDER_INFORMATION_SUBMITTED' ? '?step=1' : '')
-      )
+      return managerHref({
+        screen: 'orderReview',
+        orderId: notification.entityId,
+      })
     return notificationsHref(role)
   }
 

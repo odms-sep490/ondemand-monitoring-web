@@ -79,6 +79,7 @@ export type OrderDeliverableResponse = {
 
 /** Backend `OrderCreateResponse` (POST /api/orders, GET /api/orders/pending). */
 export type OrderCreateResponse = {
+  cancellationNote?: string | null
   checklistItems?: ChecklistSnapshot[]
   checklistSnapshotAt?: string | null
   checklistRevision?: number

@@ -16,7 +16,7 @@ import type { DepositStatus } from '../../../../finance/types'
 import type { OrderCreateResponse } from '../../../types/orders'
 import { orderQueuePageMessages } from '../OrderQueuePage.messages'
 
-export type QueueTableMode = 'pending' | 'needsInfo' | 'approved' | 'completed' | 'ready' | 'all'
+export type QueueTableMode = 'pending' | 'needsInfo' | 'approved' | 'completed' | 'ready' | 'cancelled' | 'all'
 
 type Props = {
   rows: OrderCreateResponse[]

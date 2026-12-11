@@ -96,6 +96,8 @@ function filesFromDeliverables(
 
 function toOrderDetail(order: OrderCreateResponse): OrderDetail {
   return {
+    informationSubmittedAt: order.informationSubmittedAt ?? null,
+    cancellationNote: order.cancellationNote ?? null,
     executionPlanRevision: order.executionPlanRevision,
     id: order.id,
     code: order.orderCode || order.id,

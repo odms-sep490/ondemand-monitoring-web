@@ -1,4 +1,5 @@
 import { CancelledOrderContractPanel } from '../../../contract/CancelledOrderContractPanel'
+import { OrderCancellationNotice } from '../../../contract/OrderCancellationNotice'
 import { CancelledOrderRefundStatus } from './components/CancelledOrderRefundStatus'
 import { useEffect, useRef, useState } from 'react'
 
@@ -86,6 +87,77 @@ function clearSavedReviewStep(orderId: string) {
   }
 }
 
+function resolveCurrentReviewStep(
+  savedStep: ReviewStep,
+  order: {
+    status: string
+    legalReviewStatus?: LegalReviewStatus | null
+    informationSubmittedAt?: string | null
+  },
+  readiness: {
+    canApprove: boolean
+    criteria: Array<{
+      code: string
+      type: string
+      required: boolean
+      result: string
+      note?: string | null
+    }>
+  } | null,
+): ReviewStep {
+  if (order.status !== 'UNDER_REVIEW' && order.status !== 'NEEDS_INFO') {
+    return savedStep
+  }
+
+  const areaDone =
+    order.legalReviewStatus === 'APPROVED' ||
+    order.legalReviewStatus === 'NOT_REQUIRED'
+
+  // If the area review is not complete (or was reset after customer updated location),
+  // keep or return the manager to step 2 instead of step 1 or an unreachable later step.
+  if (!areaDone) {
+    return 2
+  }
+
+  const manualRequired =
+    readiness?.criteria.filter(
+      (c) =>
+        c.code !== 'CAPABILITY' &&
+        c.code !== 'REQUESTED_SCOPE_FEASIBLE' &&
+        c.type === 'MANUAL' &&
+        c.required,
+    ) ?? []
+  const hasReadinessProgress =
+    Boolean(order.informationSubmittedAt) ||
+    manualRequired.some(
+      (c) => c.result === 'PASS' || c.result === 'FAIL' || Boolean(c.note?.trim()),
+    )
+  const allReadinessPassed =
+    readiness != null &&
+    readiness.canApprove &&
+    manualRequired.every((c) => c.result === 'PASS')
+
+  // If a previously saved step 4 now has an unconfirmed/reopened readiness criterion,
+  // return directly to step 3 so the manager can re-verify it.
+  if (savedStep === 4 && readiness != null && !allReadinessPassed) {
+    return 3
+  }
+
+  if (savedStep >= 2) {
+    return savedStep
+  }
+
+  // No local saved step (e.g. another browser/session or cleared storage):
+  // infer the furthest active review step from real server state.
+  if (allReadinessPassed && hasReadinessProgress) {
+    return 4
+  }
+  if (hasReadinessProgress) {
+    return 3
+  }
+  return 2
+}
+
 export function OrderReviewPage({ orderId }: { orderId: string }) {
   const { t } = useI18n(orderReviewPageMessages)
   const { t: pm } = useI18n(orderPlanningMessages)
@@ -100,7 +172,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
 
   const [navigateHome, setNavigateHome] = useState(false)
   const [assignStep, setAssignStep] = useState<6 | 7 | 8 | 9>(6)
-  const [currentReviewStep, setReviewStepState] = useState<ReviewStep>(
+  const [savedReviewStep, setReviewStepState] = useState<ReviewStep>(
     () => readRequestedReviewStep() ?? readSavedReviewStep(orderId),
   )
   const [previousReviewStep, setPreviousReviewStep] = useState<ReviewStep | null>(null)
@@ -178,8 +250,17 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
     reviewStartedLocally && orderData.status === 'PENDING'
       ? { ...orderData, status: 'UNDER_REVIEW' as const }
       : orderData
+  const readiness = readinessQuery.data
   const showExecutionPlan = ['APPROVED', 'IN_PROGRESS', 'COMPLETED'].includes(
     order.status,
+  )
+  const currentReviewStep: ReviewStep = resolveCurrentReviewStep(
+    savedReviewStep,
+    {
+      ...order,
+      legalReviewStatus: areaReviewStatus ?? order.legalReviewStatus,
+    },
+    readiness ?? null,
   )
 
   // Keep planning locked until the invoice and contract have been checked.
@@ -262,7 +343,6 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
   }
 
   // The backend enforces the same criteria; this only keeps the button honest.
-  const readiness = readinessQuery.data
   const approveBlockedReason =
     order.status === 'UNDER_REVIEW' && readiness && !readiness.canApprove
       ? pm.approveBlocked(readiness.blockingReasons.join('; '))
@@ -296,6 +376,10 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
       />
       {order.status === 'CANCELLED' && (
         <>
+          <OrderCancellationNotice
+            orderId={order.id}
+            note={order.cancellationNote}
+          />
           <CancelledOrderRefundStatus key={order.id} orderId={order.id} />
           <CancelledOrderContractPanel
             orderId={order.id}

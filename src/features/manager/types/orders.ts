@@ -74,6 +74,7 @@ export type OrderAttachment = {
  * when its field is `null`.
  */
 export type OrderDetail = {
+  informationSubmittedAt?: string | null
   executionPlanRevision?: number
   checklistItems?: OrderChecklistSnapshot[]
   checklistSnapshotAt?: string | null
@@ -209,6 +210,8 @@ export type OrderDeliverableResponse = {
 
 /** BE actual response for `GET /api/orders/pending` and related order-detail endpoints. */
 export type OrderCreateResponse = {
+  informationSubmittedAt?: string | null
+  cancellationNote?: string | null
   executionPlanRevision?: number
   executionPlanStatus?: 'DRAFT' | 'FINALIZED'
   checklistItems?: OrderChecklistSnapshot[]

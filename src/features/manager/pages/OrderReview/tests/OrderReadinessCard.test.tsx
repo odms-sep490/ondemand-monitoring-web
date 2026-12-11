@@ -17,7 +17,7 @@ const readiness: OrderReadiness = {
   orderId: 'o1',
   canApprove: false,
   recommendation: 'COMPLETE_REVIEW',
-  blockingReasons: ['Quyền truy cập hiện trường: manager chưa xác nhận'],
+  blockingReasons: ['Quyền truy cập hiện trường: quản lý chưa xác nhận'],
   criteria: [
     {
       code: 'SERVICE_AREA',
@@ -200,7 +200,7 @@ describe('OrderReadinessCard', () => {
   it('requires choosing what the customer must supplement before sending', async () => {
     renderCard(true, undefined, {
       ...readiness,
-      blockingReasons: ['Quyền truy cập hiện trường: manager chưa xác nhận'],
+      blockingReasons: ['Quyền truy cập hiện trường: quản lý chưa xác nhận'],
       criteria: readiness.criteria,
     })
     fireEvent.click(

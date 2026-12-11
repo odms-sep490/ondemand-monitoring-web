@@ -139,6 +139,7 @@ export function OrderQueuePage() {
   const allOrders = allQuery.data?.orders
   const needsInfoOrders = allOrders?.filter((order) => order.orderStatus === 'NEEDS_INFO')
   const completedOrders = allOrders?.filter((order) => order.orderStatus === 'COMPLETED')
+  const cancelledOrders = allOrders?.filter((order) => order.orderStatus === 'CANCELLED')
   const started = allQuery.data?.started
 
   const groupOf = (order: OrderCreateResponse) =>
@@ -189,9 +190,10 @@ export function OrderQueuePage() {
     approved: approvedOrders,
     completed: completedOrders ?? [],
     ready: paidOrders,
+    cancelled: cancelledOrders ?? [],
     all: filteredAll,
   }[activeTab]
-  const usesAllOrders = activeTab === 'all' || activeTab === 'completed' || activeTab === 'needsInfo'
+  const usesAllOrders = activeTab === 'all' || activeTab === 'completed' || activeTab === 'needsInfo' || activeTab === 'cancelled'
   const total = activeTab === 'all' ? (allOrders ?? []).length : source.length
   const rows = source.filter((order) => matchesSearch(order, search))
 
@@ -278,6 +280,7 @@ export function OrderQueuePage() {
               { value: 'approved', label: t.filters.APPROVED, count: approvedOrders.length },
               { value: 'completed', label: t.tabs.completed, count: completedOrders?.length },
               { value: 'ready', label: t.tabs.ready, count: paidOrders.length },
+              { value: 'cancelled', label: t.tabs.cancelled, count: cancelledOrders?.length },
               { value: 'all', label: t.tabs.all, count: allOrders?.length },
             ]}
           />
