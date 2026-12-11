@@ -95,7 +95,11 @@ function useLeafletOrderMap(order: OrderDetail, showServiceArea: boolean) {
     } else {
       marker.current = L.marker(target)
         .addTo(map.current)
-        .bindTooltip('GPS target')
+        .bindTooltip('Điểm giám sát', {
+          permanent: true,
+          direction: 'right',
+          offset: [10, -24],
+        })
     }
     const areaRings = coverageAreaToLatLngRings(order.coverageArea)
     if (areaRings) {

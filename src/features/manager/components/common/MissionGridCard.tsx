@@ -74,6 +74,11 @@ export function MissionGridCard({
   const { t, locale } = useI18n(missionGridCardMessages)
   const isPlanning = mission.status === 'PLANNING'
   const isReady = mission.status === 'READY'
+  const canCancelMission =
+    !disabled &&
+    plan.planStatus === 'FINALIZED' &&
+    !mission.actualStartAt &&
+    (isPlanning || mission.status === 'PENDING_CONFIRMATION' || isReady)
   const isCancelled = mission.status === 'CANCELLED'
   const canEditResources = !disabled && isPlanning
   const hasFlightWindow = Boolean(
@@ -511,11 +516,13 @@ export function MissionGridCard({
           <StatusBadge tone={mission.purpose === 'REWORK' ? 'warning' : 'info'}>
             {mission.inspectionCorrectionId ? t.internalSupplement : mission.purpose === 'REWORK' ? t.customerRework : t.originalMission}
           </StatusBadge>
-          <StatusBadge
-            tone={toUiTone(missionStatusTone[mission.status] ?? 'gray')}
-          >
-            {missionStatusLabel[mission.status] ?? mission.status}
-          </StatusBadge>
+          {mission.status !== 'PENDING_CONFIRMATION' && (
+            <StatusBadge
+              tone={toUiTone(missionStatusTone[mission.status] ?? 'gray')}
+            >
+              {missionStatusLabel[mission.status] ?? mission.status}
+            </StatusBadge>
+          )}
           <button
             type="button"
             className="odm-btn odm-btn-sm odm-mcard-ai-estimate"
@@ -852,8 +859,8 @@ export function MissionGridCard({
 
       <MissionGridFlyingDrone overlayRef={animation.overlayRef} />
 
-      {/* Footer / Cancel Button for READY Missions */}
-      {isReady && !disabled && (
+      {/* Footer / Cancel Button for finalized unstarted Missions */}
+      {canCancelMission && (
         <div className="odm-mcard-footer">
           <button
             type="button"

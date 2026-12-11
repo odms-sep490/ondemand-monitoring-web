@@ -211,7 +211,9 @@ export function ReviewTop({
               onChange={(event) => setDateTo(event.target.value)} />
           </Form.Item>
           {dateFrom && dateTo && !datesValid && (
-            <p role="alert">{vi ? 'Ngày kết thúc phải từ ngày bắt đầu trở đi.' : 'End date must be on or after start date.'}</p>
+            <p role="alert" style={{ color: '#dc2626', margin: '0 0 12px', fontSize: 13 }}>
+              {vi ? 'Ngày kết thúc phải từ ngày bắt đầu trở đi.' : 'End date must be on or after start date.'}
+            </p>
           )}
           <Form.Item label={vi ? 'Giờ bắt đầu'  : 'Start time'} htmlFor="order-start-hour">
             <Input id="order-start-hour" type="time" value={startTime} disabled={savingHours}
@@ -222,9 +224,26 @@ export function ReviewTop({
               onChange={(event) => setEndTime(event.target.value)} />
           </Form.Item>
           {startTime && endTime && !hoursValid && (
-            <p role="alert">{vi ? 'Giờ kết thúc phải sau giờ bắt đầu.' : 'End time must be after start time.'}</p>
+            <p role="alert" style={{ color: '#dc2626', margin: '0 0 12px', fontSize: 13 }}>
+              {vi ? 'Giờ kết thúc phải sau giờ bắt đầu.' : 'End time must be after start time.'}
+            </p>
           )}
-          {hoursError && <p role="alert">{hoursError}</p>}
+          {hoursError && (
+            <p
+              role="alert"
+              style={{
+                color: '#dc2626',
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                borderRadius: 8,
+                padding: '8px 12px',
+                margin: '4px 0 8px',
+                fontSize: 13,
+              }}
+            >
+              {hoursError}
+            </p>
+          )}
         </Form>
       </Modal>
       <Modal

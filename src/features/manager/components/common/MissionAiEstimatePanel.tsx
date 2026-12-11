@@ -325,7 +325,6 @@ export function MissionAiEstimatePanel({
               (sum, combo) => sum + combo.availableCount,
               0,
             )
-            const extraDevices = Math.max(0, freeDeviceCount - devices.length)
             const missingTypes = activeDay.byDeviceType.filter((match) => match.shortageQuantity > 0)
             const staff = activeDay.staff
             const freeStaff = staff?.availableStaff ?? []
@@ -374,9 +373,7 @@ export function MissionAiEstimatePanel({
                   ? `${t.recommendationMissingTypes}: ${missingTypes
                       .map((match) => `${t.recommendationTypeName(match.deviceTypeCode)} × ${match.shortageQuantity}`)
                       .join(', ')}`
-                  : extraDevices > 0
-                    ? t.recommendationMoreDevices(extraDevices)
-                    : t.recommendationReady
+                  : null
 
             return (
               <>
@@ -387,7 +384,7 @@ export function MissionAiEstimatePanel({
                     </span>
                     <span className="odm-ai-box-copy">
                       <strong>{t.recommendationDevicesPicked(devices.length)}</strong>
-                      <small>{deviceNote}</small>
+                      {deviceNote && <small>{deviceNote}</small>}
                     </span>
                     <span className="odm-ai-box-cta">
                       <RightOutlined aria-hidden="true" />
@@ -463,7 +460,6 @@ export function MissionAiEstimatePanel({
                         ))}
                       </ul>
                       {devices.length === 0 && <p className="odm-ai-empty">{t.recommendationNoCombinations}</p>}
-                      {extraDevices > 0 && <p className="odm-ai-empty">{t.recommendationMoreDevices(extraDevices)}</p>}
                     </Modal>,
                     document.body,
                   )
