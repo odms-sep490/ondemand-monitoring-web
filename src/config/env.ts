@@ -54,6 +54,13 @@ const realApiRoutes = [
   ...parseRealApiRoutes(import.meta.env.VITE_REAL_API_ROUTES),
   ...parseRealApiRoutes('GET /api/manager/missions/*/financial-summary'),
   ...parseRealApiRoutes('GET /api/missions/*/workspace-version'),
+  ...parseRealApiRoutes([
+    'GET /api/admin/contract-templates*',
+    'POST /api/admin/contract-templates*',
+    'PATCH /api/admin/contract-templates/*',
+    'GET /api/orders/*/contract-template',
+    'POST /api/orders/*/contract-template/download',
+  ].join(',')),
   ...depositRefundApiRoutes,
   ...busyScheduleApiRoutes,
   ...notificationApiRoutes,
