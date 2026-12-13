@@ -1,3 +1,4 @@
+import { ContractTemplateDownload } from '../../../contract/ContractTemplateDownload'
 import { CancelledOrderContractPanel } from '../../../contract/CancelledOrderContractPanel'
 import { OrderCancellationNotice } from '../../../contract/OrderCancellationNotice'
 import { CancelledOrderRefundStatus } from './components/CancelledOrderRefundStatus'
@@ -374,6 +375,9 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
           orderQuery.reload()
         }}
       />
+      {!showExecutionPlan && order.status !== 'CANCELLED' && order.status !== 'REJECTED' && (
+        <ContractTemplateDownload key={order.id} orderId={order.id} />
+      )}
       {order.status === 'CANCELLED' && (
         <>
           <OrderCancellationNotice
