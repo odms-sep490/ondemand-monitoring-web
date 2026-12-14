@@ -13,8 +13,8 @@ describe('normalizeDashboard', () => {
     expect(statusChartColor('UNDER_REVIEW')).toBe('#1565E8')
     expect(orderStatusTone('APPROVED')).toBe('success')
     expect(statusChartColor('APPROVED')).toBe('#10B981')
-    expect(orderStatusTone('CANCELLED')).toBe('neutral')
-    expect(statusChartColor('CANCELLED')).toBe('#64748B')
+    expect(orderStatusTone('CANCELLED')).toBe('danger')
+    expect(statusChartColor('CANCELLED')).toBe('#EF4444')
     expect(statusChartColor('NEEDS_INFO')).toBe('#EA580C')
   })
   it('defaults null and omitted fields without crashing', () => {

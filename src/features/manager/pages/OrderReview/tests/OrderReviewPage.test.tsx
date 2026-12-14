@@ -442,6 +442,10 @@ describe('OrderReviewPage', () => {
     vi.mocked(ordersApi.getOrder).mockResolvedValue({
       ...order,
       center: { lat: 10.712345, lon: 106.612345 },
+      coverageArea: {
+        type: 'Polygon',
+        coordinates: [[[106.61, 10.71], [106.616, 10.71], [106.613, 10.716], [106.61, 10.71]]],
+      },
     })
     const assessmentSpy = vi
       .spyOn(customerApi, 'getFlightAreaAssessment')
@@ -475,6 +479,13 @@ describe('OrderReviewPage', () => {
 
   it('shows only the ministry flight-ban result for the area check', async () => {
     mockHappyPath()
+    vi.mocked(ordersApi.getOrder).mockResolvedValue({
+      ...order,
+      coverageArea: {
+        type: 'Polygon',
+        coordinates: [[[106.79, 10.76], [106.80, 10.76], [106.795, 10.78], [106.79, 10.76]]],
+      },
+    })
     vi.spyOn(customerApi, 'getFlightAreaAssessment').mockResolvedValue({
       location: { latitude: 10.7686, longitude: 106.7952, radiusMeters: 600 },
       ministryFlightBan: {

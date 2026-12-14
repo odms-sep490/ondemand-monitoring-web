@@ -273,7 +273,7 @@ describe('Manager multi-Mission planning', () => {
       within(card).getByRole('link', { name: /Xem trong Văn phòng 3D/ }),
     ).toBeInTheDocument()
   })
-  it('shows a cancelled Mission card with its reason and without operational actions', async () => {
+  it('omits cancelled missions from active planning while keeping the sibling editable', async () => {
     vi.mocked(planningApi.getOrderMissions).mockResolvedValue([
       {
         id: 'm1',
@@ -285,14 +285,8 @@ describe('Manager multi-Mission planning', () => {
       { id: 'm2', orderId: 'o', missionCode: 'M2', status: 'PLANNING' },
     ] as MissionResponse[])
     render(<OrderMissionPlanningSection orderId="o" />)
-    const cancelled = await screen.findByRole('article', { name: 'M1' })
-    expect(within(cancelled).getByText(/Thời tiết xấu/)).toBeInTheDocument()
-    expect(
-      within(cancelled).queryByRole('button', { name: /^Hủy nhiệm vụ/ }),
-    ).not.toBeInTheDocument()
-    expect(
-      within(cancelled).queryByRole('button', { name: 'Chỉnh sửa' }),
-    ).not.toBeInTheDocument()
+    await screen.findByRole('article', { name: 'M2' })
+    expect(screen.queryByRole('article', { name: 'M1' })).not.toBeInTheDocument()
     // The sibling still-planning Mission keeps its edit action.
     expect(
       within(screen.getByRole('article', { name: 'M2' })).getByRole('button', {
@@ -448,7 +442,7 @@ describe('Manager multi-Mission planning', () => {
       { id: 'm2', orderId: 'o', missionCode: 'M2', status: 'PENDING_REVIEW' },
     ] as MissionResponse[])
     render(<OrderMissionPlanningSection orderId="o" />)
-    await screen.findByRole('article', { name: 'M1' })
+    await screen.findByRole('article', { name: 'M2' })
     expect(
       screen.queryByRole('button', { name: /Tạo Nhiệm vụ thay thế/ }),
     ).not.toBeInTheDocument()

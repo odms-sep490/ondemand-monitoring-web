@@ -173,16 +173,16 @@ describe('DashboardPage', () => {
     ).toHaveAttribute('href', '#portal/manager/orders')
   })
 
-  it('renders both order charts in the operations tab', async () => {
+  it('renders both mission charts in the operations tab', async () => {
     vi.spyOn(managerApi, 'getDashboard').mockResolvedValue(sampleData)
     render(<DashboardPage />)
-    await screen.findByRole('heading', { name: 'Trạng thái đơn' })
+    await screen.findByRole('heading', { name: 'Trạng thái nhiệm vụ' })
     expect(
-      screen.getByRole('heading', { name: 'Trạng thái đơn hàng theo ngày' }),
+      screen.getByRole('heading', { name: 'Trạng thái nhiệm vụ theo ngày' }),
     ).toBeInTheDocument()
     expect(
       document.querySelector('.mgr-dashboard-overview-charts')?.children,
-    ).toHaveLength(3)
+    ).toHaveLength(2)
   })
 
   it('reloads the selected period and switches daily/weekly titles', async () => {
@@ -190,18 +190,18 @@ describe('DashboardPage', () => {
       .spyOn(managerApi, 'getDashboard')
       .mockResolvedValue(sampleData)
     render(<DashboardPage />)
-    await screen.findByRole('heading', { name: 'Trạng thái đơn' })
+    await screen.findByRole('heading', { name: 'Trạng thái nhiệm vụ' })
     expect(api).toHaveBeenCalledWith('30D', expect.any(AbortSignal))
     fireEvent.click(screen.getByRole('button', { name: '7 ngày' }))
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('7D', expect.any(AbortSignal)),
     )
     await screen.findByRole('heading', {
-      name: 'Trạng thái đơn hàng theo ngày',
+      name: 'Trạng thái nhiệm vụ theo ngày',
     })
     fireEvent.click(screen.getByRole('button', { name: '90 ngày' }))
     await screen.findByRole('heading', {
-      name: 'Trạng thái đơn hàng theo tuần',
+      name: 'Trạng thái nhiệm vụ theo tuần',
     })
     expect(api).toHaveBeenCalledWith('90D', expect.any(AbortSignal))
   })

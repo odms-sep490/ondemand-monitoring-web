@@ -28,7 +28,7 @@ describe('OrderTrendCard', () => {
     })
     render(<OrderTrendCard data={data} available />)
     expect(
-      screen.getByText(/5 đơn hàng\. Trạng thái hiện tại theo ngày tạo đơn/),
+      screen.getByText(/5 đơn hàng\. Trạng thái hiện tại theo ngày tạo/),
     ).toBeInTheDocument()
     const chart = JSON.parse(
       screen.getByTestId('order-chart').textContent ?? '{}',
@@ -40,6 +40,7 @@ describe('OrderTrendCard', () => {
         incomplete: 2,
         rejected: 0,
         cancelled: 0,
+        failed: 0,
       },
     ])
     expect(
