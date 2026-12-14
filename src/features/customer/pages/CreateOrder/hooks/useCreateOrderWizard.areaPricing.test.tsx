@@ -85,18 +85,19 @@ afterEach(() => {
 })
 
 it('applies all validated data once and opens the existing Review without calling createOrder',async()=>{
-  vi.mocked(customerApi.listPreferredTimes).mockResolvedValue([{id:'morning',code:'MORNING',name:'Morning',startTime:'07:00',endTime:'11:00'}])
+  vi.mocked(customerApi.listPreferredTimes).mockResolvedValue([{id:'CUSTOM:07:00-11:00',code:'MORNING',name:'Morning',startTime:'07:00',endTime:'11:00'}])
   vi.mocked(customerApi.listServiceDeliverables).mockResolvedValue([{id:'link',serviceId:'construction',deliverableTypeId:'photo',deliverableTypeName:'Photo'}])
   const create=vi.spyOn(customerApi,'createOrder')
   const {result}=renderHook(useCreateOrderWizard)
+  act(() => result.current.f.setForm(current => ({ ...current, serviceId: 'construction' })))
   await waitFor(()=>expect(result.current.checklist.status).toBe('ready'))
   act(()=>result.current.f.setForm(current=>({...current,
     ...circleArea(1),latitude:'10.6402',longitude:'106.6912',locationStatus:'confirmed',locationConfirmedAt:'confirmed',
     address:'Test site',normalizedAddress:'Test site',flightPurpose:'CONSTRUCTION_MONITORING',description:'Theo dõi mái',
     siteContactName:'Customer',siteContactPhone:'0901234567',accessNotes:'Gate',monitoringRelationship:'OWNER',
-    monitoringAuthorizationConfirmed:true,termsAccepted:true,preferredTimeId:'morning',deliverableTypeId:'photo',
+    monitoringAuthorizationConfirmed:true,termsAccepted:true,preferredTimeId:'CUSTOM:07:00-11:00',deliverableTypeId:'photo',
   })))
-  await waitFor(()=>expect(result.current.f.form.preferredTimeId).toBe('morning'))
+  await waitFor(()=>expect(result.current.f.form.preferredTimeId).toBe('CUSTOM:07:00-11:00'))
   const before=result.current.f.form
   const canonicalDraft={...buildOrderPayload({form:before,score:result.current.score,mediaTotals:result.current.checklist.mediaTotals,
     deliverableOptions:result.current.meta.deliverables}),checklistItems:result.current.checklist.serialize()}
@@ -139,7 +140,8 @@ describe('area availability in the customer wizard', () => {
     const { result } = renderHook(useCreateOrderWizard)
 
     await waitFor(() => expect(result.current.f.step).toBe(1))
-    await waitFor(() => expect(result.current.f.form.serviceId).toBe('replacement-service'))
+    await waitFor(() => expect(customerApi.listServices).toHaveBeenCalledTimes(2))
+    expect(result.current.f.form.serviceId).toBe('')
     expect(result.current.f.form.address).toBe('Địa điểm đang nhập')
     expect(result.current.f.form.coverageArea).toEqual(circleArea(5).coverageArea)
     expect(customerApi.listServices).toHaveBeenCalledTimes(2)
@@ -149,6 +151,7 @@ describe('area availability in the customer wizard', () => {
   it('omits the default area, applies confirmed area only at content, and invalidates changed or cleared quotes', async () => {
     const requests = vi.mocked(checklistPricingApi.customerQuote)
     const { result } = renderHook(useCreateOrderWizard)
+    act(() => result.current.f.setForm(current => ({ ...current, serviceId: 'construction' })))
     await waitFor(() =>
       expect(result.current.checklist.quote.preview?.total).toBe(3_500_000),
     )

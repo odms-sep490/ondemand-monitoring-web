@@ -116,6 +116,7 @@ describe('Order checklist state and editor', () => {
     act(() =>
       result.current.change(result.current.rows[0].key, {
         content: 'Custom only',
+        requestedImageCount: 1,
       }),
     )
     expect(result.current.valid).toBe(true)
@@ -241,7 +242,7 @@ describe('Order checklist state and editor', () => {
       result.current.add()
     })
     const custom = result.current.rows[2].key
-    act(() => result.current.change(custom, { content: ' My\nrequirement ' }))
+    act(() => result.current.change(custom, { content: ' My\nrequirement ', requestedImageCount: 1 }))
     expect(result.current.serialize()).toEqual([
       {
         sourceChecklistId: 'catalog-1',
@@ -251,8 +252,8 @@ describe('Order checklist state and editor', () => {
       },
       {
         contentOverride: 'My requirement',
-        minimumEvidenceCount: 1,
-        requiredEvidenceType: 'IMAGE',
+        requestedImageCount: 1,
+        requestedVideoCount: 0,
       },
     ])
     act(() => {
@@ -266,7 +267,7 @@ describe('Order checklist state and editor', () => {
     expect(() => result.current.serialize()).toThrow()
     act(() => result.current.add())
     const replacement = result.current.rows.at(-1)!.key
-    act(() => result.current.change(replacement, { content: 'Custom only' }))
+    act(() => result.current.change(replacement, { content: 'Custom only', requestedImageCount: 1 }))
     expect(result.current.valid).toBe(true)
     expect(result.current.serialize()).toEqual([
       expect.objectContaining({ contentOverride: 'Custom only' }),
@@ -353,9 +354,11 @@ describe('Order checklist state and editor', () => {
         <button disabled={!checklist.valid}>Continue draft</button>
       </>
     }
-    render(<Editor />)
-    fireEvent.click(await screen.findByRole('button', { name: '+ Thêm nội dung' }))
-    const custom = screen.getByLabelText('Nội dung giám sát 3')
+    await act(async () => { render(<Editor />) })
+    const add = await screen.findByRole('button', { name: '+ Thêm nội dung' })
+    await waitFor(() => expect(add).toBeEnabled())
+    fireEvent.click(add)
+    const custom = await screen.findByLabelText('Nội dung giám sát 3')
     if (variant === 'compact') await waitFor(() => expect(custom).toHaveFocus())
     expect(custom).toHaveAttribute('aria-invalid', 'false')
     expect(screen.queryByRole('alert')).toBeNull()
@@ -364,6 +367,7 @@ describe('Order checklist state and editor', () => {
     expect(custom).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByRole('alert')).toHaveTextContent('500')
     fireEvent.change(custom, { target: { value: 'Additional construction view' } })
+    fireEvent.change(screen.getByLabelText('Số ảnh yêu cầu 3'), { target: { value: '1' } })
     expect(screen.queryByRole('alert')).toBeNull()
     expect(custom).toHaveAttribute('aria-invalid', 'false')
     expect(screen.getByRole('button', { name: 'Continue draft' })).toBeEnabled()

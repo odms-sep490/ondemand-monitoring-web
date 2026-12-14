@@ -43,21 +43,22 @@ describe('reference lists', () => {
 
 describe('POST /api/orders (BE shape)', () => {
   const valid = {
-    title: 'Đơn thử',
+    description: 'Đơn thử',
     serviceId: 'svc-construction',
     latitude: 10.6,
     longitude: 106.7,
     coverageArea: { type: 'Polygon', coordinates: [] },
     preferredDateFrom: '2026-10-01',
     preferredDateTo: '2026-10-02',
-    preferredTimeId: 'pt-1',
+    startTime: '07:00',
+    endTime: '11:00',
     deliverables: [{ deliverableTypeId: 'dt-photo', requirement: {} }],
   }
 
   it('creates a PENDING order', async () => {
     const { status, payload } = await call('POST', '/api/orders', valid)
     expect(status).toBe(201)
-    expect(payload.data).toMatchObject({ title: 'Đơn thử', orderStatus: 'PENDING' })
+    expect(payload.data).toMatchObject({ description: 'Đơn thử', orderStatus: 'PENDING' })
     expect(payload.data.id).toBeTruthy()
   })
 

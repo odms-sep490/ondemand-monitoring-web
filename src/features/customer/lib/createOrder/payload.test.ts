@@ -37,7 +37,7 @@ describe('buildOrderPayload', () => {
     policyConsent: { version: '2026-12-06', contentHash: 'a'.repeat(64), locale: 'vi' as const },
     address: ' KCN ',
     serviceId: 'svc-1',
-    preferredTimeId: 'pt-1',
+    preferredTimeId: 'CUSTOM:07:00-11:00',
     deliverableTypeId: 'dt-1',
     attachments: [
       {
@@ -76,7 +76,8 @@ describe('buildOrderPayload', () => {
     expect(payload).toMatchObject({
       address: 'KCN',
       serviceId: 'svc-1',
-      preferredTimeId: 'pt-1',
+      startTime: '07:00',
+      endTime: '11:00',
       description: undefined,
       dataRetentionDays: 30,
       termsAccepted: true,

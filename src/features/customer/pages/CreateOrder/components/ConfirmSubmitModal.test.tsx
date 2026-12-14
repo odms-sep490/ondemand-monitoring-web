@@ -23,7 +23,7 @@ const base = () => ({
 })
 
 describe('ConfirmSubmitModal', () => {
-  it('summarises content, media, schedule, area and results before sending', () => {
+  it('summarises content, media, schedule, area and perimeter before sending', () => {
     render(
       <ConfirmSubmitModal
         {...base()}
@@ -32,8 +32,8 @@ describe('ConfirmSubmitModal', () => {
       />,
     )
     expect(screen.getByText(/4 nội dung · 3 ảnh · 1 video/)).toBeInTheDocument()
-    expect(screen.getByText('Vùng bay')).toBeInTheDocument()
-    expect(screen.getByText('Định dạng kết quả')).toBeInTheDocument()
+    expect(screen.getByText('Diện tích')).toBeInTheDocument()
+    expect(screen.getByText('Chu vi')).toBeInTheDocument()
     expect(screen.getByText('Thời hạn lưu trữ')).toBeInTheDocument()
   })
 

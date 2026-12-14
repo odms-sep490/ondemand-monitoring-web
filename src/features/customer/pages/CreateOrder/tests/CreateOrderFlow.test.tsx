@@ -176,7 +176,7 @@ async function fillLocation(
   fireEvent.change(screen.getByLabelText(/Điều kiện ra vào/), {
     target: { value: 'Cổng chính' },
   })
-  fireEvent.click(screen.getByLabelText('Chủ sở hữu / Chủ đầu tư'))
+  fireEvent.click(screen.getByLabelText('Chủ sở hữu'))
   fireEvent.click(
     screen.getByLabelText(/Tôi xác nhận mình có quyền yêu cầu giám sát/),
   )
@@ -230,6 +230,7 @@ describe('CreateOrderPage wizard', () => {
         fireEvent.change(screen.getByLabelText('Nội dung giám sát 4'), {
           target: { value: 'Custom requirement' },
         })
+        fireEvent.change(screen.getByLabelText('Số ảnh yêu cầu 4'), { target: { value: '1' } })
       }, selection === 'empty')
       if (selection === 'empty') {
         expect(
@@ -266,8 +267,8 @@ describe('CreateOrderPage wizard', () => {
         },
         {
           contentOverride: 'Custom requirement',
-          minimumEvidenceCount: 1,
-          requiredEvidenceType: 'IMAGE',
+          requestedImageCount: 1,
+          requestedVideoCount: 0,
         },
       ])
     },

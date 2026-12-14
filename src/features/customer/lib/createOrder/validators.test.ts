@@ -295,6 +295,11 @@ describe('validateStep', () => {
       address: 'A',
       latitude: '10.8150',
       longitude: '106.6600',
+      coverageArea: {
+        type: 'Polygon' as const,
+        coordinates: [[[106.659, 10.814], [106.661, 10.814], [106.661, 10.816],
+          [106.659, 10.816], [106.659, 10.814]]] as [number, number][][],
+      },
     }
     expect(validateStep(4, near, okLocation, msg)).toEqual({})
     expect(

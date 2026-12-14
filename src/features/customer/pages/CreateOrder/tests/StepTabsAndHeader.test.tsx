@@ -65,9 +65,9 @@ describe('StepTabs', () => {
     expect(onSelect).toHaveBeenCalledWith(2)
   })
 
-  it('writes the position out as text for narrow screens', () => {
+  it('shows the active step title for narrow screens', () => {
     render(<StepTabs step={2} labels={labels} onSelect={() => {}} />)
-    expect(screen.getByText(/Bước 2 \/ 6/)).toBeTruthy()
+    expect(screen.getAllByText(labels[2]).some((el) => el.closest('.co-steps-progress'))).toBe(true)
   })
 })
 
@@ -84,20 +84,20 @@ describe('CreateOrderPage header', () => {
     ).toHaveLength(1)
   })
 
-  it('opens a leave confirmation instead of leaving immediately when Cancel is clicked', async () => {
+  it('asks before deleting the draft when restarting', async () => {
     render(<CreateOrderPage />)
     await screen.findByText('Tạo yêu cầu giám sát')
-    expect(screen.queryByText('Rời trang tạo yêu cầu?')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Hủy' }))
-    expect(screen.getByText('Rời trang tạo yêu cầu?')).toBeTruthy()
+    expect(screen.queryByText('Tạo lại yêu cầu?')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo lại' }))
+    expect(screen.getByText('Tạo lại yêu cầu?')).toBeTruthy()
   })
 
-  it('stays on the page when the leave confirmation is dismissed', async () => {
+  it('stays on the page when the restart confirmation is dismissed', async () => {
     render(<CreateOrderPage />)
     await screen.findByText('Tạo yêu cầu giám sát')
-    fireEvent.click(screen.getByRole('button', { name: 'Hủy' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo lại' }))
     fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục tạo yêu cầu' }))
-    expect(screen.queryByText('Rời trang tạo yêu cầu?')).toBeNull()
+    expect(screen.queryByText('Tạo lại yêu cầu?')).toBeNull()
   })
 })
 

@@ -2050,6 +2050,13 @@
   border-radius: 10px;
 }
 
+/* Two illustration rows share the space left above the action dock. */
+@media (min-width: 1200px) and (min-height: 801px) and (max-height: 1024px) {
+  .co-page.is-service-selection .co-service-grid .co-service-illustration {
+    height: clamp(84px, 50vh - 340px, 164px);
+  }
+}
+
 .co-page.is-service-selection .co-service-grid .co-service-name {
   margin-top: 2px;
   font-size: 15px;
