@@ -56,15 +56,16 @@ describe('ResourceLifecyclePage', () => {
   })
 
   it('renders overview KPI cards, tabs, and fleet charts without PX4 notice', async () => {
-    render(<ResourceLifecyclePage />)
+    const view = render(<ResourceLifecyclePage />)
 
     await waitFor(() => {
       expect(screen.getByText('Quản lý nguồn lực & bảo trì')).toBeTruthy()
     })
     expect(screen.queryByText('Vòng đời Drone')).toBeNull()
     expect(screen.queryByText('Khối lượng nhân sự')).toBeNull()
-    expect(screen.getByText('Chính sách bảo trì')).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Chính sách bảo trì' })).toBeTruthy()
     expect(screen.queryByText('Cảnh báo & Dự báo')).toBeNull()
+    view.rerender(<ResourceLifecyclePage mode="overview" />)
     expect(
       await screen.findByText('Phân bố sức khỏe đội Drone'),
     ).toBeTruthy()

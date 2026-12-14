@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import {
   baseChecklistPricingApi,
   type BaseChecklistPriceRow,
@@ -29,12 +29,17 @@ describe('BaseChecklistPricingTab', () => {
       version: 4,
     })
 
-    render(<BaseChecklistPricingTab />)
+    await act(async () => {
+      render(<BaseChecklistPricingTab />)
+    })
     fireEvent.change(
       await screen.findByLabelText('Giá gốc (VNĐ): Kiểm tra mái nhà'),
       {
         target: { value: '250000' },
       },
+    )
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Lưu giá' })).toBeEnabled(),
     )
     fireEvent.change(
       screen.getByLabelText('Diện tích tiêu chuẩn (ha): Kiểm tra mái nhà'),
@@ -48,6 +53,8 @@ describe('BaseChecklistPricingTab', () => {
       expect(baseChecklistPricingApi.update).toHaveBeenCalledWith({
         checklistId: 'c1',
         basePrice: 250_000,
+        extraImageUnitPrice: 50_000,
+        extraVideoUnitPrice: 100_000,
         standardAreaM2: 125,
         version: 3,
       }),

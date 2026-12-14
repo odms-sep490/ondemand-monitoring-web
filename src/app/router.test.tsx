@@ -206,18 +206,17 @@ describe('Router - manager routes (#portal/manager*)', () => {
       expect(screen.getByRole('heading', { name: 'Tổng quan điều hành' })).toBeInTheDocument(),
     )
   })
-  it('allows authenticated Admin into Manager planning without granting crew authority', async () => {
+  it('keeps Admin inside the admin portal when opening a Manager URL', async () => {
     const user = authSession.getUser()!
     localStorage.setItem(
       'fieldwise.user',
       JSON.stringify({ ...user, role: 'ADMIN' }),
     )
-    vi.spyOn(managerApi, 'getDashboard').mockResolvedValue(sampleDashboard)
+    const dashboard = vi.spyOn(managerApi, 'getDashboard').mockResolvedValue(sampleDashboard)
     window.location.hash = '#portal/manager'
     render(<Router />)
-    await waitFor(() =>
-      expect(screen.getByRole('heading', { name: 'Tổng quan điều hành' })).toBeInTheDocument(),
-    )
+    await waitFor(() => expect(window.location.hash).toBe('#portal/admin/accounts'))
+    expect(dashboard).not.toHaveBeenCalled()
   })
 
   it('routes nested #portal/manager/... hashes to the Manager area too', async () => {
@@ -262,26 +261,26 @@ describe('Router - customer support navigation', () => {
     authSession.clear()
   })
 
-  it('marks Help & FAQ active instead of Dashboard on the help page', async () => {
+  it('marks Help & FAQ active instead of My orders on the help page', async () => {
     window.location.hash = '#help'
     render(<Router />)
 
     expect(
       await screen.findByRole('link', { name: 'Trợ giúp & FAQ' }),
     ).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Tổng quan' })).not.toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Đơn của tôi' })).not.toHaveAttribute(
       'aria-current',
     )
   })
 
-  it('marks Support tickets active instead of Dashboard on the tickets page', async () => {
+  it('marks Support tickets active instead of My orders on the tickets page', async () => {
     window.location.hash = '#help/tickets'
     render(<Router />)
 
     expect(
       await screen.findByRole('link', { name: 'Yêu cầu hỗ trợ' }),
     ).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Tổng quan' })).not.toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Đơn của tôi' })).not.toHaveAttribute(
       'aria-current',
     )
   })

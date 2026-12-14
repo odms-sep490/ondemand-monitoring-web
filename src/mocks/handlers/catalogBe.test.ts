@@ -1,6 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { customPreferredTimeOption, suggestedTimeWindows, timeWindowId } from '../../features/customer/lib/createOrder/customPreferredTime'
 import { env } from '../../config/env'
 import { resetMockDb } from '../db'
 import { mockFetch } from '../mockServer'
@@ -48,40 +48,27 @@ describe('/api/services (BE shape)', () => {
   })
 })
 
-describe('/api/preferred-times (BE shape)', () => {
-  it('lists preferred times', async () => {
-    const { payload } = await call('GET', '/api/preferred-times')
-    expect((payload.data as any[]).length).toBeGreaterThan(0)
+describe('customer time windows (no preferred-times endpoint)', () => {
+  it('lists all four suggested windows', () => {
+    expect(suggestedTimeWindows.map((w) => w.code)).toEqual(['MORNING', 'AFTERNOON', 'EVENING', 'NIGHT'])
   })
 
-  it('creates, updates and deletes', async () => {
-    const created = await call('POST', '/api/preferred-times', {
-      code: 'NIGHT',
-      name: 'Đêm',
-      startTime: '22:00',
-      endTime: '05:00',
-    })
-    expect(created.status).toBe(201)
-    const id = created.payload.data.id
-    const put = await call('PUT', `/api/preferred-times/${id}`, { name: 'Khuya' })
-    expect(put.payload.data.name).toBe('Khuya')
-    expect((await call('DELETE', `/api/preferred-times/${id}`)).status).toBe(200)
+  it('round-trips the API time range through the picker', () => {
+    for (const window of suggestedTimeWindows) {
+      expect(timeWindowId(window.startTime, window.endTime)).toBe(window.id)
+      expect(customPreferredTimeOption(window.id)).toMatchObject({
+        startTime: window.startTime, endTime: window.endTime,
+      })
+    }
   })
 
-  it('validates required fields and code enum', async () => {
-    const { status, payload } = await call('POST', '/api/preferred-times', { code: 'X' })
-    expect(status).toBe(400)
-    expect(payload.errors.code).toBeTruthy()
-    expect(payload.errors.name).toBeTruthy()
+  it('does not synthesize a window if either boundary is missing', () => {
+    expect(timeWindowId(null, '11:00')).toBe('')
+    expect(timeWindowId('07:00', null)).toBe('')
   })
 
-  it('returns 409 for a duplicate code', async () => {
-    const { status } = await call('POST', '/api/preferred-times', {
-      code: 'MORNING',
-      name: 'x',
-      startTime: '06:00',
-      endTime: '07:00',
-    })
-    expect(status).toBe(409)
+  it('keeps suggestion codes and picker IDs unique', () => {
+    expect(new Set(suggestedTimeWindows.map((w) => w.code)).size).toBe(suggestedTimeWindows.length)
+    expect(new Set(suggestedTimeWindows.map((w) => w.id)).size).toBe(suggestedTimeWindows.length)
   })
 })
