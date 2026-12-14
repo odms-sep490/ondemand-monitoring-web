@@ -1,6 +1,7 @@
 import { ReloadOutlined } from '@ant-design/icons'
 import { Button } from 'antd'
 import { PageHeader } from '../../../components/common/ui'
+import { localizeServiceName } from '../../../lib/i18n/serviceNames'
 import { useI18n } from '../../../../../shared/i18n'
 import { OrderStatusBadge } from '../../../components/common/OrderStatusBadge'
 import type { OrderDetailView } from '../../../lib/orders/types'
@@ -20,8 +21,8 @@ export function OrderHeader({
   onRefresh?: () => void
   refreshing?: boolean
 }) {
-  const { t } = useI18n(orderHeaderMessages)
-  const title = getDisplayTitle(order, t.orderTitleFallback)
+  const { t, lang } = useI18n(orderHeaderMessages)
+  const title = getDisplayTitle(order, t.orderTitleFallback, lang)
   return (
     <div className="od-order-banner">
     <PageHeader
@@ -65,8 +66,8 @@ export function OrderHeader({
   )
 }
 
-export function getDisplayTitle(order: OrderDetailView, fallbackLabel: string) {
-  const context = [order.serviceName, order.address]
+export function getDisplayTitle(order: OrderDetailView, fallbackLabel: string, lang: Parameters<typeof localizeServiceName>[1] = 'vi') {
+  const context = [localizeServiceName(order.serviceName, lang), order.address]
     .map((value) => value?.trim())
     .filter((value): value is string => Boolean(value))
 

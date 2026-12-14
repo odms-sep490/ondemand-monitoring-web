@@ -93,14 +93,18 @@ test('customer monitoring checklist is compact, accessible, and responsive', asy
   await expect(card.getByText('Chờ duyệt')).toHaveCount(0)
 
   const firstItem = items.first()
-  const details = firstItem.locator('details')
-  const summary = details.locator('summary')
+  const details = firstItem.locator(':scope > details')
+  const summary = details.locator(':scope > summary')
   await expect(details).not.toHaveAttribute('open', '')
   await expect(
     firstItem.getByText('Đánh giá nhanh hiện trạng chung của công trình.'),
   ).toBeHidden()
   await summary.click()
   await expect(details).toHaveAttribute('open', '')
+  const guidance = details.locator('details.odm-cg')
+  await expect(guidance).not.toHaveAttribute('open', '')
+  await guidance.getByText('Chi tiết thực hiện', { exact: true }).click()
+  await expect(guidance).toHaveAttribute('open', '')
   await expect(
     firstItem.getByText('Đánh giá nhanh hiện trạng chung của công trình.'),
   ).toBeVisible()
@@ -116,7 +120,7 @@ test('customer monitoring checklist is compact, accessible, and responsive', asy
   await expect(
     firstItem.getByText('Đã bao gồm: 10 ảnh · 1 video'),
   ).toBeVisible()
-  await expect(details.locator('details')).toHaveCount(0)
+  await expect(guidance).toHaveCount(1)
 
   await summary.focus()
   await summary.press('Space')
@@ -126,38 +130,41 @@ test('customer monitoring checklist is compact, accessible, and responsive', asy
 
   for (const width of widths) {
     await page.setViewportSize({ width, height: 844 })
-    const layout = await card.evaluate((element) => {
-      const viewportWidth = document.documentElement.clientWidth
-      const cardRect = element.getBoundingClientRect()
-      return {
-        viewportWidth,
-        documentWidth: document.documentElement.scrollWidth,
-        cardRight: cardRect.right,
-        descendantsRight: Math.max(
-          ...[...element.querySelectorAll('*')].map(
-            (node) => node.getBoundingClientRect().right,
+    // Viewport changes can leave the accordion mid-transition for a frame.
+    await expect(async () => {
+      const layout = await card.evaluate((element) => {
+        const viewportWidth = document.documentElement.clientWidth
+        const cardRect = element.getBoundingClientRect()
+        return {
+          viewportWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          cardRight: cardRect.right,
+          descendantsRight: Math.max(
+            ...[...element.querySelectorAll('*')].map(
+              (node) => node.getBoundingClientRect().right,
+            ),
           ),
-        ),
-        summaryHeight:
-          element.querySelector('summary')?.getBoundingClientRect().height ?? 0,
-      }
-    })
+          summaryHeight:
+            element.querySelector('summary')?.getBoundingClientRect().height ?? 0,
+        }
+      })
 
-    expect(layout.viewportWidth, `viewport at ${width}px`).toBe(width)
-    expect(
-      layout.documentWidth,
-      `document overflow at ${width}px`,
-    ).toBeLessThanOrEqual(width)
-    expect(
-      layout.descendantsRight,
-      `checklist overflow at ${width}px`,
-    ).toBeLessThanOrEqual(layout.cardRight + 1)
-    if (width <= 430) {
+      expect(layout.viewportWidth, `viewport at ${width}px`).toBe(width)
       expect(
-        layout.summaryHeight,
-        'mobile accordion touch target',
-      ).toBeGreaterThanOrEqual(44)
-    }
+        layout.documentWidth,
+        `document overflow at ${width}px`,
+      ).toBeLessThanOrEqual(width)
+      expect(
+        layout.descendantsRight,
+        `checklist overflow at ${width}px`,
+      ).toBeLessThanOrEqual(layout.cardRight + 1)
+      if (width <= 430) {
+        expect(
+          layout.summaryHeight,
+          'mobile accordion touch target',
+        ).toBeGreaterThanOrEqual(44)
+      }
+    }).toPass({ timeout: 3000 })
   }
 
   await page.emulateMedia({ reducedMotion: 'reduce' })

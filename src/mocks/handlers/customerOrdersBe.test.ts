@@ -18,7 +18,7 @@ beforeEach(() => resetMockDb())
 afterEach(() => resetMockDb())
 
 const VALID_ORDER = {
-  title: 'Mái xưởng',
+  description: 'Mái xưởng',
   serviceId: 'svc-1',
   address: 'KCN',
   longitude: 106.6,
@@ -26,7 +26,8 @@ const VALID_ORDER = {
   coverageArea: { type: 'Polygon', coordinates: [] },
   preferredDateFrom: '2026-10-01',
   preferredDateTo: '2026-10-02',
-  preferredTimeId: 'pt-1',
+  startTime: '07:00',
+  endTime: '11:00',
   deliverables: [{ deliverableTypeId: 'dt-photo', requirement: { radiusM: 300 } }],
 }
 
@@ -76,7 +77,7 @@ describe('GET /api/orders/:id for customer orders', () => {
   it('returns a created order with its radius', async () => {
     const created = await call('POST', '/api/orders', VALID_ORDER)
     const { payload } = await call('GET', `/api/orders/${created.payload.data.id}`)
-    expect(payload.data).toMatchObject({ title: 'Mái xưởng', orderStatus: 'PENDING', radiusM: 300 })
+    expect(payload.data).toMatchObject({ description: 'Mái xưởng', orderStatus: 'PENDING', radiusM: 300 })
   })
 })
 

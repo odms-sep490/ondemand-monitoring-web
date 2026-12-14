@@ -227,7 +227,6 @@ describe('Customer aggregate/report publication', () => {
       await screen.findByRole('tab', { name: 'Monitoring details' })
       expect(screen.queryByRole('tab', { name: 'Mission reports' })).not.toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Status and next step' })).not.toBeInTheDocument()
-      expect(await within(screen.getByRole('complementary')).findByText(/07:12|7:12/)).toBeInTheDocument()
       fireEvent.click(
         await screen.findByRole('tab', { name: 'Monitoring details' }),
       )
@@ -240,6 +239,9 @@ describe('Customer aggregate/report publication', () => {
         ),
       ).toBeInTheDocument()
       expect(screen.queryByText('Order completed')).not.toBeInTheDocument()
+      // The monitoring period is shown on the mission report, not in the order sidebar.
+      render(<CustomerMissionReportPage orderId="o" missionId="m1" />)
+      expect(await screen.findByText(/07:12|7:12/)).toBeInTheDocument()
     },
   )
   it('renders replacement chains only between visible siblings after remount', async () => {

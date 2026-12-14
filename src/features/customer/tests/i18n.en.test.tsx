@@ -13,6 +13,8 @@ import '../../../mocks/index'
 import { setLanguage } from '../../../shared/i18n'
 import customerSeed from '../../../mocks/data/customer-orders.json'
 import { customerApi } from '../api/customerApi'
+import { orderPolicyApi } from '../api/orderPolicyApi'
+import { orderPolicyFixture } from '../pages/CreateOrder/testFixtures/orderPolicyFixture'
 import {
   translatedCategoryNames,
   translatedDeliverableNames,
@@ -194,8 +196,8 @@ const ROUTES: Route[] = [
   {
     name: 'Dashboard',
     hash: '#portal/customer',
-    vi: 'Đơn hàng gần đây',
-    en: 'Recent orders',
+    vi: 'Đơn của tôi',
+    en: 'My orders',
   },
   {
     name: 'Orders',
@@ -212,8 +214,8 @@ const ROUTES: Route[] = [
   {
     name: 'CreateOrder',
     hash: '#portal/customer/orders/new',
-    vi: 'Xin chào, tôi có thể giúp bạn tạo yêu cầu',
-    en: 'Hello, I can help you create an order request',
+    vi: 'Chọn dịch vụ giám sát',
+    en: 'Choose a monitoring service',
   },
   {
     name: 'Live',
@@ -333,19 +335,20 @@ describe('Customer portal i18n (vi -> en)', () => {
     )
     if (chatbotToggle) fireEvent.click(chatbotToggle)
     expect(viLines()).toEqual([])
-    expect(screen.getAllByText('Overview').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('My orders').length).toBeGreaterThan(0)
   })
 
   it('CreateOrder wizard: every step is English', async () => {
+    vi.spyOn(orderPolicyApi, 'current').mockResolvedValue(orderPolicyFixture)
     window.location.hash = '#portal/customer/orders/new'
     render(<CustomerApp />)
     act(() => setLanguage('en'))
 
-    // Step 1: select a service and provide a title.
+    // Step 1: select a service and provide a description.
     fireEvent.click(
       await screen.findByRole('button', { name: /Construction monitoring/ }),
     )
-    fireEvent.change(screen.getByLabelText(/Title/), {
+    fireEvent.change(screen.getByLabelText(/General notes/), {
       target: { value: 'Đơn kiểm thử' },
     })
     fireEvent.change(screen.getByLabelText(/Purpose of the flight/), {
@@ -385,15 +388,20 @@ describe('Customer portal i18n (vi -> en)', () => {
     })
     map.getBoundingClientRect = () => new DOMRect(0, 0, 800, 500)
     fireEvent(window, new Event('resize'))
+    await settled()
+    const locationMarker = map.querySelector('.co-area-location-marker') as
+      (HTMLElement & { _leaflet_pos?: { x: number; y: number } }) | null
+    const center = locationMarker?._leaflet_pos ?? { x: 400, y: 250 }
     for (const [x, y] of [
-      [280, 175],
-      [520, 175],
-      [520, 325],
-      [280, 325],
-      [280, 175],
+      [center.x - 120, center.y - 75],
+      [center.x + 120, center.y - 75],
+      [center.x + 120, center.y + 75],
+      [center.x - 120, center.y + 75],
     ]) {
       fireEvent.click(map, { clientX: x, clientY: y })
     }
+    const firstHandle = map.querySelector('.co-area-handle')
+    if (firstHandle) fireEvent.click(firstHandle)
     await screen.findByText('4', { selector: 'dd' })
     await settled()
     expect(viLines()).toEqual([])
@@ -421,14 +429,14 @@ describe('Customer portal i18n (vi -> en)', () => {
     fireEvent.change(screen.getByLabelText(/Access conditions/), {
       target: { value: 'Main gate' },
     })
-    fireEvent.click(screen.getByLabelText('Owner / Investor'))
+    fireEvent.click(screen.getByLabelText('Owner'))
     fireEvent.click(screen.getByLabelText(/I confirm that I am entitled/))
     fireEvent.click(screen.getByRole('button', { name: /^Continue:/ }))
     await screen.findByLabelText(/Preferred time window/)
     await settled()
     expect(viLines()).toEqual([])
 
-    // Step 4: choose a time window to reach the deliverables/review step.
+    // Step 5: choose a time window to reach the deliverables/review step.
     const time = screen.getByLabelText(
       /Preferred time window/,
     ) as HTMLSelectElement
@@ -439,7 +447,10 @@ describe('Customer portal i18n (vi -> en)', () => {
     await settled()
     expect(viLines()).toEqual([])
 
-    // Step 5 and the confirmation dialog.
+    // Step 6 and the confirmation dialog.
+    await waitFor(() =>
+      expect(screen.getByLabelText(/I confirm the monitoring purpose/)).not.toBeDisabled(),
+    )
     fireEvent.click(screen.getByLabelText(/I confirm the monitoring purpose/))
     fireEvent.click(
       await screen.findByRole('button', { name: 'Submit request' }),
@@ -669,7 +680,7 @@ describe('Support pages i18n (vi -> en)', () => {
       }),
     )
     fireEvent.click(
-      screen.getByRole('button', { name: /^Create a ticket for/ }),
+      await screen.findByRole('button', { name: /^Create a support request for/ }),
     )
     await screen.findByRole('dialog')
     await settled()

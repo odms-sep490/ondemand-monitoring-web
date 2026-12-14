@@ -20,16 +20,16 @@ afterEach(() => {
 })
 
 describe('CustomerApp', () => {
-  it('renders the Vietnamese dashboard breadcrumb', async () => {
+  it('renders the Vietnamese orders landing page', async () => {
     render(<CustomerApp />)
-    expect((await screen.findAllByText('Tổng quan')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Đơn của tôi')).length).toBeGreaterThan(0)
   })
 
-  it('renders the English dashboard breadcrumb when language is switched', async () => {
+  it('renders the English orders landing page when language is switched', async () => {
     render(<CustomerApp />)
-    await screen.findAllByText('Tổng quan')
+    await screen.findAllByText('Đơn của tôi')
     act(() => setLanguage('en'))
-    expect((await screen.findAllByText('Overview')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('My orders')).length).toBeGreaterThan(0)
   })
 
   it('routes the customer notification bookmark to the notification center', async () => {

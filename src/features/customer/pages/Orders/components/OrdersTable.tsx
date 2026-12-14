@@ -31,7 +31,7 @@ export function OrdersTable({ rows }: { rows: OrderRow[] }) {
           >
             {row.code}
           </a>
-          {row.serviceName ? <span className="mgr-cell-sub">{row.serviceName}</span> : null}
+          {row.serviceName ? <span className="mgr-cell-sub">{localizeServiceName(row.serviceId ?? row.serviceName, lang, row.serviceName)}</span> : null}
         </span>
       ),
     },

@@ -1,6 +1,7 @@
 import { Button } from 'antd'
 
 import { Card } from '../../../components/common/ui'
+import { localizeServiceName } from '../../../lib/i18n/serviceNames'
 import { useI18n } from '../../../../../shared/i18n'
 import { OrderStatusBadge } from '../../../components/common/OrderStatusBadge'
 import type { OrderRow } from '../../../lib/orders/types'
@@ -8,7 +9,7 @@ import { customerHref } from '../../../routes'
 import { liveOrderCardMessages } from './LiveOrderCard.messages'
 
 export function LiveOrderCard({ order }: { order: OrderRow }) {
-  const { t } = useI18n(liveOrderCardMessages)
+  const { t, lang } = useI18n(liveOrderCardMessages)
   return (
     <Card>
       <div className="lh-card">
@@ -19,7 +20,7 @@ export function LiveOrderCard({ order }: { order: OrderRow }) {
             <OrderStatusBadge status={order.status} />
           </div>
           <div className="lh-sub">
-            {[order.serviceName, order.address].filter(Boolean).join(' · ')}
+            {[localizeServiceName(order.serviceName, lang), order.address].filter(Boolean).join(' · ')}
           </div>
         </div>
         <Button type="primary" href={customerHref({ screen: 'live', orderId: order.id })}>
