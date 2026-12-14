@@ -1,88 +1,73 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { open, say } from './mimi-workflow'
 
-async function openWizardWith3Of7Completed(page: Page) {
-  await page.addInitScript(() => {
-    localStorage.setItem('fieldwise.accessToken', 'mock-customer-token')
-    localStorage.setItem(
-      'fieldwise.user',
-      JSON.stringify({
-        id: 'customer-v9',
-        fullName: 'Nguyễn Minh Quân',
-        phone: '0901234567',
-        email: 'quan.nguyen@synthetic.test',
-        role: 'CUSTOMER',
-      }),
-    )
-    localStorage.removeItem('odm.customer.createOrderDraft.v2')
-  })
-
-  await page.route('**/api/customer/order-conversations', async (route) => {
-    if (route.request().method() === 'POST') {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          id: 'e2e-v9-session',
-          revision: 1,
-          expiresAt: '2099-01-01T00:00:00Z',
-          state: {
-            messages: [],
-            confirmedFields: {},
-            pendingChanges: {},
-            readyForReview: false,
-          },
-        }),
-      })
-      return
+test('V9 explains video and changes the checklist only after a request', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.route(url => url.pathname.startsWith('/api/'), route => {
+    const path = new URL(route.request().url()).pathname
+    const user = { id: 'v9', role: 'CUSTOMER', fullName: 'QA', email: 'qa@example.test' }
+    if (path === '/api/users/me') return route.fulfill({ json: { success: true, data: user } })
+    if (path === '/api/auth/refresh') {
+      return route.fulfill({ json: { success: true, data: {
+        accessToken: 'synthetic-v9-token',
+        user,
+      } } })
     }
-    await route.continue()
+    if (path.endsWith('/speech')) {
+      return route.fulfill({ path: 'e2e/fixtures/utt_0001_clean.wav', contentType: 'audio/wav' })
+    }
+    if (path !== '/api/customer/order-conversations') return route.abort()
+    return route.fulfill({ json: { success: true, data: {
+      id: 'v9', revision: 1, expiresAt: '2099-01-01T00:00:00Z',
+      state: { messages: [], confirmedFields: {}, pendingChanges: {}, readyForReview: false },
+    } } })
   })
-
-  await page.route('**/api/customer/order-conversations/*/speech', async (route) => {
-    await route.fulfill({ status: 200, contentType: 'audio/wav', body: Buffer.from('RIFF') })
-  })
-
-  await page.goto('/#portal/customer/orders/new')
-  await expect(page.getByRole('button', { name: /Giám sát công trình/ })).toBeVisible()
-}
-
-async function sendChat(page: Page, text: string) {
-  const input = page.getByLabel('Nội dung trao đổi')
-  await input.fill(text)
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click()
-}
-
-test('V9 screenshot regression: at 3/7 state, "Ý coi là. Quay video như thế nào?" explains video recording without recommending service or showing flight purpose editor', async ({
-  page,
-}) => {
-  const pageErrors: string[] = []
-  page.on('pageerror', (e) => pageErrors.push(e.message))
-
-  await openWizardWith3Of7Completed(page)
-  await page.getByRole('button', { name: /Mở trợ lý tạo yêu cầu/i }).click()
+  await page.goto('/e2e/harness/conversation-v9.html')
+  const assistant = page.getByRole('button', { name: /Mở trợ lý tạo yêu cầu/i })
+  await expect(assistant).toBeVisible()
+  await assistant.click()
   const dialog = page.getByRole('dialog', { name: 'AI hỗ trợ tạo yêu cầu' })
-  await expect(dialog.getByLabel('Nội dung trao đổi')).toBeVisible()
-
-  // Complete 3/7 sections: service + flight purpose + mission description
-  await sendChat(page, 'Chọn giám sát công trình, theo dõi tiến độ thi công')
-  await sendChat(page, 'Tôi muốn quay toàn cảnh tòa nhà, kiểm tra mái và ghi nhận tiến độ thi công.')
+  const send = async (message: string) => {
+    await dialog.getByLabel('Nội dung trao đổi').fill(message)
+    const submit = dialog.getByRole('button', { name: 'Gửi', exact: true })
+    await expect(submit).toBeEnabled()
+    await submit.click()
+  }
+  await expect(page.getByTestId('draft')).toContainText('"orderAgentSessionId":"v9"')
+  const before = await page.getByTestId('draft').textContent()
   await expect(dialog.getByText('3/7 mục đã xong')).toBeVisible()
-
-  // Critical V9 bug reproduction: "Ý coi là. Quay video như thế nào?"
-  await sendChat(page, 'Ý coi là. Quay video như thế nào?')
+  await send('Ý coi là. Quay video như thế nào?')
   await expect(dialog.getByText(/quy trình quay video bằng drone/i)).toBeVisible()
   await expect(dialog.getByText(/Bạn có quan tâm đến dịch vụ này không/i)).toHaveCount(0)
   await expect(dialog.getByLabel('Mục đích chuyến bay')).toBeHidden()
-  await expect(dialog.getByText('3/7 mục đã xong')).toBeVisible()
-
-  // Short follow-up without repeating subject ("Bao lâu?")
-  await sendChat(page, 'Bao lâu?')
+  await send('Bao lâu?')
   await expect(dialog.getByText(/Thời lượng video không cố định/i)).toBeVisible()
-  await expect(dialog.getByText('3/7 mục đã xong')).toBeVisible()
-
-  // Consultation-to-action transition ("Vậy thêm video luôn")
-  await sendChat(page, 'Vậy thêm video luôn')
+  await expect(page.getByTestId('video-count')).toHaveText('0')
+  await expect(page.getByTestId('draft')).toHaveText(before!)
+  await send('Vậy thêm video luôn')
   await expect(dialog.getByText(/Đã bật tùy chọn quay video/i)).toBeVisible()
+  await expect(page.getByTestId('video-count')).toHaveText('1')
+  const original = JSON.parse(before!)
+  expect(JSON.parse((await page.getByTestId('draft').textContent())!)).toEqual({
+    ...original,
+    description: original.description + ' quay video toàn cảnh khu vực',
+  })
+  expect(errors).toEqual([])
+})
 
-  expect(pageErrors).toEqual([])
+test('Offline MiMi keeps the draft unchanged during video questions', async ({ page }) => {
+  test.setTimeout(120_000)
+  const { errors, orders } = await open(page)
+  await say(page, 'Tôi chọn dịch vụ Giám sát công trình')
+  await say(page, 'Mục đích chuyến bay là giám sát thi công')
+  const draft = await say(page, 'Mô tả là quay toàn cảnh tòa nhà, kiểm tra mái và ghi nhận tiến độ thi công.')
+  expect(draft.after.description).toMatch(/kiểm tra mái/)
+  const advice = await say(page, 'Ý coi là. Quay video như thế nào?')
+  expect(advice.changed).toEqual([])
+  const duration = await say(page, 'Bao lâu?')
+  expect(duration.changed).toEqual([])
+  expect(duration.after.description).toBe(draft.after.description)
+  expect(errors).toEqual([])
+  expect(orders).toEqual([])
 })

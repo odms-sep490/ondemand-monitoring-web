@@ -1,143 +1,31 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { open, say } from './mimi-workflow'
 
-async function openAuthenticatedWizard(page: Page) {
-  await page.addInitScript(() => {
-    localStorage.setItem('fieldwise.accessToken', 'mock-customer-token')
-    localStorage.setItem(
-      'fieldwise.user',
-      JSON.stringify({
-        id: 'customer-v5',
-        fullName: 'Trần Minh Khôi',
-        phone: '0987654321',
-        email: 'khoi.tran@example.test',
-        role: 'CUSTOMER',
-      }),
-    )
-    localStorage.removeItem('odm.customer.createOrderDraft.v2')
-  })
-
-  await page.route('**/api/customer/order-conversations', async (route) => {
-    if (route.request().method() === 'POST') {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          id: 'e2e-v5-session',
-          revision: 1,
-          expiresAt: '2099-01-01T00:00:00Z',
-          state: {
-            messages: [],
-            confirmedFields: {},
-            pendingChanges: {},
-            readyForReview: false,
-          },
-        }),
-      })
-      return
-    }
-    await route.continue()
-  })
-
-  await page.route('**/api/customer/order-conversations/*/speech', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'audio/wav',
-      body: Buffer.from('RIFF'),
-    })
-  })
-
-  await page.route('**/api/geocoding/search**', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        success: true,
-        data: {
-          latitude: 10.8411,
-          longitude: 106.8099,
-          displayName: 'Đại học FPT cơ sở TP.HCM, Khu Công nghệ cao, TP. Thủ Đức',
-        },
-      }),
-    })
-  })
-
-  await page.goto('/#portal/customer/orders/new')
-  await expect(page.getByRole('button', { name: /Giám sát công trình/ })).toBeVisible()
-}
-
-async function ensureAssistantOpen(page: Page) {
-  const backToChat = page.getByRole('button', { name: 'Quay lại trò chuyện' })
-  if (await backToChat.isVisible()) {
-    await backToChat.click()
-    await expect(backToChat).toBeHidden()
-  }
-  const input = page.getByLabel('Nội dung trao đổi')
-  if (await input.isVisible()) return
-  await page.getByRole('button', { name: /Mở trợ lý tạo yêu cầu|Trợ lý AI/i }).first().click()
-  await expect(input).toBeVisible()
-}
-
-async function sendChat(page: Page, text: string) {
-  await ensureAssistantOpen(page)
-  const input = page.getByLabel('Nội dung trao đổi')
-  await input.fill(text)
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click()
-}
-
-test('AI Chatbot V5 drives real CreateOrder DOM inputs end-to-end via Vietnamese voice/chat', async ({
-  page,
-}) => {
-  const pageErrors: string[] = []
-  page.on('pageerror', (err) => pageErrors.push(err.message))
-
-  await openAuthenticatedWizard(page)
-
-  // Open AI assistant workspace
-  await ensureAssistantOpen(page)
-
-  const dialog = page.getByRole('dialog', { name: 'AI hỗ trợ tạo yêu cầu' })
-
-  // 1 & 2. Select service + flight purpose naturally
-  await sendChat(page, 'Chọn giám sát công trình, tôi muốn theo dõi tiến độ xây dựng')
-  await expect(dialog.getByLabel('Mô tả yêu cầu giám sát')).toBeVisible()
-
-  // 3. Populate REAL mission description textarea directly via voice/chat
-  await sendChat(
-    page,
-    'Tôi muốn quay toàn cảnh tòa nhà, kiểm tra mái và ghi nhận tiến độ thi công.',
-  )
-  const descTextarea = dialog.getByLabel('Mô tả yêu cầu giám sát')
-  await expect(descTextarea).toHaveValue(/quay toàn cảnh tòa nhà/i)
-
-  // 3b. Edit mission description via voice command
-  await sendChat(page, 'Thêm kiểm tra hàng rào vào mô tả')
-  await expect(descTextarea).toHaveValue(/kiểm tra hàng rào/i)
-
-  // 3c. Apply the customer's own description (AI rewrite was retired)
-  await sendChat(page, 'Áp dụng đi')
-
-  // 4. Location search via real geocoding API -> populates real Map Editor searchbox
-  await sendChat(page, 'Địa chỉ tại Đại học FPT cơ sở HCM')
-  await expect(page.getByRole('searchbox', { name: /Địa chỉ hoặc khu vực/i })).toHaveValue(
-    /Đại học FPT cơ sở TP\.HCM/i,
-  )
-
-  // 5 & 6. Contact & Schedule via voice/chat
-  await sendChat(page, 'Tôi tên Nguyễn Văn A, số điện thoại 0901234567, email là nguyenvana@example.com')
-  await expect(page.getByText(/Nguyễn Văn A/i).first()).toBeVisible()
-
-  await sendChat(page, 'Bay sáng mai lúc 8 giờ')
-  await expect(page.getByText(/Đã đặt ngày bay/i)).toBeVisible()
-
-  // 7. Undo and Redo
-  await sendChat(page, 'Hoàn tác')
-  await expect(page.getByText(/Đã hoàn tác thao tác gần nhất/i)).toBeVisible()
-  await sendChat(page, 'Áp dụng lại')
-  await expect(page.getByText(/Đã áp dụng lại thao tác vừa hoàn tác/i)).toBeVisible()
-
-  // 8. Validate draft via voice
-  await sendChat(page, 'Kiểm tra lại toàn bộ đơn')
-  await expect(page.getByText(/Bản nháp còn thiếu|Tất cả các mục bắt buộc đã hợp lệ/i)).toBeVisible()
-
-  expect(pageErrors).toEqual([])
+test('MiMi edits the real customer draft and can undo and redo without placing an order', async ({ page }) => {
+  test.setTimeout(120_000)
+  const { errors, orders } = await open(page)
+  await say(page, 'Tôi chọn dịch vụ Giám sát công trình')
+  const purpose = await say(page, 'Mục đích chuyến bay là giám sát thi công')
+  expect(purpose.after.flightPurpose).toBe('CONSTRUCTION_MONITORING')
+  const description = await say(page, 'Mô tả là quay toàn cảnh tòa nhà, kiểm tra mái và ghi nhận tiến độ thi công.')
+  expect.soft(description.after.description).toMatch(/quay toàn cảnh tòa nhà/i)
+  const edit = await say(page, 'Thêm kiểm tra hàng rào vào mô tả')
+  expect.soft(edit.after.description).toMatch(/kiểm tra hàng rào/i)
+  const address = await say(page, 'Địa điểm ở Nhà Văn hóa Sinh viên')
+  expect.soft(address.after.address).toMatch(/Nhà Văn hóa Sinh viên/)
+  const name = await say(page, 'Người liên hệ là Nguyễn Văn A')
+  expect.soft(name.after.siteContactName).toBe('Nguyễn Văn A')
+  const phone = await say(page, 'Số điện thoại là 0901234567')
+  expect.soft(phone.after.siteContactPhone).toBe('0901234567')
+  const date = await say(page, 'Bay sáng mai lúc 8 giờ')
+  expect.soft(date.after.preferredDateFrom).toBeTruthy()
+  const undo = await say(page, 'Hoàn tác')
+  expect.soft(undo.after.preferredDateFrom).toBe(date.before.preferredDateFrom)
+  const redo = await say(page, 'Làm lại thao tác')
+  expect.soft(redo.after.preferredDateFrom).toBe(date.after.preferredDateFrom)
+  const review = await say(page, 'Tóm tắt đơn')
+  expect.soft(review.reply).toContain('Nhà Văn hóa Sinh viên')
+  expect.soft(review.changed).toEqual([])
+  expect(errors).toEqual([])
+  expect(orders).toEqual([])
 })

@@ -13,7 +13,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 
-const BASE_URL = process.env.MIMI_TEST_URL || 'http://localhost:5190'
 const OUT_DIR = path.resolve(
   process.cwd(),
   '..',
@@ -25,7 +24,8 @@ const OUT_DIR = path.resolve(
 )
 
 test.describe('MiMi AI V21 — Autonomous UI Explorer', () => {
-  test('explores DOM, accessibility tree, form fields, map & captures evidence graph', async ({ page }) => {
+  test('explores DOM, accessibility tree, form fields, map & captures evidence graph', async ({ page, baseURL }) => {
+    const BASE_URL = process.env.MIMI_TEST_URL || baseURL || ''
     fs.mkdirSync(OUT_DIR, { recursive: true })
 
     await page.addInitScript(() => {

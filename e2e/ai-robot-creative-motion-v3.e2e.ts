@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import path from 'node:path'
 
-const SCREENSHOT_DIR = path.resolve('docs/screenshots')
+const SCREENSHOT_DIR = path.resolve('test-results/mimi-motion')
 
 async function setupCustomerSession(page: Page) {
   let revision = 0
@@ -73,86 +73,51 @@ async function setupCustomerSession(page: Page) {
   })
 
   await page.goto('/#portal/customer/orders/new')
-  await expect(page.locator('.order-assistant-launcher')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('mimi-launcher-btn')).toBeVisible({ timeout: 15_000 })
 }
 
-test('Living AI World V3: articulated rig, portal entrance, service reveal, flying chip, and responsive views', async ({
-  page,
-}) => {
+test('MiMi launcher, avatar and service controls work on desktop and mobile', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await setupCustomerSession(page)
-
-  // 1. Launcher articulated 2.5D rig + magnetic dock check
-  const launcher = page.locator('.order-assistant-launcher')
-  await expect(launcher.locator('[data-rig-mode="2.5d-rig"]')).toBeVisible()
-  await expect(launcher.locator('[data-rig-part="antenna"]')).toBeVisible()
-  await expect(launcher.locator('[data-rig-part="left-arm"]')).toBeVisible()
-
-  // Hover near launcher for pointer personality
-  const box = await launcher.boundingBox()
-  expect(box).not.toBeNull()
-  await page.mouse.move(box!.x - 24, box!.y + 20)
-  await page.waitForTimeout(180)
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'ai-v3-launcher-desktop.png') })
-
-  // 2. Click launcher -> Portal Robot Entrance + Living AI World Workspace
+  const launcher = page.getByTestId('mimi-launcher-btn')
+  await expect(launcher.locator('[data-rig-mode="image"] img')).toBeVisible()
+  await launcher.hover()
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'launcher.png') })
   await launcher.click()
-  const modal = page.locator('.order-chat-workspace')
-  await expect(modal).toBeVisible()
-  await expect(modal.locator('.ai-hero-portal-stage [data-rig-mode="2.5d-rig"]')).toBeVisible()
-  await expect(modal.locator('.ai-mini-drone')).toBeVisible()
-  await expect(modal.locator('.ai-service-microworld').first()).toBeVisible()
-
-  const serviceCards = modal.locator('.ai-svc-card')
-  await expect(serviceCards).toHaveCount(4)
-  // Verify the 4th card's button is reachable by scrolling inside .order-chat-scroll
-  const fourthCardButton = serviceCards.nth(3).getByRole('button')
-  await fourthCardButton.scrollIntoViewIfNeeded()
-  await expect(fourthCardButton).toBeVisible()
-  await modal.locator('.order-chat-scroll').evaluate((el) => {
-    el.scrollTop = 0
-  })
-  await page.waitForTimeout(450)
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'ai-v3-workspace-desktop.png') })
-
-  // 3. Hover second card -> 3D tilt + robot pointing, then select card -> Draft update
-  const secondCard = serviceCards.nth(1)
-  const cardBox = await secondCard.boundingBox()
-  if (cardBox) {
-    await page.mouse.move(cardBox.x + cardBox.width * 0.72, cardBox.y + cardBox.height * 0.35)
-    await page.waitForTimeout(150)
+  const overlay = page.getByTestId('mimi-voice-overlay')
+  await expect(overlay.locator('.mimi-avatar-wrap img')).toBeVisible()
+  await page.getByTestId('mimi-mute-btn').click()
+  for (const name of ['Giám sát công trình', 'Giám sát rừng', 'Kiểm tra nhà xưởng', 'Giám sát khu vực']) {
+    const button = page.getByRole('button', { name: new RegExp(name) }).first()
+    await button.scrollIntoViewIfNeeded()
+    await expect(button).toBeInViewport()
   }
-  await secondCard.getByRole('button', { name: /Chọn dịch vụ/ }).click()
-  await expect(modal.locator('.order-agent-message.is-assistant').first()).toBeVisible()
-  await expect(modal.locator('[data-draft-key="service"].is-confirmed')).toBeVisible()
-  await expect(modal.locator('.order-chat-context-badge')).toBeVisible()
-  await page.waitForTimeout(350)
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'ai-v3-service-selected.png') })
-
-  // 4. Mobile responsive check (390x844) — zero horizontal overflow
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.waitForTimeout(200)
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  )
-  expect(overflow).toBeLessThanOrEqual(1)
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'ai-v3-workspace-mobile.png') })
-
-  // 5. Goodbye close preserves session and returns launcher
-  await modal.locator('.ant-modal-close').click()
-  await expect(modal).toBeHidden()
+  const service = page.getByRole('button', { name: /Giám sát công trình/ }).first()
+  await service.click()
+  await expect(service).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#co-flight-purpose')).toBeVisible()
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expect(overlay).toBeInViewport()
+    expect(await overlay.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'overlay-' + width + '.png') })
+  }
+  await page.getByTestId('mimi-stop-btn').click()
+  await expect(overlay).toBeHidden()
   await expect(launcher).toBeVisible()
+  await expect(service).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('Living AI World V3 respects prefers-reduced-motion', async ({ page }) => {
+test('MiMi avatar stays still under reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.setViewportSize({ width: 1440, height: 900 })
   await setupCustomerSession(page)
-
-  await page.locator('.order-assistant-launcher').click()
-  const modal = page.locator('.order-chat-workspace')
-  await expect(modal).toBeVisible()
-  // Portal rings are omitted under reduced motion
-  await expect(modal.locator('.ai-portal-rings')).toHaveCount(0)
-  await expect(modal.locator('.ai-svc-card')).toHaveCount(4)
+  await page.getByTestId('mimi-launcher-btn').click()
+  const avatar = page.getByTestId('mimi-voice-overlay').locator('[data-rig-mode="image"]')
+  await expect(avatar).toBeVisible()
+  await expect.poll(() => avatar.evaluate(el =>
+    el.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length,
+  )).toBe(0)
+  const position = await avatar.evaluate(el => getComputedStyle(el).transform)
+  await page.waitForTimeout(300)
+  expect(await avatar.evaluate(el => getComputedStyle(el).transform)).toBe(position)
 })
