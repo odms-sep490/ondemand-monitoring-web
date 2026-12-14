@@ -41,6 +41,10 @@ test('Mission Detail stays usable and accessible across production viewports', a
       page.getByRole('button', { name: 'Chấp nhận nhiệm vụ' }),
     ).toBeVisible()
 
+    // Let the responsive sidebar finish collapsing after a viewport change.
+    await expect.poll(() => page.locator('.odm-opr-content').evaluate(
+      element => element.scrollWidth - element.clientWidth,
+    )).toBeLessThanOrEqual(0)
     const dimensions = await page.evaluate(() => {
       const content = document.querySelector<HTMLElement>('.odm-opr-content')!
       const map = document.querySelector<HTMLElement>('.mds-map-viewport')!
@@ -58,15 +62,12 @@ test('Mission Detail stays usable and accessible across production viewports', a
     expect(dimensions.mapHeight).toBeGreaterThanOrEqual(viewport.mapMin)
     expect(dimensions.mapHeight).toBeLessThanOrEqual(viewport.mapMax)
 
-    const mapCardBounds = await page.locator('.mds-map-card').boundingBox()
-    const checklistBounds = await page
-      .locator('details.mds-pending-checklist')
-      .boundingBox()
-    expect(mapCardBounds).not.toBeNull()
-    expect(checklistBounds).not.toBeNull()
-    expect(checklistBounds!.y - mapCardBounds!.y - mapCardBounds!.height).toBe(
-      16,
-    )
+    // Read both positions during one layout frame, including during sidebar transitions.
+    await expect.poll(() => page.evaluate(() => {
+      const map = document.querySelector('.mds-map-card')!.getBoundingClientRect()
+      const checklist = document.querySelector('details.mds-pending-checklist')!.getBoundingClientRect()
+      return checklist.top - map.bottom
+    })).toBe(16)
     await expect(page.getByText('Thông số và mã định danh khác')).toBeVisible()
 
     if (viewport.width >= 1200) {
@@ -126,11 +127,14 @@ test('Mission Detail stays usable and accessible across production viewports', a
 
   await page.getByRole('button', { name: 'Từ chối' }).click()
   await expect(
-    page.getByRole('dialog', { name: /Từ chối mission MS-47101/ }),
+    page.getByRole('dialog', { name: 'Từ chối nhiệm vụ' }),
   ).toBeVisible()
   await page.getByRole('button', { name: /Huỷ|Cancel/ }).click()
   await page.getByRole('button', { name: 'Chấp nhận nhiệm vụ' }).click()
-  await expect(page.getByRole('link', { name: 'Kết nối GCS' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Chấp nhận nhiệm vụ' })).toHaveCount(0)
+  const checklistTab = page.getByRole('tab', { name: 'Checklist', exact: true })
+  await checklistTab.click()
+  await expect(checklistTab).toHaveAttribute('aria-selected', 'true')
   await expect(
     page.getByText('Checklist đã mở sau khi chấp nhận nhiệm vụ.'),
   ).toBeVisible()

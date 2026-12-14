@@ -120,7 +120,7 @@ describe('MissionListTable', () => {
       />,
     )
 
-    expect(screen.getByText('Chờ đội bay')).toBeInTheDocument()
+    expect(screen.getByText('Chờ xác nhận')).toBeInTheDocument()
     expect(screen.queryByText('PENDING_CONFIRMATION')).not.toBeInTheDocument()
   })
 
