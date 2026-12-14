@@ -81,7 +81,20 @@ export function rejectFreeTextBleed(spoken: string, before: FormState, after: Fo
 }
 
 /** Rewrites colloquial sentences that other layers would file under the wrong field. */
-export function normalizeSpoken(spoken: string, services: Array<{ name: string }>): string {
+export function normalizeSpoken(
+  spoken: string,
+  services: Array<{ name: string }>,
+  visiblePurposes: readonly string[] = [],
+): string {
+  // A bare weekday remains a date. Only resolve an explicit choice in the open list.
+  if (visiblePurposes.length && !isQuestion(spoken)) {
+    const choice = /^(?:chon )?(?:cai|muc|lua chon) thu (nhat|hai|ba|tu|nam|sau|bay)[.!]?$/.exec(plain(spoken))
+    if (choice) {
+      const index = ['nhat', 'hai', 'ba', 'tu', 'nam', 'sau', 'bay'].indexOf(choice[1])
+      const label = visiblePurposes[index]
+      return label ? `Mục đích chuyến bay là ${label}` : spoken
+    }
+  }
   let result = spoken
   result = spokenDigits(result)
   const text = plain(result)

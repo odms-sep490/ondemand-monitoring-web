@@ -6,6 +6,7 @@
  * original CreateOrderPage single source of truth (`FormState`, `step`, `checklist`,
  * `submit.openConfirm`) with real UI scroll/highlight verification and MiMi TTS.
  */
+import { useLanguage } from '../../../../../shared/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   AudioMutedOutlined,
@@ -143,6 +144,7 @@ export function MiMiFloatingVoiceAgent({
   checklistActions,
   onRequestFinalConfirm,
 }: MiMiFloatingVoiceAgentProps) {
+  const { lang } = useLanguage()
   const [active, setActive] = useState(false)
   const [minimized, setMinimized] = useState(false)
   const [voiceState, setVoiceState] = useState<MiMiVoiceState>('IDLE')
@@ -587,7 +589,13 @@ export function MiMiFloatingVoiceAgent({
     async (rawText: string, utteranceId?: string) => {
       const heard = rawText.trim()
       if (!heard) return
-      const spoken = normalizeSpoken(heard, liveRef.current.services)
+      const purposeList = liveRef.current.step === 1 && !liveRef.current.form.flightPurpose
+        ? document.querySelector<HTMLSelectElement>('#co-flight-purpose')
+        : null
+      const visiblePurposes = purposeList && purposeList.size > 1
+        ? Array.from(purposeList.options).filter(option => option.value && !option.hidden && !option.disabled).map(option => option.label)
+        : []
+      const spoken = normalizeSpoken(heard, liveRef.current.services, visiblePurposes)
       if (!idempotencyRef.current.shouldAcceptFinalUtterance(utteranceId, spoken)) return
 
       stopAudio(true)
@@ -748,6 +756,16 @@ export function MiMiFloatingVoiceAgent({
           } else {
             awaitingMapAdvanceRef.current = true
             reply = 'MiMi đã kiểm tra vị trí và vùng giám sát hợp lệ. Bạn muốn sang bước 3: Nội dung giám sát không?'
+          }
+        } else if (/^(lam lai thao tac|redo|tien lai thao tac)$/.test(mapCommand) && draftHistoryRef.current.canRedo) {
+          // Replay only the still-current draft version restored by the fast undo path.
+          const restored = draftHistoryRef.current.redo()
+          if (restored.ok) {
+            effectiveForm = restored.form
+            cur.setForm(() => restored.form)
+            reply = 'MiMi đã áp dụng lại thao tác vừa hoàn tác.'
+          } else {
+            reply = restored.reason
           }
         } else if (v10.intent === 'UNDO') {
           const restored = draftHistoryRef.current.undo()
@@ -1676,15 +1694,15 @@ export function MiMiFloatingVoiceAgent({
           type="button"
           className="mimi-launcher"
           onClick={activateMiMi}
-          aria-label="Mở trợ lý giọng nói MiMi"
+          aria-label={lang === 'en' ? 'Open MiMi voice assistant' : 'Mở trợ lý giọng nói MiMi'}
           data-testid="mimi-launcher-btn"
         >
           <div className="mimi-avatar-wrap">
             <AIAnimatedMascot state="idle" size="avatar" rigMode="image" showHologram={false} />
           </div>
           <span className="mimi-launcher-label">
-            <strong>Trợ lý MiMi</strong>
-            <span>· Nói để điền đơn</span>
+            <strong>{lang === 'en' ? 'MiMi assistant' : 'Trợ lý MiMi'}</strong>
+            <span>· {lang === 'en' ? 'Fill by voice' : 'Nói để điền đơn'}</span>
           </span>
         </button>
       ) : (

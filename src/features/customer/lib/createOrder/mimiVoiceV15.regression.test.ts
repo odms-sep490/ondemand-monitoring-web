@@ -115,7 +115,6 @@ describe('MIMI AI V15 — 310 Proactive Conversational Workflow Regression Tests
       ['Chọn cái thứ hai', 'svc-area'],
       ['Gói thứ hai nha', 'svc-area'],
       ['Chọn số 2 đi', 'svc-area'],
-      ['Chọn gói rẻ nhất', 'svc-area'],
       ['Lấy gói tiết kiệm nhất', 'svc-area'],
       ['Chọn Giám sát rừng', 'svc-forest'],
       ['Tôi muốn giám sát rừng', 'svc-forest'],
@@ -267,7 +266,6 @@ describe('MIMI AI V15 — 310 Proactive Conversational Workflow Regression Tests
       ['Đổi sang giám sát khu vực giúp mình', 'svc-area'],
       ['Không chọn công trình nữa, chọn giám sát rừng', 'svc-forest'],
       ['Thôi đổi lại kiểm tra nhà xưởng nha', 'svc-factory'],
-      ['Đổi sang cái rẻ nhất đi', 'svc-area'],
       ['Chọn lại cái lúc nãy đi', 'svc-factory'],
       ['Đổi sang gói đầu tiên đi em', 'svc-factory'],
       ['Đổi sang gói thứ hai nha', 'svc-area'],
@@ -406,14 +404,57 @@ describe('MIMI AI V15 — 310 Proactive Conversational Workflow Regression Tests
 
   // ── Group 9: 20 cases hỏi ngoài luồng ──────────────────────────────────────
   describe('Group 9 (20 cases): Off-topic questions answered & resume pending field', () => {
+    it.each([
+      ['Chọn gói rẻ nhất', '', 1],
+      ['Đổi sang cái rẻ nhất đi', 'svc-build', 2],
+    ] as const)('requests confirmation before changing service for "%s"', (command, serviceId, step) => {
+      const ctx = makeCtx({ serviceId, description: 'Giữ nguyên mô tả cũ' }, step)
+      const proposal = processProactiveTurn(command, ctx)
+      expect(proposal.intent).toBe('CONSULTATION')
+      expect(proposal.nextForm.serviceId).toBe(serviceId)
+      expect(ctx.memory.recommendedServiceId).toBe('svc-area')
+      const confirmed = processProactiveTurn('Ok chọn luôn', { ...ctx, form: proposal.nextForm })
+      expect(confirmed.nextForm.serviceId).toBe('svc-area')
+      expect(confirmed.nextForm.description).toBe('Giữ nguyên mô tả cũ')
+    })
+
+    it('keeps an existing selection when the user only acknowledges a price', () => {
+      const ctx = makeCtx({ serviceId: 'svc-build' }, 2)
+      processProactiveTurn('Gói nào rẻ nhất?', ctx)
+      expect(processProactiveTurn('Ok', ctx).nextForm.serviceId).toBe('svc-build')
+      expect(processProactiveTurn('Ok chọn luôn', ctx).nextForm.serviceId).toBe('svc-build')
+    })
+
+    it('does not recommend an unpriced service as the cheapest', () => {
+      const ctx = makeCtx()
+      ctx.memory.recommendedServiceId = 'svc-factory'
+      const result = processProactiveTurn('Gói nào rẻ nhất?', {
+        ...ctx, services: REAL_SERVICES.map(s => ({ ...s, defaultPrice: 0 })),
+      })
+      expect(result.nextForm.serviceId).toBe('')
+      expect(ctx.memory.recommendedServiceId).toBeNull()
+      expect(result.reply).toContain('chưa có giá')
+    })
+
+    it.each([
+      'Hai dịch vụ khác nhau chỗ nào?',
+      'So sánh các dịch vụ giúp mình',
+      'Khác nhau chỗ nào giữa nhà xưởng và công trình?',
+    ])('compares services without modifying the current selection for "%s"', (question) => {
+      const result = processProactiveTurn(question, makeCtx({ serviceId: 'svc-factory' }))
+      expect(result.intent).toBe('CONSULTATION')
+      expect(result.nextForm.serviceId).toBe('svc-factory')
+      expect(result.nextQuestionFieldId).toBe('flightPurpose')
+      expect(result.reply).toContain('Kiểm tra nhà xưởng')
+      expect(result.reply).toContain('Giám sát công trình')
+    })
+
     const offTopics = [
       'Giá bao nhiêu?',
       'Chi phí gói nhà xưởng bao nhiêu?',
       'Gói giám sát công trình giá bao nhiêu?',
       'Gói giám sát rừng chi phí sao?',
       'Gói giám sát khu vực giá bao nhiêu?',
-      'Hai dịch vụ khác nhau chỗ nào?',
-      'So sánh các dịch vụ giúp mình',
       'Có quay video không?',
       'Dịch vụ này có quay video không?',
       'Tôi có thể sửa yêu cầu không?',
@@ -426,7 +467,6 @@ describe('MIMI AI V15 — 310 Proactive Conversational Workflow Regression Tests
       'Giá các gói hiện tại bao nhiêu?',
       'Có hỗ trợ quay video không em?',
       'Mình có thể sửa yêu cầu sau khi nhập không?',
-      'Khác nhau chỗ nào giữa nhà xưởng và công trình?',
     ]
     it.each(offTopics)('answers "%s" from real data and keeps pending field active', (u) => {
       const res = processProactiveTurn(u, makeCtx({ serviceId: 'svc-factory', flightPurpose: '' }, 1))

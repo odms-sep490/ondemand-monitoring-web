@@ -814,6 +814,9 @@ export function processProactiveTurn(
   const spoken = rawUtterance.trim()
   const norm = normalizeVi(spoken)
   const memory = ctx.memory
+  // A recommendation can only be confirmed on the next turn.
+  const pendingService = memory.recommendedServiceId
+  memory.recommendedServiceId = null
   const nextForm: FormState = { ...ctx.form }
   let nextStep: Step = ctx.step
   const uiActions: ExecutedUiChange[] = []
@@ -880,24 +883,29 @@ export function processProactiveTurn(
     }
   }
 
-  // 2a. Confirming a previously recommended service during Step-1 consultation
+  // Changing an existing service requires an explicit selection, not a bare "OK".
+  const confirmChange = memory.conversationState === 'ASKING_CLARIFICATION' &&
+    /^(?:ok |u |dong y )?(?:chon luon|chon goi do|chon goi nay|lay goi do|lay goi nay)(?: di)?$/.test(norm)
   if (
-    nextStep === 1 &&
-    !nextForm.serviceId &&
-    memory.recommendedServiceId &&
+    ((nextStep === 1 && !nextForm.serviceId) || confirmChange) &&
+    pendingService &&
     /^(u|uh|uk|ok|duoc|dong y|chot|chon di|chon luon|chon goi do|chon goi nay|lay goi do|lay goi nay|chon giup minh|chon cai do|chon cai nay|toi chon goi do|toi chon goi nay|em chon goi do|minh chon goi do)\b/.test(
       norm,
     )
   ) {
-    const recSvc = ctx.services.find((s) => s.id === memory.recommendedServiceId)
+    const recSvc = ctx.services.find((s) => s.id === pendingService)
     if (recSvc) {
+      const previousService = nextForm.serviceId
+      if (previousService && previousService !== recSvc.id) {
+        memory.previousServiceId = previousService
+        nextStep = 1
+      }
       nextForm.serviceId = recSvc.id
-      memory.recommendedServiceId = null
       extractedSlots.serviceId = recSvc.id
       uiActions.push({
         fieldId: 'serviceId',
-        actionType: 'SELECT_SERVICE',
-        previousValue: '',
+        actionType: previousService ? 'CHANGE_SERVICE' : 'SELECT_SERVICE',
+        previousValue: previousService,
         newValue: recSvc.id,
         targetSelector: '.co-service-grid, .co-service-card',
         verified: true,
@@ -947,8 +955,8 @@ export function processProactiveTurn(
       const sorted = [...ctx.services]
         .filter((s) => typeof s.defaultPrice === 'number' && s.defaultPrice > 0)
         .sort((a, b) => (a.defaultPrice ?? 0) - (b.defaultPrice ?? 0))
-      const cheapest = sorted[0] ?? ctx.services[0]
-      memory.recommendedServiceId = cheapest.id
+      const cheapest = sorted[0]
+      memory.recommendedServiceId = cheapest?.id ?? null
       return {
         intent: 'CONSULTATION',
         conversationState: 'ASKING_CLARIFICATION',
@@ -956,7 +964,9 @@ export function processProactiveTurn(
         uiActions,
         nextForm,
         nextStep,
-        reply: `Gói có giá tham khảo tốt nhất hiện tại là ${cheapest.name} (${formatVnd(cheapest.defaultPrice)})${cheapest.description ? ` — ${cheapest.description}` : ''}. Bạn muốn MiMi chọn gói ${cheapest.name} này cho bạn luôn không?`,
+        reply: !cheapest
+          ? 'MiMi chưa có giá tham khảo để so sánh các gói. Bạn muốn xem danh sách dịch vụ không?'
+          : `Gói có giá tham khảo tốt nhất hiện tại là ${cheapest.name} (${formatVnd(cheapest.defaultPrice)})${cheapest.description ? ` — ${cheapest.description}` : ''}. Bạn muốn MiMi chọn gói ${cheapest.name} này cho bạn luôn không?`,
         nextQuestionFieldId: 'serviceId',
         highlightSelector: '.co-service-grid',
         validationPassed: true,

@@ -1406,7 +1406,32 @@ export function OrderConversation(p: Props) {
       },
     )
     mimiV16ContextRef.current = v16Turn.nextContext
-    if (v16Turn.handled) {
+    // V9 Deep Conversational Intelligence: Question Understanding, Multi-Turn Topic Tracking,
+    // Follow-Up Resolution, Conversational Repair & Verified Domain Knowledge (Answer First, Workflow Second).
+    const v9 = handleConversationalTurnV9(effectiveSpoken, {
+      form: live.current.form,
+      services: activeServices,
+      selectedService: selectedSvc,
+      activeSection: currentSection,
+      completedCount: [
+        Boolean(live.current.form.serviceId),
+        Boolean(live.current.form.flightPurpose && (live.current.form.flightPurpose !== 'OTHER' || live.current.form.otherFlightPurpose.trim())),
+        Boolean(live.current.form.description.trim()),
+        live.current.form.locationStatus === 'confirmed',
+        Boolean(live.current.checklistValid),
+        Boolean(live.current.form.siteContactName.trim() && live.current.form.siteContactPhone.trim()),
+        Boolean(live.current.form.preferredDateFrom && live.current.form.preferredTimeId),
+      ].filter(Boolean).length,
+      pricingEstimate: p.pricingEstimate,
+      checklistRows: p.checklistRows,
+      topicState: topicStateRef.current,
+    })
+    // Keep V16's mutation and negation guards. Only use a more specific,
+    // read-only video answer in place of the generic service catalogue.
+    const videoQuestion = v16Turn.detection.intent === 'ASK_INFORMATION' &&
+      !v16Turn.mutated && v9.handled && v9.analysis.subject === 'video_recording' &&
+      v9.analysis.forbidMutation && v9.actions.length === 0
+    if (v16Turn.handled && !videoQuestion) {
       latestTurnId.current += 1
       if (v16Turn.mutated && v16Turn.nextForm !== live.current.form) {
         const beforeV16 = live.current.form
@@ -1428,26 +1453,6 @@ export function OrderConversation(p: Props) {
       return true
     }
 
-    // V9 Deep Conversational Intelligence: Question Understanding, Multi-Turn Topic Tracking,
-    // Follow-Up Resolution, Conversational Repair & Verified Domain Knowledge (Answer First, Workflow Second).
-    const v9 = handleConversationalTurnV9(effectiveSpoken, {
-      form: live.current.form,
-      services: activeServices,
-      selectedService: selectedSvc,
-      activeSection: currentSection,
-      completedCount: [
-        Boolean(live.current.form.serviceId),
-        Boolean(live.current.form.flightPurpose && (live.current.form.flightPurpose !== 'OTHER' || live.current.form.otherFlightPurpose.trim())),
-        Boolean(live.current.form.description.trim()),
-        live.current.form.locationStatus === 'confirmed',
-        Boolean(live.current.checklistValid),
-        Boolean(live.current.form.siteContactName.trim() && live.current.form.siteContactPhone.trim()),
-        Boolean(live.current.form.preferredDateFrom && live.current.form.preferredTimeId),
-      ].filter(Boolean).length,
-      pricingEstimate: p.pricingEstimate,
-      checklistRows: p.checklistRows,
-      topicState: topicStateRef.current,
-    })
     topicStateRef.current = v9.nextTopicState
     if (v9.handled) {
       latestTurnId.current += 1

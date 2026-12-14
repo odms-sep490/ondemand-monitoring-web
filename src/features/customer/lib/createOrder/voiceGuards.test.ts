@@ -10,6 +10,15 @@ import {
   mentionsReviewStep,
 } from './voiceGuards'
 
+describe('spoken choices in an expanded flight-purpose list', () => {
+  const choices = ['Khảo sát', 'Giám sát tiến độ công trình']
+  it('uses the displayed order and leaves calendar requests alone', () => {
+    expect(normalizeSpoken('Cái thứ hai.', [], choices)).toBe('Mục đích chuyến bay là Giám sát tiến độ công trình')
+    expect(normalizeSpoken('Cái thứ hai.', [])).toBe('Cái thứ hai.')
+    expect(normalizeSpoken('Bay thứ hai tuần sau', [], choices)).toBe('Bay thứ hai tuần sau')
+  })
+})
+
 describe('rejectFreeTextBleed', () => {
   const before = createDefaultForm()
   it.each([

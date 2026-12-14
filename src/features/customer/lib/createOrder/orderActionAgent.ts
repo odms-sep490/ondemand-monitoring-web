@@ -1425,7 +1425,8 @@ export function executeFormActions(
         break
       case 'append_description': {
         const current = next.description.trim()
-        const combined = current ? `${current}. ${action.text}` : action.text
+        const separator = /[.!?…]$/.test(current) ? ' ' : '. '
+        const combined = current ? `${current}${separator}${action.text}` : action.text
         next = { ...next, description: combined.slice(0, 2000) }
         results.push({
           action,
