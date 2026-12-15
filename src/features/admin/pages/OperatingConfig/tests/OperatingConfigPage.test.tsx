@@ -77,6 +77,10 @@ describe('OperatingConfigPage', () => {
       name: 'Thời hạn thanh toán tiền đặt cọc',
     })
 
+    await waitFor(() => {
+      expect(quoteTimeout).toHaveValue(48)
+      expect(depositTimeout).toHaveValue(24)
+    })
     fireEvent.change(quoteTimeout, { target: { value: '72' } })
     fireEvent.change(depositTimeout, { target: { value: '12' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu thời hạn' }))

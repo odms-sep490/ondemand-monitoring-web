@@ -200,5 +200,8 @@ describe('MiMiFloatingVoiceAgent — Full End-to-End Flow Debug Test', () => {
     expect(screen.getByTestId('purpose').textContent).toBe('CONSTRUCTION_MONITORING')
     expect(screen.getByTestId('step').textContent).toBe('3')
     expect(screen.getByTestId('date').textContent).toBe('2026-12-20')
+    // End hands-free mode before the test environment disposes its window.
+    fireEvent.click(screen.getByTestId('mimi-stop-btn'))
+    await waitFor(() => expect(screen.getByTestId('mimi-launcher-btn')).toBeTruthy())
   })
 })

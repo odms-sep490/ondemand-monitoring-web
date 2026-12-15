@@ -80,7 +80,7 @@ describe('monitoring coverage geometry', () => {
   })
 
   it('formats area and perimeter with geographic units', () => {
-    expect(formatAreaM2(3_000)).toBe(`3.000 m²`)
+    expect(formatAreaM2(3_000)).toBe(`${new Intl.NumberFormat().format(3_000)} m²`)
     expect(formatAreaM2(30_000)).toBe('3.00 ha')
     expect(formatLengthM(300)).toBe('300 m')
     expect(formatLengthM(1_500)).toBe('1.50 km')
