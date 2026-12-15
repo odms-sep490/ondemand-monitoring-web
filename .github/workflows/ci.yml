@@ -19,11 +19,16 @@ jobs:
   frontend:
     permissions:
       contents: read
+    outputs:
+      publish: ${{ steps.release.outputs.publish }}
     name: Frontend
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -40,18 +45,50 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Monitoring UI regression tests
-        run: npm run test -- src/features/customer/pages/CreateOrder/components/ContentStep.test.tsx src/features/customer/lib/checklist/checklist.test.tsx
+      - name: Check report rules
+        run: python3 -B .github/scripts/test_ci_report.py
 
       - name: Build
         run: npm run build
 
-      - name: Test
-        run: npm run test -- --maxWorkers=4
+      - name: Run all Vitest suites
+        id: verify
+        run: npm run test -- --maxWorkers=4 --reporter=default --reporter=junit --outputFile.junit=test-results/vitest.xml
+
+      - name: Summarize tests and block incomplete runs
+        if: always() && !cancelled()
+        env:
+          RESULT: ${{ steps.verify.outcome }}
+        run: >-
+          python3 -B .github/scripts/ci_report.py Frontend test-results vitest.xml "$RESULT"
+          src/features/customer/pages/CreateOrder/components/ContentStep.test.tsx
+          src/features/customer/lib/checklist/checklist.test.tsx
+      - name: Store test report for seven days
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: odms-frontend-tests-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/odms-report/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Check whether the deployed app changed
+        id: release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git log -1 --format=%s | grep -Fq "[verify-only]" &&
+             git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
+             git diff --quiet "$BEFORE" HEAD -- . ':!.github/workflows/ci.yml' ':!.github/scripts/ci_report.py' ':!.github/scripts/test_ci_report.py'; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
 
   publish:
     needs: frontend
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'odms-sep490/ondemand-monitoring-web'
+    if: needs.frontend.outputs.publish == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'odms-sep490/ondemand-monitoring-web'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     permissions:
