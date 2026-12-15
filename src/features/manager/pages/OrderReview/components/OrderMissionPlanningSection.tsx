@@ -58,6 +58,7 @@ export function OrderMissionPlanningSection({
   inspectionContext,
   orderId,
   initialOrder,
+  viewingDeposit,
   onWorkflowInfo,
   onOrderUpdated,
   activeTab = 'planning',
@@ -67,6 +68,7 @@ export function OrderMissionPlanningSection({
   inspectionContext?: InternalCorrectionPlanningContext
   orderId: string
   initialOrder?: OrderDetail
+  viewingDeposit?: boolean
   onAssignResources?: (missionId: string) => void
   onWorkflowInfo?: (info: PlanningWorkflowInfo) => void
   onOrderUpdated?: () => void
@@ -80,6 +82,7 @@ export function OrderMissionPlanningSection({
       inspectionContext={inspectionContext}
       orderId={orderId}
       initialOrder={initialOrder}
+      viewingDeposit={viewingDeposit}
       onWorkflowInfo={onWorkflowInfo}
       onOrderUpdated={onOrderUpdated}
       activeTab={activeTab}
@@ -93,6 +96,7 @@ function OrderPlanningWorkspace({
   inspectionContext,
   orderId,
   initialOrder,
+  viewingDeposit,
   onWorkflowInfo,
   onOrderUpdated,
   activeTab = 'planning',
@@ -102,6 +106,7 @@ function OrderPlanningWorkspace({
   inspectionContext?: InternalCorrectionPlanningContext
   orderId: string
   initialOrder?: OrderDetail
+  viewingDeposit?: boolean
   onWorkflowInfo?: (info: PlanningWorkflowInfo) => void
   onOrderUpdated?: () => void
   activeTab?: 'planning' | 'permit'
@@ -369,6 +374,9 @@ function OrderPlanningWorkspace({
     ),
   }
   const isFinalized = data?.plan.planStatus === 'FINALIZED'
+  const planningCards = originalWorkspace
+    ? workspaceMissions.filter((mission) => mission.status !== 'CANCELLED')
+    : workspaceMissions
   const effective = workspaceMissions.filter(
     (mission) => !['CANCELLED', 'FAILED'].includes(mission.status),
   )
@@ -488,6 +496,29 @@ function OrderPlanningWorkspace({
       })
     )
       close()
+  }
+
+  async function handleDeleteDraft(mission: MissionResponse) {
+    if (!writable || busy || data?.plan.planStatus !== 'DRAFT' ||
+        !originalWorkspace || mission.status !== 'PLANNING' || mission.actualStartAt) return
+
+    if (!(await confirmation.confirm({
+      title: ts.deleteDraftTitle(mission.missionCode),
+      body: ts.deleteDraftBody,
+      action: ts.deleteDraft,
+      tone: 'danger',
+    }))) return
+
+    setBusy(true)
+    setMessage('')
+    try {
+      await planningApi.cancelDraftMission(mission.id)
+      query.reload()
+    } catch (cause) {
+      setMessage(planningError(cause))
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function handleFinalizePlan() {
@@ -659,13 +690,14 @@ function OrderPlanningWorkspace({
               onUpdated={query.reload}
             />
           )}
-          {!reworkCaseId && !inspectionContext && !depositPaid ? (
+          {!reworkCaseId && !inspectionContext && (!depositPaid || viewingDeposit) ? (
             <PlanningPaymentGate
               onContractUpdated={() => {
                 query.reload()
                 onOrderUpdated?.()
               }}
               checkingPayment={checkingPayment}
+              depositPaid={depositPaid}
               checkPayment={checkPayment}
               data={data}
             />
@@ -828,7 +860,7 @@ function OrderPlanningWorkspace({
                     }
                   />
 
-                  {workspaceMissions.length > 0 && (
+                  {planningCards.length > 0 && (
                     <h3>{originalWorkspace ? ts.originalMissions : ts.reworkMissions}</h3>
                   )}
                   {!originalWorkspace && canCreateMission && effective.length === 0 && (
@@ -839,7 +871,7 @@ function OrderPlanningWorkspace({
                       </button>
                     </div>
                   )}
-                  {workspaceMissions.length === 0 ? (
+                  {planningCards.length === 0 ? (
                     <div className="odm-plan-empty">
                       <h3>{ts.noMissions}</h3>
                       <p>{originalWorkspace ? ts.planEmptyHint : ts.automaticDraftHint}</p>
@@ -847,7 +879,7 @@ function OrderPlanningWorkspace({
                   ) : (
                     <div className="odm-workspace-grid odm-unified-mission-list">
                       <ShowMoreList>
-                        {workspaceMissions.map((mission) => (
+                        {planningCards.map((mission) => (
                           <MissionGridCard
                             key={mission.id}
                             mission={mission}
@@ -867,6 +899,13 @@ function OrderPlanningWorkspace({
                             onPlanChanged={query.reload}
                             onRequestReason={handleOpenReasonModal}
                             onEditMission={setEditingMission}
+                            onDeleteDraft={
+                              originalWorkspace && data.plan.planStatus === 'DRAFT' &&
+                              mission.status === 'PLANNING' && !mission.actualStartAt
+                                ? () => void handleDeleteDraft(mission)
+                                : undefined
+                            }
+                            deleteDraftLabel={ts.deleteDraft}
                             sourceMission={
                               mission.inspectionSourceMissionId
                                 ? {

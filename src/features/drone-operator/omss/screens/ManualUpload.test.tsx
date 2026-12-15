@@ -22,7 +22,7 @@ describe('ManualUpload', () => {
       <ManualUpload missionId="MS-1" onComplete={vi.fn()} onBack={vi.fn()} />,
     )
     await waitFor(() =>
-      expect(screen.getByText('Tải thủ công tệp media')).toBeInTheDocument(),
+      expect(screen.getByText('Tải thủ công tệp ảnh/video')).toBeInTheDocument(),
     )
   })
 

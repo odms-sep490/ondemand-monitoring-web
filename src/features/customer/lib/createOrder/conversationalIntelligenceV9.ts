@@ -462,7 +462,7 @@ function buildGroundedAnswer(
     case 'weather_permit': {
       return {
         reply:
-          'Chuyến bay drone tuân thủ độ cao 10–120m, yêu cầu đặt lịch trước tối thiểu 7 ngày và phụ thuộc vào điều kiện thời tiết thực tế (mưa/gió mạnh có thể cần dời lịch) cùng hồ sơ phép bay theo khu vực. Đội vận hành và quản lý sẽ kiểm tra, xác nhận điều kiện an toàn trước khi cất cánh.',
+          'Chuyến bay drone tuân thủ độ cao 10–120m, yêu cầu đặt lịch trước theo cấu hình hiện hành và phụ thuộc vào điều kiện thời tiết thực tế (mưa/gió mạnh có thể cần dời lịch) cùng hồ sơ phép bay theo khu vực. Đội vận hành và quản lý sẽ kiểm tra, xác nhận điều kiện an toàn trước khi cất cánh.',
         actions: [],
         nextOption,
       }

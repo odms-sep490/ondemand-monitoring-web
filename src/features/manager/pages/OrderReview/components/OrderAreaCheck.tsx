@@ -3,11 +3,13 @@ import type { OrderReviewMessages } from '../OrderReviewPage.messages'
 import type { LegalReviewStatus, OrderDetail } from '../../../types/orders'
 import { OrderIcon } from '../../../components/common/OrderIcon'
 import { OrderLocationCard } from './OrderLocationCard'
+import { OrderAreaFilesSection } from '../../../components/common/OrderSiteVerificationCard'
 import { resolveOrderGpsCenter } from '../../../components/common/orderGps'
 import { areaReviewFromOrder } from '../areaHelpers'
 import { useCachedAreaAssessment } from '../useCachedAreaAssessment'
 import { AreaReviewDialog } from './AreaReviewDialog'
 import { AreaAssessmentBody } from './AreaAssessmentBody'
+import { ManagerAreaReview } from './ManagerAreaReview'
 import { useI18n } from '../../../../../shared/i18n'
 import { orderAreaCheckMessages } from './OrderAreaCheck.messages'
 
@@ -20,7 +22,8 @@ export function OrderAreaCheck({
   t: OrderReviewMessages
   onReviewSaved?: (status: LegalReviewStatus) => void
 }) {
-  const { t: ta } = useI18n(orderAreaCheckMessages)
+  const { t: ta, lang } = useI18n(orderAreaCheckMessages)
+  const areaFileCount = order.areaFiles?.length ?? 0
   const [review, setReview] = useState(() => areaReviewFromOrder(order))
   const [reviewOpen, setReviewOpen] = useState(false)
   useEffect(() => {
@@ -45,6 +48,7 @@ export function OrderAreaCheck({
     longitude,
     radiusM,
     altitudeM,
+    coverageArea: order.coverageArea,
   })
 
   const data = assessment.data
@@ -63,8 +67,8 @@ export function OrderAreaCheck({
       </div>
 
       <div className="odm-or-area-check-grid">
-        <OrderLocationCard order={order} t={t} showAreaAddress />
-        <section className="odm-or-card">
+        <OrderLocationCard order={order} t={t} showAreaAddress showAreaFiles={false} />
+        <section className="odm-or-card odm-or-area-result-card">
           <header className="odm-or-card-head">
             <span className="odm-or-card-title odm-or-area-title">
               <span className="odm-or-area-title-icon" aria-hidden="true">
@@ -72,7 +76,7 @@ export function OrderAreaCheck({
               </span>
               {ta.resultTitle}
             </span>
-            {order.status === 'UNDER_REVIEW' ? (
+            {order.status === 'UNDER_REVIEW' && assessment.canCheck ? (
               <button
                 type="button"
                 className={`odm-or-area-refresh${assessment.loading ? ' is-loading' : ''}`}
@@ -85,13 +89,14 @@ export function OrderAreaCheck({
               </button>
             ) : null}
           </header>
-          <div className="odm-or-card-body odm-or-area-results">
-            {!resolved || radiusM <= 0 ? (
+          <div
+            className="odm-or-card-body odm-or-area-results"
+            role="region"
+            aria-label={ta.resultTitle}
+            tabIndex={0}
+          >
+            {!assessment.canCheck ? (
               <p className="odm-or-empty">{ta.missingCoords}</p>
-            ) : assessment.error ? (
-              <p className="odm-or-area-error" role="alert">
-                {ta.loadFailed}
-              </p>
             ) : assessment.loading && !data ? (
               <p className="odm-or-empty">{ta.analyzing}</p>
             ) : data ? (
@@ -99,14 +104,38 @@ export function OrderAreaCheck({
                 data={data}
                 hasMinistryViolations={hasMinistryViolations}
                 ministryViolatedZones={ministryViolatedZones}
-                order={order}
-                review={review}
-                setReviewOpen={setReviewOpen}
               />
             ) : null}
+            <ManagerAreaReview
+              order={order}
+              review={review}
+              onEdit={() => setReviewOpen(true)}
+            />
           </div>
         </section>
       </div>
+      {areaFileCount > 0 && (
+        <details key={order.id} className="odm-or-req-docs-group">
+          <summary className="odm-or-req-docs-head">
+            <span className="odm-or-req-docs-title">
+              <OrderIcon name="area" size={16} />
+              <strong>{lang === 'en' ? 'Area files' : 'Tệp khu vực'}</strong>
+              <span className="odm-or-req-docs-count">{areaFileCount}</span>
+            </span>
+            <span className="odm-or-req-docs-controls">
+              <span className="odm-or-req-docs-expand">{lang === 'en' ? 'Expand' : 'Mở'}</span>
+              <span className="odm-or-req-docs-collapse">{lang === 'en' ? 'Collapse' : 'Thu gọn'}</span>
+            </span>
+          </summary>
+          <div className="odm-or-req-docs-body">
+            <OrderAreaFilesSection
+              areaFiles={order.areaFiles}
+              downloadLabel={t.download}
+              showHeading={false}
+            />
+          </div>
+        </details>
+      )}
       {reviewOpen ? (
         <AreaReviewDialog
           order={order}

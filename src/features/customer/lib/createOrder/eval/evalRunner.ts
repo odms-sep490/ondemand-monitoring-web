@@ -277,7 +277,7 @@ export function evaluateScenario(scenario: EvalScenario): ScenarioOutcome {
     }
     return false
   }
-  let toolOk = true
+  let toolOk: boolean
   if (scenario.simulateManualEdit) {
     toolOk = results.some((r) => !r.ok) && finalForm.siteContactName === scenario.expectedFinalState?.siteContactName
   } else if (scenario.expectedActionTypes.length === 0) {

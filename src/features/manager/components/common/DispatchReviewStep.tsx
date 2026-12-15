@@ -32,13 +32,6 @@ export function DispatchReviewStep({
         <dl className="odm-or-summary-list">
           <div>
             <dt>
-              <OrderIcon name="doc" size={16} />
-              {t.orderTitle}
-            </dt>
-            <dd>{current.orderTitle ?? '—'}</dd>
-          </div>
-          <div>
-            <dt>
               <OrderIcon name="service" size={16} />
               {t.missionImplementation}
             </dt>

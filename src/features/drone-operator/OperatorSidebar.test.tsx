@@ -11,14 +11,17 @@ afterEach(() => {
 })
 
 describe('unified staff navigation', () => {
-  it('uses grouped Vietnamese navigation and no standalone password link', () => {
-    render(<OperatorSidebar route={{ screen: 'technical' }} />)
-    const technical = screen.getByRole('link', { name: 'Tổng quan kỹ thuật' })
-    expect(technical).toHaveAttribute('aria-current', 'page')
-    expect(technical).toHaveClass('odm-opr-navi')
+  it('hides technical, device, and profile links from grouped navigation', () => {
+    render(<OperatorSidebar route={{ screen: 'missions' }} />)
+    expect(screen.getByRole('link', { name: /^Nhiệm vụ của tôi/ })).toHaveClass(
+      'odm-opr-navi',
+    )
     expect(screen.getByRole('link', { name: 'Hỗ trợ khách hàng' })).toHaveClass(
       'odm-opr-navi',
     )
+    expect(screen.queryByRole('link', { name: 'Tổng quan kỹ thuật' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Thiết bị' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Hồ sơ và chứng chỉ' })).toBeNull()
     expect(screen.queryByRole('link', { name: /Password|mật khẩu/ })).toBeNull()
   })
   it('routes support and technical screens through the staff workspace', () => {

@@ -295,35 +295,35 @@ describe('ChecklistQuoteCard', () => {
     expect(quote).not.toHaveBeenCalled()
   })
 
-  it('recalculates through the backend when VIDEO is selected or removed', async () => {
+  it('recalculates through the backend when the altitude changes', async () => {
     const quote = vi
       .spyOn(checklistPricingApi, 'customerQuote')
       .mockResolvedValue(preview)
     const hook = renderHook(
-      ({ resultFormats }) =>
+      ({ altitudeM }) =>
         useChecklistQuote('A', [{ sourceChecklistId: 'c-roof' }], {
-          resultFormats,
+          altitudeM,
         }),
-      { initialProps: { resultFormats: [] as string[] } },
+      { initialProps: { altitudeM: 0 } },
     )
     await waitFor(() => expect(quote).toHaveBeenCalledTimes(1))
 
-    hook.rerender({ resultFormats: ['VIDEO'] })
+    hook.rerender({ altitudeM: 50 })
     await waitFor(() => expect(quote).toHaveBeenCalledTimes(2))
     expect(quote).toHaveBeenLastCalledWith(
       'A',
       [{ sourceChecklistId: 'c-roof' }],
       expect.any(AbortSignal),
-      { resultFormats: ['VIDEO'] },
+      { altitudeM: 50 },
     )
 
-    hook.rerender({ resultFormats: [] })
+    hook.rerender({ altitudeM: 0 })
     await waitFor(() => expect(quote).toHaveBeenCalledTimes(3))
     expect(quote).toHaveBeenLastCalledWith(
       'A',
       [{ sourceChecklistId: 'c-roof' }],
       expect.any(AbortSignal),
-      { resultFormats: [] },
+      { altitudeM: 0 },
     )
   })
 
@@ -572,51 +572,5 @@ describe('Cost shown where the customer chooses', () => {
     hook.rerender({ service: 'B' })
     await waitFor(() => expect(hook.result.current.loading).toBe(true))
     expect(hook.result.current.preview).toBeNull()
-  })
-})
-
-describe('Repeating orders', () => {
-  it('tells the customer the price already covers every visit', async () => {
-    const repeated = {
-      ...preview,
-      occurrences: 4,
-      total: 2_160_000,
-      checklistSubtotal: 2_160_000,
-    }
-    vi.spyOn(checklistPricingApi, 'customerQuote').mockResolvedValue(repeated)
-    const hook = renderHook(() =>
-      useChecklistQuote('A', [{ sourceChecklistId: 'c-roof' }], {
-        occurrences: 4,
-      }),
-    )
-    await waitFor(() =>
-      expect(hook.result.current.preview?.occurrences).toBe(4),
-    )
-    const { container } = render(
-      <ChecklistQuoteCard quote={hook.result.current} />,
-    )
-    expect(container.querySelector('details')).toHaveTextContent(
-      'Giá đã nhân cho 4 lần thực hiện theo lịch định kỳ.',
-    )
-    expect(checklistPricingApi.customerQuote).toHaveBeenCalledWith(
-      'A',
-      [{ sourceChecklistId: 'c-roof' }],
-      expect.any(AbortSignal),
-      { occurrences: 4 },
-    )
-  })
-
-  it('says nothing about visits for a single-visit order', async () => {
-    vi.spyOn(checklistPricingApi, 'customerQuote').mockResolvedValue(preview)
-    const hook = renderHook(() =>
-      useChecklistQuote('A', [{ sourceChecklistId: 'c-roof' }]),
-    )
-    await waitFor(() => expect(hook.result.current.preview).not.toBeNull())
-    const { container } = render(
-      <ChecklistQuoteCard quote={hook.result.current} />,
-    )
-    expect(container.querySelector('details')).not.toHaveTextContent(
-      'lần thực hiện',
-    )
   })
 })

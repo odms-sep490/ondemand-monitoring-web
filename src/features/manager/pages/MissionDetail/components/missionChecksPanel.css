@@ -116,6 +116,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.mgr-check-weather .odm-or-kv > .mgr-check-weather-location {
+  grid-column: 1 / -1;
+}
+
+.mgr-check-weather .mgr-check-weather-location dd {
+  overflow-wrap: anywhere;
+}
+
 .mgr-check-weather .odm-or-detail-note {
   margin: 0;
   padding: 10px 14px;

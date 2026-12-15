@@ -6,7 +6,6 @@ const dto = {
   id: 'ms1',
   missionCode: 'MSN-1',
   orderId: 'o1',
-  orderTitle: 'Survey',
   address: null,
   status: 'COMPLETED' as const,
   scheduledStartAt: '2026-09-09T13:00:00+07:00',

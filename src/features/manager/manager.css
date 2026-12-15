@@ -902,17 +902,8 @@
   animation: odm-flight-disclosure-in 160ms ease-out;
 }
 
-.odm-flight-resources__license-disclosure .staff-license-summary {
-  margin-top: 0;
-}
 
-.odm-flight-resources__license-disclosure .staff-license-summary__heading {
-  display: none;
-}
 
-.odm-flight-resources__license-disclosure .staff-license-summary__list {
-  margin-top: 0;
-}
 
 .odm-flight-resources__disclosure .when-open,
 .odm-flight-permit__disclosure .when-open {
@@ -1147,30 +1138,34 @@
   color: #6b4700;
 }
 
-.odm-flight-permit__preferred-schedule {
+.odm-flight-permit__remediation--reschedule {
+  gap: 14px;
+  padding: 18px;
+  border-color: var(--or-border);
+  background: var(--or-card);
+  color: inherit;
+}
+
+.odm-flight-permit__summary {
   display: grid;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid #d5dfef;
-  border-radius: 8px;
-  background: #fff;
-  color: #172033;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--or-primary) 7%, transparent);
 }
 
-.odm-flight-permit__current-schedule {
+.odm-flight-permit__summary dt {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.odm-flight-permit__summary dd {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px;
-  border: 1px solid #b9cff5;
-  border-radius: 8px;
-  background: #eef5ff;
-  color: #173b75;
-}
-
-.odm-flight-permit__current-schedule span {
-  text-align: right;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  margin: 2px 0 0;
   font-weight: 700;
 }
 
@@ -1184,89 +1179,64 @@
 }
 
 .odm-flight-permit__scope legend {
-  grid-column: 1 / -1;
-  margin-bottom: 2px;
+  margin-bottom: 8px;
   font-weight: 700;
 }
 
-.odm-flight-permit__scope label {
+.odm-flight-permit__remediation .odm-flight-permit__scope label {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-height: 76px;
-  padding: 12px;
-  border: 1px solid #cfd7e6;
-  border-radius: 8px;
-  background: #fff;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--or-border);
+  border-radius: 10px;
   cursor: pointer;
 }
 
-.odm-flight-permit__scope label:has(input:checked) {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 1px #2563eb;
-  background: #eff6ff;
+.odm-flight-permit__remediation .odm-flight-permit__scope label:has(input:checked) {
+  border-color: var(--or-primary);
+  box-shadow: 0 0 0 1px var(--or-primary);
+  background: color-mix(in srgb, var(--or-primary) 7%, transparent);
 }
 
 .odm-flight-permit__scope input {
+  flex: none;
   width: 18px;
   height: 18px;
-  margin-top: 2px;
+  margin: 0;
 }
 
 .odm-flight-permit__scope span {
   display: grid;
-  gap: 4px;
+  gap: 2px;
 }
 
 .odm-flight-permit__scope small {
-  color: #64748b;
-  line-height: 1.4;
+  font-weight: 400;
+  opacity: 0.7;
 }
 
 .odm-flight-permit__schedule-step {
   display: grid;
   gap: 10px;
-  padding: 12px;
-  border: 1px solid #d5dfef;
-  border-radius: 8px;
-  background: #fff;
 }
 
-.odm-flight-permit__schedule-step > label {
-  display: grid;
-  gap: 6px;
-  font-weight: 600;
+.odm-flight-permit__schedule-step > strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.odm-flight-permit__schedule-step select {
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid #cfd7e6;
-  border-radius: 8px;
-  background: #fff;
-  font: inherit;
-}
-
-.odm-flight-permit__preferred-schedule dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
-}
-
-.odm-flight-permit__preferred-schedule dl > div {
-  display: grid;
-  gap: 3px;
-}
-
-.odm-flight-permit__preferred-schedule dt {
-  color: #64748b;
+.odm-flight-permit__schedule-step > strong i {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--or-primary);
+  color: #fff;
   font-size: 12px;
-}
-
-.odm-flight-permit__preferred-schedule dd {
-  margin: 0;
-  font-weight: 700;
+  font-style: normal;
 }
 
 .odm-flight-permit__blocked span,
@@ -1292,8 +1262,14 @@
   gap: 6px;
   font-weight: 600;
 }
+.odm-flight-permit__remediation input[type='date'],
+.odm-flight-permit__remediation input[type='time'],
 .odm-flight-permit__remediation input[type='datetime-local'],
+.odm-flight-permit__remediation select,
 .odm-flight-permit__remediation textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: 10px 12px;
   border: 1px solid #cfd7e6;
@@ -1315,17 +1291,8 @@
     grid-template-columns: 1fr;
   }
 
-  .odm-flight-permit__preferred-schedule dl {
+  .odm-flight-permit__summary {
     grid-template-columns: 1fr;
-  }
-
-  .odm-flight-permit__current-schedule {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .odm-flight-permit__current-schedule span {
-    text-align: left;
   }
 
   .odm-flight-permit__scope {
@@ -2357,6 +2324,31 @@
   .odm-or-weather-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.odm-weather-location {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.odm-weather-location svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.odm-or-weather-metric-sub {
+  color: var(--or-tx2);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.odm-or-weather-metrics + .odm-or-weather-desc {
+  margin: 8px 0 0;
 }
 
 .odm-or-weather-desc {
@@ -3711,41 +3703,9 @@
   margin-top: 4px;
 }
 
-.odm-or-req-fallback {
-  display: grid;
-  grid-template-columns: auto minmax(150px, 0.7fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 14px;
-  margin-top: 18px;
-  padding: 14px 18px;
-  border: 1px solid #f5c36b;
-  border-left: 4px solid #e79016;
-  border-radius: 14px;
-  color: var(--or-tx);
-  background: color-mix(in srgb, #fff2cf 78%, var(--or-card));
-}
 
-.odm-or-req-fallback-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  color: #b96600;
-  background: color-mix(in srgb, #ffd782 72%, var(--or-card));
-}
 
-.odm-or-req-fallback-label {
-  color: var(--or-tx2);
-  font-size: 13px;
-  font-weight: 600;
-}
 
-.odm-or-req-fallback strong {
-  overflow-wrap: anywhere;
-  font-size: 15px;
-}
 
 .odm-or-req-docs-group {
   border: 1px solid var(--or-border);
@@ -3761,7 +3721,36 @@
   gap: 10px;
   padding: 12px 16px;
   background: #f8fafc;
+  cursor: pointer;
+  list-style: none;
+}
+
+.odm-or-req-docs-head::-webkit-details-marker {
+  display: none;
+}
+
+.odm-or-req-docs-head:focus-visible {
+  outline: 2px solid var(--ui-primary, #2563eb);
+  outline-offset: -2px;
+}
+
+.odm-or-req-docs-group[open] > .odm-or-req-docs-head {
   border-bottom: 1px solid var(--or-border);
+}
+
+.odm-or-req-docs-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.odm-or-req-docs-group:not([open]) .odm-or-req-docs-collapse,
+.odm-or-req-docs-group[open] .odm-or-req-docs-expand {
+  display: none;
 }
 
 .odm-or-req-docs-title {
@@ -4047,19 +4036,8 @@
 }
 
 @media (max-width: 520px) {
-  .odm-or-req-fallback {
-    grid-template-columns: auto 1fr;
-    gap: 4px 12px;
-    padding: 14px;
-  }
 
-  .odm-or-req-fallback-icon {
-    grid-row: 1 / span 2;
-  }
 
-  .odm-or-req-fallback strong {
-    grid-column: 2;
-  }
 
   .odm-or-req-section {
     padding: 16px;

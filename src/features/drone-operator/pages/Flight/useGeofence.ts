@@ -43,7 +43,7 @@ export function useGeofence({
               Math.round(geofenceStatus.distanceM ?? 0),
               geofenceZoneName,
             )
-          : t.geofence.allNominal
+          : ''
   const footerStatusColor = geofenceAlertActive
     ? geofenceTone === 'danger'
       ? '#fecaca'

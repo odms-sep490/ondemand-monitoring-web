@@ -87,7 +87,7 @@ export function OrderFeedbackCard({ orderId, refreshKey }: Props) {
       void message.success(t.submitted)
     } catch (caught) {
       setError(
-        caught instanceof ApiError && caught.message
+        lang !== 'vi' && caught instanceof ApiError && caught.message
           ? caught.message
           : t.submitFailed,
       )

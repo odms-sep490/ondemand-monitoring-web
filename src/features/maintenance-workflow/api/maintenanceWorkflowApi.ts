@@ -61,6 +61,17 @@ export const maintenanceWorkflowApi = {
       { method: 'POST', body },
     ),
 
+  createAndSubmitHandover: (body: {
+    deviceId: string
+    issueType: string
+    severity: string
+    description: string
+  }) =>
+    apiRequest<MaintenanceWorkflowDetail>(
+      '/api/maintenance-tickets/handover-submissions',
+      { method: 'POST', body },
+    ),
+
   saveInboundDraft: (
     ticketId: string,
     body: {
@@ -292,6 +303,12 @@ export const maintenanceWorkflowApi = {
     apiRequest<MaintenanceQueueItem[]>(
       '/api/maintenance-tickets/queues/manager-acceptance',
       { query: { includeAll: String(includeAll) }, signal },
+    ),
+
+  setOfficeMaintenance: (userId: string, assigned: boolean) =>
+    apiRequest<void>(
+      `/api/maintenance-tickets/qualified-technicals/${encodeURIComponent(userId)}?assigned=${assigned}`,
+      { method: 'PUT' },
     ),
 
   listQualifiedTechnicals: (signal?: AbortSignal) =>

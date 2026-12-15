@@ -16,7 +16,6 @@ import {
   type SupplementRequest,
 } from '../readinessTypes'
 import { recommendationText, answerOptions } from '../readinessHelpers'
-import { ReadinessSummary } from './ReadinessSummary'
 import { ReadinessCriterionRow } from './ReadinessCriterionRow'
 import { ReadinessBlockingNotice } from './ReadinessBlockingNotice'
 import { useToast } from '../../../../../shared/components/ui'
@@ -25,9 +24,7 @@ import { managerFeedbackMessages } from '../../../feedback.messages'
 import { orderReadinessCardMessages } from './OrderReadinessCard.messages'
 
 /**
- * Approval criteria for an order. Left: what the system checked on its own.
- * Right: what only the manager can judge. The backend enforces the same rules
- * when the quote is approved; this card makes them visible.
+ * Approval criteria that the manager confirms before approving an order.
  */
 export function OrderReadinessCard({
   orderId,
@@ -91,15 +88,10 @@ export function OrderReadinessCard({
 
   const activeCriteria = readiness.criteria.filter(
     (criterion) =>
+      criterion.type === 'MANUAL' &&
       criterion.code !== 'CAPABILITY' &&
       criterion.code !== 'REQUESTED_SCOPE_FEASIBLE' &&
       criterion.code !== 'RISK_LEVEL',
-  )
-  const auto = activeCriteria.filter(
-    (c) =>
-      c.type === 'AUTO' &&
-      c.code !== 'CHECKLIST_REVIEWED' &&
-      c.code !== 'SCHEDULE_DATE',
   )
   const manual = activeCriteria.filter(
     (c) =>
@@ -110,7 +102,6 @@ export function OrderReadinessCard({
   const pendingRequired = manual.filter(
     (c) => c.required && c.result === 'PENDING',
   ).length
-  const autoPassed = auto.filter((c) => c.result === 'PASS').length
   const manualAnswered = manual.filter((c) => c.result !== 'PENDING').length
   const canContinue = readiness.canApprove && !hasUnsavedRequiredFailure
 
@@ -260,7 +251,6 @@ export function OrderReadinessCard({
         </div>
       </header>
       <div className="odm-or-readiness-body">
-        <ReadinessSummary autoPassed={autoPassed} auto={auto} />
         <div className="odm-or-readiness-col">
           <h3>
             {t.managerConfirm}

@@ -1,0 +1,114 @@
+.co-quote-extras {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ui-border, #e2e8f0);
+}
+
+.co-quote-extras__heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.co-quote-extras__heading h3 {
+  margin: 0;
+  color: var(--ui-text, #0f172a);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.co-quote-extras__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 6px;
+  border-radius: 7px;
+  background: var(--ui-primary-soft, #eff6ff);
+  color: var(--ui-primary, #1565e8);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.co-quote-extras ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.co-quote-extras__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--ui-border, #e2e8f0);
+  border-radius: 12px;
+  background: var(--ui-surface, #fff);
+}
+
+.co-quote-extras__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--ui-primary-soft, #eff6ff);
+  color: var(--ui-primary, #1565e8);
+}
+
+.co-quote-extras__content {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.co-quote-extras__content strong {
+  color: var(--ui-text, #0f172a);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.co-quote-extras__media {
+  color: var(--ui-text-2, #64748b);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.co-quote-extras__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--ui-warning-soft, #fffbeb);
+  color: var(--ui-warning-text, #92400e);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.co-quote-extras-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--ui-text-2, #64748b);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.co-quote-extras-note > .anticon {
+  flex-shrink: 0;
+  margin-top: 4px;
+  color: var(--ui-primary, #1565e8);
+}
+
+.co-quote-extras-note p { margin: 0; }

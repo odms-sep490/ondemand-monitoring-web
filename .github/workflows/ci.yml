@@ -17,6 +17,8 @@ concurrency:
 
 jobs:
   frontend:
+    permissions:
+      contents: read
     name: Frontend
     runs-on: ubuntu-latest
     steps:
@@ -46,3 +48,67 @@ jobs:
 
       - name: Test
         run: npm run test -- --maxWorkers=4
+
+  publish:
+    needs: frontend
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'odms-sep490/ondemand-monitoring-web'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/odms-sep490/odms-web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Build demo with public client configuration
+        env:
+          VITE_API_BASE_URL: https://odms.duckdns.org
+          VITE_COGNITO_REDIRECT_SIGN_IN: https://odms.duckdns.org/social/callback
+          VITE_FLIGHT_CONTROL_API_URL: https://odms.duckdns.org/flight-control
+          VITE_USE_MOCK_API: 'false'
+          VITE_AWS_COGNITO_DOMAIN: ${{ vars.VITE_AWS_COGNITO_DOMAIN }}
+          VITE_AWS_COGNITO_CLIENT_ID: ${{ vars.VITE_AWS_COGNITO_CLIENT_ID }}
+        run: |
+          : "${VITE_AWS_COGNITO_DOMAIN:?Missing Cognito domain}"
+          : "${VITE_AWS_COGNITO_CLIENT_ID:?Missing Cognito client ID}"
+          mkdir "$RUNNER_TEMP/odms-web"
+          npm run build -- --outDir "$RUNNER_TEMP/odms-web/dist"
+          cp deploy/odms/Dockerfile "$RUNNER_TEMP/odms-web/"
+      - name: Build ARM64 image
+        run: |
+          docker build --platform linux/arm64 \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:$GITHUB_SHA" "$RUNNER_TEMP/odms-web"
+          docker run --rm --network none --entrypoint sh "$IMAGE:$GITHUB_SHA" -ec '
+            nginx -t
+            nginx
+            wget -qO /tmp/index.html http://127.0.0.1/
+            asset=$(grep -oE "/assets/index-[a-zA-Z0-9_-]+[.]js" /tmp/index.html | head -1)
+            test -n "$asset"
+            wget -qO /dev/null "http://127.0.0.1$asset"
+          '
+      - name: Publish tested revision and promote current main head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/ghcr"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:main"
+            docker push "$IMAGE:main"
+          else
+            echo "Newer commit on main, skipping promotion"
+          fi

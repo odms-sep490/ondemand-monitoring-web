@@ -37,7 +37,7 @@ export function ServiceStep(p: Props) {
           loading={p.servicesLoading}
           selectedId={p.form.serviceId}
           error={p.errors.serviceId}
-          onSelect={(id) => p.update('serviceId', id)}
+          onSelect={(id) => p.update('serviceId', id === p.form.serviceId ? '' : id)}
         />
       </div>
       <aside className="co-stack co-summary is-tall">

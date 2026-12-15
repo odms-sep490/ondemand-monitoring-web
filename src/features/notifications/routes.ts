@@ -30,20 +30,17 @@ export function notificationHref(
           ? '?tab=contract'
           : notification.type === 'ORDER_DEPOSIT_REQUIRED'
             ? '?tab=payment'
-            : notification.type === 'ORDER_FEEDBACK_REQUESTED'
+            : ['ORDER_FEEDBACK_REQUESTED', 'ORDER_RESULT_AVAILABLE'].includes(notification.type)
               ? '?tab=results'
                         : ['ORDER_APPROVED', 'ORDER_QUOTE_APPROVED'].includes(notification.type)
               ? '?tab=finance'
             : '')
       )
     if (role === 'MANAGER' || role === 'ADMIN')
-      return (
-        managerHref({
-          screen: 'orderReview',
-          orderId: notification.entityId,
-        }) +
-        (notification.type === 'ORDER_INFORMATION_SUBMITTED' ? '?step=1' : '')
-      )
+      return managerHref({
+        screen: 'orderReview',
+        orderId: notification.entityId,
+      })
     return notificationsHref(role)
   }
 

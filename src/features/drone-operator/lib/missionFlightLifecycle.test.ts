@@ -16,7 +16,10 @@ it('never offers the cockpit for a closed flight even with stale control permiss
   expect(actionFor(mission, missionListTableMessages.vi).href).toBe('#portal/staff/missions/m')
 })
 
-it('retains the equipment postflight action until physical checks finish', () => {
+it('opens mission details for the equipment postflight action until physical checks finish', () => {
   const mission = { id: 'm', status: 'IN_FLIGHT', backendStatus: 'IN_PROGRESS', deviceAssignmentStatus: 'POSTFLIGHT_CHECKING', permissions: { canControlFlight: true, canMaintainDevice: true } } as OperatorMission
-  expect(actionFor(mission, missionListTableMessages.vi).href).toBe('#portal/staff/postflight/m')
+  expect(actionFor(mission, missionListTableMessages.vi)).toMatchObject({
+    label: missionListTableMessages.vi.action.inspect,
+    href: '#portal/staff/missions/m',
+  })
 })

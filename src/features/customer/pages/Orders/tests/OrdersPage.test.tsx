@@ -24,7 +24,6 @@ afterEach(() => {
 const makeOrder = (n: number): OrderCreateResponse => ({
   id: `ord-${n}`,
   customerId: 'c',
-  title: `Order number ${n}`,
   orderStatus: 'PENDING',
   createdAt: `2026-09-${String(n).padStart(2, '0')}T00:00:00Z`,
 })
@@ -52,7 +51,7 @@ describe('OrdersPage', () => {
     render(<OrdersPage />)
     expect(screen.getByText('Đơn của tôi')).toBeInTheDocument()
     expect(
-      await screen.findByText('Kiểm tra tiến độ nhà xưởng KCN Hiệp Phước'),
+      await screen.findByText('ORD-2609-0127'),
     ).toBeInTheDocument()
     expect(rowsOf()).toHaveLength(9)
   })
@@ -77,24 +76,14 @@ describe('OrdersPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('calls out the required customer action for an approved order', async () => {
+  it.each([false, true])('links to approved order details when depositSatisfied is %s', async depositSatisfied => {
     vi.spyOn(customerApi, 'listMyOrders').mockResolvedValue([
-      { ...makeOrder(1), orderStatus: 'APPROVED', depositSatisfied: false },
+      { ...makeOrder(1), orderStatus: 'APPROVED', depositSatisfied },
     ])
     render(<OrdersPage />)
     expect(await screen.findByText('Đã duyệt')).toBeInTheDocument()
-    expect(screen.getByText('Cần xác nhận & thanh toán')).toBeInTheDocument()
-  })
-
-  it('shows the paid state instead of a payment warning after the deposit is received', async () => {
-    vi.spyOn(customerApi, 'listMyOrders').mockResolvedValue([
-      { ...makeOrder(1), orderStatus: 'APPROVED', depositSatisfied: true },
-    ])
-    render(<OrdersPage />)
-    expect(await screen.findByText('Đã thanh toán cọc')).toBeInTheDocument()
-    expect(
-      screen.queryByText('Cần xác nhận & thanh toán'),
-    ).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Xem chi tiết' })).toHaveAttribute('href', '#portal/customer/orders/ord-1')
+    expect(screen.queryByText('Bổ sung ngay')).not.toBeInTheDocument()
   })
 
   it('shows a direct action and filter for orders waiting for customer information', async () => {
@@ -185,18 +174,10 @@ describe('OrdersPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows summary stats for the seeded orders and counts on the status filter options', async () => {
+  it('shows the seeded orders and counts on the status filter options', async () => {
     render(<OrdersPage />)
     await screen.findByRole('table')
-    const stats = await waitFor(() => {
-      const el = document.querySelector('.ord-stats')
-      expect(el).not.toBeNull()
-      return el as HTMLElement
-    })
-    expect(
-      within(stats).getByText('Tổng số đơn').closest('.mgr-stat'),
-    ).toHaveTextContent('9')
-    expect(stats.querySelectorAll('.mgr-stat')).toHaveLength(4)
+    expect(rowsOf()).toHaveLength(9)
     openStatusFilter('Lọc theo trạng thái')
     const completed = await filterOption('Hoàn thành')
     expect(completed.nextElementSibling).toHaveClass('cus-order-filter-count')

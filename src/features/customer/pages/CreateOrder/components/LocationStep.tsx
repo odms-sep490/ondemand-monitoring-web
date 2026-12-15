@@ -17,8 +17,8 @@ import { env } from '../../../../../config/env'
 import { useI18n } from '../../../../../shared/i18n'
 import {
   HCMC_SERVICE_CENTER,
-  hcmcServicePolygonLatLngs,
-  isInsideHcmcServiceArea,
+  operatingAreaPolygonLatLngs,
+  isInsideOperatingArea,
   isLocationInsideCoverageArea,
 } from '../../../../../shared/lib/serviceArea'
 import type {
@@ -30,6 +30,7 @@ import type {
   UpdateField,
 } from '../../../lib/createOrder/types'
 import { FormField } from '../../../components/common/ui'
+import { CoverageMetricInfo } from '../../../../../shared/components/coverage/CoverageMetricInfo'
 import {
   closeCoverageRing,
   coverageAreaMetrics,
@@ -172,7 +173,7 @@ export function RealLocationMap({
     baseLayers.current = { street: streetLayer, satellite: satelliteLayer }
     setMapReady(true)
 
-    serviceArea.current = L.polygon(hcmcServicePolygonLatLngs(), {
+    serviceArea.current = L.polygon(operatingAreaPolygonLatLngs(), {
       color: '#16a34a',
       fillColor: '#22c55e',
       fillOpacity: 0.08,
@@ -299,7 +300,7 @@ export function RealLocationMap({
   const outsideServiceArea =
     !invalidCoordinates &&
     Boolean(latitude && longitude) &&
-    !isInsideHcmcServiceArea({ latitude: lat, longitude: lng })
+    !isInsideOperatingArea({ latitude: lat, longitude: lng })
 
   return (
     <div className="co-real-map-wrap">
@@ -359,7 +360,10 @@ export function LocationStep({ form, errors, update }: Props) {
     (locationSelected ? `${t.coordinatesLabel}: ${coordinateLabel}` : '')
   const metrics = coverageAreaMetrics(form.coverageArea)
   const areaValid = isValidCoverageArea(form.coverageArea)
-  const locationOutsideArea = areaValid && validCoordinates && locationSelected &&
+  const locationOutsideArea =
+    areaValid &&
+    validCoordinates &&
+    locationSelected &&
     !isLocationInsideCoverageArea({ latitude, longitude }, form.coverageArea)
   const hasClosedArea = (() => {
     const ring = form.coverageArea?.coordinates[0]
@@ -1039,12 +1043,37 @@ export function LocationStep({ form, errors, update }: Props) {
                   className={`co-area-metric-grid${isPolygonShape(form.coverageAreaShape) ? ' has-vertices' : ''}`}
                 >
                   <div>
-                    <dt>{t.area}</dt>
+                    <dt>
+                      {t.area}
+                      <CoverageMetricInfo metric="area" />
+                    </dt>
                     <dd>{formatAreaM2(metrics.areaM2)}</dd>
                   </div>
                   <div>
-                    <dt>{t.perimeter}</dt>
+                    <dt>
+                      {t.perimeter}
+                      <CoverageMetricInfo metric="perimeter" />
+                    </dt>
                     <dd>{formatLengthM(metrics.perimeterM)}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      {t.circleRadius}
+                      <CoverageMetricInfo
+                        metric={
+                          form.coverageAreaShape === 'CIRCLE'
+                            ? 'circleRadius'
+                            : 'radius'
+                        }
+                      />
+                    </dt>
+                    <dd>
+                      {formatLengthM(
+                        form.coverageAreaShape === 'CIRCLE'
+                          ? form.radiusM
+                          : Math.sqrt(metrics.areaM2 / Math.PI),
+                      )}
+                    </dd>
                   </div>
                   {isPolygonShape(form.coverageAreaShape) && (
                     <div>
@@ -1115,7 +1144,9 @@ export function LocationStep({ form, errors, update }: Props) {
             </>
           )}
           {locationOutsideArea && (
-            <p className="co-area-inline-status is-error" role="alert">{t.locationOutsideArea}</p>
+            <p className="co-area-inline-status is-error" role="alert">
+              {t.locationOutsideArea}
+            </p>
           )}
           {errors.coverageArea && !locationOutsideArea && (
             <p className="co-area-inline-status is-error" role="alert">

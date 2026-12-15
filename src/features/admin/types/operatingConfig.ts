@@ -15,22 +15,6 @@ export type DispatchWeight = {
   group: 'DRONE' | 'OPERATOR'
 }
 
-export type ZoneType = 'AIRPORT' | 'MILITARY' | 'RESTRICTED' | 'TEMPORARY'
-
-export type NoFlyZone = {
-  id: string
-  name: string
-  source: string
-  zoneType: ZoneType
-  lat: number
-  lon: number
-  radiusM: number
-  maxAltitudeM: number | null
-  effectiveFrom: string
-  effectiveTo: string | null
-  isActive: boolean
-}
-
 export type UpdatePolicyPayload = {
   value: string
 }
@@ -66,6 +50,3 @@ export type UpdateOrderExpirationSettingsPayload = Pick<
   | 'depositPaymentTimeoutHours'
   | 'missionPaymentTimeoutHours'
 >
-
-export type CreateNoFlyZonePayload = Omit<NoFlyZone, 'id'>
-export type UpdateNoFlyZonePayload = Partial<Omit<NoFlyZone, 'id'>>

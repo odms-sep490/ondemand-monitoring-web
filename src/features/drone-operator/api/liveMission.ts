@@ -1,3 +1,4 @@
+import { coverageRadiusMeters } from '../../../shared/lib/coverageArea'
 import type { Drone, Mission } from '../types/omss'
 import type { OperatorMission, OperatorMissionStatus } from '../types/mission'
 import type { MissionDeviceAssignmentStatus } from '../../mission/types/mission'
@@ -9,7 +10,6 @@ export type BackendMission = {
   id: string
   missionCode?: string | null
   orderId?: string | null
-  orderTitle?: string | null
   serviceName?: string | null
   customerName?: string | null
   managerName?: string | null
@@ -73,6 +73,10 @@ export type BackendMission = {
   address?: string | null
   scheduledStartAt?: string | null
   scheduledEndAt?: string | null
+  orderPreferredDateFrom?: string | null
+  orderPreferredDateTo?: string | null
+  orderPreferredTimeStart?: string | null
+  orderPreferredTimeEnd?: string | null
   cockpitUsageStartedAt?: string | null
   actualStartAt?: string | null
   actualEndAt?: string | null
@@ -271,7 +275,7 @@ export function toOperatorMission(
         : myResponseStatus === 'PENDING'
           ? 'PENDING'
           : undefined,
-    title: source.orderTitle ?? source.missionCode ?? source.id,
+    title: source.missionCode ?? source.id,
     description: source.description ?? '',
     location: source.address ?? '',
     date: scheduled.date,
@@ -291,6 +295,7 @@ export function toOperatorMission(
       deviceRole: assignment.deviceRole,
       status: assignment.status,
       checkupStatus: assignment.checkupStatus,
+      replacementRequestedAt: assignment.replacementRequestedAt,
     })),
     deviceId: source.deviceId ?? source.droneId ?? null,
     deviceCode: source.deviceCode ?? null,
@@ -323,7 +328,7 @@ export function toOperatorMission(
       (assignment) => assignment.assignedRole !== 'TECHNICAL',
     ).length,
     rejectReason: source.rejectionReason ?? undefined,
-    radiusMeters: source.radiusM ?? source.radiusMeters ?? undefined,
+    radiusMeters: coverageRadiusMeters(source.coverageArea, source.radiusM ?? source.radiusMeters) ?? undefined,
     coverageArea: source.coverageArea ?? null,
     ceilingMeters: source.plan?.maxPlannedAltitudeM ?? undefined,
     latitude: source.latitude,
@@ -393,7 +398,7 @@ export function toFlightMission(source: BackendMission): Mission {
     id: source.missionCode ?? source.id,
     backendId: source.id,
     orderRef: source.orderId ?? '',
-    title: source.orderTitle ?? source.missionCode ?? source.id,
+    title: source.missionCode ?? source.id,
     serviceLabel: source.serviceName ?? undefined,
     state: source.status as Mission['state'],
     failureRequestedAt: source.failureRequestedAt ?? null,
@@ -408,6 +413,10 @@ export function toFlightMission(source: BackendMission): Mission {
     lat: source.latitude ?? 0,
     lng: source.longitude ?? 0,
     scheduledAt: source.scheduledStartAt ?? '',
+    orderPreferredDateFrom: source.orderPreferredDateFrom ?? null,
+    orderPreferredDateTo: source.orderPreferredDateTo ?? null,
+    orderPreferredTimeStart: source.orderPreferredTimeStart ?? null,
+    orderPreferredTimeEnd: source.orderPreferredTimeEnd ?? null,
     estimatedMinutes: Math.round((source.plan?.plannedDurationSec ?? 0) / 60),
     distanceKm: (source.plan?.plannedDistanceM ?? 0) / 1000,
     flightPlanId: source.plan?.id ?? '',

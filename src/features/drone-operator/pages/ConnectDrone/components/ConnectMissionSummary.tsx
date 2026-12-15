@@ -28,7 +28,7 @@ export function ConnectMissionSummary({
           id="connect-mission-summary-title"
           className="connect-mission-summary__title"
         >
-          {mission?.orderTitle || t.missionBeingAssigned}
+          {mission?.missionCode || t.missionBeingAssigned}
         </h2>
         <dl className="connect-mission-summary__details">
           <div>

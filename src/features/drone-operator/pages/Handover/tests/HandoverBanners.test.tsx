@@ -25,7 +25,7 @@ describe('ConfirmedBanner', () => {
     render(<ConfirmedBanner />)
     expect(
       screen.getByText(
-        'Bạn đã xác nhận bàn giao quyền điều khiển · control_handover.status = CONFIRMED',
+        'Bạn đã xác nhận bàn giao quyền điều khiển',
       ),
     ).toBeTruthy()
     expect(screen.queryByText('Tiếp tục tới buồng lái')).toBeNull()

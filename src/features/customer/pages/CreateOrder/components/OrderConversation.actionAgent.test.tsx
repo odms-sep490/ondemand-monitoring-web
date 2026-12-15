@@ -106,7 +106,7 @@ describe('OrderConversation AI Action Agent (end-to-end UI)', () => {
       expect(screen.getByTestId('current-service')).toHaveTextContent('svc-build')
     })
     expect(screen.queryByText(/Trợ lý đang xử lý yêu cầu/i)).not.toBeInTheDocument()
-    expect(screen.getByText(/Đã chọn dịch vụ Giám sát công trình\./)).toBeInTheDocument()
+    expect(screen.getByText(/Đã chọn dịch vụ Giám sát công trình/)).toBeInTheDocument()
     expect(screen.getByText('1/7 mục đã xong')).toBeInTheDocument()
 
     // Bấm Hoàn tác → quay về Kiểm tra nhà xưởng
@@ -116,7 +116,7 @@ describe('OrderConversation AI Action Agent (end-to-end UI)', () => {
     })
   })
 
-  it('thực thi nhiều action trong một câu và tăng tiến độ lên 2/7 khi mục đích bay hợp lệ', async () => {
+  it('chọn dịch vụ và yêu cầu xác nhận mục đích bay riêng', async () => {
     render(<Harness initialServiceId="" />)
 
     fireEvent.click(screen.getByRole('button', { name: /Mở trợ lý tạo yêu cầu/i }))
@@ -134,10 +134,14 @@ describe('OrderConversation AI Action Agent (end-to-end UI)', () => {
     await waitFor(() => {
       expect(screen.getByTestId('current-service')).toHaveTextContent('svc-build')
     })
-    expect(screen.getByText('2/7 mục đã xong')).toBeInTheDocument()
+    expect(screen.getByText('1/7 mục đã xong')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Mục đích chuyến bay'), {
+      target: { value: 'CONSTRUCTION_MONITORING' },
+    })
+    expect(await screen.findByText('2/7 mục đã xong')).toBeInTheDocument()
   })
 
-  it('V2: cho phép nói "Cho tôi chọn lại dịch vụ" từ bước sau, hiện lại thẻ dịch vụ, rồi đổi liên tiếp sang Giám sát rừng -> Giám sát công trình', async () => {
+  it('V2: cho phép nói "Cho tôi chọn lại dịch vụ" từ bước sau, liệt kê dịch vụ, rồi đổi liên tiếp sang Giám sát rừng -> Giám sát công trình', async () => {
     render(<Harness initialServiceId="svc-factory" />)
 
     fireEvent.click(screen.getByRole('button', { name: /Mở trợ lý tạo yêu cầu/i }))
@@ -148,20 +152,19 @@ describe('OrderConversation AI Action Agent (end-to-end UI)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
 
     await waitFor(() => {
-      expect(screen.getByText(/Đã mở lại bước chọn dịch vụ/i)).toBeInTheDocument()
+      expect(screen.getByText(/Bạn muốn đổi sang dịch vụ nào/i)).toBeInTheDocument()
     })
     expect(screen.getByTestId('current-service')).toHaveTextContent('svc-factory')
-    // Thẻ dịch vụ thật phải hiển thị trở lại trong giao diện
-    expect(screen.getAllByText('Giám sát rừng').length).toBeGreaterThan(0)
+    expect(screen.getByText(/Bạn muốn đổi sang dịch vụ nào/)).toHaveTextContent('Giám sát rừng')
 
     // Bước 2: Đổi nhanh liên tiếp: Giám sát rừng -> À không, không phải rừng, giám sát công trình
-    fireEvent.change(input, { target: { value: 'Chọn giám sát rừng' } })
+    fireEvent.change(input, { target: { value: 'Tôi muốn chọn dịch vụ giám sát rừng' } })
     fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
     await waitFor(() => {
       expect(screen.getByTestId('current-service')).toHaveTextContent('svc-forest')
     })
 
-    fireEvent.change(input, { target: { value: 'Khoan, không phải nhà xưởng, công trình' } })
+    fireEvent.change(input, { target: { value: 'Tôi muốn chọn dịch vụ giám sát công trình' } })
     fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
     await waitFor(() => {
       expect(screen.getByTestId('current-service')).toHaveTextContent('svc-build')

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createDefaultForm } from '../../../lib/createOrder/draftStorage'
@@ -11,7 +11,6 @@ describe('RequestSummaryCard', () => {
       <RequestSummaryCard
         form={{
           ...createDefaultForm(),
-          title: 'v',
           address: 'Cần Đước, Tây Ninh',
           serviceId: 'service-1',
         }}
@@ -31,9 +30,6 @@ describe('RequestSummaryCard', () => {
       />,
     )
 
-    const title = screen.getByText('Tiêu đề yêu cầu').parentElement
-    expect(title).not.toBeNull()
-    expect(within(title as HTMLElement).getByText('v')).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Sửa: Dịch vụ' }),
     ).toBeInTheDocument()
@@ -45,7 +41,7 @@ describe('RequestSummaryCard', () => {
     ).not.toBeInTheDocument()
 
     const labels = screen.getAllByRole('term').map((node) => node.textContent)
-    expect(labels.indexOf('Khu vực')).toBeLessThan(labels.indexOf('Thời gian'))
+    expect(labels.indexOf('Khu vực')).toBeLessThan(labels.indexOf('Ngày bay mong muốn'))
   })
 
   it('keeps delivery choices out of the read-only review summary', () => {
@@ -55,9 +51,7 @@ describe('RequestSummaryCard', () => {
         form={{
           ...createDefaultForm(),
           address: 'Cần Đước, Tây Ninh',
-          resultFormats: ['PHOTO', 'PDF_REPORT'],
-          deliveryMethods: ['DOWNLOAD'],
-          dataRetentionDays: 90,
+          dataRetentionDays: 30,
         }}
         service={{
           id: 'service-1',
@@ -89,5 +83,21 @@ describe('RequestSummaryCard', () => {
     expect(
       screen.queryByRole('button', { name: 'Sửa: Bàn giao' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('shows dates and time as separate labelled values in the review', () => {
+    render(
+      <RequestSummaryCard
+        variant="review"
+        form={{
+          ...createDefaultForm(),
+          preferredDateFrom: '2026-12-15',
+          preferredDateTo: '2026-12-18',
+          preferredTimeId: 'CUSTOM:11:10-19:10',
+        }}
+        time={{ id: 'CUSTOM:11:10-19:10', name: '11:10–19:10', startTime: '11:10', endTime: '19:10' }}
+      />,
+    )
+    expect(screen.getByLabelText(/Ngày bay mong muốn: 15\/12\/2026 → 18\/12\/2026\. Khung giờ: 11:10–19:10/)).toBeInTheDocument()
   })
 })

@@ -161,7 +161,12 @@ test('customer order detail stays usable without horizontal overflow at the supp
 
   for (const tabName of ['Thông tin đơn', 'Báo giá & thanh toán']) {
     await page.getByRole('tab', { name: tabName }).click()
-    await expect(page.getByRole('tabpanel', { name: tabName })).toBeVisible()
+    await expect(page.getByRole('tab', { name: tabName })).toHaveAttribute('aria-selected', 'true')
+    if (tabName === 'Báo giá & thanh toán') {
+      await expect(page.getByRole('heading', { name: 'Báo giá và thanh toán' })).toBeVisible()
+    } else {
+      await expect(page.getByRole('tabpanel', { name: tabName })).toBeVisible()
+    }
     for (const width of widths) {
       await page.setViewportSize({ width, height: 844 })
       await assertNoHorizontalOverflow(page, width, tabName)
@@ -183,7 +188,7 @@ test('customer order detail stays usable without horizontal overflow at the supp
     path: 'test-results/customer-order-detail-results-390.png',
   })
 
-  await page.getByRole('button', { name: /Xem tiến trình bàn giao/ }).click()
   await expect(resultsTab).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('#customer-delivery-panel')).toBeFocused()
+  await expect(page.getByRole('list', { name: 'Tiến trình bàn giao' })).toBeVisible()
+  await assertNoHorizontalOverflow(page, 390, 'results')
 })

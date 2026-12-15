@@ -8,7 +8,6 @@ import type {
 import { useI18n } from '../../../../shared/i18n'
 import { flightPermitCardMessages } from './FlightPermitCard.messages'
 import { OrderIcon } from './OrderIcon'
-import { StaffLicenseSummary } from '../../../staff/components/StaffLicenseSummary'
 import {
   assignmentTone,
   groupStaffAssignments,
@@ -226,23 +225,6 @@ export function FlightPermitResources({
                       {phone ? <Fact label={t.phone} value={<a href={`tel:${phone}`}>{phone}</a>} /> : null}
                       {person.staffEmail ? <Fact label={t.email} value={<a href={`mailto:${person.staffEmail}`}>{person.staffEmail}</a>} /> : null}
                     </dl>
-                    <details className="odm-flight-resources__disclosure odm-flight-resources__license-disclosure">
-                      <summary>
-                        <strong>{t.licensesTitle}</strong>
-                        <span className="odm-flight-resources__toggle-label">
-                          <span className="when-closed">{t.openLicenses}</span>
-                          <span className="when-open">{t.closeLicenses}</span>
-                        </span>
-                        <span className="odm-disclosure-chevron" aria-hidden="true" />
-                      </summary>
-                      <div className="odm-flight-resources__disclosure-content">
-                        <StaffLicenseSummary
-                          userId={person.staffId}
-                          assignedRole={roles.includes('PILOT') ? 'PILOT' : roles.includes('MAINTAINER') ? 'MAINTAINER' : undefined}
-                          canVerify
-                        />
-                      </div>
-                    </details>
                   </article>
                 )
               })}

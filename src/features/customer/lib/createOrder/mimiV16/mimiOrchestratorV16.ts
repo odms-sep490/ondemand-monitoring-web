@@ -83,7 +83,7 @@ const NEXT_FIELD_QUESTIONS: Record<string, string> = {
   siteContactName: 'Bạn cho mình biết tên người liên hệ tại hiện trường nhé.',
   siteContactPhone: 'Bạn cho mình số điện thoại liên hệ tại hiện trường nhé.',
   monitoringRelationship: 'Vai trò của bạn đối với khu vực giám sát là gì (Chủ sở hữu, Nhà thầu, Người được ủy quyền...)?',
-  preferredDateFrom: 'Bạn dự kiến bay vào ngày nào (cần đặt trước tối thiểu 7 ngày)?',
+  preferredDateFrom: 'Bạn dự kiến bay vào ngày nào (theo thời gian đặt trước hiện hành)?',
   preferredTimeId: 'Bạn muốn chọn khung giờ bay nào (buổi sáng hay buổi chiều)?',
   reviewConfirm: 'Thông tin đã đầy đủ rồi. Bạn xem lại và xác nhận để mình gửi yêu cầu nhé?',
 }
@@ -198,7 +198,22 @@ export function runMimiV16Turn(
     return res
   }
 
-  switch (detection.intent) {
+  // Defer Step-1 service consultation & recommendation confirmation to V15 Proactive Advisor
+  // when no service has been selected yet so multi-turn recommendation memory works seamlessly.
+  const normV16 = detection.accentFreeTranscript
+  const isUnselectedStep1Consultation =
+    currentStep === 1 &&
+    !currentForm.serviceId &&
+    (/\b(tu van|goi y|nen chon|phu hop|goi nao|dich vu nao|chua biet chon|so sanh|khac nhau|re nhat|mac nhat|dat nhat|gioi thieu cac goi|co may goi|co nhung dich vu nao)\b/.test(
+      normV16,
+    ) ||
+      /^(u|uh|uk|ok|duoc|dong y|chot|chon di|chon luon|chon goi do|chon goi nay|lay goi do|lay goi nay|chon giup minh|chon cai do|chon cai nay)\b/.test(
+        normV16,
+      ))
+
+  if (isUnselectedStep1Consultation) {
+    handled = false
+  } else switch (detection.intent) {
     case 'CONTEXT_STATEMENT': {
       // Never mutate! Read real form state and inspect what is filled vs missing.
       runTool('get_form_state')
@@ -439,7 +454,7 @@ export function runMimiV16Turn(
         })
         reply = named
           ? `${named.name}${named.description ? `: ${named.description}` : ' là một dịch vụ giám sát drone trong danh mục'}. Bạn muốn chọn dịch vụ này không?`
-          : `Hệ thống hỗ trợ ${envInput.services.length} dịch vụ giám sát drone (${envInput.services.map((s) => s.name).join(', ')}) và 7 mục đích chuyến bay theo quy định, đặt lịch trước tối thiểu 7 ngày. Bạn cần MiMi tư vấn thêm mục nào?`
+          : `Hệ thống hỗ trợ ${envInput.services.length} dịch vụ giám sát drone (${envInput.services.map((s) => s.name).join(', ')}) và 7 mục đích chuyến bay theo quy định. Bạn cần MiMi tư vấn thêm mục nào?`
       }
       break
     }

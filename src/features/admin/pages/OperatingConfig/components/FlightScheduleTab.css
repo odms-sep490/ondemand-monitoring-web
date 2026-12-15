@@ -1,0 +1,19 @@
+.oc-flight-schedule {
+  max-width: 760px;
+  margin-top: 24px;
+  padding: 28px;
+  border: 1px solid var(--ui-border, #dce4ef);
+  border-radius: 16px;
+  background: var(--ui-surface, #fff);
+}
+
+.oc-flight-schedule h2 { margin: 0 0 8px; font-size: 20px; }
+.oc-flight-schedule p { margin: 0 0 22px; color: var(--ui-text-2, #475569); }
+.oc-flight-schedule label { display: block; margin-bottom: 9px; font-weight: 700; }
+.oc-flight-schedule__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.oc-flight-schedule input { width: 180px; min-height: 44px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font: inherit; }
+.oc-flight-schedule button { min-height: 44px; padding: 8px 20px; border: 0; border-radius: 9px; background: #1664ed; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+.oc-flight-schedule button:disabled { opacity: .55; cursor: not-allowed; }
+.oc-flight-schedule small { display: block; margin-top: 8px; color: var(--ui-text-3, #64748b); }
+.oc-flight-schedule .oc-flight-schedule__success { margin-top: 18px; color: #047857; }
+.oc-flight-schedule .oc-flight-schedule__error { margin-top: 18px; color: #b91c1c; }

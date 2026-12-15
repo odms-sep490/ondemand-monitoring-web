@@ -234,7 +234,7 @@ export function CreateTicketModal({
                     : []),
                   ...userOrders.map((ord) => ({
                     value: ord.id,
-                    label: `#${ord.orderCode || (isLongId(ord.id) ? `ORD-${ord.id.slice(0, 6).toUpperCase()}` : ord.id)} - ${ord.title} (${getOrderStatusMeta(ord.status, lang).label})`,
+                    label: `#${ord.orderCode || (isLongId(ord.id) ? `ORD-${ord.id.slice(0, 6).toUpperCase()}` : ord.id)} (${getOrderStatusMeta(ord.status, lang).label})`,
                   })),
                 ]}
               />

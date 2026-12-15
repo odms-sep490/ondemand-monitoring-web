@@ -1,3 +1,4 @@
+import type { OrderPolicyReceipt } from '../../api/orderPolicyApi'
 import type { OrderStatus } from '../../../../shared/types/domain'
 import type { ChecklistSnapshot } from '../checklist/types'
 
@@ -6,16 +7,15 @@ export type OrderRow = {
   id: string
   /** Short display code derived from the (uuid) id. */
   code: string
-  title: string
   address: string | null
   dateFrom: string | null
   dateTo: string | null
   timeId: string | null
   timeName: string | null
+  timeStart?: string | null
+  timeEnd?: string | null
   serviceId: string | null
   serviceName: string | null
-  recurrenceType?: 'NONE' | 'WEEKLY' | 'MONTHLY' | null
-  recurrenceOccurrences?: number | null
   status: OrderStatus
   radiusM: number | null
   createdAt: string | null
@@ -79,21 +79,15 @@ export type OrderDetailView = OrderRow & {
   description: string | null
   flightPurpose: string | null
   altitudeM: number | null
-  estimatedLengthM: number | null
   siteContactName: string | null
   siteContactPhone: string | null
   accessNotes: string | null
-  monitoringRelationship:
-    | 'OWNER'
-    | 'AUTHORIZED_PERSON'
-    | 'CONTRACTOR'
-    | 'MANAGER_OR_SUPERVISOR'
-    | 'OTHER'
-    | null
+  monitoringRelationship: import('../createOrder/types').MonitoringRelationship | null
   monitoringAuthorizationConfirmed: boolean
   monitoringAuthorizationDocuments: Array<{
     id: string
     documentName: string
+    otherDocumentType?: string
     fileName: string
     notes?: string
   }>
@@ -103,24 +97,22 @@ export type OrderDetailView = OrderRow & {
   permitDocuments: Array<{ id: string; fileName: string }>
   permitRequired: boolean | null
   permitZoneName: string | null
-  recurrenceType: string | null
-  recurrenceOccurrences: number | null
-  weatherFallback: string | null
-  resultDeadline: string | null
-  resultFormats: string[]
-  deliveryMethods: string[]
   dataRetentionDays: number | null
+  policyAcceptance?: OrderPolicyReceipt | null
   termsAcceptedAt: string | null
   executionPlanRevision: number | null
   executionPlanStatus: string | null
   latitude: number | null
   longitude: number | null
   rejectReason: string | null
+  cancellationNote?: string | null
   requestedUpdateScope: 'LOCATION' | 'ADDITIONAL_INFORMATION' | 'CHECKLIST' | null
   reviewByName: string | null
   reviewAt: string | null
   updatedAt: string | null
   deliverables: DeliverableView[]
+  attachmentNames?: string[]
+  areaFileNames?: string[]
   timeline: OrderTimelineEvent[]
 }
 

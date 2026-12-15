@@ -241,10 +241,7 @@ input[type='checkbox'] {
   height: 100%;
   overflow: hidden;
   display: grid;
-  grid-template-columns:
-    minmax(0, 1.45fr)
-    minmax(360px, 0.74fr)
-    minmax(280px, 0.62fr);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 24%);
   grid-template-rows: minmax(0, 1fr) auto;
   align-items: stretch;
   gap: 12px;
@@ -266,41 +263,9 @@ input[type='checkbox'] {
   grid-template-rows: minmax(0, 1fr);
 }
 
-.mission-control-lidar {
-  min-width: 0;
-  min-height: 0;
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  gap: 8px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding-right: 2px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(96, 165, 250, 0.45) transparent;
-}
-
-.mission-control-lidar > * {
-  flex-shrink: 0;
-}
-
-.mission-control-lidar::-webkit-scrollbar {
-  width: 5px;
-}
-
-.mission-control-lidar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.mission-control-lidar::-webkit-scrollbar-thumb {
-  background: rgba(96, 165, 250, 0.42);
-  border-radius: 999px;
-}
-
 .mission-control-controls {
-  grid-column: 1 / 3;
+  grid-column: 1;
+  grid-row: 2;
   min-width: 0;
   overflow: visible;
 }
@@ -322,7 +287,7 @@ input[type='checkbox'] {
 }
 
 .mission-control-side {
-  grid-column: 3;
+  grid-column: 2;
   grid-row: 1 / 3;
   min-width: 0;
   min-height: 0;
@@ -369,42 +334,6 @@ input[type='checkbox'] {
   min-height: 190px;
 }
 
-@media (max-width: 1199px) {
-  .mission-control-workspace {
-    grid-template-columns: minmax(0, 1fr) minmax(340px, 0.72fr);
-    grid-template-rows: minmax(0, 1fr) auto auto;
-    gap: 10px;
-    padding: 10px;
-  }
-
-  .mission-control-primary {
-    grid-template-rows: minmax(320px, 1fr);
-  }
-
-  .mission-control-lidar {
-    grid-column: 2;
-    grid-row: 1;
-    max-height: 100%;
-  }
-
-  .mission-control-controls {
-    grid-column: 1 / 3;
-    grid-row: 2;
-  }
-
-  .mission-control-side {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    min-height: 0;
-    max-height: 300px;
-  }
-
-  .mission-control-map {
-    height: clamp(170px, 24vh, 250px);
-    min-height: 170px;
-  }
-}
-
 @media (max-width: 900px) {
   .mission-control-workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -413,13 +342,6 @@ input[type='checkbox'] {
 
   .mission-control-primary {
     grid-template-rows: minmax(220px, 52vw) auto;
-  }
-
-  .mission-control-lidar {
-    grid-column: auto;
-    grid-row: auto;
-    overflow: visible;
-    max-height: none;
   }
 
   .mission-control-controls {

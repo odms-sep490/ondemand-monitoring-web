@@ -1,8 +1,7 @@
+import { timeWindowLabel } from '../../../customer/lib/createOrder/customPreferredTime'
 import { getLanguage } from '../../../../shared/i18n'
-import { liveDispatchHelpersMessages } from './liveDispatchHelpers.messages'
 import { liveDispatchPageMessages } from './LiveDispatchPage.messages'
 import type { AvailableOperator } from '../../../staff/api/operatorApi'
-import { localizeTimeslot } from '../../lib/viLabels'
 
 const localeNow = () => (getLanguage() === 'en' ? 'en-US' : 'vi-VN')
 
@@ -26,14 +25,6 @@ export function fmtDateTime(value?: string | null) {
   })
 }
 
-export function preferredTimeLabel(value?: string | null) {
-  const normalized = value?.trim()
-  const key = normalized?.toUpperCase()
-  if (!key) return ''
-  const labels = liveDispatchHelpersMessages[getLanguage()].preferredTimes
-  return labels[key] ?? labels[key.replace(/\s+/g, '_')] ?? localizeTimeslot(normalized)
-}
-
 export function missionStatusLabel(
   status: string,
   labels: (typeof liveDispatchPageMessages)['vi']['missionStatuses'],
@@ -44,12 +35,13 @@ export function missionStatusLabel(
 export function requestedWindow(current: {
   orderPreferredDateFrom?: string | null
   orderPreferredDateTo?: string | null
-  orderPreferredTimeName?: string | null
+  orderPreferredTimeStart?: string | null
+  orderPreferredTimeEnd?: string | null
 }) {
   const from = fmtDate(current.orderPreferredDateFrom)
   const to = fmtDate(current.orderPreferredDateTo)
   const dateText = from === to ? from : `${from} → ${to}`
-  const timeLabel = preferredTimeLabel(current.orderPreferredTimeName)
+  const timeLabel = timeWindowLabel(current.orderPreferredTimeStart, current.orderPreferredTimeEnd)
   return timeLabel ? `${dateText} · ${timeLabel}` : dateText
 }
 

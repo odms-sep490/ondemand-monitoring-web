@@ -49,7 +49,7 @@ describe('MediaPage', () => {
       ).toBeGreaterThan(0),
     )
     fireEvent.click(screen.getAllByRole('button', { name: /^Xem / })[0])
-    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument())
   })
 
   it('shows a mission without files, and the empty state when the order has no mission', async () => {

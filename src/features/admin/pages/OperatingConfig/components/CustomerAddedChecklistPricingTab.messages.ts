@@ -1,0 +1,118 @@
+import { defineMessages } from '../../../../../shared/i18n'
+
+export const customerAddedChecklistPricingMessages = defineMessages({
+  vi: {
+    title: 'Định giá yêu cầu ngoài gói',
+    description:
+      'Cấu hình giá tham chiếu cho yêu cầu khách tự nhập ngoài danh mục. Giá mới áp dụng cho đơn tạo sau khi lưu; đơn đã tạo giữ mức giá đã được áp dụng.',
+    baseSection: 'Phần việc và diện tích',
+    basePrice: 'Giá nền cho mỗi yêu cầu (VNĐ)',
+    includedArea: 'Diện tích đã bao gồm (ha)',
+    extraAreaRate: 'Giá mỗi ha vượt mức (VNĐ/ha)',
+    mediaSection: 'Ảnh và video',
+    includedImages: 'Ảnh đã bao gồm',
+    includedVideos: 'Video đã bao gồm',
+    imageTiers: 'Giá ảnh vượt mức',
+    videoTiers: 'Giá video vượt mức',
+    fromQuantity: 'Từ số thứ',
+    throughQuantity: 'Đến số thứ',
+    unlimited: 'Để trống nếu không giới hạn',
+    blockSize: 'Số lượng mỗi khối',
+    pricePerBlock: 'Giá mỗi khối (VNĐ)',
+    addTier: 'Thêm mức giá',
+    removeTier: 'Xóa mức giá',
+    tierRange: (from: number, through: number | null) =>
+      through == null ? 'Từ ' + from + ' trở lên' : 'Mức ' + from + '–' + through,
+    tierHint:
+      'Các mức phải liền nhau, bắt đầu từ 1 và mức cuối cùng để trống giới hạn trên. Khối chưa đủ sẽ làm tròn lên.',
+    previewSection: 'Xem thử cách tính',
+    previewRadius: 'Bán kính giám sát (m)',
+    previewAreaSummary: (estimatedArea: string, billingArea: string) =>
+      'Ước tính như Manager: ' + estimatedArea + ' ha · Polygon dùng tính giá: ' + billingArea + ' ha',
+    invalidPreviewRadius: 'Nhập bán kính từ 1 đến 17.841 m.',
+    previewImages: 'Số ảnh yêu cầu',
+    previewVideos: 'Số video yêu cầu',
+    previewTotal: 'Giá tham chiếu / 1 lần thực hiện',
+    previewBreakdown: (area: string, images: string, videos: string) =>
+      'Diện tích tính giá ' + area + ' · ảnh ' + images + ' · video ' + videos,
+    previewHint:
+      'Nhập bán kính của vùng tròn để xem thử. Diện tích ước tính giống Manager (πr², làm tròn 0,1 ha); giá dùng diện tích vùng tròn dựng thành polygon 64 đỉnh, làm tròn 0,001 ha. Đơn dùng polygon vẽ tay cần diện tích polygon thực tế để đối chiếu chính xác. Giá tính cho một lần thực hiện, chưa gồm độ khó hoặc điều chỉnh riêng của Manager; đơn lặp tính theo số lần thực hiện.',
+    savingNote:
+      'Giá mới áp dụng cho đơn tạo sau khi lưu. Đơn đã được báo giá giữ mức giá hiện tại.',
+    unsaved: 'Có thay đổi chưa lưu',
+    save: 'Lưu và áp dụng phiên bản mới',
+    saved: 'Đã lưu cấu hình. Giá mới sẽ dùng cho đơn hàng mới.',
+    loading: 'Đang tải cấu hình giá…',
+    loadError: 'Không tải được cấu hình giá yêu cầu ngoài gói.',
+    retry: 'Tải lại',
+    saveError: 'Không lưu được cấu hình. Vui lòng thử lại.',
+    stale: 'Policy đã đổi ở phiên khác. Cấu hình mới nhất đã được tải lại.',
+    invalidBase: 'Giá nền phải là số nguyên không âm.',
+    invalidArea: 'Diện tích bao gồm phải là số nguyên từ 0 đến 100.000 ha.',
+    invalidAreaRate: 'Giá mỗi ha phải là số nguyên không âm.',
+    invalidAllowance: 'Số lượng bao gồm phải là số nguyên từ 0 đến 500.',
+    invalidTiers: (media: string) =>
+      'Các mức giá ' + media + ' phải liên tục từ 1 và mức cuối cùng không giới hạn.',
+    minQuantity: 'Bắt đầu',
+    maxQuantity: 'Kết thúc (để trống = không giới hạn)',
+    image: 'ảnh',
+    video: 'video',
+  },
+  en: {
+    title: 'Additional request pricing',
+    description:
+      'Set reference prices for customer-entered work outside the catalog. New prices apply to orders created after saving; existing orders keep their applied prices.',
+    baseSection: 'Work and area',
+    basePrice: 'Base price per request (VND)',
+    includedArea: 'Included area (ha)',
+    extraAreaRate: 'Price per extra hectare (VND/ha)',
+    mediaSection: 'Images and video',
+    includedImages: 'Included images',
+    includedVideos: 'Included videos',
+    imageTiers: 'Extra image rates',
+    videoTiers: 'Extra video rates',
+    fromQuantity: 'Starting at',
+    throughQuantity: 'Through',
+    unlimited: 'Leave blank for no upper limit',
+    blockSize: 'Quantity per block',
+    pricePerBlock: 'Price per block (VND)',
+    addTier: 'Add rate tier',
+    removeTier: 'Remove tier',
+    tierRange: (from: number, through: number | null) =>
+      through == null ? 'From ' + from + ' onward' : 'Tier ' + from + '–' + through,
+    tierHint:
+      'Ranges must be contiguous, start at 1, and end with an open-ended tier. Partial blocks round up.',
+    previewSection: 'Pricing preview',
+    previewRadius: 'Monitoring radius (m)',
+    previewAreaSummary: (estimatedArea: string, billingArea: string) =>
+      'Manager estimate: ' + estimatedArea + ' ha · Polygon area used for pricing: ' + billingArea + ' ha',
+    invalidPreviewRadius: 'Enter a radius from 1 to 17,841 m.',
+    previewImages: 'Requested images',
+    previewVideos: 'Requested videos',
+    previewTotal: 'Reference price / occurrence',
+    previewBreakdown: (area: string, images: string, videos: string) =>
+      'Billable area ' + area + ' · images ' + images + ' · video ' + videos,
+    previewHint:
+      'Enter the radius of a circular area to preview its price. The displayed area follows Manager (πr² rounded to 0.1 ha); pricing uses the generated 64-point polygon area rounded to 0.001 ha. Manually drawn polygons need their actual polygon area for an exact comparison. Price is per occurrence and excludes difficulty or Manager adjustments; recurring orders scale by occurrence count.',
+    savingNote:
+      'New prices apply to orders created after saving. Orders already quoted keep their current price.',
+    unsaved: 'Unsaved changes',
+    save: 'Save and apply new version',
+    saved: 'Settings saved. New prices will be used for new orders.',
+    loading: 'Loading pricing settings…',
+    loadError: 'Could not load additional request pricing settings.',
+    retry: 'Reload',
+    saveError: 'Could not save these settings. Please try again.',
+    stale: 'The policy changed in another session. The latest settings were reloaded.',
+    invalidBase: 'Base price must be a non-negative whole VND amount.',
+    invalidArea: 'Included area must be a whole number from 0 to 100,000 ha.',
+    invalidAreaRate: 'Extra area price must be a non-negative whole VND amount.',
+    invalidAllowance: 'Included quantities must be whole numbers from 0 to 500.',
+    invalidTiers: (media: string) =>
+      media + ' tiers must be contiguous from 1 and the final tier must be open ended.',
+    minQuantity: 'Starting at',
+    maxQuantity: 'Through (blank = unlimited)',
+    image: 'images',
+    video: 'videos',
+  },
+})

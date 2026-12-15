@@ -26,7 +26,7 @@ export function SatelliteFlightMap({ missionId, target, drone }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const droneMarker = useRef<L.Marker | null>(null)
-  const targetMarker = useRef<L.CircleMarker | null>(null)
+  const targetMarker = useRef<L.Marker | null>(null)
   const track = useRef<L.Polyline | null>(null)
   const targetLine = useRef<L.Polyline | null>(null)
   const zones = useRef<RestrictedGpsZone[]>([])
@@ -98,15 +98,13 @@ export function SatelliteFlightMap({ missionId, target, drone }: Props) {
     const point: L.LatLngExpression = [target.latitude, target.longitude]
     if (targetMarker.current) targetMarker.current.setLatLng(point)
     else {
-      targetMarker.current = L.circleMarker(point, {
-        radius: 9,
-        color: '#fff',
-        weight: 2,
-        fillColor: '#ef4444',
-        fillOpacity: 1,
-      })
+      targetMarker.current = L.marker(point)
         .addTo(map.current)
-        .bindTooltip('Mission target')
+        .bindTooltip('Điểm giám sát', {
+          permanent: true,
+          direction: 'right',
+          offset: [10, -24],
+        })
     }
     if (!centeredOnDrone.current) map.current.setView(point, 16)
   }, [target?.latitude, target?.longitude])

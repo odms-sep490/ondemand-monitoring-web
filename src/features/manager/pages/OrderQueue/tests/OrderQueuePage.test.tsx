@@ -18,7 +18,6 @@ const rows: OrderCreateResponse[] = [
     orderCode: 'ORD-2609-0157',
     customerId: 'cust-le-quoc-bao',
     customerName: 'Lê Quốc Bảo',
-    title: 'Tuần tra bãi container ngoài giờ',
     serviceId: 'svc-tuan-tra-an-ninh-khu-vuc',
     serviceName: 'Tuần tra an ninh khu vực',
     description: 'Tuần tra an ninh khu vực cảng Cát Lái',
@@ -28,8 +27,8 @@ const rows: OrderCreateResponse[] = [
     coverageArea: null,
     preferredDateFrom: '2026-09-25T13:00:00+07:00',
     preferredDateTo: '2026-09-25T17:00:00+07:00',
-    preferredTimeId: 'time-afternoon',
-    preferredTimeName: 'Chiều',
+    preferredTimeStart: '13:00:00',
+    preferredTimeEnd: '17:00:00',
     orderStatus: 'PENDING',
     rejectReason: null,
     reviewById: null,
@@ -44,7 +43,6 @@ const rows: OrderCreateResponse[] = [
     orderCode: 'ORD-2609-0160',
     customerId: 'cust-vo-thanh-tung',
     customerName: 'Võ Thanh Tùng',
-    title: 'Tuần tra an ninh khu vực',
     serviceId: 'svc-tuan-tra-an-ninh-khu-vuc',
     serviceName: 'Tuần tra an ninh khu vực',
     description: 'Tuần tra an ninh khu vực',
@@ -54,8 +52,8 @@ const rows: OrderCreateResponse[] = [
     coverageArea: null,
     preferredDateFrom: '2026-09-24T07:00:00+07:00',
     preferredDateTo: '2026-09-24T11:00:00+07:00',
-    preferredTimeId: 'time-morning',
-    preferredTimeName: 'Sáng',
+    preferredTimeStart: '07:00:00',
+    preferredTimeEnd: '11:00:00',
     orderStatus: 'PENDING',
     rejectReason: null,
     reviewById: null,
@@ -198,9 +196,10 @@ describe('QueuePage', () => {
     await waitFor(() => screen.getByText('ORD-A'))
     expect(screen.getByText('ORD-DONE')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Đang thực hiện' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Đã duyệt' }))
     expect(screen.getByText('ORD-RUN')).toBeInTheDocument()
-    expect(screen.queryByText('ORD-A')).toBeNull()
+    expect(screen.getByText('ORD-A')).toBeInTheDocument()
+    expect(screen.queryByText('ORD-DONE')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Hoàn tất' }))
     expect(screen.queryByText('ORD-RUN')).toBeNull()
     expect(screen.getByText('ORD-DONE')).toBeInTheDocument()
@@ -208,5 +207,19 @@ describe('QueuePage', () => {
       'href',
       '#portal/manager/orders/o-done/results',
     )
+  })
+
+  it('refreshes the all-orders list and completed count together', async () => {
+    vi.spyOn(ordersApi, 'getQueue').mockResolvedValue([])
+    vi.mocked(ordersApi.getManaged)
+      .mockResolvedValueOnce([{ ...rows[0], orderCode: 'ORD-REFRESH', orderStatus: 'UNDER_REVIEW' }])
+      .mockResolvedValue([{ ...rows[0], orderCode: 'ORD-REFRESH', orderStatus: 'COMPLETED' }])
+    render(<OrderQueuePage />)
+    fireEvent.click(await screen.findByRole('button', { name: /Tất cả đơn/ }))
+    await screen.findByText('ORD-REFRESH')
+    expect(screen.getByRole('button', { name: /Đã hoàn thành/ })).toHaveTextContent('0')
+    fireEvent.click(screen.getByRole('button', { name: 'Làm mới' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /Đã hoàn thành/ })).toHaveTextContent('1'))
+    await screen.findByText('ORD-REFRESH')
   })
 })

@@ -1,14 +1,22 @@
+import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import InFlightControl from '../../src/features/drone-operator/pages/Flight/components/InFlightControl'
-import type { Drone, Mission } from '../../src/features/drone-operator/types/omss'
+import { SatelliteFlightMap } from '../../src/features/drone-operator/pages/Flight/components/SatelliteFlightMap'
+import { useControlStatus } from '../../src/features/drone-operator/pages/Flight/useControlStatus'
+import { useFlightTelemetry } from '../../src/features/drone-operator/pages/Flight/useFlightTelemetry'
+import type { ControlStatus } from '../../src/features/drone-operator/pages/Flight/inFlightTypes'
+import '../../src/features/drone-operator/pages/Flight/components/SatelliteFlightMap.css'
 
-const mission = {
-  id: 'MS-1', orderRef: 'O', title: 'M', state: 'IN_FLIGHT', priority: 'NORMAL', droneId: 'DRN-1',
-  operatorId: 'OP', customer: 'C', location: 'L', lat: 10.83, lng: 106.70,
-  scheduledAt: new Date().toISOString(), estimatedMinutes: 20, distanceKm: 2, flightPlanId: 'P', maxAltitudeM: 60, notes: '',
-} as Mission
-const drone = { id: 'DRN-1', name: 'DRN-1', model: 'X500', serialNumber: 'S', state: 'ACTIVE_MISSION', battery: 90, gpsCount: 10, storageMB: 1 } as Drone
-localStorage.setItem(`omss.droneOperator.preflightReady.${mission.id}.${drone.id}`, 'true')
-createRoot(document.getElementById('root')!).render(
-  <InFlightControl mission={mission} drone={drone} onRTB={() => {}} onEmergency={() => {}} autoStartPlan={false} onAutoStartPlanConsumed={() => {}} />,
-)
+function FlightTelemetryHarness() {
+  const [controlStatus, setControlStatus] = useState<ControlStatus | null>(null)
+  const [, setIsOnline] = useState(false)
+  const [, setStreamRevision] = useState(0)
+  useControlStatus({ setControlStatus, setIsOnline, setStreamRevision })
+  const { cameraTelemetry } = useFlightTelemetry({ controlStatus })
+  return <main className="satellite-flight-screen">
+    <SatelliteFlightMap missionId="MS-1" target={{ latitude: 10.83, longitude: 106.70 }}
+      drone={controlStatus?.positionGps ?? null} />
+    <output data-testid="camera-latitude">{cameraTelemetry?.latitude}</output>
+  </main>
+}
+
+createRoot(document.getElementById('root')!).render(<FlightTelemetryHarness />)

@@ -39,6 +39,7 @@ export function ReviewLayout({
     hasAttachments &&
     !showCustomerInSidebar &&
     reviewStep !== 2 &&
+    reviewStep !== 4 &&
     !showSiteVerificationInConditions
   const showExtraInMain = showCustomerInMain || showAttachmentsInMain
   const sidebar = (

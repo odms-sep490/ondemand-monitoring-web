@@ -51,7 +51,7 @@ describe('CustomerCreateRequestPage', () => {
     expect(
       await screen.findByText('Xác nhận lại vị trí để đồng bộ địa chỉ, tọa độ và điểm trên bản đồ.'),
     ).toBeInTheDocument()
-    expect(screen.getByText('Nhập tiêu đề yêu cầu.')).toBeInTheDocument()
+    expect(screen.queryByText('Nhập tiêu đề yêu cầu.')).not.toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

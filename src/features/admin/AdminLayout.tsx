@@ -36,7 +36,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'auditLog', icon: 'file-text', route: { screen: 'auditLog' } },
   { key: 'refunds', icon: 'file-text', route: { screen: 'refunds' } },
   { key: 'resourceLifecycle', icon: 'shield', route: { screen: 'resourceLifecycle' } },
-  { key: 'aiOps', icon: 'cpu', route: { screen: 'aiOps', tab: 'overview' } },
+  // 'Trung tâm vận hành AI' is hidden from the admin menu for now.
 ]
 
 // Which nav item highlights as active for each parsed screen.

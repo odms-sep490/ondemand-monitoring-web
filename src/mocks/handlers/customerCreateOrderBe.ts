@@ -3,7 +3,6 @@
 //   GET  /api/services/pricing-estimate        ?serviceId
 //   GET  /api/service-deliverables             ?serviceId&deliverableTypeId
 //   GET  /api/category-services
-//   GET  /api/zones                            ZoneResponse[] (simulation map zones)
 //   POST /api/orders                           OrderCreateRequest -> OrderCreateResponse
 // Must be imported BEFORE catalogBe so `/api/services/pricing-estimate` is not
 // swallowed by `GET /api/services/:id`.
@@ -82,34 +81,6 @@ const SERVICE_PRICES: Record<string, number> = {
 }
 const DEFAULT_SERVICE_PRICE = 2_000_000
 
-// Simulation-map zones: one big monitoring zone containing the wizard's default
-// point and one restricted (no-fly) zone away from it.
-const square = (min: number, max: number) => [
-  [min, min],
-  [max, min],
-  [max, max],
-  [min, max],
-  [min, min],
-]
-const zones = [
-  {
-    id: 'zone-mon',
-    code: 'MON-1',
-    name: 'Khu giám sát A',
-    zoneType: 'MONITORING',
-    restricted: false,
-    coordinates: square(0, 1000),
-  },
-  {
-    id: 'zone-nofly',
-    code: 'NOFLY-1',
-    name: 'Vùng cấm sân bay',
-    zoneType: 'RESTRICTED',
-    restricted: true,
-    coordinates: square(500, 600),
-  },
-]
-
 /** The wizard stores the picked radius in the first deliverable requirement. */
 function radiusOf(deliverables: unknown): number | undefined {
   const first = Array.isArray(deliverables) ? deliverables[0] : undefined
@@ -128,7 +99,8 @@ const REQUIRED = [
   'coverageArea',
   'preferredDateFrom',
   'preferredDateTo',
-  'preferredTimeId',
+  'startTime',
+  'endTime',
   'deliverables',
 ] as const
 
@@ -172,7 +144,6 @@ registerMockRoutes([
       )
     },
   },
-  { method: 'GET', path: '/api/zones', handler: () => ok([...zones]) },
   {
     method: 'GET',
     path: '/api/category-services',
@@ -207,7 +178,6 @@ registerMockRoutes([
         id: nextId('ord'),
         customerId: 'usr-customer',
         customerName: 'Khách hàng',
-        title: String(b.title),
         serviceId: String(b.serviceId),
         description: b.description as string | undefined,
         address: b.address as string | undefined,
@@ -217,7 +187,8 @@ registerMockRoutes([
         coverageArea: b.coverageArea as Record<string, unknown>,
         preferredDateFrom: String(b.preferredDateFrom),
         preferredDateTo: String(b.preferredDateTo),
-        preferredTimeId: String(b.preferredTimeId),
+        preferredTimeStart: String(b.startTime),
+        preferredTimeEnd: String(b.endTime),
         orderStatus: 'PENDING',
         checklistSnapshotAt: now,
         checklistItems: checklist.map((item, displayOrder) => ({

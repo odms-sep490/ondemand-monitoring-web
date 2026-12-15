@@ -1,0 +1,32 @@
+.mission-control-workspace {
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 24%);
+  grid-template-rows: minmax(350px, 1fr) auto;
+  grid-template-areas:
+    "camera information"
+    "controls information";
+}
+
+.mission-control-workspace > .mission-control-primary {
+  grid-area: camera;
+}
+
+.mission-control-workspace > .mission-control-controls {
+  grid-area: controls;
+}
+
+.mission-control-workspace > .mission-control-side {
+  grid-area: information;
+}
+
+@media (max-width: 850px) {
+  .mission-control-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(350px, auto) auto auto;
+    grid-template-areas: "camera" "controls" "information";
+  }
+
+  .mission-control-workspace {
+    overflow-y: auto;
+  }
+}

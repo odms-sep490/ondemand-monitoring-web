@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button, Modal } from 'antd'
 import {
   DeleteOutlined,
@@ -38,6 +38,12 @@ type Props = {
 export function RequestInfoPanel({ form, errors, update }: Props) {
   const { t, lang } = useI18n(requestInfoPanelMessages)
   const [attachmentsOpen, setAttachmentsOpen] = useState(false)
+  const [purposeExpanded, setPurposeExpanded] = useState(false)
+  useEffect(() => {
+    const open = () => setPurposeExpanded(true)
+    window.addEventListener('mimi:choose-flight-purpose', open)
+    return () => window.removeEventListener('mimi:choose-flight-purpose', open)
+  }, [])
 
   return (
     <Card icon={<FormOutlined />} title={t.cardTitle}>
@@ -57,9 +63,15 @@ export function RequestInfoPanel({ form, errors, update }: Props) {
               errors.flightPurpose ? 'co-flight-purpose-error' : undefined
             }
             value={form.flightPurpose}
-            onChange={(e) =>
+            size={purposeExpanded && !form.flightPurpose ? FLIGHT_PURPOSE_OPTIONS.length + 1 : 1}
+            onBlur={() => setPurposeExpanded(false)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setPurposeExpanded(false)
+            }}
+            onChange={(e) => {
+              setPurposeExpanded(false)
               update('flightPurpose', e.target.value as FlightPurpose | '')
-            }
+            }}
           >
             <option value="">{t.flightPurposePlaceholder}</option>
             {FLIGHT_PURPOSE_OPTIONS.map((p) => (

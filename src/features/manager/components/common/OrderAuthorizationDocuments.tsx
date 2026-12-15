@@ -30,19 +30,6 @@ function resolveFileBadge(contentType?: string | null, fileName?: string | null)
   return { label: 'DOC', tone: 'is-doc' }
 }
 
-function resolveStatusTone(status: string): string {
-  switch (status) {
-    case 'VERIFIED':
-      return 'is-verified'
-    case 'NEEDS_MORE_INFORMATION':
-      return 'is-needs-info'
-    case 'REJECTED':
-      return 'is-rejected'
-    default:
-      return 'is-pending'
-  }
-}
-
 export function OrderAuthorizationDocuments({
   documents,
 }: {
@@ -73,9 +60,6 @@ export function OrderAuthorizationDocuments({
           {list.map((document, index) => {
             const downloadable = SAFE_DATA_URL_RE.test(document.dataUrl ?? '')
             const isImagePreview = downloadable && IMAGE_DATA_URL_RE.test(document.dataUrl ?? '')
-            const status = document.verificationStatus ?? 'PENDING'
-            const statusLabel = t.documentStatuses[status] ?? t.documentStatuses.PENDING
-            const statusTone = resolveStatusTone(status)
             const badge = resolveFileBadge(document.contentType, document.fileName)
             const sizeText = formatBytes(document.sizeBytes)
             const displayName = document.documentName || document.fileName
@@ -103,10 +87,6 @@ export function OrderAuthorizationDocuments({
                       <strong className="odm-or-auth-name" title={displayName}>
                         {displayName}
                       </strong>
-                      <span className={`odm-or-auth-status ${statusTone}`}>
-                        <span className="odm-or-auth-status-dot" aria-hidden="true" />
-                        {statusLabel}
-                      </span>
                     </div>
 
                     <div className="odm-or-auth-meta">

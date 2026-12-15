@@ -10,11 +10,13 @@ import { planningPaymentGateMessages } from './PlanningPaymentGate.messages'
 /** Order contract and deposit screen, before the mission planning workspace. */
 export function PlanningPaymentGate({
   checkingPayment,
+  depositPaid = false,
   checkPayment,
   onContractUpdated,
   data,
 }: {
   checkingPayment: boolean
+  depositPaid?: boolean
   checkPayment: () => Promise<void>
   onContractUpdated?: () => void
   data: {
@@ -39,13 +41,16 @@ export function PlanningPaymentGate({
       <div className="mgr-banner mgr-plan-gate" role="status">
         <div className="mgr-plan-gate-text">
           <strong>
-            {!data.invoice
+            {depositPaid ? t.paid(
+              data.invoice!.paidAmount.toLocaleString(locale),
+              data.invoice!.depositAmount.toLocaleString(locale),
+            ) : !data.invoice
               ? t.waitingCustomer
               : waitingContract
                 ? t.waitingContract
                 : t.waiting}
           </strong>
-          {!data.invoice ? (
+          {depositPaid ? null : !data.invoice ? (
             <span>{t.customerNote}</span>
           ) : (
             <>
@@ -73,7 +78,7 @@ export function PlanningPaymentGate({
             </>
           ) : null}
         </div>
-        <Button
+        {!depositPaid && <Button
           type="button"
           disabled={checkingPayment}
           onClick={() => void checkPayment()}
@@ -83,7 +88,7 @@ export function PlanningPaymentGate({
             : !data.invoice
               ? t.refreshStatus
               : t.checkPayment}
-        </Button>
+        </Button>}
       </div>
     </>
   )

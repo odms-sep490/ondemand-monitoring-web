@@ -79,7 +79,7 @@ export function computeNextQuestionV20(snapshot: ApplicationStateSnapshotV20): N
         nextField: 'address',
         forbiddenFields,
         question: invalidAddr
-          ? `${invalidAddr} Bạn chọn lại địa chỉ trong khu vực TP.HCM giúp MiMi nhé!`
+          ? `${invalidAddr} Bạn chọn lại địa chỉ trong vùng hoạt động giúp MiMi nhé!`
           : 'Bạn muốn drone giám sát ở địa chỉ hoặc khu vực nào nè?',
         stepComplete: false,
         reason: invalidAddr ? 'STEP2_INVALID_ADDRESS' : 'STEP2_CASE_A_MISSING_ADDRESS',
@@ -252,7 +252,7 @@ export function runWorkflowGuardV20(input: WorkflowGuardInputV20): WorkflowGuard
   const forbiddenTextRe = WRONG_STEP_REPLY_PATTERNS[snapshot.currentStep]
   if (
     !allowCrossStepNavigation &&
-    snapshot.currentStepMissingRequired.length > 0 &&
+    (snapshot.currentStep === 2 || snapshot.currentStepMissingRequired.length > 0) &&
     forbiddenTextRe &&
     forbiddenTextRe.test(proposedReply)
   ) {
@@ -952,10 +952,13 @@ export function runMimiV20Turn(params: {
 
     // 7b. Relationship extraction
     let rel: FormState['monitoringRelationship'] | null = null
-    if (/(chu so huu|chu nha|chu dat|chu dau tu|cua toi|cua minh)/.test(norm)) rel = 'OWNER'
+    if (/\bchu dau tu\b/.test(norm)) rel = 'INVESTOR'
+    else if (/\b(chu so huu|chu nha|chu dat)\b/.test(norm)) rel = 'OWNER'
     else if (/(uy quyen|dai dien)/.test(norm)) rel = 'AUTHORIZED_PERSON'
-    else if (/(nha thau|thau thi cong|don vi thi cong)/.test(norm)) rel = 'CONTRACTOR'
-    else if (/(quan ly|giam sat vien|ban quan ly)/.test(norm)) rel = 'MANAGER_OR_SUPERVISOR'
+    else if (/\bdon vi thi cong\b/.test(norm)) rel = 'CONSTRUCTION_UNIT'
+    else if (/\b(nha thau|thau thi cong)\b/.test(norm)) rel = 'CONTRACTOR'
+    else if (/\b(tu van giam sat|giam sat vien)\b/.test(norm)) rel = 'SUPERVISION_CONSULTANT'
+    else if (/\b(don vi quan ly|ban quan ly)\b/.test(norm)) rel = 'MANAGEMENT_UNIT'
     else if (activeMissing === 'monitoringRelationship' && /\bkhac\b/.test(norm)) rel = 'OTHER'
     if (rel) {
       currentForm = { ...currentForm, monitoringRelationship: rel }
@@ -968,9 +971,11 @@ export function runMimiV20Turn(params: {
             ? 'Người được ủy quyền'
             : rel === 'CONTRACTOR'
               ? 'Nhà thầu'
-              : rel === 'MANAGER_OR_SUPERVISOR'
-                ? 'Quản lý / Giám sát'
-                : 'Khác'
+              : rel === 'INVESTOR' ? 'Chủ đầu tư'
+                : rel === 'CONSTRUCTION_UNIT' ? 'Đơn vị thi công'
+                  : rel === 'MANAGEMENT_UNIT' ? 'Đơn vị quản lý'
+                    : rel === 'SUPERVISION_CONSULTANT' ? 'Tư vấn giám sát'
+                      : 'Khác'
       updatedParts.push(`vai trò ${relLabel}`)
     }
 
@@ -1134,7 +1139,8 @@ export function runMimiV20Turn(params: {
       return d && m && y ? `${d}/${m}/${y}` : iso
     }
     const today = new Date()
-    const minValidDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7)
+    const noticeDays = currentForm.minimumNoticeDays || 7
+    const minValidDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + noticeDays)
     const minIso = toIso(minValidDate)
 
     // Base year/month inherited from current preferredDateFrom (or minValidDate) for bare day numbers like "ngày 30"
@@ -1144,7 +1150,7 @@ export function runMimiV20Turn(params: {
     const resolveSingleDate = (text: string, normText: string): string | null => {
       const isoM = text.match(/(\d{4})-(\d{2})-(\d{2})/)
       if (isoM) return `${isoM[1]}-${isoM[2]}-${isoM[3]}`
-      const dmyM = text.match(/(\d{1,2})\s*[/\-]\s*(\d{1,2})(?:\s*[/\-]\s*(\d{4}))?/)
+      const dmyM = text.match(/(\d{1,2})\s*[/-]\s*(\d{1,2})(?:\s*[/-]\s*(\d{4}))?/)
       if (dmyM) {
         const yr = dmyM[3] ? Number(dmyM[3]) : baseY || today.getFullYear()
         return `${yr}-${pad2(Number(dmyM[2]))}-${pad2(Number(dmyM[1]))}`
@@ -1184,7 +1190,7 @@ export function runMimiV20Turn(params: {
           return finalize(
             true,
             'STEP5_DATE_TOO_SOON',
-            `Ngày sớm nhất cần đặt trước tối thiểu 7 ngày (từ ${formatVnDate(minIso)} trở đi). Bạn chọn lại giúp MiMi nha!`,
+            `Ngày sớm nhất cần đặt trước tối thiểu ${noticeDays} ngày (từ ${formatVnDate(minIso)} trở đi). Bạn chọn lại giúp MiMi nha!`,
             'preferredDateFrom',
           )
         }
@@ -1226,7 +1232,7 @@ export function runMimiV20Turn(params: {
             return finalize(
               true,
               'STEP5_DATE_TOO_SOON',
-              `Theo quy định xin phép bay, ngày bay cần đặt trước tối thiểu 7 ngày (sớm nhất là ${formatVnDate(minIso)}). Bạn chọn từ ngày ${formatVnDate(minIso)} trở đi giúp MiMi nha!`,
+              `Theo quy định xin phép bay, ngày bay cần đặt trước tối thiểu ${noticeDays} ngày (sớm nhất là ${formatVnDate(minIso)}). Bạn chọn từ ngày ${formatVnDate(minIso)} trở đi giúp MiMi nha!`,
               'preferredDateFrom',
             )
           }

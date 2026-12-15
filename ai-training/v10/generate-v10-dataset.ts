@@ -21,7 +21,6 @@ import { fileURLToPath } from 'node:url'
 import {
   DOMAIN_KEYWORD_REGISTRY,
   analyzeUtteranceV10,
-  normalizeVietnamese,
   type V10ConversationContext,
   type V10Intent,
 } from '../../src/features/customer/lib/createOrder/v10VoiceIntelligence'

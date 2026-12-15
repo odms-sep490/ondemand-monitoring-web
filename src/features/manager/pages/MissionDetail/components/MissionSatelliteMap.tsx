@@ -24,31 +24,6 @@ function validGps(point: GpsPoint | null) {
   )
 }
 
-function routeMarkerIcon(label: string, color: string) {
-  return L.divIcon({
-    html: `<div style="
-      min-width:42px;
-      height:24px;
-      padding:0 8px;
-      border-radius:999px;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      box-sizing:border-box;
-      background:${color};
-      color:#fff;
-      border:2px solid #fff;
-      box-shadow:0 3px 10px rgba(15,23,42,.28);
-      font-size:10px;
-      font-weight:800;
-      line-height:1;
-    ">${label}</div>`,
-    className: 'odm-rm-route-marker',
-    iconSize: [42, 24],
-    iconAnchor: [21, 12],
-  })
-}
-
 export function MissionSatelliteMap({
   latitude: missionLatitude,
   longitude: missionLongitude,
@@ -150,11 +125,14 @@ export function MissionSatelliteMap({
         .setTooltipContent(x.targetPoint)
     } else {
       targetMarker.current = L.marker(targetLatLng, {
-        icon: routeMarkerIcon('GS', '#dc2626'),
         keyboard: false,
       })
         .addTo(map.current)
-        .bindTooltip(x.targetPoint)
+        .bindTooltip(x.targetPoint, {
+          permanent: true,
+          direction: 'right',
+          offset: [10, -24],
+        })
     }
 
     const areaRings = coverageAreaToLatLngRings(coverageArea)
@@ -167,10 +145,10 @@ export function MissionSatelliteMap({
         polygon.current.setLatLngs(areaRings)
       } else {
         polygon.current = L.polygon(areaRings, {
-          color: '#16a34a',
-          fillColor: '#22c55e',
+          color: '#1677ff',
+          fillColor: '#4096ff',
           fillOpacity: 0.16,
-          weight: 2,
+          weight: 2.5,
         }).addTo(map.current)
       }
     } else {
@@ -184,10 +162,10 @@ export function MissionSatelliteMap({
         } else {
           circle.current = L.circle(targetLatLng, {
             radius: radiusMeters,
-            color: '#16a34a',
-            fillColor: '#22c55e',
+            color: '#1677ff',
+            fillColor: '#1677ff',
             fillOpacity: 0.16,
-            weight: 2,
+            weight: 2.5,
           }).addTo(map.current)
         }
       } else if (circle.current) {

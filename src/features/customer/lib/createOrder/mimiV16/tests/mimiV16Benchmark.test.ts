@@ -2,8 +2,8 @@
  * MiMi AI V16 — Held-Out Test Set Evaluation Benchmark (Intent, Macro F1, Entity F1,
  * Target Field Accuracy, Tool Selection Accuracy, Tool Arg Accuracy, Wrong-Field Mutation Rate)
  *
- * Reads the real held-out `test` split from `on-demand-monitoring-system/qa/mimi_v16/dataset/utterances_3000.jsonl`
- * and evaluates the real `runMimiV16Turn` runtime engine. Writes `nlu_eval_report.json`.
+ * All 504 held-out rows from qa/mimi_v16/dataset/utterances_3000.jsonl
+ * (BE Git blob 38277fda294aeabf54cfa0aab1b20be77c456e21), in original order.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -20,14 +20,8 @@ const LIVE_SERVICES = [
   { id: 'svc-forest', name: 'Giám sát rừng', basePrice: 4000000 },
 ]
 
-const DATASET_PATH = path.resolve(
-  __dirname,
-  '../../../../../../../../on-demand-monitoring-system/qa/mimi_v16/dataset/utterances_3000.jsonl',
-)
-const REPORT_PATH = path.resolve(
-  __dirname,
-  '../../../../../../../../on-demand-monitoring-system/qa/mimi_v16/nlu_eval_report.json',
-)
+const DATASET_PATH = path.resolve(__dirname, 'utterances.test.jsonl')
+const REPORT_PATH = path.resolve('test-results', 'mimi-v16', 'nlu_eval_report.json')
 
 interface DatasetRow {
   id: string
@@ -52,7 +46,7 @@ describe('MiMi AI V16 — Held-Out Test Set Quantitative Evaluation', () => {
       .map((line) => JSON.parse(line))
 
     const testRows = rows.filter((r) => r.split === 'test')
-    expect(testRows.length).toBeGreaterThan(300)
+    expect(testRows).toHaveLength(504)
 
     let intentCorrect = 0
     let targetFieldCorrect = 0
@@ -201,6 +195,7 @@ describe('MiMi AI V16 — Held-Out Test Set Quantitative Evaluation', () => {
       sampleFailures: failures.slice(0, 10),
     }
 
+    fs.mkdirSync(path.dirname(REPORT_PATH), { recursive: true })
     fs.writeFileSync(REPORT_PATH, JSON.stringify(report, null, 2) + '\n', 'utf8')
     console.log('[MIMI_V16_EVAL]', JSON.stringify(report, null, 2))
 

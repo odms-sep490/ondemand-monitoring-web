@@ -428,23 +428,251 @@
 .odm-mission-grid-card .odm-mcard-title-group { min-width: 0; overflow-wrap: anywhere; }
 .odm-workspace-grid.odm-unified-mission-list { grid-template-columns: minmax(0, 1fr); }
 
-.odm-mcard-recommendations .odm-mcard-recommendation-results {
+/* AI Resource Estimate Master-Detail Panel */
+.odm-ai-panel {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--odm-border, #e2e8f0);
+  border-radius: 14px;
+  background: var(--odm-surface, #fff);
 }
-.odm-mcard-recommendations .odm-mcard-recommendation-results > p { grid-column: 1 / -1; margin: 0; }
-.odm-mcard-recommendations .odm-mcard-recommendation-ai { grid-column: 1 / -1; padding: 12px 14px; }
-.odm-mcard-recommendations-heading { gap: 12px; }
-.odm-mcard-recommendations-heading small { max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.odm-mcard-recommendation-option { padding: 12px 14px; min-width: 0; }
-.odm-mcard-recommendation-option p { margin: 6px 0; line-height: 1.5; }
-.odm-recommendation-details { margin-top: 10px; }
-.odm-recommendation-details > summary { cursor: pointer; color: var(--primary, #1565e8); font-weight: 600; padding-block: 5px; }
-.odm-recommendation-details > summary:focus-visible { outline: 2px solid var(--primary, #1565e8); outline-offset: 3px; }
-.odm-recommendation-details .odm-mcard-recommendation-pairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; padding: 0; list-style: none; }
-.odm-recommendation-details .odm-mcard-recommendation-pairs li { padding: 8px 10px; background: var(--surface-muted, #f6f8fd); border-radius: 8px; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.odm-ai-panel .is-low { --tone: #15803d; --tone-bg: #dcfce7; }
+.odm-ai-panel .is-medium { --tone: #b45309; --tone-bg: #fef3c7; }
 
+.odm-ai-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.odm-ai-panel-title-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.odm-ai-panel-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #ede9fe;
+  color: #6d28d9;
+  font-size: 16px;
+}
+.odm-ai-panel-title-copy { display: grid; gap: 2px; min-width: 0; }
+.odm-ai-panel-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--odm-text, #0f172a);
+}
+.odm-ai-panel-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 12px;
+  color: var(--odm-text-muted, #64748b);
+}
+.odm-ai-panel-header-actions { display: inline-flex; align-items: center; gap: 8px; }
+.odm-ai-summary-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--tone-bg);
+  color: var(--tone);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.odm-mcard-recommendations-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--odm-text-muted, #64748b);
+  cursor: pointer;
+}
+.odm-mcard-recommendations-close:hover {
+  background: var(--surface-muted, #f1f5f9);
+  color: var(--odm-text, #0f172a);
+}
+
+/* Why this plan */
+.odm-ai-why { font-size: 12px; }
+.odm-ai-why summary {
+  width: fit-content;
+  color: #6d28d9;
+  font-weight: 600;
+  cursor: pointer;
+}
+.odm-ai-why p {
+  margin: 6px 0 0;
+  color: var(--odm-text-muted, #475569);
+  line-height: 1.55;
+}
+
+/* Day picker */
+.odm-ai-filter-group {
+  display: inline-flex;
+  justify-self: start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--surface-muted, #f1f5f9);
+}
+.odm-ai-filter-group button {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--odm-text-muted, #64748b);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.odm-ai-filter-group button.is-active { background: #6d28d9; color: #fff; }
+.odm-ai-day-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.odm-ai-day-tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 8px 6px;
+  border: 1px solid var(--odm-border, #e2e8f0);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--odm-text, #1e293b);
+  cursor: pointer;
+}
+.odm-ai-day-tile:hover { border-color: #a78bfa; }
+.odm-ai-day-tile.is-selected {
+  border-color: #6d28d9;
+  background: rgb(109 40 217 / 7%);
+  box-shadow: 0 0 0 1px #6d28d9;
+}
+.odm-ai-day-tile-date { font-size: 12.5px; font-weight: 700; text-transform: capitalize; }
+.odm-ai-day-tile-status {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tone-bg);
+  color: var(--tone);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Selected day: summary boxes that open a list */
+.odm-ai-boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+.odm-ai-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--odm-border, #e2e8f0);
+  border-radius: 12px;
+  background: var(--surface-muted, #f8fafc);
+  color: var(--odm-text, #1e293b);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.odm-ai-box:hover { border-color: #a78bfa; background: rgb(109 40 217 / 5%); }
+.odm-ai-box-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #ede9fe;
+  color: #6d28d9;
+  font-size: 17px;
+}
+.odm-ai-box-copy { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.odm-ai-box-copy strong { font-size: 13.5px; }
+.odm-ai-box-copy small {
+  overflow: hidden;
+  color: var(--odm-text-muted, #64748b);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.odm-ai-box-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  color: #6d28d9;
+  font-size: 12px;
+  font-weight: 700;
+}
+.odm-ai-modal-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.odm-ai-modal-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--odm-border, #e2e8f0);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.odm-ai-modal-list li small { color: var(--odm-text-muted, #64748b); font-weight: 500; }
+.odm-ai-modal-name { display: grid; gap: 2px; min-width: 0; }
+.odm-ai-assigned { color: #15803d; font-size: 12.5px; font-weight: 700; }
+.odm-ai-modal-hint {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 12.5px;
+}
+.odm-ai-empty {
+  margin: 8px 0 0;
+  color: var(--odm-text-muted, #64748b);
+  font-size: 12.5px;
+}
+
+:root[data-theme='dark'] .odm-ai-panel {
+  border-color: rgb(148 163 184 / 22%);
+  background: rgb(15 23 42 / 64%);
+}
+:root[data-theme='dark'] .odm-ai-panel .is-low { --tone: #4ade80; --tone-bg: rgb(22 163 74 / 22%); }
+:root[data-theme='dark'] .odm-ai-panel .is-medium { --tone: #fbbf24; --tone-bg: rgb(217 119 6 / 24%); }
+:root[data-theme='dark'] .odm-ai-panel-icon { background: rgb(109 40 217 / 32%); color: #ddd6fe; }
+:root[data-theme='dark'] .odm-ai-panel-title,
+:root[data-theme='dark'] .odm-ai-box,
+:root[data-theme='dark'] .odm-ai-day-tile { color: #f1f5f9; }
+:root[data-theme='dark'] .odm-ai-day-tile { border-color: rgb(148 163 184 / 22%); }
+:root[data-theme='dark'] .odm-ai-day-tile.is-selected { border-color: #a78bfa; background: rgb(109 40 217 / 28%); }
+:root[data-theme='dark'] .odm-ai-filter-group,
+:root[data-theme='dark'] .odm-ai-box { border-color: rgb(148 163 184 / 22%); background: rgb(30 41 59 / 55%); }
+:root[data-theme='dark'] .odm-ai-box-icon { background: rgb(109 40 217 / 32%); color: #ddd6fe; }
+:root[data-theme='dark'] .odm-ai-box-cta,
+:root[data-theme='dark'] .odm-ai-why summary { color: #c4b5fd; }
+:root[data-theme='dark'] .odm-ai-why p { color: #cbd5e1; }
+:root[data-theme='dark'] .odm-ai-modal-list li { border-color: rgb(148 163 184 / 22%); }
+:root[data-theme='dark'] .odm-ai-modal-hint { background: rgb(217 119 6 / 24%); color: #fcd34d; }
+:root[data-theme='dark'] .odm-ai-assigned { color: #4ade80; }
 
 /* Balanced 2-column MissionGridCard polish */
 .odm-mission-grid-card {
@@ -534,3 +762,16 @@
   min-height: 24px;
   margin-bottom: 10px;
 }
+
+.odm-ai-modal-actions { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.odm-ai-role-select {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--odm-border, #cbd5e1);
+  border-radius: 8px;
+  background: var(--odm-surface, #fff);
+  color: var(--odm-text, #1e293b);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+:root[data-theme='dark'] .odm-ai-role-select { border-color: rgb(148 163 184 / 30%); background: #1e293b; color: #f1f5f9; }

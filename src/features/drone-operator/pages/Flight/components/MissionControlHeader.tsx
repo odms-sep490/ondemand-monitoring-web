@@ -1,5 +1,4 @@
 import { Icon } from './Icon'
-import { fmt } from '../inFlightFormat'
 import { inFlightControlMessages } from './InFlightControl.messages'
 import { useI18n } from '../../../../../shared/i18n'
 import type { Drone } from '../../../types/omss'
@@ -7,14 +6,9 @@ import type { Drone } from '../../../types/omss'
 export function MissionControlHeader({
   drone,
   isOnline,
-  elapsed,
-  remaining,
 }: {
   drone: Drone
   isOnline: boolean
-  progress?: number
-  elapsed: number
-  remaining: number
 }) {
   const { t } = useI18n(inFlightControlMessages)
   return (
@@ -74,9 +68,6 @@ export function MissionControlHeader({
               {isOnline ? t.header.live : t.header.offline}
             </span>
           </div>
-          <div style={{ marginTop: 2, fontSize: 12, color: '#94a3b8' }}>
-            {t.header.droneOperator}
-          </div>
         </div>
       </div>
 
@@ -87,15 +78,6 @@ export function MissionControlHeader({
           gap: 14,
         }}
       >
-        <span
-          style={{
-            fontSize: 12,
-            fontFamily: 'var(--font-data)',
-            color: '#94a3b8',
-          }}
-        >
-          {fmt(elapsed)} / {fmt(remaining)}
-        </span>
         <button
           style={{
             width: 36,

@@ -1,4 +1,5 @@
 import { InspectionReportEntry } from '../../../inspection-report/ReportStudio'
+import { AI_REPORTS_ENABLED } from '../../../inspection-report/aiReportsFeature'
 import { FileDoneOutlined, ProfileOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import { useI18n } from '../../../../shared/i18n'
@@ -279,7 +280,7 @@ export function CustomerMissionReportContent({
               </CardComponent>
             </>
           ) : null}
-          <InspectionReportEntry missionId={missionId} customer/>
+          {AI_REPORTS_ENABLED && <InspectionReportEntry missionId={missionId} customer/>}
           {showMedia && (!inline || published) && (
             <CustomerMissionMediaGallery
               key={missionId}

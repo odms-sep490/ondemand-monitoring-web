@@ -73,7 +73,7 @@ export const chatbotWidgetMessages = defineMessages({
         label: 'Công nghệ Drone & AI',
         prompt: 'AI hỗ trợ những gì trong hệ thống?',
         speech:
-          'AI đồng hành xuyên suốt quy trình: trợ lý giọng nói giúp tạo yêu cầu nhanh chóng, AI kiểm duyệt độ nét và chất lượng ảnh chụp hiện trường, phân tích thay đổi giữa các đợt giám sát, đồng thời theo dõi vòng đời bảo trì drone và tải công việc của đội ngũ.',
+          'AI đồng hành xuyên suốt quy trình: trợ lý giọng nói giúp tạo yêu cầu nhanh chóng, AI kiểm duyệt độ nét và chất lượng ảnh chụp hiện trường, đồng thời theo dõi vòng đời bảo trì drone và tải công việc của đội ngũ.',
         audioUrl: '/assets/ai/audio/landing_ai.wav',
       },
       {
@@ -146,7 +146,7 @@ export const chatbotWidgetMessages = defineMessages({
         label: 'Drone & AI tech',
         prompt: 'How does AI help in the platform?',
         speech:
-          'AI supports every stage: a voice assistant speeds up request creation, automated quality checks screen field imagery, change analysis compares inspection runs, and lifecycle rules track drone maintenance and staff workload.',
+          'AI supports every stage: a voice assistant speeds up request creation, automated quality checks screen field imagery, and lifecycle rules track drone maintenance and staff workload.',
       },
       {
         id: 'report',
@@ -159,7 +159,7 @@ export const chatbotWidgetMessages = defineMessages({
     responses: [
       'OnDemand Monitor is an on-demand drone inspection platform connecting map-based request creation, safe crew dispatch, AI-assisted image quality checks, and transparent PDF handover reports.',
       'The workflow runs in 4 clear steps: Create request & pin area → Confirm scope & flight plan → Execute mission & post-flight check → Review deliverables, PDF report, and unlock original media.',
-      'AI assists across the lifecycle: voice-guided order intake, automated image quality checks, change analysis between runs, and proactive drone maintenance & workforce workload tracking.',
+      'AI assists across the lifecycle: voice-guided order intake, automated image quality checks, and proactive drone maintenance & workforce workload tracking.',
       'Cost is based on inspection scope, coverage area, and requested deliverables. Submit a request and our team confirms a clear quote before takeoff.',
       'You can track every milestone and message the team directly inside the ticket linked to your request, with a full audit trail from intake to delivery.',
       'Completed reports appear directly in your dashboard with approved photos/videos, field notes, and a structured PDF export.',

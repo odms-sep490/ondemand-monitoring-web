@@ -2,10 +2,8 @@ import type { CreateOrderPayload } from '../../api/customerApi'
 import type { ChecklistInput } from '../checklist/types'
 import { isValidCoverageArea } from './coverageGeometry'
 import {
-  DELIVERY_METHODS,
   FLIGHT_PURPOSES,
   MONITORING_RELATIONSHIPS,
-  RESULT_FORMATS,
   RETENTION_DAYS,
   type FormState,
 } from './types'
@@ -21,15 +19,10 @@ export type AgentChanges = Partial<
     | 'siteContactPhone'
     | 'accessNotes'
     | 'altitudeM'
-    | 'estimatedLengthM'
     | 'monitoringRelationship'
     | 'preferredDateFrom'
     | 'preferredDateTo'
     | 'preferredTimeId'
-    | 'resultDeadline'
-    | 'recurrenceType'
-    | 'recurrenceOccurrences'
-    | 'weatherFallback'
   >
 > & { checklistItems?: ChecklistInput[] }
 export type OrderAgentSession = {
@@ -37,7 +30,6 @@ export type OrderAgentSession = {
   revision: number
   expiresAt: string
   state: {
-    descriptionReview?: import('../../pages/CreateOrder/components/MissionDescriptionAssistant').MissionDescriptionReview
     messages: Array<{
       role: 'user' | 'assistant'
       content: string
@@ -62,14 +54,8 @@ export function applyConfirmedAgentChanges(
   current: FormState,
   changes: AgentChanges,
 ): FormState {
-  const hiddenScheduleFields = new Set([
-    'resultDeadline',
-    'recurrenceType',
-    'recurrenceOccurrences',
-    'weatherFallback',
-  ])
   const visibleChanges = Object.fromEntries(
-    Object.entries(changes).filter(([key]) => !hiddenScheduleFields.has(key)),
+    Object.entries(changes).filter(([key]) => key !== 'estimatedLengthM'),
   ) as AgentChanges
   const allowed = [
     'serviceId',
@@ -80,7 +66,6 @@ export function applyConfirmedAgentChanges(
     'siteContactPhone',
     'accessNotes',
     'altitudeM',
-    'estimatedLengthM',
     'monitoringRelationship',
     'preferredDateFrom',
     'preferredDateTo',
@@ -145,14 +130,13 @@ export function canonicalDraftToFormState(
     !draft.monitoringAuthorizationConfirmed ||
     !/^\d{4}-\d{2}-\d{2}$/.test(draft.preferredDateFrom) ||
     !/^\d{4}-\d{2}-\d{2}$/.test(draft.preferredDateTo) ||
-    !draft.preferredTimeId
+    (!draft.startTime || !draft.endTime)
   )
     throw new Error('Bản nháp xác thực còn thiếu dữ liệu.')
   const first = draft.deliverables[0]
   const requirement = first.requirement
   return {
     ...current,
-    title: draft.title,
     serviceId: draft.serviceId,
     description: draft.description ?? '',
     flightPurpose: member(
@@ -166,8 +150,6 @@ export function canonicalDraftToFormState(
     latitude: String(draft.latitude),
     coverageArea: draft.coverageArea as FormState['coverageArea'],
     altitudeM: draft.altitudeM ?? current.altitudeM,
-    estimatedLengthM:
-      draft.estimatedLengthM == null ? '' : String(draft.estimatedLengthM),
     siteContactName: draft.siteContactName ?? '',
     siteContactPhone: draft.siteContactPhone ?? '',
     accessNotes: draft.accessNotes ?? '',
@@ -183,17 +165,7 @@ export function canonicalDraftToFormState(
     monitoringAuthorizationConfirmed: draft.monitoringAuthorizationConfirmed,
     preferredDateFrom: draft.preferredDateFrom,
     preferredDateTo: draft.preferredDateTo,
-    preferredTimeId: draft.preferredTimeId,
-    recurrenceType: 'NONE',
-    recurrenceOccurrences: current.recurrenceOccurrences,
-    weatherFallback: 'CONTACT_CUSTOMER',
-    resultDeadline: '',
-    resultFormats: (draft.resultFormats ?? []).map((value) =>
-      member(value, RESULT_FORMATS, 'sản phẩm'),
-    ),
-    deliveryMethods: (draft.deliveryMethods ?? []).map((value) =>
-      member(value, DELIVERY_METHODS, 'bàn giao'),
-    ),
+    preferredTimeId: `CUSTOM:${draft.startTime.slice(0, 5)}-${draft.endTime.slice(0, 5)}`,
     dataRetentionDays: member(
       draft.dataRetentionDays,
       RETENTION_DAYS,

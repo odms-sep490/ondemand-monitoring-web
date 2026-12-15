@@ -28,6 +28,9 @@ import { MissionDroneStaticFallback } from './MissionDroneStaticFallback'
 const MissionDrone3DStage = lazy(() => import('./MissionDrone3DStage'))
 
 const MAX_VISIBLE_MISSIONS = 6
+// Every card in the default view gets a live drone; each stage pauses when scrolled out of view.
+// Cards shown after "Xem thêm" use the static drone to stay well under the browser's WebGL limit.
+const MAX_3D_STAGES = MAX_VISIBLE_MISSIONS
 
 const MISSION_STATUS_STEP: Record<string, number> = {
   CREATED: 0,
@@ -75,11 +78,30 @@ const MISSION_STEPS_EN = [
 function DashboardMissionProgress({
   status,
   vi,
+  operationStatus,
 }: {
   status: string
+  operationStatus?: string | null
   vi: boolean
 }) {
-  const active = MISSION_STATUS_STEP[status]
+  const deviceSteps: Record<string, number> = {
+    ASSIGNED: 1,
+    CONNECTED: 2,
+    CONNECTION_LOST: 2,
+    PREFLIGHT_CHECKING: 2,
+    READY_TO_FLY: 3,
+    IN_PROGRESS: 4,
+    RETURNING: 4,
+    POSTFLIGHT_CHECKING: 5,
+    COMPLETED: 6,
+  }
+  const active = ['AWAITING_REVIEW', 'PENDING_REVIEW', 'COMPLETED'].includes(
+    status,
+  )
+    ? MISSION_STATUS_STEP[status]
+    : operationStatus
+      ? (deviceSteps[operationStatus] ?? MISSION_STATUS_STEP[status])
+      : MISSION_STATUS_STEP[status]
   if (active == null) return null
 
   const completed = status === 'COMPLETED'
@@ -98,11 +120,7 @@ function DashboardMissionProgress({
             {vi ? 'Giai đoạn hiện tại' : 'Current phase'}
           </span>
           <strong className={failed ? 'is-failed' : completed ? 'is-done' : ''}>
-            {completed
-              ? vi
-                ? 'Đã hoàn thành'
-                : 'Completed'
-              : labels[active]}
+            {completed ? (vi ? 'Đã hoàn thành' : 'Completed') : labels[active]}
           </strong>
         </span>
         <span
@@ -175,7 +193,9 @@ export function MissionDistributionPanel({
       ) : (
         <DashboardEmptyState
           variant="NO_DATA"
-          title={vi ? 'Chưa có dữ liệu trạng thái.' : 'Status data unavailable.'}
+          title={
+            vi ? 'Chưa có dữ liệu trạng thái.' : 'Status data unavailable.'
+          }
         />
       )}
     </CardComponent>
@@ -184,14 +204,15 @@ export function MissionDistributionPanel({
 
 export function ReferenceMissionPanel({
   missions,
+  totalCount,
 }: {
   missions?: ActiveMission[]
   overview?: MissionOverview
+  totalCount?: number
 }) {
   const { lang } = useLanguage()
   const vi = lang === 'vi'
   const [isExpanded, setIsExpanded] = useState(false)
-  const [active3DMissionId, setActive3DMissionId] = useState<string | null>(null)
   const recent = useApiQuery(
     (signal) =>
       missions?.length
@@ -223,6 +244,7 @@ export function ReferenceMissionPanel({
             orderId: '',
             orderCode: '',
             status: latest.status,
+            operationStatus: null,
             scheduledStartAt: latest.scheduledStartAt ?? '',
             operatorName: latest.operatorName ?? null,
             droneName: latest.droneName ?? latest.droneCode ?? null,
@@ -231,9 +253,7 @@ export function ReferenceMissionPanel({
         ]
       : []
 
-  const visibleItems = isExpanded
-    ? items
-    : items.slice(0, MAX_VISIBLE_MISSIONS)
+  const visibleItems = isExpanded ? items : items.slice(0, MAX_VISIBLE_MISSIONS)
   const hiddenCount = items.length - visibleItems.length
   const missing = recent.loading
     ? vi
@@ -258,7 +278,7 @@ export function ReferenceMissionPanel({
       extra={
         <div className="mgr-card-extra-group">
           <Badge
-            count={items.length}
+            count={isFallback ? items.length : (totalCount ?? items.length)}
             showZero
             color={items.length > 0 ? MANAGER_COLORS.primary : '#94A3B8'}
           />
@@ -318,26 +338,28 @@ export function ReferenceMissionPanel({
         />
       ) : (
         <>
+          {!isFallback && totalCount != null && totalCount > items.length ? (
+            <p className="mgr-muted">
+              {vi
+                ? `Hiển thị ${items.length}/${totalCount} nhiệm vụ đang xử lý.`
+                : `Showing ${items.length}/${totalCount} active missions.`}
+            </p>
+          ) : null}
           {isFallback ? (
             <p className="mgr-mission-subnote mgr-mission-fallback-note">
               {vi
-                ? 'Hiển thị nhiệm vụ gần nhất do chưa có nhiệm vụ đang bay.'
-                : 'Showing latest mission as none is currently in flight.'}
+                ? 'Hiển thị nhiệm vụ gần nhất do hiện không có nhiệm vụ đang xử lý.'
+                : 'Showing the latest mission because there are no active missions.'}
             </p>
           ) : null}
           <div className="mgr-scroll-list">
             <ul className="m-0 list-none p-0">
               {visibleItems.map((m, idx) => {
                 const accent = statusChartColor(m.status)
-                const isLive = [
-                  'IN_FLIGHT',
-                  'IN_PROGRESS',
-                  'RETURNING',
-                ].includes(m.status)
-                // Keep at most 1 active WebGL context across all visible mission cards
-                const is3DActive = active3DMissionId
-                  ? active3DMissionId === m.missionId
-                  : idx === 0
+                const isLive =
+                  m.status === 'IN_PROGRESS' &&
+                  ['IN_PROGRESS', 'RETURNING'].includes(m.operationStatus ?? '')
+                const is3DActive = idx < MAX_3D_STAGES
                 const stageAria = vi
                   ? `Mô phỏng drone 3D — ${m.missionCode} (${statusLabel(m.status)})`
                   : `3D drone visualization — ${m.missionCode} (${statusLabel(m.status)})`
@@ -346,16 +368,10 @@ export function ReferenceMissionPanel({
                     key={m.missionId}
                     className={`mgr-dash-row mgr-task-row mgr-dash-mission-item${isLive ? ' is-live' : ''}`}
                     style={{ ['--mission-accent' as string]: accent }}
-                    onMouseEnter={() => {
-                      if (visibleItems.length > 1) setActive3DMissionId(m.missionId)
-                    }}
                   >
                     <div className="mgr-dash-mission-top">
                       <div
                         className={`mgr-dash-drone3d-box${is3DActive ? ' is-webgl' : ''}`}
-                        onClick={() => {
-                          if (!is3DActive) setActive3DMissionId(m.missionId)
-                        }}
                       >
                         {is3DActive ? (
                           <Suspense
@@ -435,7 +451,11 @@ export function ReferenceMissionPanel({
                         {vi ? 'Mở nhiệm vụ →' : 'Open mission →'}
                       </Button>
                     </div>
-                    <DashboardMissionProgress status={m.status} vi={vi} />
+                    <DashboardMissionProgress
+                      status={m.status}
+                      operationStatus={m.operationStatus}
+                      vi={vi}
+                    />
                   </li>
                 )
               })}

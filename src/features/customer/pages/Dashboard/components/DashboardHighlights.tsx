@@ -125,7 +125,7 @@ export function DashboardHighlights({
                       orderId: order.id,
                     })}
                   >
-                    {order.title || order.code}
+                    {order.code}
                   </a>
                   <span>
                     {order.code}
@@ -176,7 +176,7 @@ export function DashboardHighlights({
                   </a>
                   <span>
                     {fmtDateTime(mission.scheduledStartAt!, locale)} ·{' '}
-                    {order.title || order.code}
+                    {order.code}
                   </span>
                 </div>
                 <Tag color="blue">
@@ -230,7 +230,7 @@ export function DashboardHighlights({
                     {mission.missionCode}
                   </a>
                   <span>
-                    {order.title || order.code} ·{' '}
+                    {order.code} ·{' '}
                     {getMissionStatusLabel(mission.status, lang)}
                   </span>
                 </div>

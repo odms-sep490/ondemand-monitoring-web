@@ -1,22 +1,13 @@
 import type {
-  PreferredTimeCreateRequest,
-  PreferredTimeResponse,
   ServiceRequest,
   ServiceResponse,
 } from '../api/catalogApi'
-import type { AdminService, AdminTimeslot } from '../types/catalog'
+import type { AdminService } from '../types/catalog'
 
 export type ServiceFormValues = {
   name: string
   description: string
   isActive: boolean
-}
-
-export type TimeslotFormValues = PreferredTimeCreateRequest
-
-/** Trims "HH:mm:ss" to "HH:mm" so it fits `<input type="time">`. */
-export function toHourMinute(value: string | undefined | null): string {
-  return (value ?? '').slice(0, 5)
 }
 
 export function mapService(dto: ServiceResponse): AdminService {
@@ -30,16 +21,6 @@ export function mapService(dto: ServiceResponse): AdminService {
     isActive: dto.isActive,
     createdAt: dto.createdAt ?? null,
     updatedAt: dto.updatedAt ?? null,
-  }
-}
-
-export function mapTimeslot(dto: PreferredTimeResponse): AdminTimeslot {
-  return {
-    id: dto.id,
-    code: dto.code,
-    name: dto.name,
-    startTime: toHourMinute(dto.startTime),
-    endTime: toHourMinute(dto.endTime),
   }
 }
 
@@ -60,30 +41,6 @@ export function toServiceRequest(v: ServiceFormValues): ServiceRequest {
     name: v.name.trim(),
     description: v.description.trim(),
     isActive: v.isActive,
-  }
-}
-
-export function emptyTimeslotForm(): TimeslotFormValues {
-  return { code: 'MORNING', name: '', startTime: '06:00', endTime: '12:00' }
-}
-
-export function timeslotToForm(t: AdminTimeslot): TimeslotFormValues {
-  return {
-    code: t.code,
-    name: t.name,
-    startTime: t.startTime,
-    endTime: t.endTime,
-  }
-}
-
-export function toTimeslotRequest(
-  v: TimeslotFormValues,
-): PreferredTimeCreateRequest {
-  return {
-    code: v.code,
-    name: v.name.trim(),
-    startTime: v.startTime,
-    endTime: v.endTime,
   }
 }
 

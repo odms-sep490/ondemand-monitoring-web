@@ -2,6 +2,7 @@ import { useEffect, type Dispatch, type SetStateAction } from 'react'
 
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
 import { customerApi } from '../../../api/customerApi'
+import { todayPlus } from '../../../lib/createOrder/format'
 import type { FormState } from '../../../lib/createOrder/types'
 
 /**
@@ -25,6 +26,26 @@ export function useCreateOrderMeta(
   const services = base.data?.services ?? []
   const preferredTimes = base.data?.times ?? []
 
+  const scheduleSettings = useApiQuery(
+    (signal) => customerApi.getFlightScheduleSettings(signal),
+    [],
+  )
+
+  useEffect(() => {
+    const days = scheduleSettings.data?.minimumNoticeDays
+    if (days == null || !Number.isInteger(days) || days < 1 || days > 365) return
+    setForm((current) => {
+      const oldDefault = todayPlus(current.minimumNoticeDays || 7)
+      const nextDefault = todayPlus(days)
+      return {
+        ...current,
+        minimumNoticeDays: days,
+        preferredDateFrom: current.preferredDateFrom === oldDefault ? nextDefault : current.preferredDateFrom,
+        preferredDateTo: current.preferredDateTo === oldDefault ? nextDefault : current.preferredDateTo,
+      }
+    })
+  }, [scheduleSettings.data, setForm])
+
   const deliverablesQuery = useApiQuery(
     (signal) =>
       serviceId
@@ -38,11 +59,13 @@ export function useCreateOrderMeta(
     if (!base.data) return
     setForm((current) => ({
       ...current,
+      // The customer picks the monitoring service themselves (or after consulting MiMi).
+      // Only a saved id that no longer exists in the active catalog is cleared.
       serviceId: base.data!.services.some((service) => service.id === current.serviceId)
         ? current.serviceId
-        : base.data?.services[0]?.id || '',
+        : '',
       // The customer picks the time window themselves (step 4 asks for it). Only a saved id that no longer exists is cleared.
-      preferredTimeId: base.data!.times.some((time) => time.id === current.preferredTimeId)
+      preferredTimeId: current.preferredTimeId.startsWith('CUSTOM:') || base.data!.times.some((time) => time.id === current.preferredTimeId)
         ? current.preferredTimeId
         : '',
     }))

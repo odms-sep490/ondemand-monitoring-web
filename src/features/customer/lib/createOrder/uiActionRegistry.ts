@@ -368,3 +368,229 @@ export function formatVndShort(amount: number | null): string {
   if (amount == null || amount <= 0) return 'chưa có mức giá mặc định'
   return `${amount.toLocaleString('vi-VN')} đồng`
 }
+
+/**
+ * Phase 6 — Complete Typed Autonomous UI Action Registry (22 canonical actions).
+ * Connected directly to real FormState, step navigation, map tools, checklist, and submission confirmation.
+ */
+export type Phase6UiActionName =
+  | 'openCreateOrder'
+  | 'navigateToSection'
+  | 'setMonitoringPurpose'
+  | 'setDescription'
+  | 'selectMonitoringCategory'
+  | 'openMap'
+  | 'searchLocation'
+  | 'selectLocation'
+  | 'selectPolygon'
+  | 'selectRectangle'
+  | 'selectCircle'
+  | 'configureMonitoringArea'
+  | 'selectDate'
+  | 'selectTimeSlot'
+  | 'selectChecklist'
+  | 'updateField'
+  | 'clearField'
+  | 'undoLastAction'
+  | 'validateForm'
+  | 'reviewOrder'
+  | 'requestSubmissionConfirmation'
+  | 'submitOrderAfterConfirmation'
+
+export interface Phase6UiActionSpec {
+  name: Phase6UiActionName
+  directActionId: DirectUiActionId
+  step: Step | 'any'
+  requiresConfirmation: boolean
+  reversible: boolean
+  verify: (before: FormState, after: FormState, expected?: Record<string, unknown>) => boolean
+}
+
+export const PHASE6_UI_ACTION_REGISTRY: Record<Phase6UiActionName, Phase6UiActionSpec> = {
+  openCreateOrder: {
+    name: 'openCreateOrder',
+    directActionId: 'GO_TO_STEP',
+    step: 1,
+    requiresConfirmation: false,
+    reversible: true,
+    verify: () => true,
+  },
+  navigateToSection: {
+    name: 'navigateToSection',
+    directActionId: 'GO_TO_STEP',
+    step: 'any',
+    requiresConfirmation: false,
+    reversible: true,
+    verify: () => true,
+  },
+  setMonitoringPurpose: {
+    name: 'setMonitoringPurpose',
+    directActionId: 'SELECT_FLIGHT_PURPOSE',
+    step: 1,
+    requiresConfirmation: false,
+    reversible: true,
+    verify: (_b, after, exp) => Boolean(after.flightPurpose) && (!exp?.flightPurpose || after.flightPurpose === exp.flightPurpose),
+  },
+  setDescription: {
+    name: 'setDescription',
+    directActionId: 'FILL_DESCRIPTION',
+    step: 1,
+    requiresConfirmation: false,
+    reversible: true,
+    verify: (_b, after) => after.description.trim().length > 0,
+  },
+  selectMonitoringCategory: {
+    name: 'selectMonitoringCategory',
+    directActionId: 'SELECT_SERVICE',
+    step: 1,
+    requiresConfirmation: false,
+    reversible: true,
+    verify: (_b, after, exp) => Boolean(after.serviceId) && (!exp?.serviceId || after.serviceId === exp.serviceId),
+  },
+  openMap: {
+    name: 'openMap',
+    directActionId: 'SET_MONITORING_AREA',
+    step: 2,
+    requiresConfirmation: false,
+    reversible: true,
+    verify: () => true,
+  },
+  searchLocation: {
+    name: 'searchLocation',
+    directActionId: 'SELECT_LOCATION',
+    step: 2,
+    requiresConfirmation: false,
+    reversible: true,
+    verify: (_b, after) => after.address.trim().length > 0,
+  },
+  selectLocation: {
+    name: 'selectLocation',
+    directActionId: 'SELECT_LOCATION',
+    step: 2,
+    requiresConfirmation: false,
+    reversible: true,
+    verify: (_b, after) => after.address.trim().length > 0,
+  },
+  selectPolygon: {
+    name: 'selectPolygon',
+    directActionId: 'SET_MONITORING_AREA',
+    step: 2,
+    requiresConfirmation: false,
+    reversible: true,
+    verify: (_b, after) => after.coverageAreaShape === 'POLYGON' || Boolean(after.coverageArea),
+  },
+  selectRectangle: {
+    name: 'selectRectangle',
+    directActionId: 'SET_MONITORING_AREA',
+    step: 2,
+    requiresConfirmation: false,
+    reversible: true,
+    verify: (_b, after) => after.coverageAreaShape === 'RECTANGLE' || Boolean(after.coverageArea),
+  },
+  selectCircle: {
+    name: 'selectCircle',
+    directActionId: 'SET_MONITORING_AREA',
+    step: 2,
+    requiresConfirmation: false,
+    reversible: true,
+    verify: (_b, after) => after.coverageAreaShape === 'CIRCLE' || Boolean(after.coverageArea),
+  },
+  configureMonitoringArea: {
+    name: 'configureMonitoringArea',
+    directActionId: 'SET_MONITORING_AREA',
+    step: 2,
+    requiresConfirmation: false,
+    reversible: true,
+    verify: (_b, after) => Boolean(after.coverageArea),
+  },
+  selectDate: {
+    name: 'selectDate',
+    directActionId: 'SET_FLIGHT_DATE',
+    step: 5,
+    requiresConfirmation: false,
+    reversible: true,
+    verify: (_b, after) => Boolean(after.preferredDateFrom),
+  },
+  selectTimeSlot: {
+    name: 'selectTimeSlot',
+    directActionId: 'SET_FLIGHT_TIME',
+    step: 5,
+    requiresConfirmation: false,
+    reversible: true,
+    verify: (_b, after) => Boolean(after.preferredTimeId),
+  },
+  selectChecklist: {
+    name: 'selectChecklist',
+    directActionId: 'SELECT_ALL_CHECKLIST',
+    step: 3,
+    requiresConfirmation: false,
+    reversible: true,
+    verify: () => true,
+  },
+  updateField: {
+    name: 'updateField',
+    directActionId: 'FILL_CONTACT_INFORMATION',
+    step: 'any',
+    requiresConfirmation: false,
+    reversible: true,
+    verify: (before, after) => before !== after,
+  },
+  clearField: {
+    name: 'clearField',
+    directActionId: 'UNDO_LAST_ACTION',
+    step: 'any',
+    requiresConfirmation: false,
+    reversible: true,
+    verify: (before, after) => before !== after,
+  },
+  undoLastAction: {
+    name: 'undoLastAction',
+    directActionId: 'UNDO_LAST_ACTION',
+    step: 'any',
+    requiresConfirmation: false,
+    reversible: false,
+    verify: (before, after) => before !== after,
+  },
+  validateForm: {
+    name: 'validateForm',
+    directActionId: 'VALIDATE_FORM',
+    step: 'any',
+    requiresConfirmation: false,
+    reversible: false,
+    verify: () => true,
+  },
+  reviewOrder: {
+    name: 'reviewOrder',
+    directActionId: 'VALIDATE_FORM',
+    step: 6,
+    requiresConfirmation: false,
+    reversible: false,
+    verify: () => true,
+  },
+  requestSubmissionConfirmation: {
+    name: 'requestSubmissionConfirmation',
+    directActionId: 'REQUEST_FINAL_CONFIRMATION',
+    step: 6,
+    requiresConfirmation: true,
+    reversible: true,
+    verify: (_b, after) => Boolean(after.termsAccepted),
+  },
+  submitOrderAfterConfirmation: {
+    name: 'submitOrderAfterConfirmation',
+    directActionId: 'REQUEST_FINAL_CONFIRMATION',
+    step: 6,
+    requiresConfirmation: true,
+    reversible: false,
+    verify: (_b, after) => Boolean(after.termsAccepted),
+  },
+}
+
+export function verifyUiActionMutation(
+  action: Phase6UiActionName,
+  before: FormState,
+  after: FormState,
+  expected?: Record<string, unknown>,
+): { verified: boolean; action: Phase6UiActionName } {
+  const spec = PHASE6_UI_ACTION_REGISTRY[action]
+  return { verified: spec ? spec.verify(before, after, expected) : false, action }
+}

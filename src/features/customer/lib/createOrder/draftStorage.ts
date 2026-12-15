@@ -1,13 +1,9 @@
 import { todayPlus } from './format'
 import { DEFAULT_ORDER_RADIUS_M } from '../../../../shared/lib/orderAreaDefaults'
 import {
-  DELIVERY_METHODS,
   RETENTION_DAYS,
-  RESULT_FORMATS,
-  type DeliveryMethod,
   type RetentionDays,
   type FormState,
-  type ResultFormat,
   type Step,
   type StoredCreateOrderDraft,
 } from './types'
@@ -16,7 +12,6 @@ export const CREATE_ORDER_DRAFT_STORAGE_KEY = 'odm.customer.createOrderDraft.v2'
 
 export function createDefaultForm(): FormState {
   return {
-    title: '',
     flightPurpose: 'SURVEY_MONITORING',
     otherFlightPurpose: '',
     description: '',
@@ -36,7 +31,6 @@ export function createDefaultForm(): FormState {
     monitoringAuthorizationConfirmed: false,
     monitoringAuthorizationDocuments: [],
     altitudeM: 60,
-    estimatedLengthM: '',
     siteContactName: '',
     siteContactPhone: '',
     accessNotes: '',
@@ -48,17 +42,12 @@ export function createDefaultForm(): FormState {
     serviceId: '',
     preferredDateFrom: todayPlus(7),
     preferredDateTo: todayPlus(7),
+    minimumNoticeDays: 7,
     preferredTimeId: '',
-    recurrenceType: 'NONE',
-    recurrenceOccurrences: 4,
-    weatherFallback: 'CONTACT_CUSTOMER',
-    resultDeadline: '',
     deliverableTypeId: '',
     mediaType: 'IMAGE',
     quantity: 10,
     resolution: '4K',
-    resultFormats: ['PHOTO'],
-    deliveryMethods: ['DOWNLOAD'],
     dataRetentionDays: 30,
     termsAccepted: false,
     attachments: [],
@@ -83,10 +72,14 @@ export function readStoredDraft(): StoredCreateOrderDraft | null {
     if (!raw) return null
     const draft = JSON.parse(raw) as StoredCreateOrderDraft
     if (!draft.form) return draft
+    const storedForm = { ...draft.form } as FormState & {
+      estimatedLengthM?: string
+    }
+    delete storedForm.estimatedLengthM
     return {
       ...draft,
       form: {
-        ...draft.form,
+        ...storedForm,
         // Drafts saved before permit evidence existed have neither field.
         flightPurpose:
           draft.form.flightPurpose === 'AGRICULTURE'
@@ -120,14 +113,6 @@ export function readStoredDraft(): StoredCreateOrderDraft | null {
         coverageAreaShape: draft.form.coverageAreaShape ?? '',
         coverageArea: draft.form.coverageArea ?? null,
         coverageAreaCenter: draft.form.coverageAreaCenter ?? null,
-        resultFormats: draft.form.resultFormats.filter((value) =>
-          RESULT_FORMATS.includes(value as ResultFormat),
-        ) as ResultFormat[],
-        deliveryMethods: Array.isArray(draft.form.deliveryMethods)
-          ? draft.form.deliveryMethods.filter((value) =>
-              DELIVERY_METHODS.includes(value as DeliveryMethod),
-            )
-          : ['DOWNLOAD'],
         dataRetentionDays: RETENTION_DAYS.includes(
           draft.form.dataRetentionDays as RetentionDays,
         )

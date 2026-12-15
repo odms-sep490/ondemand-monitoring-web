@@ -3,7 +3,6 @@ import { memo, useState } from 'react'
 import type {
   FlightCommand,
   ControlStatus,
-  WeatherPreset,
   ControlsText,
   IconName,
 } from '../inFlightTypes'
@@ -21,12 +20,8 @@ export const FlightControls = memo(function FlightControls({
   missionId,
   canFly,
   busyCommand,
-  lidarDetailsOpen,
-  moreOpen,
   status,
   onCommand,
-  onWeatherPreset,
-  onToggleMore,
   onReviewMedia,
   onFinishFlight,
   finishFlightBusy,
@@ -50,12 +45,8 @@ export const FlightControls = memo(function FlightControls({
   canFinishFlight: boolean
   finishFlightBlockedReason?: string
   busyCommand: FlightCommand | null
-  lidarDetailsOpen: boolean
-  moreOpen: boolean
   status: ControlStatus | null
   onCommand: (command: FlightCommand) => void
-  onWeatherPreset: (preset: WeatherPreset) => void
-  onToggleMore: () => void
   onReviewMedia?: () => void
 }) {
   const [flightStarted, setFlightStarted] = useState(false)
@@ -74,13 +65,10 @@ export const FlightControls = memo(function FlightControls({
     tone?: 'danger' | 'amber'
   }) => {
     const isThermal = item.command === 'thermal_toggle'
-    const isLidar = item.command === 'lidar_monitor_toggle'
     const label = isThermal
       ? thermalEnabled
         ? t.toolbar.thermalOn
         : t.toolbar.thermalOff
-      : isLidar
-        ? `${t.controls.lidar} ${lidarDetailsOpen ? 'VIEW' : 'UI'}`
         : t.controls[item.labelKey]
     return (
       <button
@@ -89,7 +77,7 @@ export const FlightControls = memo(function FlightControls({
         disabled={commandDisabled()}
         style={{
           ...buttonStyle(
-            (isThermal && thermalEnabled) || (isLidar && lidarDetailsOpen)
+            isThermal && thermalEnabled
               ? 'amber'
               : item.tone,
           ),
@@ -135,7 +123,6 @@ export const FlightControls = memo(function FlightControls({
         onReviewMedia={onReviewMedia}
         busyCommand={busyCommand}
         onReferenceCapture={onReferenceCapture}
-        canFly={canFly && flightStarted}
         referenceBusy={referenceBusy}
         onFinishFlight={onFinishFlight}
         commandDisabled={commandDisabled}
@@ -148,10 +135,7 @@ export const FlightControls = memo(function FlightControls({
         onCommand={onCommand}
         thermalEnabled={thermalEnabled}
         thermalLabel={thermalLabel}
-        onToggleMore={onToggleMore}
-        moreOpen={moreOpen}
         controlButton={controlButton}
-        onWeatherPreset={onWeatherPreset}
       />
       </fieldset>
     </GlassPanel>

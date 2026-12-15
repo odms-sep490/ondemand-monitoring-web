@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
 import { setLanguage } from '../../../../../shared/i18n'
-import { FlightStepHeader, FlightStepper } from '../FlightStepper'
+import { FlightStepper } from '../FlightStepper'
 
 describe('FlightStepper', () => {
   it('renders the vietnamese handover step', () => {
@@ -39,9 +39,7 @@ describe('FlightStepper', () => {
   it('marks acceptance complete and announces the manager-review state', () => {
     act(() => setLanguage('vi'))
     render(
-      <FlightStepHeader
-        title="Hoàn tất kiểm tra sau bay"
-        missionId="MS-96811"
+      <FlightStepper
         active={6}
         completed
         completedLabel="Đã xác nhận nghiệm thu · đang chờ duyệt"

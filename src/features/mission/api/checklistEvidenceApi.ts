@@ -11,6 +11,11 @@ import type {
 const root = (missionId: string) =>
   `/api/missions/${encodeURIComponent(missionId)}`
 export const checklistEvidenceApi = {
+  startDeliverySuggestion: (missionId: string, executionId: string) =>
+    apiRequest<DeliverySuggestion>(
+      `${root(missionId)}/checklist-executions/${encodeURIComponent(executionId)}/delivery-suggestion`,
+      { method: 'POST' },
+    ),
   getDeliverySuggestion: (missionId: string, executionId: string) =>
     apiRequest<DeliverySuggestion>(
       `${root(missionId)}/checklist-executions/${encodeURIComponent(executionId)}/delivery-suggestion`,

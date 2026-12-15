@@ -17,7 +17,7 @@ const readiness: OrderReadiness = {
   orderId: 'o1',
   canApprove: false,
   recommendation: 'COMPLETE_REVIEW',
-  blockingReasons: ['Quyền truy cập hiện trường: manager chưa xác nhận'],
+  blockingReasons: ['Quyền truy cập hiện trường: quản lý chưa xác nhận'],
   criteria: [
     {
       code: 'SERVICE_AREA',
@@ -88,11 +88,11 @@ describe('OrderReadinessCard', () => {
     vi.mocked(ordersApi.submitApproval).mockResolvedValue(undefined)
   })
 
-  it('shows the system checks and the criteria the manager must answer', () => {
+  it('shows only the criteria the manager must answer', () => {
     renderCard()
     expect(
-      screen.getByText('Vị trí nằm trong vùng phục vụ'),
-    ).toBeInTheDocument()
+      screen.queryByText('Vị trí nằm trong vùng phục vụ'),
+    ).not.toBeInTheDocument()
     expect(screen.getByText('Quyền truy cập hiện trường')).toBeInTheDocument()
     expect(screen.queryByText('Thời gian thực hiện')).not.toBeInTheDocument()
     expect(
@@ -200,7 +200,7 @@ describe('OrderReadinessCard', () => {
   it('requires choosing what the customer must supplement before sending', async () => {
     renderCard(true, undefined, {
       ...readiness,
-      blockingReasons: ['Quyền truy cập hiện trường: manager chưa xác nhận'],
+      blockingReasons: ['Quyền truy cập hiện trường: quản lý chưa xác nhận'],
       criteria: readiness.criteria,
     })
     fireEvent.click(

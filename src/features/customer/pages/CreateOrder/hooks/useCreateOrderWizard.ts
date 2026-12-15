@@ -19,15 +19,14 @@ import type { FormErrors, FormState } from '../../../lib/createOrder/types'
 import { canonicalDraftToFormState, type OrderAgentSession } from '../../../lib/createOrder/orderAgent'
 import { validateStep } from '../../../lib/createOrder/validators'
 import { CREATE_ORDER_DRAFT_STORAGE_KEY } from '../../../lib/createOrder/draftStorage'
+import { customPreferredTimeOption } from '../../../lib/createOrder/customPreferredTime'
 
 const formFields = new Set<keyof FormState>([
   'serviceId',
-  'title',
   'address',
   'latitude',
   'longitude',
   'altitudeM',
-  'estimatedLengthM',
   'siteContactPhone',
   'permitStatus',
   'permitNumber',
@@ -39,11 +38,7 @@ const formFields = new Set<keyof FormState>([
   'preferredDateFrom',
   'preferredDateTo',
   'preferredTimeId',
-  'resultDeadline',
-  'recurrenceOccurrences',
   'deliverableTypeId',
-  'resultFormats',
-  'deliveryMethods',
   'termsAccepted',
 ])
 
@@ -56,9 +51,7 @@ export function useCreateOrderWizard(assistantStep?: number) {
   const checklistPricingReady = step >= 3 || (assistantStep !== undefined && assistantStep >= 3)
   const checklist = useOrderChecklist(form.serviceId, {
     areaHa: checklistPricingReady ? pricingAreaHa(form) : undefined,
-    lengthKm: Number(form.estimatedLengthM || 0) / 1000,
     altitudeM: Number.isFinite(form.altitudeM) ? form.altitudeM : 0,
-    occurrences: 1,
     permitStatus: form.permitStatus,
   }, form.agentChecklistItems)
   const meta = useCreateOrderMeta(form.serviceId, f.setForm)
@@ -86,7 +79,6 @@ export function useCreateOrderWizard(assistantStep?: number) {
     setErrors: f.setErrors,
     location: {
       monitoringValid: form.locationStatus === 'confirmed',
-      blockedZoneNames: [],
     },
     messages: t.validation,
     canAdvance: (current) => current !== 3 || checklist.valid,
@@ -98,10 +90,25 @@ export function useCreateOrderWizard(assistantStep?: number) {
   )
 
   const submit = useSubmitOrder({
-    validate: () => wizard.validate(6) && checklist.valid,
+    validate: () => {
+      const valid = wizard.validate(6) && checklist.valid
+      if (form.termsAccepted && !form.policyConsent) {
+        wizard.showErrors({ termsAccepted: t.validation.termsAccepted })
+        return false
+      }
+      return valid
+    },
     onTemplateChanged: checklist.markStale,
     onError: f.setSubmitError,
     onValidationError: (error) => {
+      if (error instanceof ApiError && error.code === 'ORDER_POLICY_CHANGED') {
+        f.update('termsAccepted', false)
+        f.update('policyConsent', undefined)
+        f.setSubmitError(error.message)
+        wizard.showErrors({ termsAccepted: error.message })
+        window.dispatchEvent(new Event('odms:order-policy-changed'))
+        return true
+      }
       if (!(error instanceof ApiError) || error.status !== 400) return false
 
       const fieldErrors: FormErrors = {}
@@ -113,7 +120,7 @@ export function useCreateOrderWizard(assistantStep?: number) {
 
       // Service validation currently returns this rule as a plain ApiException
       // message rather than in the `errors` map.
-      if (/preferredDateFrom must be at least 7 days/i.test(error.message)) {
+      if (/preferredDateFrom must be at least \d+ days/i.test(error.message)) {
         fieldErrors.preferredDateFrom = t.validation.preferredDateTooSoon
       } else if (
         /preferredDateFrom must be before or equal to preferredDateTo/i.test(
@@ -155,7 +162,7 @@ export function useCreateOrderWizard(assistantStep?: number) {
       if(checklist.status!=='ready' || next.agentChecklistItems?.some(item=>item.sourceChecklistId &&
         checklist.rows.find(row=>row.sourceChecklistId===item.sourceChecklistId)?.version!==item.expectedChecklistVersion))
         throw new Error('Nội dung giám sát đã thay đổi. Hãy tải lại và kiểm tra bản nháp trước khi xem lại.')
-      const errors=validateStep(6,next,{monitoringValid:next.locationStatus==='confirmed',blockedZoneNames:[]},t.validation)
+      const errors=validateStep(6,next,{monitoringValid:next.locationStatus==='confirmed'},t.validation)
       if(Object.keys(errors).length) {
         f.setErrors(errors)
         throw new Error('Vui lòng bổ sung các trường còn thiếu trên biểu mẫu trước khi xem lại.')
@@ -175,7 +182,7 @@ export function useCreateOrderWizard(assistantStep?: number) {
     submit,
     score,
     service,
-    time: meta.preferredTimes.find((x) => x.id === form.preferredTimeId),
+    time: customPreferredTimeOption(form.preferredTimeId) ?? meta.preferredTimes.find((x) => x.id === form.preferredTimeId),
     deliverable: meta.deliverables.find(
       (d) => d.deliverableTypeId === form.deliverableTypeId,
     ),

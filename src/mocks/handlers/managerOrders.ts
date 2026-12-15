@@ -76,7 +76,6 @@ function toOrderCreateResponse(order: SeedOrder): OrderCreateResponse {
     id: order.id,
     customerId: order.customerId ?? order.id,
     customerName: order.customerName ?? order.customer.fullName,
-    title: order.title ?? order.serviceName,
     serviceId: order.serviceId ?? '',
     serviceName: order.serviceName,
     description: order.description ?? '',
@@ -86,8 +85,8 @@ function toOrderCreateResponse(order: SeedOrder): OrderCreateResponse {
     coverageArea: order.coverageArea ?? null,
     preferredDateFrom: order.preferredDateFrom ?? '',
     preferredDateTo: order.preferredDateTo ?? '',
-    preferredTimeId: order.preferredTimeId ?? '',
-    preferredTimeName: order.preferredTimeName,
+    preferredTimeStart: order.preferredTimeStart,
+    preferredTimeEnd: order.preferredTimeEnd,
     orderStatus: order.orderStatus ?? order.status,
     rejectReason: order.rejectReason ?? null,
     reviewById: order.reviewById ?? null,
@@ -325,7 +324,7 @@ registerMockRoutes([
         preferredDate: beOrder.preferredDateFrom,
         preferredDateFrom: beOrder.preferredDateFrom,
         preferredDateTo: beOrder.preferredDateTo,
-        preferredTimeName: beOrder.preferredTimeName,
+        preferredTimeName: [beOrder.preferredTimeStart, beOrder.preferredTimeEnd].filter(Boolean).join('–'),
         addressText: beOrder.address ?? null,
         center:
           beOrder.latitude != null && beOrder.longitude != null

@@ -4,13 +4,13 @@ export const simulationZonesMessages = defineMessages({
   vi: {
     title: 'Bản đồ khu vực',
     description:
-      'Khu vực mô phỏng và vùng nhiệt có thể chỉnh sửa và lưu vào cơ sở dữ liệu.',
+      'Bản đồ tổng quan khu vực mô phỏng.',
     iframeTitle: 'Bản đồ khu vực mô phỏng',
   },
   en: {
     title: 'Zone map',
     description:
-      'Simulation zones and thermal areas can be adjusted and saved to the database.',
+      'Overview map of the simulation area.',
     iframeTitle: 'Simulation zone map',
   },
 })

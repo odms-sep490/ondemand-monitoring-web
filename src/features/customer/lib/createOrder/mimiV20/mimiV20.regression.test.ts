@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDefaultForm } from '../draftStorage'
 import { circleCoverageArea } from '../coverageGeometry'
 import type { FormState, Step } from '../types'
@@ -610,7 +610,10 @@ describe('MIMI AI V20 — End-to-End Workflow Synchronization, Map Tools & Criti
       expect(r4.nextField).toBe('description')
     })
 
-    it('Step 5 Schedule: updates ONLY preferredDateTo for "Cho mỗi ngày muộn nhất là ngày 30." & supports range/time', () => {
+    it('Step 5 Schedule: updates ONLY preferredDateTo for "Cho mỗi ngày muộn nhất là ngày 30." & supports range/time', ({ onTestFinished }) => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      onTestFinished(() => { vi.useRealTimers() })
+      vi.setSystemTime(new Date(2026, 11, 1, 12))
       const baseForm = step2FormWithAddress({
         preferredDateFrom: '2026-12-08',
         preferredDateTo: '2026-12-08',

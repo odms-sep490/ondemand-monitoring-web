@@ -44,7 +44,6 @@ export function toBeOrder(o: SeedOrder): OrderCreateResponse {
     orderCode: o.orderCode,
     customerId: 'usr-customer',
     customerName: 'Khách hàng',
-    title: o.title,
     serviceName: o.serviceNames[0],
     description: o.description ?? undefined,
     address: o.addressText ?? undefined,
@@ -53,7 +52,6 @@ export function toBeOrder(o: SeedOrder): OrderCreateResponse {
     radiusM: o.radiusM ?? undefined,
     preferredDateFrom: dateOnly(o.preferredDate),
     preferredDateTo: dateOnly(o.preferredDate),
-    preferredTimeName: o.preferredTimeName ?? undefined,
     orderStatus: status,
     rejectReason:
       o.approvalDecision === 'REJECTED' ? (o.approvalReason ?? undefined) : undefined,

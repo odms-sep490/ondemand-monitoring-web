@@ -1,0 +1,152 @@
+[
+  {
+    "step": 2,
+    "field": "map",
+    "text": "Mình khoanh vùng xong rồi",
+    "label": "map_review"
+  },
+  {
+    "step": 2,
+    "field": "map",
+    "text": "Đã đánh dấu điểm và vùng",
+    "label": "map_review"
+  },
+  {
+    "step": 2,
+    "field": "map",
+    "text": "Kiểm tra lại khu vực giúp mình",
+    "label": "map_review"
+  },
+  {
+    "step": 2,
+    "field": "map",
+    "text": "Em đã vẽ xong khu vực",
+    "label": "map_review"
+  },
+  {
+    "step": 2,
+    "field": "map",
+    "text": "Kiểm tra bản đồ cho tôi",
+    "label": "map_review"
+  },
+  {
+    "step": 4,
+    "field": "siteContactName",
+    "text": "Chuyển qua nha",
+    "label": "clarify_navigation"
+  },
+  {
+    "step": 4,
+    "field": "siteContactName",
+    "text": "Qua bên kia đi",
+    "label": "clarify_navigation"
+  },
+  {
+    "step": 4,
+    "field": "siteContactName",
+    "text": "Chuyển sang cái kia",
+    "label": "clarify_navigation"
+  },
+  {
+    "step": 4,
+    "field": "siteContactName",
+    "text": "Qua phần đó nha",
+    "label": "clarify_navigation"
+  },
+  {
+    "step": 4,
+    "field": "siteContactName",
+    "text": "Quay lại chỗ kia",
+    "label": "clarify_navigation"
+  },
+  {
+    "step": 4,
+    "field": "siteContactPhone",
+    "text": "Để tôi đọc số điện thoại",
+    "label": "clarify_phone"
+  },
+  {
+    "step": 4,
+    "field": "siteContactPhone",
+    "text": "Chờ em đọc lại số",
+    "label": "clarify_phone"
+  },
+  {
+    "step": 4,
+    "field": "siteContactPhone",
+    "text": "Em sẽ nói số sau",
+    "label": "clarify_phone"
+  },
+  {
+    "step": 4,
+    "field": "siteContactPhone",
+    "text": "Số điện thoại để tôi đọc lại",
+    "label": "clarify_phone"
+  },
+  {
+    "step": 4,
+    "field": "siteContactPhone",
+    "text": "Tôi mới đọc nửa số",
+    "label": "clarify_phone"
+  },
+  {
+    "step": 2,
+    "field": "map",
+    "text": "Chọn hình tròn bán kính ba trăm mét",
+    "label": "delegate"
+  },
+  {
+    "step": 2,
+    "field": "map",
+    "text": "Tìm vị trí đường Nguyễn Huệ",
+    "label": "delegate"
+  },
+  {
+    "step": 2,
+    "field": "map",
+    "text": "Vùng này rộng bao nhiêu",
+    "label": "delegate"
+  },
+  {
+    "step": 4,
+    "field": "siteContactName",
+    "text": "Người liên hệ là Nguyễn An",
+    "label": "delegate"
+  },
+  {
+    "step": 4,
+    "field": "siteContactName",
+    "text": "Tên người liên hệ là Minh Anh",
+    "label": "delegate"
+  },
+  {
+    "step": 4,
+    "field": "siteContactName",
+    "text": "Sang bước năm",
+    "label": "delegate"
+  },
+  {
+    "step": 4,
+    "field": "siteContactPhone",
+    "text": "Số liên hệ là 0900000001",
+    "label": "delegate"
+  },
+  {
+    "step": 4,
+    "field": "siteContactPhone",
+    "text": "Đổi số thành 0900000002",
+    "label": "delegate"
+  },
+  {
+    "step": 4,
+    "field": "siteContactPhone",
+    "text": "Quay lại bước ba",
+    "label": "delegate"
+  },
+  {
+    "step": 4,
+    "field": "siteContactPhone",
+    "text": "Cổng vào ở cạnh nhà bảo vệ",
+    "label": "delegate"
+  }
+]

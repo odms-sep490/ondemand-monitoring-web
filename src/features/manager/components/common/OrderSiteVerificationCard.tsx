@@ -1,8 +1,8 @@
 import { useState } from 'react'
+import { OrderTermsLink } from '../../../customer/components/common/OrderTermsLink'
 import { useI18n } from '../../../../shared/i18n'
 import type { OrderReviewMessages } from '../../pages/OrderReview/OrderReviewPage.messages'
 import type { OrderAttachment, OrderDetail } from '../../types/orders'
-import { OrderAuthorizationDocuments } from './OrderAuthorizationDocuments'
 import { orderCustomerRequestDetailsMessages } from './OrderCustomerRequestDetails.messages'
 import { OrderIcon, type OrderIconName } from './OrderIcon'
 import { dateOnly, text } from './requestDetailHelpers'
@@ -33,9 +33,11 @@ function areaFileBadge(att: OrderAttachment) {
 export function OrderAreaFilesSection({
   areaFiles,
   downloadLabel,
+  showHeading = true,
 }: {
   areaFiles?: OrderAttachment[] | null
   downloadLabel?: string
+  showHeading?: boolean
 }) {
   const { lang } = useI18n(orderCustomerRequestDetailsMessages)
   const list = areaFiles ?? []
@@ -46,11 +48,11 @@ export function OrderAreaFilesSection({
 
   return (
     <div className="odm-or-site-area-files">
-      <div className="odm-or-site-permit-head">
+      {showHeading && <div className="odm-or-site-permit-head">
         <OrderIcon name="area" size={15} />
         <span>{title}</span>
         <span className="odm-or-site-area-count">{list.length}</span>
-      </div>
+      </div>}
       <ul className="odm-or-site-area-list">
         {list.map((file) => {
           const badge = areaFileBadge(file)
@@ -156,7 +158,7 @@ export function OrderSiteVerificationCard({
           label: t.location,
           value: order.addressText,
           icon: 'pin',
-          wide: Boolean(order.accessNotes) ? false : true,
+          wide: !order.accessNotes,
         }
       : null,
     order.accessNotes
@@ -165,7 +167,7 @@ export function OrderSiteVerificationCard({
           label: t.accessNotes,
           value: order.accessNotes,
           icon: 'info',
-          wide: Boolean(order.addressText) ? false : true,
+          wide: !order.addressText,
         }
       : null,
   ].filter((item): item is SiteTile => item !== null)
@@ -180,8 +182,7 @@ export function OrderSiteVerificationCard({
   const permitExpiry = dateOnly(order.permitExpiresOn)
   const permitDocuments = order.permitDocuments ?? []
   const areaFiles = order.areaFiles ?? []
-  const authDocCount = order.monitoringAuthorizationDocuments?.length ?? 0
-  const totalDocs = authDocCount + permitDocuments.length + areaFiles.length
+  const totalDocs = permitDocuments.length + areaFiles.length
   const hasPermitInfo =
     order.permitRequired === true ||
     Boolean(
@@ -234,6 +235,7 @@ export function OrderSiteVerificationCard({
               }`}
             >
               <span className="odm-or-site-auth-dot" aria-hidden="true" />
+              {m.monitoringAuthorization}{' · '}
               {order.monitoringAuthorizationConfirmed
                 ? m.confirmed
                 : m.notConfirmed}
@@ -253,6 +255,7 @@ export function OrderSiteVerificationCard({
 
       {expanded && (
         <div className="odm-or-card-body odm-or-site-body">
+          {order.monitoringAuthorizationConfirmed && <OrderTermsLink authorization />}
           {tiles.length > 0 && (
             <div className="odm-or-site-grid">
               {tiles.map((tile) => (
@@ -318,11 +321,6 @@ export function OrderSiteVerificationCard({
             downloadLabel={t.download}
           />
 
-          <div className="odm-or-site-docs">
-            <OrderAuthorizationDocuments
-              documents={order.monitoringAuthorizationDocuments}
-            />
-          </div>
         </div>
       )}
     </section>

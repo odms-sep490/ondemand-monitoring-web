@@ -90,10 +90,10 @@
     line-height: 1.35;
   }
 
-  /* Five quick links keep the overview readable at a glance. */
+  /* Quick links wrap by available width, so extra tiles never need a layout change. */
   .mgr-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 12px;
   }
 
@@ -844,10 +844,6 @@
     .mgr-dash-controls .mgr-hero-updated {
       text-align: left;
     }
-
-    .mgr-kpi-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
   }
 }
 
@@ -863,22 +859,6 @@
   .mgr-layout .mgr-dash {
     .mgr-analytics-list {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .mgr-kpi-grid {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-
-    .mgr-dash-kpi {
-      grid-column: span 2;
-
-      &:nth-last-child(2) {
-        grid-column: 2 / span 2;
-      }
-
-      &:last-child {
-        grid-column: 4 / span 2;
-      }
     }
 
     .mgr-pipeline-list {
@@ -1162,7 +1142,7 @@
     grid-column: span 3;
   }
 
-  .mgr-dash-columns > .mgr-mission-trend-card {
+  .mgr-dash-columns > .mgr-order-trend-card {
     grid-column: span 4;
   }
 
@@ -1299,7 +1279,7 @@
     padding: 10px 0;
   }
 
-  .mgr-mission-trend-card .ant-card-body {
+  .mgr-order-trend-card .ant-card-body {
     min-height: 180px;
   }
 
@@ -1337,7 +1317,7 @@
 
     .mgr-dash-columns > .mgr-action-card,
     .mgr-dash-columns > .mgr-mission-status-card,
-    .mgr-dash-columns > .mgr-mission-trend-card,
+    .mgr-dash-columns > .mgr-order-trend-card,
     .mgr-dash-columns > .mgr-recent-orders-card,
     .mgr-dash-columns > .mgr-pipeline-card,
     .mgr-dash-columns > .mgr-activity-card,
@@ -1408,7 +1388,7 @@
 
     .mgr-dash-columns > .mgr-action-card,
     .mgr-dash-columns > .mgr-mission-status-card,
-    .mgr-dash-columns > .mgr-mission-trend-card,
+    .mgr-dash-columns > .mgr-order-trend-card,
     .mgr-dash-columns > .mgr-recent-orders-card,
     .mgr-dash-columns > .mgr-pipeline-card,
     .mgr-dash-columns > .mgr-activity-card,
@@ -1475,7 +1455,7 @@
   .mgr-dash-columns > .mgr-action-card { grid-column: 1; grid-row: 1; }
   .mgr-dash-columns > .mgr-mission-status-card { grid-column: 2; grid-row: 1; }
   .mgr-dash-columns > .mgr-recent-orders-card { grid-column: 1; grid-row: 2; }
-  .mgr-dash-columns > .mgr-mission-trend-card { grid-column: 2; grid-row: 2; }
+  .mgr-dash-columns > .mgr-order-trend-card { grid-column: 2; grid-row: 2; }
   .mgr-dash-columns > .mgr-pipeline-card { grid-column: 1; grid-row: 3; }
   .mgr-dash-columns > .mgr-activity-card { grid-column: 2; grid-row: 3; }
   .mgr-dash-columns > .mgr-analytics { grid-column: 1 / -1; grid-row: 4; }
@@ -1485,7 +1465,7 @@
   .mgr-dash-columns .ant-card-body { padding: 16px 18px; }
   .mgr-action-card .ant-card-body { min-height: 210px; display: flex; flex-direction: column; justify-content: center; }
   .mgr-mission-status-card .ant-card-body { min-height: 210px; }
-  .mgr-mission-trend-card .ant-card-body { min-height: 180px; }
+  .mgr-order-trend-card .ant-card-body { min-height: 180px; }
   .mgr-empty-fill .mgr-empty { padding: 24px 12px; }
   .mgr-kpi-value, .mgr-mission-count, .mgr-time { font-variant-numeric: tabular-nums; }
 }
@@ -1503,7 +1483,7 @@
     .mgr-dash-kpi { border-bottom: 1px solid var(--mgr-border); min-height: 88px; }
     .mgr-dash-kpi:last-child { grid-column: 1 / -1; border-bottom: 0; }
     .mgr-dash-columns { grid-template-columns: minmax(0, 1fr); }
-    .mgr-dash-columns > :is(.mgr-action-card, .mgr-mission-status-card, .mgr-recent-orders-card, .mgr-mission-trend-card, .mgr-pipeline-card, .mgr-activity-card, .mgr-analytics) { grid-column: 1; grid-row: auto; }
+    .mgr-dash-columns > :is(.mgr-action-card, .mgr-mission-status-card, .mgr-recent-orders-card, .mgr-order-trend-card, .mgr-pipeline-card, .mgr-activity-card, .mgr-analytics) { grid-column: 1; grid-row: auto; }
     .mgr-action-card .ant-card-body, .mgr-mission-status-card .ant-card-body { min-height: 0; }
   }
 }
@@ -1701,7 +1681,7 @@
   .mgr-dash-columns > .ant-card { box-shadow: none; }
   .mgr-action-card .ant-card-body,
   .mgr-mission-status-card .ant-card-body,
-  .mgr-mission-trend-card .ant-card-body { min-height: 0; }
+  .mgr-order-trend-card .ant-card-body { min-height: 0; }
   @media (max-width: 900px) {
     .mgr-dash-finance-grid { grid-template-columns: minmax(0, 1fr); }
   }
@@ -2273,8 +2253,8 @@
 @container manager-dashboard (max-width: 850px) { :root .mgr-layout .mgr-dash .mgr-dashboard-group .mgr-dash-finance-grid { grid-template-columns: minmax(0,1fr); } }
 
 :root .mgr-layout .mgr-dash {
- .mgr-mission-trend-card .ant-card-head-wrapper { align-items: center; gap: 16px; }
- .mgr-mission-trend-card .ant-picker {
+ .mgr-order-trend-card .ant-card-head-wrapper { align-items: center; gap: 16px; }
+ .mgr-order-trend-card .ant-picker {
    width: 244px;
    max-width: 100%;
    height: 32px;
@@ -2283,9 +2263,9 @@
  }
 }
 @container manager-dashboard (max-width: 650px) {
- :root .mgr-layout .mgr-dash .mgr-mission-trend-card .ant-card-head-wrapper { align-items: flex-start; flex-direction: column; padding-block: 14px; }
- :root .mgr-layout .mgr-dash .mgr-mission-trend-card .ant-card-extra { width: 100%; margin: 0; }
- :root .mgr-layout .mgr-dash .mgr-mission-trend-card .ant-picker { width: 100%; }
+ :root .mgr-layout .mgr-dash .mgr-order-trend-card .ant-card-head-wrapper { align-items: flex-start; flex-direction: column; padding-block: 14px; }
+ :root .mgr-layout .mgr-dash .mgr-order-trend-card .ant-card-extra { width: 100%; margin: 0; }
+ :root .mgr-layout .mgr-dash .mgr-order-trend-card .ant-picker { width: 100%; }
 }
 
 :root .mgr-layout .mgr-dash {
@@ -3381,11 +3361,17 @@
     color: #94a3b8;
   }
 
-  /* 5 KPI Instrument Stat Tiles matching .rl-tile identically */
+  /* Five KPI tiles on one row, matching the resource lifecycle cards. */
   .mgr-kpi-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 14px;
+
+    > .mgr-dash-kpi,
+    > .mgr-dash-kpi:nth-last-child(2),
+    > .mgr-dash-kpi:last-child {
+      grid-column: auto;
+    }
   }
 
   .mgr-dash-kpi.mgr-deck-tile {
@@ -3485,10 +3471,15 @@
   .mgr-deck-pill {
     display: inline-flex;
     align-items: center;
-    padding: 2px 8px;
-    border-radius: 6px;
-    font-size: 11.5px;
+    max-width: 100%;
+    padding: 3px 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    font-size: 12px;
     font-weight: 600;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 
     &.is-amber {
       background: #fffbeb;
@@ -3586,6 +3577,11 @@
   :root .mgr-layout .mgr-dash {
     .mgr-kpi-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      /* The fifth tile fills the last row instead of leaving a gap. */
+      > .mgr-dash-kpi:last-child {
+        grid-column: 1 / -1;
+      }
     }
     .mgr-dash-deck-hero .mgr-dash-controls {
       align-items: flex-start;
@@ -3923,4 +3919,109 @@
 .mgr-dash-mp-seg.is-failed .mgr-dash-mp-seg-label {
   color: #dc2626;
   font-weight: 750;
+}
+
+/* "Việc cần làm" filters stay on one line and scroll sideways when the card is narrow. */
+:root .mgr-layout .mgr-dash .mgr-action-card .mgr-filter-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+
+  .ant-btn {
+    flex-shrink: 0;
+    padding-inline: 8px;
+  }
+}
+
+/* "Tiến trình báo giá": one row per stage, count aligned on the right. */
+:root .mgr-layout .mgr-dash .mgr-pipeline-card {
+  .mgr-pipeline-summary {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .mgr-pipeline-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--mgr-border, #e2e8f0);
+    border-radius: 12px;
+
+    --stage-bg: #eff6ff;
+    --stage-fg: #1d4ed8;
+
+    &.is-amber { --stage-bg: #fef3c7; --stage-fg: #b45309; }
+    &.is-indigo { --stage-bg: #eef2ff; --stage-fg: #4338ca; }
+    &.is-orange { --stage-bg: #ffedd5; --stage-fg: #c2410c; }
+    &.is-emerald { --stage-bg: #ecfdf5; --stage-fg: #047857; }
+
+    dt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--mgr-text, #0f172a);
+
+      small {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 400;
+        color: var(--mgr-muted, #64748b);
+      }
+    }
+
+    dd {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      margin: 0;
+      white-space: nowrap;
+      font-size: 12px;
+      color: var(--mgr-muted, #64748b);
+
+      strong {
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--mgr-text, #0f172a);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    &.is-zero dd strong {
+      color: var(--mgr-muted, #64748b);
+    }
+  }
+
+  .mgr-pipeline-summary-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--stage-bg);
+    color: var(--stage-fg);
+  }
+}
+
+/* Tracked missions beside the action list: the card is stretched to the row height, so let the
+   list fill it instead of stopping at 332px and leaving an empty band under clipped cards. */
+@container manager-dashboard (min-width: 851px) {
+  :root .mgr-layout .mgr-dash .mgr-group-grid > .mgr-mission-compact-card > .ant-card-body {
+    overflow: hidden;
+  }
+
+  :root .mgr-layout .mgr-dash .mgr-group-grid > .mgr-mission-compact-card .mgr-scroll-list {
+    flex: 1 1 0;
+    min-height: 280px;
+    max-height: none;
+    padding-block: 2px 4px;
+  }
 }

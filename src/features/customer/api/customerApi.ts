@@ -1,3 +1,4 @@
+import { suggestedTimeWindows, timeWindowLabel } from '../lib/createOrder/customPreferredTime'
 import { apiRequest } from '../../../shared/api/httpClient'
 import { displayOrderCode } from '../../../shared/lib/orderCode'
 import type { OrderStatus } from '../../../shared/types/domain'
@@ -15,7 +16,6 @@ export type GeoJsonPolygon = SharedGeoJsonPolygon
 
 export type CreateOrderPayload = {
   checklistItems?: ChecklistInput[] | null
-  title: string
   description?: string
   serviceId: string
   address?: string
@@ -24,14 +24,10 @@ export type CreateOrderPayload = {
   coverageArea: GeoJsonPolygon
   preferredDateFrom: string
   preferredDateTo: string
-  preferredTimeId: string
-  recurrenceType?: string
-  recurrenceOccurrences?: number
-  weatherFallback?: string
-  resultDeadline?: string
+  startTime: string
+  endTime: string
   flightPurpose?: string
   altitudeM?: number
-  estimatedLengthM?: number
   siteContactName?: string
   siteContactPhone?: string
   accessNotes?: string
@@ -51,10 +47,9 @@ export type CreateOrderPayload = {
     dataUrl: string
     notes?: string
   }>
-  resultFormats?: string[]
-  deliveryMethods?: string[]
   dataRetentionDays?: number
   termsAccepted?: boolean
+  policyConsent?: import('./orderPolicyApi').OrderPolicyReference
   deliverables: Array<{
     deliverableTypeId: string
     requirement: Record<string, unknown>
@@ -72,7 +67,6 @@ export type ServicePricingEstimate = {
   totalPrice: number
   quotePending?: boolean
   /** Visits of a repeating order; the figures already include them. */
-  occurrences?: number
 }
 
 export type ServiceOption = {
@@ -188,6 +182,7 @@ export type FlightAreaAssessment = {
 }
 
 export type FlightAreaAssessmentQuery = {
+  coverageArea?: Record<string, unknown>
   latitude: number
   longitude: number
   radiusMeters: number
@@ -247,10 +242,9 @@ function toCustomerOrderItem(order: OrderCreateResponse): CustomerOrderItem {
   return {
     id: order.id,
     orderCode,
-    title: order.title ?? orderCode,
     addressText: order.address ?? null,
     preferredDate: getPreferredDate(order),
-    preferredTimeLabel: order.preferredTimeName ?? null,
+    preferredTimeLabel: timeWindowLabel(order.preferredTimeStart, order.preferredTimeEnd) || null,
     radiusM: order.radiusM ?? null,
     status,
     serviceNames: order.serviceName ? [order.serviceName] : [],
@@ -306,8 +300,10 @@ export const customerApi = {
       signal,
     }),
 
-  listPreferredTimes: (signal?: AbortSignal) =>
-    apiRequest<PreferredTimeOption[]>('/api/preferred-times', { signal }),
+  listPreferredTimes: (_signal?: AbortSignal) => Promise.resolve(suggestedTimeWindows),
+
+  getFlightScheduleSettings: (signal?: AbortSignal) =>
+    apiRequest<{ minimumNoticeDays: number }>('/api/customer/flight-schedule-settings', { signal }),
 
   getWeatherForecast: (query: WeatherForecastQuery, signal?: AbortSignal) =>
     apiRequest<WeatherForecast>('/api/weather/forecast', {
@@ -322,6 +318,8 @@ export const customerApi = {
 
   getFlightAreaAssessment: (query: FlightAreaAssessmentQuery, signal?: AbortSignal) =>
     apiRequest<FlightAreaAssessment>('/api/flight-area-assessment', {
+      method: query.coverageArea ? 'POST' : 'GET',
+      body: query.coverageArea,
       query: {
         latitude: query.latitude.toFixed(7),
         longitude: query.longitude.toFixed(7),

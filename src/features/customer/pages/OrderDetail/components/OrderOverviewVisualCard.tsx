@@ -88,13 +88,13 @@ function ReadonlyOrderMap({
       }).addTo(map)
       if (order.radiusM) areaBounds = circle.getBounds()
     }
-    L.circleMarker(center, {
-      radius: 7,
-      color: '#fff',
-      weight: 3,
-      fillColor: '#0958d9',
-      fillOpacity: 1,
-    }).addTo(map)
+    L.marker(center)
+      .addTo(map)
+      .bindTooltip('Điểm giám sát', {
+        permanent: true,
+        direction: 'right',
+        offset: [10, -24],
+      })
     if (areaBounds?.isValid())
       map.fitBounds(areaBounds, { padding: [28, 28], maxZoom: 16 })
     const resizeTimer = window.setTimeout(() => map.invalidateSize(), 0)

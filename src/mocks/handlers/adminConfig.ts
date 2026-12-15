@@ -3,9 +3,6 @@
 //   PATCH /api/admin/config/policies/:id
 //   GET   /api/admin/config/weights
 //   PUT   /api/admin/config/weights
-//   GET   /api/admin/config/no-fly-zones
-//   POST  /api/admin/config/no-fly-zones
-//   PATCH /api/admin/config/no-fly-zones/:id
 //   GET/PUT /api/admin/config/order-expiration
 //   GET   /api/admin/config/order-expiration/audit
 import { createCollection } from '../db'
@@ -14,7 +11,6 @@ import seedData from '../data/admin-config.json'
 
 type PolicySeed = (typeof seedData.policies)[number]
 type WeightSeed = (typeof seedData.dispatchWeights)[number]
-type ZoneSeed = (typeof seedData.noFlyZones)[number]
 type ExpirationSettingsSeed = {
   quotationAcceptanceTimeoutHours: number
   depositPaymentTimeoutHours: number
@@ -37,13 +33,69 @@ type ExpirationAuditSeed = {
 
 const policies = createCollection(seedData.policies as PolicySeed[]) as unknown as PolicySeed[]
 const weights = createCollection(seedData.dispatchWeights as WeightSeed[]) as unknown as WeightSeed[]
-const zones = createCollection(seedData.noFlyZones as ZoneSeed[]) as unknown as ZoneSeed[]
 const expirationSettings = createCollection(
   seedData.orderExpirationSettings as ExpirationSettingsSeed,
 ) as ExpirationSettingsSeed
 const expirationAudit = createCollection([] as ExpirationAuditSeed[])
+const customerAddedChecklistPricing = {
+  policyVersion: 1,
+  effectiveFrom: new Date().toISOString(),
+  basePrice: 200_000,
+  includedAreaHa: 15,
+  extraAreaPricePerHa: 10_000,
+  includedImages: 5,
+  includedVideos: 0,
+  extraImageTiers: [
+    { fromQuantity: 1, throughQuantity: 10, blockSize: 10, pricePerBlock: 50_000 },
+    { fromQuantity: 11, throughQuantity: null, blockSize: 10, pricePerBlock: 40_000 },
+  ],
+  extraVideoTiers: [
+    { fromQuantity: 1, throughQuantity: null, blockSize: 1, pricePerBlock: 100_000 },
+  ],
+}
 
 registerMockRoutes([
+  {
+    method: 'GET',
+    path: '/api/admin/pricing/customer-added-checklists',
+    handler: () => isRealApiRoute('GET', '/api/admin/pricing/customer-added-checklists')
+      ? passThrough()
+      : ok({ ...customerAddedChecklistPricing }),
+  },
+  {
+    method: 'PUT',
+    path: '/api/admin/pricing/customer-added-checklists',
+    handler: ({ body }) => {
+      if (isRealApiRoute('PUT', '/api/admin/pricing/customer-added-checklists'))
+        return passThrough()
+      const payload = body as Partial<typeof customerAddedChecklistPricing> & {
+        expectedPolicyVersion?: number
+      }
+      if (payload.expectedPolicyVersion !== customerAddedChecklistPricing.policyVersion)
+        return fail(409, 'STALE_PRICING_POLICY', 'The active pricing policy changed. Reload the settings.')
+      if (
+        !Number.isSafeInteger(payload.basePrice) || Number(payload.basePrice) < 0 ||
+        !Number.isInteger(payload.includedAreaHa) || Number(payload.includedAreaHa) < 0 ||
+        !Number.isSafeInteger(payload.extraAreaPricePerHa) || Number(payload.extraAreaPricePerHa) < 0 ||
+        !Number.isInteger(payload.includedImages) || Number(payload.includedImages) < 0 ||
+        !Number.isInteger(payload.includedVideos) || Number(payload.includedVideos) < 0 ||
+        !Array.isArray(payload.extraImageTiers) || !Array.isArray(payload.extraVideoTiers)
+      ) return fail(400, 'VALIDATION_ERROR', 'Pricing values are invalid.')
+
+      Object.assign(customerAddedChecklistPricing, {
+        basePrice: payload.basePrice,
+        includedAreaHa: payload.includedAreaHa,
+        extraAreaPricePerHa: payload.extraAreaPricePerHa,
+        includedImages: payload.includedImages,
+        includedVideos: payload.includedVideos,
+        extraImageTiers: payload.extraImageTiers,
+        extraVideoTiers: payload.extraVideoTiers,
+        policyVersion: customerAddedChecklistPricing.policyVersion + 1,
+        effectiveFrom: new Date().toISOString(),
+      })
+      return ok({ ...customerAddedChecklistPricing }, 'Additional checklist pricing saved')
+    },
+  },
   {
     method: 'GET',
     path: '/api/admin/config/order-expiration',
@@ -155,45 +207,4 @@ registerMockRoutes([
     },
   },
 
-  {
-    method: 'GET',
-    path: '/api/admin/config/no-fly-zones',
-    handler: () => ok({ items: [...zones] }),
-  },
-
-  {
-    method: 'POST',
-    path: '/api/admin/config/no-fly-zones',
-    handler: ({ body }) => {
-      const payload = body as Partial<ZoneSeed>
-      if (!payload.name?.trim())
-        return fail(400, 'VALIDATION_ERROR', 'Tên vùng cấm bay là bắt buộc.', { name: 'Bắt buộc' })
-      const newZone = {
-        id: `nfz-new-${Date.now()}`,
-        name: payload.name.trim(),
-        source: payload.source ?? '',
-        zoneType: payload.zoneType ?? 'RESTRICTED',
-        lat: payload.lat ?? 0,
-        lon: payload.lon ?? 0,
-        radiusM: payload.radiusM ?? 500,
-        maxAltitudeM: payload.maxAltitudeM ?? null,
-        effectiveFrom: payload.effectiveFrom ?? new Date().toISOString().slice(0, 10),
-        effectiveTo: payload.effectiveTo ?? null,
-        isActive: true,
-      }
-      zones.push(newZone as ZoneSeed)
-      return ok(newZone)
-    },
-  },
-
-  {
-    method: 'PATCH',
-    path: '/api/admin/config/no-fly-zones/:id',
-    handler: ({ params, body }) => {
-      const zone = zones.find((z) => z.id === params.id)
-      if (!zone) return fail(404, 'NOT_FOUND', 'Không tìm thấy vùng cấm bay.')
-      Object.assign(zone, body)
-      return ok(zone)
-    },
-  },
 ])

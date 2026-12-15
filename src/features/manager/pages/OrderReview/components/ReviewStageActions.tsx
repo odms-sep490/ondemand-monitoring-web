@@ -1,8 +1,6 @@
 import { useContext } from 'react'
 import { createPortal } from 'react-dom'
 
-import type { ReviewStep } from '../reviewTypes'
-import { REVIEW_PAGE_COUNT } from '../reviewHelpers'
 import { ThunderboltOutlined } from '@ant-design/icons'
 
 import { CardComponent } from '../../../../../shared/components/antd'
@@ -13,7 +11,6 @@ import { reviewStageActionsMessages } from './ReviewStageActions.messages'
 import { ReviewActionsSlot } from './ReviewActionsSlot'
 
 export function ReviewStageActions({
-  step,
   onBack,
   onNext,
   nextLabel,
@@ -22,7 +19,6 @@ export function ReviewStageActions({
   compact = false,
   decisionHostRef,
 }: {
-  step: ReviewStep | 5
   onBack?: () => void
   onNext?: () => void
   nextLabel?: string
@@ -37,9 +33,6 @@ export function ReviewStageActions({
   const slot = useContext(ReviewActionsSlot)
   const body = (
     <>
-      <span className="odm-or-review-stage-progress">
-        {t.step(step, REVIEW_PAGE_COUNT)}
-      </span>
       {hint ? (
         <span className="odm-or-review-stage-hint" role="status">
           {hint}

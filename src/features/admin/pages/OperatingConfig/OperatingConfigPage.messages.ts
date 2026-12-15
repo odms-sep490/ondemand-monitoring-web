@@ -3,14 +3,16 @@ import { defineMessages } from '../../../../shared/i18n'
 export const operatingConfigPageMessages = defineMessages({
   vi: {
     title: 'Cấu hình vận hành',
-    subtitle: 'Chính sách, trọng số gợi ý và vùng cấm bay',
+    subtitle: 'Chính sách, lịch bay, định giá và vùng hoạt động',
     policyTab: 'Chính sách',
-    nfzTab: 'Vùng cấm bay',
+    scheduleTab: 'Cấu hình ngày',
+    customPricingTab: 'Yêu cầu ngoài gói',
   },
   en: {
     title: 'Operating configuration',
-    subtitle: 'Policies, dispatch weights and no-fly zones',
+    subtitle: 'Policies, flight scheduling, pricing and operating areas',
     policyTab: 'Policy',
-    nfzTab: 'No-fly zones',
+    scheduleTab: 'Scheduling',
+    customPricingTab: 'Additional requests',
   },
 })

@@ -102,7 +102,7 @@ export function ReadinessBlockingNotice({
     <div className="odm-or-readiness-blocking" aria-label={t.cannotApprove}>
       <ul>
         {readiness.blockingReasons.map((reason) => (
-          <li key={reason}>{reason}</li>
+          <li key={reason}>{reason.replace(/\bmanager\b/gi, 'quản lý')}</li>
         ))}
       </ul>
       {actionsHost === undefined || actionsHost === null

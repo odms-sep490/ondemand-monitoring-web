@@ -39,7 +39,6 @@
       "aiops",
       "audit",
       "auth",
-      "changeanalysis",
       "chat",
       "checklist",
       "common",
@@ -72,7 +71,6 @@
       "review",
       "role",
       "service",
-      "stafflicense",
       "support",
       "user",
       "userschedule",
@@ -457,15 +455,6 @@
       "CONTRACTOR",
       "MANAGER_OR_SUPERVISOR",
       "OTHER"
-    ],
-    "resultFormats": [
-      "PHOTO",
-      "VIDEO",
-      "PDF_REPORT"
-    ],
-    "deliveryMethods": [
-      "DOWNLOAD",
-      "EMAIL"
     ]
   },
   "rolePermissions": {

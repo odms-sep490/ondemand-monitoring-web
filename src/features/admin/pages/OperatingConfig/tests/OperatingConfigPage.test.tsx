@@ -24,11 +24,10 @@ describe('OperatingConfigPage', () => {
     act(() => setLanguage('vi'))
   })
 
-  it('shows policies and switches to the no-fly zones tab', async () => {
+  it('no longer offers a no-fly zones tab', () => {
     render(<OperatingConfigPage />)
-    expect(await screen.findByText('Tham số vận hành')).toBeTruthy()
-    fireEvent.click(screen.getByRole('tab', { name: /Vùng cấm bay/ }))
-    expect((await screen.findAllByLabelText(/^Sửa /)).length).toBeGreaterThan(0)
+    expect(screen.getByRole('tab', { name: /Định giá/ })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /Vùng cấm bay/ })).not.toBeInTheDocument()
   })
 
   it('keeps pricing inside operational configuration', async () => {
@@ -78,6 +77,10 @@ describe('OperatingConfigPage', () => {
       name: 'Thời hạn thanh toán tiền đặt cọc',
     })
 
+    await waitFor(() => {
+      expect(quoteTimeout).toHaveValue(48)
+      expect(depositTimeout).toHaveValue(24)
+    })
     fireEvent.change(quoteTimeout, { target: { value: '72' } })
     fireEvent.change(depositTimeout, { target: { value: '12' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu thời hạn' }))

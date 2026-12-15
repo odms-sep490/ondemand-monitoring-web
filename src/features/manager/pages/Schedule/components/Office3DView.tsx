@@ -16,9 +16,8 @@ import {
   AimOutlined,
   CompressOutlined,
   SendOutlined,
-  SettingOutlined,
 } from '@ant-design/icons'
-import { Alert, Button, Empty, Select, Skeleton, Tag, Tooltip } from 'antd'
+import { Alert, Button, Empty, Modal, Select, Skeleton, Tag, Tooltip } from 'antd'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js'
@@ -32,10 +31,11 @@ import type { MissionStatus } from '../../../../../shared/types/domain'
 import { getVisibleMissionStaffAssignments } from '../../../lib/missionStaffAssignments'
 import { StaffMissionActivity } from './StaffMissionActivity'
 import { OfficeMissionAssignmentPanel } from './OfficeMissionAssignmentPanel'
-import { OfficeTechnicalRoleModal } from './OfficeTechnicalRoleModal'
 import { resolveOfficeArea } from './officeBusiness'
 import { maintenanceWorkflowApi } from '../../../../maintenance-workflow/api/maintenanceWorkflowApi'
 import type { QualifiedTechnicalOption } from '../../../../maintenance-workflow/types'
+import { resourceLifecycleApi } from '../../../../resource-lifecycle/api'
+import type { StaffWorkloadResponse } from '../../../../resource-lifecycle/types'
 import './office3d.scss'
 
 type OfficePerson = {
@@ -83,6 +83,7 @@ type OfficeAvatar = {
   halo: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>
   label: THREE.Sprite | null
   isWorking: boolean
+  workCount: number
   workingIndicator: THREE.Mesh | null
   workingGeometry: THREE.RingGeometry | null
   workingMaterial: THREE.MeshBasicMaterial | null
@@ -434,16 +435,40 @@ function makeOfficeScene(
     const initials = name.split(/\s+/).filter(Boolean).slice(-2).map((part) => part[0]).join('').toUpperCase()
     const label = createLabel(`${initials} · ${name}`, '#ffffffef', '#19314f')
     if (label) {
-      label.position.set(0, 1.78, 0)
-      label.scale.set(1.72, 0.48, 1)
+      label.position.set(0, 2.0, 0)
+      label.scale.set(2.6, 0.73, 1)
       avatar.root.add(label)
     }
     avatar.label = label
     avatar.personName = name
   }
 
-  const updateAvatarWorkingStatus = (avatar: OfficeAvatar, isWorking: boolean) => {
-    if (avatar.isWorking === isWorking) return
+  const makeWorkLabel = (count: number) => {
+    const text = lang === 'en' ? `● WORKING (${count})` : `● ĐANG LÀM (${count})`
+    const label = createLabel(text, '#dcfce8', '#087a45')
+    if (label) {
+      label.position.set(0, 2.78, 0)
+      label.scale.set(1.8, 0.5, 1)
+      label.renderOrder = 6
+    }
+    return label
+  }
+
+  const updateAvatarWorkingStatus = (avatar: OfficeAvatar, count: number) => {
+    const isWorking = count > 0
+    if (avatar.isWorking === isWorking && avatar.workCount === count) return
+    if (isWorking && avatar.isWorking) {
+      if (avatar.workLabel) {
+        avatar.root.remove(avatar.workLabel)
+        disposeSprite(avatar.workLabel)
+      }
+      const next = makeWorkLabel(count)
+      if (next) avatar.root.add(next)
+      avatar.workLabel = next
+      avatar.workCount = count
+      return
+    }
+    avatar.workCount = count
     if (isWorking) {
       const geometry = new THREE.RingGeometry(0.46, 0.54, 40)
       const material = new THREE.MeshBasicMaterial({
@@ -461,13 +486,8 @@ function makeOfficeScene(
       geometries.add(geometry)
       ownedMaterials.add(material)
 
-      const workLabel = createLabel(lang === 'en' ? '● WORKING' : '● ĐANG LÀM', '#dcfce8', '#087a45')
-      if (workLabel) {
-        workLabel.position.set(0, 2.2, 0)
-        workLabel.scale.set(1.12, 0.31, 1)
-        workLabel.renderOrder = 6
-        avatar.root.add(workLabel)
-      }
+      const workLabel = makeWorkLabel(count)
+      if (workLabel) avatar.root.add(workLabel)
       avatar.workingGeometry = geometry
       avatar.workingMaterial = material
       avatar.workingIndicator = indicator
@@ -506,7 +526,7 @@ function makeOfficeScene(
       updateAvatarLabel(avatar, person.name)
       updateAvatarWorkingStatus(
         avatar,
-        person.missions.some((mission) => WORKING_MISSION_STATUSES.has(mission.status)),
+        person.missions.filter((mission) => WORKING_MISSION_STATUSES.has(mission.status)).length,
       )
     }
     render()
@@ -745,8 +765,8 @@ function makeOfficeScene(
       const initials = person.name.split(/\s+/).filter(Boolean).slice(-2).map((part) => part[0]).join('').toUpperCase()
       const label = createLabel(`${initials} · ${person.name}`, '#ffffffef', '#19314f')
       if (label) {
-        label.position.set(0, 1.78, 0)
-        label.scale.set(1.72, 0.48, 1)
+        label.position.set(0, 2.0, 0)
+        label.scale.set(2.6, 0.73, 1)
         root.add(label)
       }
 
@@ -810,6 +830,7 @@ function makeOfficeScene(
         halo,
         label,
         isWorking: false,
+        workCount: 0,
         workingIndicator: null,
         workingGeometry: null,
         workingMaterial: null,
@@ -828,7 +849,7 @@ function makeOfficeScene(
       clickables.push(root)
       updateAvatarWorkingStatus(
         avatar,
-        person.missions.some((mission) => WORKING_MISSION_STATUSES.has(mission.status)),
+        person.missions.filter((mission) => WORKING_MISSION_STATUSES.has(mission.status)).length,
       )
       if (sitting) {
         avatar.currentAction = sitting
@@ -1434,7 +1455,11 @@ function collectPeople(
         isManager: false,
         missions: [],
       }
-      if (!person.roles.includes(assignment.assignedRole)) {
+      if (
+        assignment.assignedRole !== 'TECHNICAL' &&
+        assignment.assignedRole !== 'MAINTAINER' &&
+        !person.roles.includes(assignment.assignedRole)
+      ) {
         person.roles.push(assignment.assignedRole)
       }
       if (!person.missions.some((item) => item.id === mission.id)) {
@@ -1573,21 +1598,32 @@ export function Office3DView({
   const [teamRailVisible, setTeamRailVisible] = useState(true)
   const [department, setDepartment] = useState<'all' | 'flight' | 'technical' | 'management' | 'shared'>('all')
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const [technicalModalOpen, setTechnicalModalOpen] = useState(false)
   const [qualifiedTechnicals, setQualifiedTechnicals] = useState<QualifiedTechnicalOption[]>([])
-  const [qualifiedLoading, setQualifiedLoading] = useState(false)
+  const [maintenanceOpen, setMaintenanceOpen] = useState(false)
+  const [workloads, setWorkloads] = useState<Record<string, StaffWorkloadResponse>>({})
+
+  useEffect(() => {
+    if (!selectedPerson) return
+    const controller = new AbortController()
+    resourceLifecycleApi
+      .listStaff(controller.signal)
+      .then((rows) => {
+        setWorkloads(Object.fromEntries(rows.map((row) => [row.staffId, row])))
+      })
+      .catch(() => undefined)
+    return () => controller.abort()
+  }, [selectedPerson])
+  const [maintenanceBusy, setMaintenanceBusy] = useState<string | null>(null)
+  const [maintenanceError, setMaintenanceError] = useState(false)
   const animationsPausedRef = useRef(animationsPaused)
   const followPersonIdRef = useRef(followPersonId)
 
   const refreshQualifiedTechnicals = useCallback(async () => {
-    setQualifiedLoading(true)
     try {
       const list = await maintenanceWorkflowApi.listQualifiedTechnicals()
       setQualifiedTechnicals(list)
     } catch {
       // Keep office usable even if maintenance technicals endpoint is temporarily unavailable.
-    } finally {
-      setQualifiedLoading(false)
     }
   }, [])
 
@@ -2142,6 +2178,20 @@ export function Office3DView({
                   <a href={'mailto:' + person.email}>{person.email}</a>
                 </div>
               )}
+              {workloads[person.id] && (
+                <div className="mgr-office-hours">
+                  {([
+                    [isEnglish ? 'Today' : 'Hôm nay', workloads[person.id].dailyActualSeconds + workloads[person.id].dailyEstimatedSeconds],
+                    [isEnglish ? 'This week' : 'Tuần này', workloads[person.id].weeklyActualSeconds + workloads[person.id].weeklyEstimatedSeconds],
+                    [isEnglish ? 'This month' : 'Tháng này', workloads[person.id].monthlyActualSeconds + workloads[person.id].monthlyEstimatedSeconds],
+                  ] as const).map(([title, seconds]) => (
+                    <div key={title}>
+                      <strong>{(seconds / 3600).toFixed(2)}h</strong>
+                      <span>{title}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               <div className="mgr-office-detail-section is-column">
                 <span>{copy.currentWork}</span>
                 {person.missions.length === 0 ? (
@@ -2215,26 +2265,9 @@ export function Office3DView({
                   <h3>{copy.people}</h3>
                 </div>
                 <div className="mgr-office-rail-title-actions">
-                  <Tooltip
-                    title={
-                      isEnglish
-                        ? 'Assign or remove Maintenance Technical role anytime without waiting for a mission'
-                        : 'Gán hoặc gỡ vai trò Kỹ thuật bảo trì bất cứ lúc nào, không cần đợi mission'
-                    }
-                  >
-                    <Button
-                      type="primary"
-                      size="small"
-                      className="mgr-office-tech-btn"
-                      icon={<SettingOutlined />}
-                      onClick={() => {
-                        setTechnicalModalOpen(true)
-                        void refreshQualifiedTechnicals()
-                      }}
-                    >
-                      {isEnglish ? 'Assign Technical' : 'Gán Kỹ thuật'}
-                    </Button>
-                  </Tooltip>
+                  <Button size="small" onClick={() => setMaintenanceOpen(true)}>
+                    {isEnglish ? 'Assign maintenance' : 'Gán Bảo trì'}
+                  </Button>
                   <Tag>{people.length}</Tag>
                 </div>
               </div>
@@ -2307,18 +2340,40 @@ export function Office3DView({
           )}
         </aside>}
       </div>
-      <OfficeTechnicalRoleModal
-        open={technicalModalOpen}
-        onClose={() => setTechnicalModalOpen(false)}
-        staff={staff}
-        qualifiedTechnicals={qualifiedTechnicals}
-        loading={qualifiedLoading}
-        lang={locale}
-        onChanged={async () => {
-          await refreshQualifiedTechnicals()
-          onAssignmentChanged?.()
-        }}
-      />
+      <Modal
+        open={maintenanceOpen}
+        title={isEnglish ? 'Assign maintenance' : 'Phân công Bảo trì'}
+        footer={null}
+        onCancel={() => setMaintenanceOpen(false)}
+      >
+        {maintenanceError && <Alert type="error" message={isEnglish ? 'Could not update assignment.' : 'Không thể cập nhật phân công.'} />}
+        {staff.map((member) => {
+          const assigned = qualifiedTechnicalIds.has(member.id)
+          return (
+            <div key={member.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 0' }}>
+              <span>{member.fullName} {assigned && <Tag color="green">{isEnglish ? 'Maintenance' : 'Bảo trì'}</Tag>}</span>
+              <Button
+                loading={maintenanceBusy === member.id}
+                disabled={maintenanceBusy !== null}
+                onClick={async () => {
+                  setMaintenanceBusy(member.id)
+                  setMaintenanceError(false)
+                  try {
+                    await maintenanceWorkflowApi.setOfficeMaintenance(member.id, !assigned)
+                    await refreshQualifiedTechnicals()
+                  } catch {
+                    setMaintenanceError(true)
+                  } finally {
+                    setMaintenanceBusy(null)
+                  }
+                }}
+              >
+                {assigned ? (isEnglish ? 'Remove' : 'Gỡ vai trò') : (isEnglish ? 'Assign' : 'Gán Bảo trì')}
+              </Button>
+            </div>
+          )
+        })}
+      </Modal>
     </section>
   )
 }

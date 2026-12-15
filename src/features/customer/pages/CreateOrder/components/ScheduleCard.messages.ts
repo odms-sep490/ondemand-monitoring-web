@@ -3,27 +3,31 @@ import { defineMessages } from '../../../../../shared/i18n'
 export const scheduleCardMessages = defineMessages({
   vi: {
     cardTitle: 'Lịch bay mong muốn',
-    dateRangeHint:
-      'Chọn khoảng ngày bạn muốn drone bay. Ngày bay sớm nhất phải cách ngày tạo yêu cầu ít nhất 7 ngày.',
     advanceNoticeTitle: 'Lưu ý đặt lịch: ',
-    advanceNoticeBody:
-      'Vui lòng đặt lịch trước ít nhất 7 ngày để ODMS có thời gian chuẩn bị hồ sơ và thực hiện thủ tục xin phép bay.',
+    advanceNoticeBody: (days: number) =>
+      `Vui lòng đặt lịch trước ít nhất ${days} ngày để ODMS có thời gian chuẩn bị hồ sơ và thực hiện thủ tục xin phép bay.`,
     startDate: 'Ngày sớm nhất',
     endDate: 'Ngày muộn nhất',
     timeWindow: 'Khung giờ ưu tiên',
+    customTimeWindow: 'Tự chọn khung giờ',
+    customStart: 'Giờ bắt đầu',
+    customEnd: 'Giờ kết thúc',
+    customTimeError: 'Chọn giờ bắt đầu và kết thúc; giờ kết thúc phải muộn hơn giờ bắt đầu.',
     selectTimeWindow: 'Chọn khung giờ',
     noTimes: 'Chưa có khung giờ nào từ hệ thống.',
   },
   en: {
     cardTitle: 'Preferred flight schedule',
-    dateRangeHint:
-      'Choose the date range when you want the drone to fly. The earliest flight date must be at least 7 days after the request date.',
     advanceNoticeTitle: 'Scheduling note: ',
-    advanceNoticeBody:
-      'Please schedule at least 7 days in advance so ODMS has time to prepare the required documents and flight permit procedures.',
+    advanceNoticeBody: (days: number) =>
+      `Please schedule at least ${days} days in advance so ODMS has time to prepare the required documents and flight permit procedures.`,
     startDate: 'Earliest date',
     endDate: 'Latest date',
     timeWindow: 'Preferred time window',
+    customTimeWindow: 'Choose a custom time window',
+    customStart: 'Start time',
+    customEnd: 'End time',
+    customTimeError: 'Choose a start and end time; the end must be later than the start.',
     selectTimeWindow: 'Select a time window',
     noTimes: 'The system has no time windows yet.',
   },

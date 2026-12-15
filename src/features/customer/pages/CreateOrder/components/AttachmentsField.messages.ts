@@ -2,17 +2,17 @@ import { defineMessages } from '../../../../../shared/i18n'
 
 export const attachmentsFieldMessages = defineMessages({
   vi: {
-    label: 'Chọn tệp ảnh tham khảo',
+    label: 'Ảnh tham khảo (tùy chọn)',
     drop: 'Kéo thả tệp hoặc',
     choose: 'chọn tệp',
     meta: 'Hỗ trợ: ảnh PNG, JPG. Chọn được nhiều ảnh.',
-    hint: 'Gắn ảnh hiện trạng, bản vẽ hoặc ảnh mẫu để staff hiểu rõ khu vực trước khi duyệt.',
+    hint: 'Thêm ảnh hiện trạng, bản vẽ hoặc ảnh mẫu về khu vực cần giám sát.',
     removeNamed: (name: string) => `Xóa ảnh ${name}`,
     remove: 'Xóa ảnh',
     invalidImage: 'Chỉ nhận file hình ảnh.',
   },
   en: {
-    label: 'Choose reference images',
+    label: 'Reference images (optional)',
     drop: 'Drag and drop files or',
     choose: 'choose files',
     meta: 'Supported: PNG, JPG images. Multiple images allowed.',

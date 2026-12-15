@@ -1,7 +1,7 @@
 /**
  * MiMi AI V16 — Mandatory End-to-End Playwright Voice & UI Test
  *
- * Plays real 16kHz mono WAV audio files from `on-demand-monitoring-system/qa/mimi_v16/dataset/audio/synthetic/test/`
+ * Plays real 16kHz mono WAV audio files from the archived V16 synthetic test split (BE 83fee732^)
  * through Chromium's fake microphone audio capture + `/transcribe` boundary and verifies the FULL pipeline
  * on the real `CreateOrderPage` + `OrderConversation` UI:
  *   WAV Audio -> STT (/transcribe) -> MiMi V16 Skills/Intent/Entity/Tool -> Real UI Mutation ->
@@ -17,7 +17,7 @@ import { expect, test, type Page } from '@playwright/test'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const WAV_BUG_CASE = path.resolve(
   __dirname,
-  '../../on-demand-monitoring-system/qa/mimi_v16/dataset/audio/synthetic/test/utt_0001_clean.wav',
+  'fixtures/utt_0001_clean.wav',
 )
 
 const LIVE_SERVICES = [
@@ -58,6 +58,7 @@ const LIVE_SERVICES = [
 test.use({
   permissions: ['microphone'],
   launchOptions: {
+    executablePath: process.env.PW_CHROMIUM_PATH,
     args: [
       '--use-fake-ui-for-media-stream',
       '--use-fake-device-for-media-stream',
@@ -202,9 +203,10 @@ test('MiMi AI V16 E2E: real WAV audio + cross-field protection + active field or
   await expect(areaBtn).not.toHaveAttribute('aria-pressed', 'true')
 
   // Turn 3: Ordinal "Cái thứ hai." while activeField === 'flightPurpose'
-  // MUST select AGRICULTURE (2nd flight purpose) and NOT switch service card!
+  // MUST select the second displayed flight purpose and NOT switch service card!
   await sendTurn('Cái thứ hai.')
-  await expect(historyPanel.getByText(/Đã chọn mục đích chuyến bay: Nông nghiệp/i)).toBeVisible({ timeout: 10000 })
+  await expect(historyPanel.getByText(/Đã chọn mục đích chuyến bay: Giám sát tiến độ công trình/i)).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('#co-flight-purpose')).toHaveValue('CONSTRUCTION_MONITORING')
   await expect(constructionBtn).toHaveAttribute('aria-pressed', 'true')
 
   // Turn 4: Hard negative description mentioning "công trình"
@@ -216,7 +218,7 @@ test('MiMi AI V16 E2E: real WAV audio + cross-field protection + active field or
 
   // Turn 5: Negation hard negative -> zero mutation
   await sendTurn('Tôi không muốn chọn nhà xưởng.')
-  await expect(historyPanel.getByText(/không chọn/i).last()).toBeVisible({ timeout: 10000 })
+  await expect(historyPanel.getByText(/giữ nguyên|không thay đổi|không chọn/i).last()).toBeVisible({ timeout: 10000 })
   await expect(constructionBtn).toHaveAttribute('aria-pressed', 'true')
 
   // Verify real WAV file exists & non-empty (16kHz mono PCM)

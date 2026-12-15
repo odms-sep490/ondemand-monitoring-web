@@ -8,11 +8,9 @@
 import {
   FLIGHT_PURPOSES,
   MONITORING_RELATIONSHIPS,
-  RESULT_FORMATS,
   type FlightPurpose,
   type FormState,
   type MonitoringRelationship,
-  type ResultFormat,
   type Step,
 } from './types'
 import { applyConfirmedAgentChanges, type AgentChanges } from './orderAgent'
@@ -76,7 +74,6 @@ export type AgentAction =
   | { type: 'checklist_toggle_item'; index?: number; keyword?: string; selected: boolean }
   | { type: 'checklist_set_images'; count: number }
   | { type: 'checklist_set_videos'; count: number }
-  | { type: 'set_result_formats'; formats: ResultFormat[] }
   | {
       type: 'set_contact'
       name?: string
@@ -131,7 +128,6 @@ export const AGENT_ACTION_TYPES = [
   'checklist_toggle_item',
   'checklist_set_images',
   'checklist_set_videos',
-  'set_result_formats',
   'set_contact',
   'autofill_account_contact',
   'set_schedule',
@@ -205,8 +201,8 @@ export function parseAgentAction(raw: unknown): AgentAction | null {
         value.altitudeM <= 120
           ? Math.round(value.altitudeM)
           : undefined
-      const relationship = MONITORING_RELATIONSHIPS.includes(
-        value.relationship as MonitoringRelationship,
+      const relationship = MONITORING_RELATIONSHIPS.some(
+        (relationship) => relationship === value.relationship,
       )
         ? (value.relationship as MonitoringRelationship)
         : undefined
@@ -299,13 +295,6 @@ export function parseAgentAction(raw: unknown): AgentAction | null {
         (value.count as number) <= 20
         ? { type: 'checklist_set_videos', count: value.count as number }
         : null
-    case 'set_result_formats': {
-      if (!Array.isArray(value.formats)) return null
-      const formats = value.formats.filter((f): f is ResultFormat =>
-        RESULT_FORMATS.includes(f as ResultFormat),
-      )
-      return formats.length > 0 ? { type: 'set_result_formats', formats } : null
-    }
     case 'reopen_selection':
       return SECTION_TARGETS.includes(value.target as SectionTarget)
         ? { type: 'reopen_selection', target: value.target as SectionTarget }
@@ -609,7 +598,7 @@ const PURPOSE_KEYWORDS: Array<[FlightPurpose, RegExp]> = [
   ['INDUSTRIAL_INSPECTION', /\b(kiem tra nha xuong|co so san xuat|kiem tra cong nghiep|hien trang mai)\b/],
   ['AGRICULTURE', /\b(nong nghiep|cay trong|mua mang|canh tac)\b/],
   ['FOREST_MONITORING', /\b(tai nguyen rung|giam sat rung|bao ve rung)\b/],
-  ['SURVEY_MONITORING', /\b(do dac|khao sat)\b/],
+  ['SURVEY_MONITORING', /\b(do dac|khao sat|giam sat (?:tu |o )?tren cao|tren cao)\b/],
   ['AREA_MONITORING', /\b(giam sat khu vuc|hien trang tu tren cao|kiem tra hien trang)\b/],
 ]
 
@@ -1258,11 +1247,14 @@ export function parseUtterance(raw: string, context: ParseContext): ParseResult 
       ? 'AUTHORIZED_PERSON'
       : /\bnha thau\b/.test(text)
         ? 'CONTRACTOR'
-        : /\b(don vi quan ly|tu van giam sat)\b/.test(text)
-          ? 'MANAGER_OR_SUPERVISOR'
-          : /\b(chu so huu|chu dat|chu dau tu)\b/.test(text)
+        : /\bdon vi quan ly\b/.test(text)
+          ? 'MANAGEMENT_UNIT'
+          : /\b(chu so huu|chu dat)\b/.test(text)
             ? 'OWNER'
-            : undefined
+            : /\bchu dau tu\b/.test(text) ? 'INVESTOR'
+              : /\bdon vi thi cong\b/.test(text) ? 'CONSTRUCTION_UNIT'
+                : /\btu van giam sat\b/.test(text) ? 'SUPERVISION_CONSULTANT'
+                  : undefined
     : undefined
   const authConfirmed = /\b(xac nhan quyen giam sat|dong y quyen giam sat)\b/.test(text)
     ? true
@@ -1433,7 +1425,8 @@ export function executeFormActions(
         break
       case 'append_description': {
         const current = next.description.trim()
-        const combined = current ? `${current}. ${action.text}` : action.text
+        const separator = /[.!?…]$/.test(current) ? ' ' : '. '
+        const combined = current ? `${current}${separator}${action.text}` : action.text
         next = { ...next, description: combined.slice(0, 2000) }
         results.push({
           action,
@@ -1769,14 +1762,6 @@ export function executeFormActions(
         )
         break
       }
-      case 'set_result_formats':
-        next = { ...next, resultFormats: action.formats }
-        results.push({
-          action,
-          ok: true,
-          message: `Đã chọn định dạng bàn giao: ${action.formats.join(', ')}.`,
-        })
-        break
       case 'open_map':
         context.handlers.openStep?.(2)
         results.push({

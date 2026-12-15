@@ -61,6 +61,8 @@ export type ChecklistUpdateItemInput = {
 export type ChecklistUpdatePayload = {
   expectedRevision: number
   items: ChecklistUpdateItemInput[]
+  /** New service for the order; the checklist is then rebuilt from that service. */
+  serviceId?: string
 }
 
 export type ChecklistSnapshot = {
@@ -137,10 +139,11 @@ export type ChecklistRow = {
 }
 
 /**
- * A row is priced and verified by media counts as soon as it has an allowance, the customer asks for media, or it needs
- * images AND videos (which only the per-type counts can express).
+ * Customer-authored checklist rows always use explicit media counts for pricing. Catalog rows switch to those counts
+ * when they have an allowance, the customer asks for media, or they need images AND videos.
  */
 export const usesMedia = (row: ChecklistRow) =>
+  row.sourceChecklistId === null ||
   row.requiredEvidenceType === 'IMAGE_AND_VIDEO' ||
   row.includedImageCount + row.includedVideoCount > 0 ||
   row.requestedImageCount + row.requestedVideoCount > 0
@@ -164,17 +167,6 @@ export function mediaTotals(rows: ChecklistRow[]): {
     }
   }
   return { images, videos }
-}
-
-/** Result formats that the customer requests are derived from selected checklist media. */
-export function resultFormatsFromMediaTotals(totals: {
-  images: number
-  videos: number
-}): ('PHOTO' | 'VIDEO')[] {
-  const formats: ('PHOTO' | 'VIDEO')[] = []
-  if (totals.images > 0) formats.push('PHOTO')
-  if (totals.videos > 0) formats.push('VIDEO')
-  return formats
 }
 
 /** The evidence types a customer can choose. IMAGE_OR_VIDEO is legacy and never offered. */
@@ -204,7 +196,9 @@ export function withSingleEvidenceCount(
   row: ChecklistRow,
   count: number,
 ): Partial<ChecklistRow> {
-  const media = row.includedImageCount + row.includedVideoCount > 0
+  const media =
+    row.sourceChecklistId === null ||
+    row.includedImageCount + row.includedVideoCount > 0
   if (!media) return { minimumEvidenceCount: count }
   return row.requiredEvidenceType === 'VIDEO'
     ? {
@@ -224,7 +218,9 @@ export function withEvidenceType(
   row: ChecklistRow,
   type: RequiredEvidenceType,
 ): Partial<ChecklistRow> {
-  const media = row.includedImageCount + row.includedVideoCount > 0
+  const media =
+    row.sourceChecklistId === null ||
+    row.includedImageCount + row.includedVideoCount > 0
   const carried = Math.max(
     1,
     row.requestedImageCount ||

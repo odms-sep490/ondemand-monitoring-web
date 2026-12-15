@@ -9,13 +9,11 @@ import type {
 } from '../../../api/customerApi'
 import { formatIsoDate } from '../../../lib/createOrder/dateFormat'
 import { formatMoney } from '../../../lib/createOrder/format'
-import { calcArea } from '../../../lib/createOrder/payload'
+import { coverageAreaMetrics, formatAreaM2, formatLengthM } from '../../../lib/createOrder/coverageGeometry'
 import { localizeTimeslot } from '../../../lib/i18n/timeslots'
 import { localizeServiceName } from '../../../lib/i18n/serviceNames'
-import { resultFormatsFromMediaTotals } from '../../../lib/checklist/types'
 import type { FormState } from '../../../lib/createOrder/types'
 import { confirmSubmitModalMessages } from './ConfirmSubmitModal.messages'
-import { deliveryOptionsCardMessages } from './DeliveryOptionsCard.messages'
 
 type Props = {
   form: FormState
@@ -34,12 +32,14 @@ type Props = {
 /** Prominent final confirmation before `POST /api/orders`. */
 export function ConfirmSubmitModal(p: Props) {
   const { t, locale, lang } = useI18n(confirmSubmitModalMessages)
-  const { t: d } = useI18n(deliveryOptionsCardMessages)
   const media = p.mediaTotals
   const { form } = p
-  const resultFormats = media
-    ? resultFormatsFromMediaTotals(media)
-    : form.resultFormats
+  const areaMetrics = coverageAreaMetrics(form.coverageArea)
+  const radiusM = areaMetrics
+    ? form.coverageAreaShape === 'CIRCLE'
+      ? form.radiusM
+      : Math.sqrt(areaMetrics.areaM2 / Math.PI)
+    : null
   const dateFrom = formatIsoDate(form.preferredDateFrom, lang)
   const dateTo = formatIsoDate(form.preferredDateTo, lang)
   const preferredDates =
@@ -108,7 +108,11 @@ export function ConfirmSubmitModal(p: Props) {
           <summary>{lang === 'vi' ? 'Thông tin hiện trường & bàn giao' : 'Site & delivery details'}</summary>
           <dl className="co-confirm-secondary">
           <dt>{t.area}</dt>
-          <dd>{t.areaValue(form.radiusM, calcArea(form.radiusM))}</dd>
+          <dd>{areaMetrics ? formatAreaM2(areaMetrics.areaM2) : '—'}</dd>
+          <dt>{t.perimeter}</dt>
+          <dd>{areaMetrics ? formatLengthM(areaMetrics.perimeterM) : '—'}</dd>
+          <dt>{t.radius}</dt>
+          <dd>{radiusM != null ? formatLengthM(radiusM) : '—'}</dd>
           <dt>{t.altitude}</dt>
           <dd>{`${form.altitudeM} m`}</dd>
           {(form.siteContactName.trim() || form.siteContactPhone.trim()) && (
@@ -127,10 +131,6 @@ export function ConfirmSubmitModal(p: Props) {
               </dd>
             </>
           )}
-          <dt>{t.resultFormats}</dt>
-          <dd>{resultFormats.map((format) => d.formats[format]).join(', ') || '—'}</dd>
-          <dt>{t.deliveryMethods}</dt>
-          <dd>{form.deliveryMethods.map((method) => d.methods[method]).join(', ') || '—'}</dd>
           <dt>{t.retention}</dt>
           <dd>{t.retentionDays(form.dataRetentionDays)}</dd>
           </dl>

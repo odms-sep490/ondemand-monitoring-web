@@ -51,7 +51,6 @@ export const resourceLifecycleMessages = defineMessages({
       inspect: 'Kiểm tra sau bảo trì',
       acknowledge: 'Xác nhận đã xem',
       resolve: 'Đóng cảnh báo',
-      recommend: 'Gợi ý phân bổ xác định',
     },
     forecastDisclaimer:
       'Dự báo được tính bằng cách cộng dồn thời lượng các lịch nhiệm vụ sắp tới.',
@@ -106,7 +105,6 @@ export const resourceLifecycleMessages = defineMessages({
       inspect: 'Post-Maintenance Inspection',
       acknowledge: 'Acknowledge',
       resolve: 'Resolve Alert',
-      recommend: 'Deterministic Recommendation',
     },
     forecastDisclaimer:
       'Schedule-based forecast computed by aggregating scheduled missions (not ML).',

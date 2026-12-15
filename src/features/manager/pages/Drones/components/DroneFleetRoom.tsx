@@ -3,6 +3,8 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Empty, Input, Skeleton } from 'antd'
 import {
   AimOutlined,
+  DeleteOutlined,
+  EditOutlined,
   InfoCircleOutlined,
   ReloadOutlined,
   ScheduleOutlined,
@@ -190,6 +192,8 @@ export function DroneFleetRoom({
   error,
   onRetry,
   onChangeStatus,
+  onEdit,
+  onDelete,
   initialDroneId,
   assignmentMissionId,
   returnMissionId,
@@ -201,6 +205,8 @@ export function DroneFleetRoom({
   error: unknown
   onRetry: () => void
   onChangeStatus: (drone: DeviceResponse) => void
+  onEdit?: (drone: DeviceResponse) => void
+  onDelete?: (drone: DeviceResponse) => void
   initialDroneId?: string
   assignmentMissionId?: string
   returnMissionId?: string
@@ -489,6 +495,27 @@ export function DroneFleetRoom({
                       <Button block onClick={() => onChangeStatus(selectedDrone)}>
                         {t.changeStatus}
                       </Button>
+                      {onEdit || onDelete ? (
+                        <div className="mgr-drone-secondary-actions">
+                          {onEdit ? (
+                            <Button
+                              icon={<EditOutlined />}
+                              onClick={() => onEdit(selectedDrone)}
+                            >
+                              {t.editDrone}
+                            </Button>
+                          ) : null}
+                          {onDelete ? (
+                            <Button
+                              danger
+                              icon={<DeleteOutlined />}
+                              onClick={() => onDelete(selectedDrone)}
+                            >
+                              {t.deleteDrone}
+                            </Button>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </div>
 
                     {/* Collapsible Technical Specifications */}

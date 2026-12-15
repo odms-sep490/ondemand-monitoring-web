@@ -24,7 +24,6 @@ type Options = {
 
 const errorFieldIds: Partial<Record<keyof FormErrors, string>> = {
   serviceId: 'co-service',
-  title: 'co-title',
   flightPurpose: 'co-flight-purpose',
   otherFlightPurpose: 'co-other-flight-purpose',
   address: 'co-address',
@@ -66,7 +65,6 @@ const stepTwoErrors: Array<keyof FormErrors> = [
 
 const stepFourErrors: Array<keyof FormErrors> = [
   'altitudeM',
-  'estimatedLengthM',
   'siteContactName',
   'siteContactPhone',
   'accessNotes',
@@ -82,7 +80,6 @@ const stepFourErrors: Array<keyof FormErrors> = [
 function firstInvalidStep(errors: FormErrors): Step {
   if (
     errors.serviceId ||
-    errors.title ||
     errors.flightPurpose ||
     errors.otherFlightPurpose
   )
@@ -92,9 +89,7 @@ function firstInvalidStep(errors: FormErrors): Step {
   if (
     errors.preferredDateFrom ||
     errors.preferredDateTo ||
-    errors.preferredTimeId ||
-    errors.resultDeadline ||
-    errors.recurrenceOccurrences
+    errors.preferredTimeId
   )
     return 5
   return 6

@@ -6,6 +6,7 @@ import { formatDeadline } from '../../../lib/formatDeadline'
 import { operatorHref } from '../../../routes'
 import type { OperatorMission } from '../../../types/mission'
 import { missionListTableMessages } from './MissionListTable.messages'
+import { missionDetailPageMessages } from '../../MissionDetail/MissionDetailPage.messages'
 import {
   actionFor,
   weekdayDdMm,
@@ -87,6 +88,23 @@ export function MissionListTable({
                 ? { ...baseAction, label: 'Xem & phản hồi', cls: 'odm-btn-p' }
                 : baseAction
             const deviceLabel = formatDeviceLabel(mission)
+            const title = mission.title.trim()
+            const service = mission.serviceLabel.trim()
+            const missionCode = (mission.missionCode ?? mission.id).trim()
+            const jobTitle = title.toLowerCase() === missionCode.toLowerCase()
+              ? service
+              : title || service
+            const waitingForHandover = currentStatus === 'PENDING_CONFIRMATION' &&
+              mission.deviceAssignmentStatus === 'READY_TO_FLY' &&
+              (mission.acceptedStaffCount ?? 0) >= (mission.assignedStaffCount ?? 0)
+            const preflightPassed = mission.deviceCheckStatus === 'PASSED' ||
+              mission.deviceAssignmentStatus === 'READY_TO_FLY'
+            const needsPreflight = currentStatus === 'PENDING_CONFIRMATION' &&
+              (mission.myResponseStatus === 'ACCEPTED' ||
+                mission.status === 'ACCEPTED' ||
+                mission.deviceReplacementCompleted) &&
+              Boolean(deviceLabel) &&
+              !preflightPassed
             return (
               <tr key={mission.id}>
                 <td>
@@ -107,12 +125,12 @@ export function MissionListTable({
                   </a>
                 </td>
                 <td className="odm-opr-mission-job">
-                  <div className="odm-opr-mission-title">{mission.title}</div>
-                  <div className="odm-opr-mission-location">
-                    {mission.location}
-                  </div>
-                  {mission.serviceLabel ? (
-                    <span className="odm-opr-chip">{mission.serviceLabel}</span>
+                  {jobTitle && <div className="odm-opr-mission-title">{jobTitle}</div>}
+                  {mission.location && (
+                    <div className="odm-opr-mission-location">{mission.location}</div>
+                  )}
+                  {service && service.toLowerCase() !== jobTitle.toLowerCase() ? (
+                    <span className="odm-opr-chip">{service}</span>
                   ) : null}
                 </td>
                 <td>
@@ -135,7 +153,7 @@ export function MissionListTable({
                     <span style={{ color: 'var(--tx3)' }}>{t.unassigned}</span>
                   )}
                 </td>
-                <td>
+                <td className="odm-opr-mission-status-cell">
                   <div
                     style={{
                       display: 'flex',
@@ -144,17 +162,17 @@ export function MissionListTable({
                       gap: 5,
                     }}
                   >
-                    <StatusBadge
+                    {!mission.deviceReplacementRequested || declined ? <StatusBadge
                       tone={
                         STATUS_TONE[
                           currentStatus as keyof typeof STATUS_TONE
                         ] ?? 'gray'
                       }
                     >
-                      {(t.statusLabel as Record<string, string>)[
+                      {waitingForHandover ? missionDetailPageMessages[lang].statusHandover : needsPreflight ? t.preflightRequired : (t.statusLabel as Record<string, string>)[
                         currentStatus
                       ] ?? currentStatus}
-                    </StatusBadge>
+                    </StatusBadge> : null}
                     {!declined && mission.deviceReplacementRequested ? (
                       <span
                         className="odm-opr-mission-replacement-request"
@@ -166,7 +184,7 @@ export function MissionListTable({
                       >
                         {t.replacementRequestPending}
                       </span>
-                    ) : !declined && mission.deviceReplacementCompleted ? (
+                    ) : !declined && mission.deviceReplacementCompleted && !preflightPassed ? (
                       <StatusBadge tone="green">
                         {t.replacementCompleted}
                       </StatusBadge>

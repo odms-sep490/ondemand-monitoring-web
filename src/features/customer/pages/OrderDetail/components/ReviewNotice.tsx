@@ -1,7 +1,8 @@
 import { Button, Checkbox } from 'antd'
+import { MONITORING_RELATIONSHIPS } from '../../../lib/createOrder/types'
 import { useRef, useState } from 'react'
 
-import { ApiError, apiRequest } from '../../../../../shared/api/httpClient'
+import { apiRequest } from '../../../../../shared/api/httpClient'
 import { useI18n } from '../../../../../shared/i18n'
 import { fmtDateTime } from '../../../lib/orderStatus'
 import type { OrderDetailView } from '../../../lib/orders/types'
@@ -41,7 +42,7 @@ export function ReviewNotice({
   onInformationSubmitted?: () => void
   onReviewChecklist?: () => void
 }) {
-  const { t, locale } = useI18n(reviewNoticeMessages)
+  const { t, locale, lang } = useI18n(reviewNoticeMessages)
   const [information, setInformation] = useState('')
   const [siteContactName, setSiteContactName] = useState(
     order.siteContactName ?? '',
@@ -107,7 +108,7 @@ export function ReviewNotice({
       onInformationSubmitted?.()
     } catch (cause) {
       setError(
-        cause instanceof ApiError || cause instanceof Error
+        lang !== 'vi' && cause instanceof Error
           ? cause.message
           : t.sendFailed,
       )
@@ -147,7 +148,7 @@ export function ReviewNotice({
       ])
     } catch (cause) {
       setError(
-        cause instanceof Error && cause.message !== 'READ_FAILED'
+        lang !== 'vi' && cause instanceof Error && cause.message !== 'READ_FAILED'
           ? cause.message
           : t.readError,
       )
@@ -226,11 +227,12 @@ export function ReviewNotice({
                 }
               >
                 <option value="">—</option>
-                <option value="OWNER">{t.optOwner}</option>
-                <option value="AUTHORIZED_PERSON">{t.optAuthorized}</option>
-                <option value="CONTRACTOR">{t.optContractor}</option>
-                <option value="MANAGER_OR_SUPERVISOR">{t.optManager}</option>
-                <option value="OTHER">{t.optOther}</option>
+                {MONITORING_RELATIONSHIPS.map((value) => (
+                  <option key={value} value={value}>{t.relationships[value]}</option>
+                ))}
+                {order.monitoringRelationship === 'MANAGER_OR_SUPERVISOR' && (
+                  <option value="MANAGER_OR_SUPERVISOR">{t.relationships.MANAGER_OR_SUPERVISOR}</option>
+                )}
               </select>
             </label>
           </div>

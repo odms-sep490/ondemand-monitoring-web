@@ -20,20 +20,11 @@ export const TelemetryPanel = memo(function TelemetryPanel({
       : null
   const batteryDisplay =
     telemetryBattery === null ? '--' : `${telemetryBattery.toFixed(1)}%`
-  const batteryState = status?.batteryState ?? 'NORMAL'
   const batteryMode = status?.batteryDrainMode ?? 'LANDED'
   const droneState =
     batteryMode === 'LANDED' || batteryMode === 'IDLE'
       ? t.telemetry.landed
       : t.telemetry.inFlight
-  const batteryTone =
-    batteryState === 'EMERGENCY'
-      ? '#ef4444'
-      : batteryState === 'CRITICAL'
-        ? '#f87171'
-        : batteryState === 'LOW'
-          ? '#fbbf24'
-          : '#22c55e'
   return (
     <GlassPanel
       style={{
@@ -45,46 +36,6 @@ export const TelemetryPanel = memo(function TelemetryPanel({
         padding: 10,
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 8,
-        }}
-      >
-        <div
-          style={{
-            fontSize: 12,
-            fontWeight: 950,
-            color: '#cbd5e1',
-            letterSpacing: '.08em',
-            textTransform: 'uppercase',
-          }}
-        >
-          {t.telemetry.title}
-        </div>
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            color: status?.online === false ? '#fca5a5' : '#93c5fd',
-            fontSize: 10,
-            fontWeight: 900,
-          }}
-        >
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: '50%',
-              background: status?.online === false ? '#ef4444' : '#38bdf8',
-            }}
-          />
-          {status?.online === false ? t.telemetry.offline : t.telemetry.live}
-        </span>
-      </div>
       <div
         style={{
           display: 'grid',
@@ -127,56 +78,6 @@ export const TelemetryPanel = memo(function TelemetryPanel({
             </strong>
           </div>
         ))}
-      </div>
-      <div style={{ marginTop: 8, display: 'grid', gap: 4 }}>
-        {[
-          [t.telemetry.drainMode, batteryMode],
-          [
-            t.telemetry.position,
-            status?.positionReady ? t.telemetry.ready : t.telemetry.waiting,
-          ],
-        ].map(([label, value]) => (
-          <div
-            key={label}
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 12,
-            }}
-          >
-            <span style={{ color: '#94a3b8', fontSize: 11 }}>{label}</span>
-            <strong
-              style={{
-                fontFamily: 'var(--font-data)',
-                fontSize: 11,
-                color: '#cbd5e1',
-                textAlign: 'right',
-              }}
-            >
-              {value}
-            </strong>
-          </div>
-        ))}
-      </div>
-      <div
-        style={{
-          marginTop: 7,
-          height: 5,
-          borderRadius: 999,
-          background: 'rgba(30,41,59,.95)',
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            width: `${telemetryBattery ?? 0}%`,
-            height: '100%',
-            borderRadius: 999,
-            background: batteryTone,
-            transition: 'width .35s ease, background .2s ease',
-          }}
-        />
       </div>
     </GlassPanel>
   )

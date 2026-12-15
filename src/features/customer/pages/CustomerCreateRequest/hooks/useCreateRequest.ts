@@ -1,8 +1,12 @@
+import { customPreferredTimeOption } from '../../../lib/createOrder/customPreferredTime'
 import { useCallback, useMemo, useState } from 'react'
 
 import { useI18n } from '../../../../../shared/i18n'
 import { createDefaultForm } from '../../../lib/createOrder/draftStorage'
-import { buildOrderPayload, pricingAreaHa } from '../../../lib/createOrder/payload'
+import {
+  buildOrderPayload,
+  pricingAreaHa,
+} from '../../../lib/createOrder/payload'
 import { scoreRequest } from '../../../lib/createOrder/scoring'
 import type { FormErrors, FormState } from '../../../lib/createOrder/types'
 import { validateStep } from '../../../lib/createOrder/validators'
@@ -19,14 +23,13 @@ export function useCreateRequest() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const checklist = useOrderChecklist(form.serviceId, {
     areaHa: pricingAreaHa(form),
-    lengthKm: Number(form.estimatedLengthM || 0) / 1000,
     altitudeM: Number.isFinite(form.altitudeM) ? form.altitudeM : 0,
     permitStatus: form.permitStatus,
   })
 
   const meta = useCreateOrderMeta(form.serviceId, setForm)
   const service = meta.services.find((s) => s.id === form.serviceId)
-  const time = meta.preferredTimes.find((x) => x.id === form.preferredTimeId)
+  const time = customPreferredTimeOption(form.preferredTimeId) ?? meta.preferredTimes.find((x) => x.id === form.preferredTimeId)
   const deliverable = meta.deliverables.find(
     (d) => d.deliverableTypeId === form.deliverableTypeId,
   )
@@ -46,7 +49,6 @@ export function useCreateRequest() {
       form,
       {
         monitoringValid: true,
-        blockedZoneNames: [],
       },
       t.validation,
     )
@@ -61,6 +63,10 @@ export function useCreateRequest() {
   const submit = useRequestSubmit({
     validate: () => validate() && checklist.valid,
     onTemplateChanged: checklist.markStale,
+    onPolicyChanged: () => {
+      update('termsAccepted', false)
+      update('policyConsent', undefined)
+    },
     onError: setSubmitError,
     buildPayload: () => ({
       ...buildOrderPayload({

@@ -21,7 +21,7 @@ it('shows authorization documents with their type, notes and downloadable file i
   expect(within(section).getByText('Chấp thuận khu A')).toBeInTheDocument()
   expect(within(section).getByText('Văn bản chấp thuận của chủ sở hữu')).toBeInTheDocument()
   expect(within(section).getByText('Chỉ áp dụng khu A')).toBeInTheDocument()
-  expect(within(section).getByText('Chờ xác minh')).toBeInTheDocument()
+  expect(within(section).queryByText('Chờ xác minh')).not.toBeInTheDocument()
   expect(within(section).getByRole('link', { name: /owner-consent.pdf/ })).toHaveAttribute('download', 'owner-consent.pdf')
 })
 

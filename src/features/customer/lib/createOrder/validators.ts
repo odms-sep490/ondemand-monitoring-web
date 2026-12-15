@@ -1,11 +1,11 @@
 import type { FormErrors, FormState, Step } from './types'
-import { isInsideHcmcServiceArea, isCoverageInsideHcmcServiceArea, isLocationInsideCoverageArea } from '../../../../shared/lib/serviceArea'
+import { isInsideOperatingArea, isCoverageInsideOperatingArea, isLocationInsideCoverageArea } from '../../../../shared/lib/serviceArea'
 import { todayPlus } from './format'
 import { isValidCoverageArea } from './coverageGeometry'
+import { customPreferredTimeOption, isCustomPreferredTime } from './customPreferredTime'
 
 export const ALTITUDE_MIN = 10
 export const ALTITUDE_MAX = 120
-const LENGTH_MAX = 100_000
 const PHONE_PATTERN = /^[+0-9 ().-]{8,20}$/
 
 export type ValidationMessages = {
@@ -16,23 +16,16 @@ export type ValidationMessages = {
   locationOutsideCoverage?: string
   locationUnconfirmed: string
   outsideZone: string
-  blockedZone: (zoneNames: string) => string
   serviceId: string
-  title: string
   flightPurpose: string
   preferredDateFrom: string
   preferredDateTooSoon: string
   preferredDateTo: string
   preferredDateOrder: string
   preferredTimeId: string
-  resultDeadline: string
-  recurrenceOccurrences: string
   deliverableTypeId: string
-  resultFormats: string
-  deliveryMethods: string
   termsAccepted: string
   altitudeM: string
-  estimatedLengthM: string
   siteContactPhone: string
   siteContactName: string
   siteContactPhoneRequired: string
@@ -51,12 +44,11 @@ export type ValidationMessages = {
 
 export type LocationCheck = {
   monitoringValid: boolean
-  blockedZoneNames: string[]
 }
 
 /**
  * Cumulative validation: step N also checks every earlier step.
- * Steps: 1 service + title, 2 location, 3 monitoring content (validated by the
+ * Steps: 1 service, 2 location, 3 monitoring content (validated by the
  * checklist hook), 4 site details and authorization, 5 schedule, 6 deliverables.
  */
 export function validateStep(
@@ -95,17 +87,14 @@ export function validateStep(
     if (
       validLatitude &&
       validLongitude &&
-      !isInsideHcmcServiceArea({ latitude, longitude })
+      !isInsideOperatingArea({ latitude, longitude })
     ) {
       errors.address = msg.outsideZone
     }
     if (!location.monitoringValid) errors.address = msg.locationUnconfirmed
-    if (location.blockedZoneNames.length > 0) {
-      errors.address = msg.blockedZone(location.blockedZoneNames.join(', '))
-    }
     if (!form.coverageAreaShape || !isValidCoverageArea(form.coverageArea)) {
       errors.coverageArea = msg.coverageArea
-    } else if (!isCoverageInsideHcmcServiceArea(form.coverageArea)) {
+    } else if (!isCoverageInsideOperatingArea(form.coverageArea)) {
       errors.coverageArea = msg.outsideZone
     } else if (validLatitude && validLongitude && !isLocationInsideCoverageArea({ latitude, longitude }, form.coverageArea)) {
       errors.coverageArea = msg.locationOutsideCoverage ?? msg.coverageArea
@@ -118,10 +107,6 @@ export function validateStep(
       form.altitudeM > ALTITUDE_MAX
     ) {
       errors.altitudeM = msg.altitudeM
-    }
-    const length = form.estimatedLengthM.trim()
-    if (length && !(Number(length) > 0 && Number(length) <= LENGTH_MAX)) {
-      errors.estimatedLengthM = msg.estimatedLengthM
     }
     const phone = form.siteContactPhone.trim()
     if (!form.siteContactName.trim())
@@ -174,7 +159,7 @@ export function validateStep(
   if (targetStep >= 5) {
     if (!form.preferredDateFrom)
       errors.preferredDateFrom = msg.preferredDateFrom
-    else if (form.preferredDateFrom < todayPlus(7)) {
+    else if (form.preferredDateFrom < todayPlus(form.minimumNoticeDays || 7)) {
       errors.preferredDateFrom = msg.preferredDateTooSoon
     }
     if (!form.preferredDateTo) errors.preferredDateTo = msg.preferredDateTo
@@ -185,7 +170,8 @@ export function validateStep(
     ) {
       errors.preferredDateTo = msg.preferredDateOrder
     }
-    if (!form.preferredTimeId) errors.preferredTimeId = msg.preferredTimeId
+    if (!form.preferredTimeId || (isCustomPreferredTime(form.preferredTimeId) && !customPreferredTimeOption(form.preferredTimeId)))
+      errors.preferredTimeId = msg.preferredTimeId
   }
   if (targetStep >= 6) {
     if (!form.deliverableTypeId) {

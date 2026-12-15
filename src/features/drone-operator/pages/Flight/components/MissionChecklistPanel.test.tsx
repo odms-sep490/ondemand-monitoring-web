@@ -52,13 +52,13 @@ beforeEach(() => {
 it('does not replay finished queue refreshes when callback identities change', async () => {
   state.jobs = [{ id: 'job1', stage: 'DONE' }]
   const first = vi.fn()
-  const { rerender } = render(<MissionChecklistPanel mission={mission} progress={0} onChecklistChanged={first} />)
+  const { rerender } = render(<MissionChecklistPanel mission={mission} onChecklistChanged={first} />)
   await waitFor(() => expect(first).toHaveBeenCalledOnce())
   expect(notifyFlightLocalMediaChanged).toHaveBeenCalledExactlyOnceWith('m1')
   const latest = vi.fn()
   const latestReload = vi.fn()
   state.reload = latestReload
-  rerender(<MissionChecklistPanel mission={mission} progress={1} onChecklistChanged={latest} />)
+  rerender(<MissionChecklistPanel mission={mission} onChecklistChanged={latest} />)
   expect(latest).not.toHaveBeenCalled()
   expect(latestReload).not.toHaveBeenCalled()
   expect(notifyFlightLocalMediaChanged).toHaveBeenCalledOnce()
@@ -68,45 +68,45 @@ it('does not replay finished queue refreshes when callback identities change', a
 })
 
 it('keeps checklist rows and drafts mounted while local evidence resolves', () => {
-  const { rerender } = render(<MissionChecklistPanel mission={mission} progress={0} />)
+  const { rerender } = render(<MissionChecklistPanel mission={mission} />)
   const input = screen.getByRole('textbox', { name: 'Row draft' })
   fireEvent.change(input, { target: { value: 'unsaved observation' } })
   state.local = undefined
-  rerender(<MissionChecklistPanel mission={mission} progress={1} />)
+  rerender(<MissionChecklistPanel mission={mission} />)
   expect(screen.getByRole('textbox')).toBe(input)
   expect(input).toHaveValue('unsaved observation')
   expect(input).toBeDisabled()
   state.local = { ...checklist }
-  rerender(<MissionChecklistPanel mission={mission} progress={2} />)
+  rerender(<MissionChecklistPanel mission={mission} />)
   expect(screen.getByRole('textbox')).toBe(input)
   expect(input).toBeEnabled()
   state.local = undefined
-  rerender(<MissionChecklistPanel mission={{ ...mission, backendId: 'm2' }} progress={0} />)
+  rerender(<MissionChecklistPanel mission={{ ...mission, backendId: 'm2' }} />)
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
 })
 
 it('retains the known result during background workspace refresh', () => {
-  const { rerender } = render(<MissionChecklistPanel mission={mission} progress={0} />)
+  const { rerender } = render(<MissionChecklistPanel mission={mission} />)
   expect(screen.getByLabelText('Result known')).toHaveTextContent('true')
   state.loading = true
-  rerender(<MissionChecklistPanel mission={mission} progress={1} />)
+  rerender(<MissionChecklistPanel mission={mission} />)
   expect(screen.getByLabelText('Result known')).toHaveTextContent('true')
   expect(screen.getByRole('textbox')).toBeDisabled()
 })
 
 it('enables authorized flight detach and forgets the completed attach job for reattachment', async () => {
   state.canDetach = true
-  render(<MissionChecklistPanel mission={mission} progress={0} />)
+  render(<MissionChecklistPanel mission={mission} />)
   fireEvent.click(screen.getByRole('button', { name: 'Detach evidence' }))
   await waitFor(() => expect(state.forget).toHaveBeenCalledExactlyOnceWith('execution-1', 'media-1'))
 })
 
 it('does not enable flight detach without server permission or during an active transfer', () => {
-  const { rerender } = render(<MissionChecklistPanel mission={mission} progress={0} />)
+  const { rerender } = render(<MissionChecklistPanel mission={mission} />)
   expect(screen.queryByRole('button', { name: 'Detach evidence' })).not.toBeInTheDocument()
   state.canDetach = true
   state.queueBusy = true
-  rerender(<MissionChecklistPanel mission={mission} progress={1} />)
+  rerender(<MissionChecklistPanel mission={mission} />)
   expect(screen.queryByRole('button', { name: 'Detach evidence' })).not.toBeInTheDocument()
   expect(state.forget).not.toHaveBeenCalled()
 })

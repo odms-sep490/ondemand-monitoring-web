@@ -6,7 +6,7 @@
  * `orderActionAgent.ts` inside a bounded EXECUTE -> OBSERVE -> VERIFY -> RECOVER loop.
  */
 import { env } from '../../../../config/env'
-import { isInsideHcmcServiceArea } from '../../../../shared/lib/serviceArea'
+import { isInsideOperatingArea } from '../../../../shared/lib/serviceArea'
 import type {
   PreferredTimeOption,
   ServiceOption,
@@ -535,7 +535,7 @@ export async function searchLocationAddress(
         message: `Địa điểm "${trimmed}" chưa có tọa độ hợp lệ. Anh/chị vui lòng chọn trực tiếp trên bản đồ.`,
       }
     }
-    const inside = isInsideHcmcServiceArea({ latitude: lat, longitude: lng })
+    const inside = isInsideOperatingArea({ latitude: lat, longitude: lng })
     const displayName = payload.data.displayName?.trim() || trimmed
     if (!inside) {
       return {

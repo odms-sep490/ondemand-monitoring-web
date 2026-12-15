@@ -45,6 +45,7 @@
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.69.0",
     "vite": "^8.2.2",
+    "vite-plugin-static-copy": "^4.1.1",
     "vitest": "^5.0.0"
   },
   "dependencies": {
@@ -65,11 +66,11 @@
     "@tiptap/starter-kit": "^3.35.0",
     "antd": "^5.29.3",
     "exifr": "7.1.3",
-    "framer-motion": "^14.6.0",
     "gsap": "^3.15.0",
     "leaflet": "^1.9.4",
     "lottie-react": "^3.1.2",
     "motion": "^14.6.0",
+    "pdfjs-dist": "^5.4.149",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "recharts": "^3.10.1",

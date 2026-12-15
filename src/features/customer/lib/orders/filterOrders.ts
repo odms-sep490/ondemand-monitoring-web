@@ -12,7 +12,7 @@ export function searchOrders(rows: OrderRow[], query: string): OrderRow[] {
   const needle = query.trim().toLowerCase()
   if (!needle) return rows
   return rows.filter((row) =>
-    [row.title, row.address, row.serviceName, row.code, row.id].some((field) =>
+    [row.address, row.serviceName, row.code, row.id].some((field) =>
       field?.toLowerCase().includes(needle),
     ),
   )

@@ -10,11 +10,6 @@ export const recentOrdersMessages = defineMessages({
     depositRequired: 'Cần thanh toán cọc',
     missionPaymentRequired: 'Có khoản thanh toán nhiệm vụ cần xử lý',
     columns: { order: 'Đơn hàng', date: 'Lịch mong muốn', status: 'Trạng thái' },
-    recurrence: {
-      weekly: 'Hằng tuần',
-      monthly: 'Hằng tháng',
-      summary: (frequency: string, count: number) => `${frequency} · ${count} chuyến tổng cộng`,
-    },
     nextStep: {
       draft: 'Mở đơn để tiếp tục hoàn thiện',
       waitingReview: 'Đang chờ bộ phận vận hành xem xét',
@@ -44,11 +39,6 @@ export const recentOrdersMessages = defineMessages({
     depositRequired: 'Deposit required',
     missionPaymentRequired: 'Mission payment needs attention',
     columns: { order: 'Order', date: 'Requested schedule', status: 'Status' },
-    recurrence: {
-      weekly: 'Weekly',
-      monthly: 'Monthly',
-      summary: (frequency: string, count: number) => `${frequency} · ${count} visits total`,
-    },
     nextStep: {
       draft: 'Open the order to continue editing',
       waitingReview: 'Waiting for operations to review',

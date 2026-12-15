@@ -19,6 +19,7 @@ import {
 } from '../../../../customer/api/customerApi'
 import { contractApi } from '../../../../contract/contractApi'
 import { financeApi } from '../../../../finance/api'
+import { refundApi, type RefundResponse } from '../../../../finance/refundApi'
 import type { Quote } from '../../../../finance/types'
 import type { OrderDetail } from '../../../types/orders'
 import type { OrderReadiness } from '../../../types/readiness'
@@ -190,10 +191,38 @@ async function openPricingStep() {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  setLanguage('vi')
   window.location.hash = ''
 })
 
 describe('OrderReviewPage', () => {
+  it('shows the refund request and amount on a cancelled order', async () => {
+    mockHappyPath()
+    vi.mocked(ordersApi.getOrder).mockResolvedValue({ ...order, status: 'CANCELLED' })
+    vi.spyOn(contractApi, 'cancellation').mockResolvedValue(null)
+    const refund = vi.spyOn(refundApi, 'getManagerOrderRefund').mockResolvedValue({
+      status: 'REQUESTED',
+      refundableAmount: 300000,
+    } as RefundResponse)
+
+    render(<OrderReviewPage orderId={order.id} />)
+
+    expect(await screen.findByText('Đã yêu cầu hoàn tiền')).toBeInTheDocument()
+    expect(screen.getByText('Đang chờ quản trị viên xử lý.')).toBeInTheDocument()
+    expect(refund).toHaveBeenCalledWith(order.id, expect.any(AbortSignal))
+  })
+
+  it('reports when a cancelled order has no refund request', async () => {
+    mockHappyPath()
+    vi.mocked(ordersApi.getOrder).mockResolvedValue({ ...order, status: 'CANCELLED' })
+    vi.spyOn(contractApi, 'cancellation').mockResolvedValue(null)
+    vi.spyOn(refundApi, 'getManagerOrderRefund').mockResolvedValue(null)
+
+    render(<OrderReviewPage orderId={order.id} />)
+
+    expect(await screen.findByText('Chưa có yêu cầu hoàn cọc cho đơn hàng này.')).toBeInTheDocument()
+  })
+
   it('keeps an unresolved contract cancellation actionable after a full page reload', async () => {
     mockHappyPath()
     mockPricing()
@@ -413,6 +442,10 @@ describe('OrderReviewPage', () => {
     vi.mocked(ordersApi.getOrder).mockResolvedValue({
       ...order,
       center: { lat: 10.712345, lon: 106.612345 },
+      coverageArea: {
+        type: 'Polygon',
+        coordinates: [[[106.61, 10.71], [106.616, 10.71], [106.613, 10.716], [106.61, 10.71]]],
+      },
     })
     const assessmentSpy = vi
       .spyOn(customerApi, 'getFlightAreaAssessment')
@@ -446,6 +479,13 @@ describe('OrderReviewPage', () => {
 
   it('shows only the ministry flight-ban result for the area check', async () => {
     mockHappyPath()
+    vi.mocked(ordersApi.getOrder).mockResolvedValue({
+      ...order,
+      coverageArea: {
+        type: 'Polygon',
+        coordinates: [[[106.79, 10.76], [106.80, 10.76], [106.795, 10.78], [106.79, 10.76]]],
+      },
+    })
     vi.spyOn(customerApi, 'getFlightAreaAssessment').mockResolvedValue({
       location: { latitude: 10.7686, longitude: 106.7952, radiusMeters: 600 },
       ministryFlightBan: {
@@ -494,7 +534,6 @@ describe('OrderReviewPage', () => {
     mockPricing()
     vi.spyOn(ordersApi, 'getOrder').mockResolvedValue({
       ...order,
-      resultFormats: ['VIDEO'],
       deliverables: [
         {
           id: 'deliverable-video',
@@ -664,6 +703,117 @@ describe('OrderReviewPage', () => {
 
     expect(
       screen.getByRole('heading', { name: 'Order management' }),
+    ).toBeInTheDocument()
+  })
+
+  it('resumes directly at Step 3 (readiness) after customer submits supplemental info without localStorage', async () => {
+    mockPricing()
+    vi.spyOn(ordersApi, 'getOrder').mockResolvedValue({
+      ...order,
+      status: 'UNDER_REVIEW',
+      legalReviewStatus: 'APPROVED',
+      informationSubmittedAt: '2026-12-11T01:30:00Z',
+    })
+    vi.spyOn(readinessApi, 'get').mockResolvedValue({
+      orderId: order.id,
+      canApprove: false,
+      recommendation: 'COMPLETE_REVIEW',
+      blockingReasons: ['Quyền truy cập hiện trường: quản lý chưa xác nhận'],
+      criteria: [
+        {
+          code: 'SITE_ACCESS',
+          type: 'MANUAL',
+          required: true,
+          title: 'Quyền truy cập hiện trường',
+          description: 'Đã xác nhận chủ đất hoặc đơn vị quản lý đồng ý cho bay và quay chụp',
+          result: 'PENDING',
+          note: 'Khách bổ sung: fgfgf',
+          reason: null,
+          decidedByName: null,
+          decidedAt: null,
+        },
+        {
+          code: 'USAGE_PURPOSE',
+          type: 'MANUAL',
+          required: true,
+          title: 'Mục đích sử dụng',
+          description: 'Mục đích sử dụng dữ liệu của khách chấp nhận được',
+          result: 'PASS',
+          note: null,
+          reason: null,
+          decidedByName: 'Seed Manager 1',
+          decidedAt: '2026-12-11T01:00:00Z',
+        },
+      ],
+    })
+
+    render(<OrderReviewPage orderId={order.id} />)
+
+    expect(
+      await screen.findByDisplayValue('Khách bổ sung: fgfgf'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Tiếp: Danh mục kiểm tra & báo giá' }),
+    ).toBeDisabled()
+    expect(
+      screen.queryByRole('heading', { name: 'Chi tiết đơn hàng' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('resumes directly at Step 4 (pricing) after supplement when all readiness criteria are already passed', async () => {
+    mockPricing()
+    vi.spyOn(ordersApi, 'getOrder').mockResolvedValue({
+      ...order,
+      status: 'UNDER_REVIEW',
+      legalReviewStatus: 'APPROVED',
+      informationSubmittedAt: '2026-12-11T01:30:00Z',
+    })
+    vi.spyOn(readinessApi, 'get').mockResolvedValue({
+      orderId: order.id,
+      canApprove: true,
+      recommendation: 'APPROVE',
+      blockingReasons: [],
+      criteria: [
+        {
+          code: 'SITE_ACCESS',
+          type: 'MANUAL',
+          required: true,
+          title: 'Quyền truy cập hiện trường',
+          description: 'Đã xác nhận chủ đất hoặc đơn vị quản lý đồng ý cho bay và quay chụp',
+          result: 'PASS',
+          note: null,
+          reason: null,
+          decidedByName: 'Seed Manager 1',
+          decidedAt: '2026-12-11T01:00:00Z',
+        },
+      ],
+    })
+
+    render(<OrderReviewPage orderId={order.id} />)
+
+    expect(
+      await screen.findByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+    ).toBeInTheDocument()
+  })
+
+  it('returns to Step 2 (area check) when customer updates location and resets legalReviewStatus', async () => {
+    mockPricing()
+    mockReadiness()
+    window.localStorage.setItem(
+      `odm.manager.order-review-step.${encodeURIComponent(order.id)}`,
+      '3',
+    )
+    vi.spyOn(ordersApi, 'getOrder').mockResolvedValue({
+      ...order,
+      status: 'UNDER_REVIEW',
+      legalReviewStatus: 'NOT_REVIEWED',
+      informationSubmittedAt: '2026-12-11T01:30:00Z',
+    })
+
+    render(<OrderReviewPage orderId={order.id} />)
+
+    expect(
+      await screen.findByRole('heading', { name: 'Kiểm tra vùng giám sát' }),
     ).toBeInTheDocument()
   })
 })

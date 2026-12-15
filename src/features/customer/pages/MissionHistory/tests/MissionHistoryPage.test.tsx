@@ -61,7 +61,6 @@ describe('MissionHistoryPage', () => {
       id: 'm-x',
       missionCode: 'MSN-X',
       orderId: 'o',
-      orderTitle: 'Order X',
       address: null,
       status: 'COMPLETED' as const,
       scheduledStartAt: null,
@@ -75,11 +74,11 @@ describe('MissionHistoryPage', () => {
       page({ items: [{ ...mission, id: 'm-y', missionCode: 'MSN-Y' }], page: 1, totalItems: 30, totalPages: 2, first: false }),
     )
     render(<MissionHistoryPage />)
-    await screen.findByText('MSN-X')
+    await screen.findAllByText('MSN-X')
     expect(screen.getByText('Trang 1 / 2')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Trang trước' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }))
-    expect(await screen.findByText('MSN-Y')).toBeInTheDocument()
+    expect((await screen.findAllByText('MSN-Y')).length).toBeGreaterThan(0)
     expect(list).toHaveBeenLastCalledWith(1, expect.any(AbortSignal))
   })
 

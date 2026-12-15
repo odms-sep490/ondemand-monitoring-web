@@ -20,42 +20,26 @@ import { siteDetailsPanelMessages } from './SiteDetailsPanel.messages'
 
 const ACCESS_NOTES_MAX = 1000
 
-/** Starts open for existing values and expands automatically when validation fails. */
-function Fold({
+/** Keeps required on-site contact fields visible throughout the form. */
+function OpenSection({
   title,
   hint,
-  filled,
-  defaultOpen = false,
-  hasError,
   children,
 }: {
   title: string
   hint?: string
-  filled: boolean
-  defaultOpen?: boolean
-  hasError?: boolean
   children: ReactNode
 }) {
-  const [manualOpen, setOpen] = useState(defaultOpen || filled)
-  const open = manualOpen || Boolean(hasError)
   return (
-    <div className={`co-fold${open ? ' is-open' : ''}`}>
-      <button
-        type="button"
-        className="co-fold-head"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
+    <section className="co-fold is-open">
+      <div className="co-fold-head co-fold-head-static">
         <span>
           <strong>{title}</strong>
           {hint && <small>{hint}</small>}
         </span>
-        <span className="co-fold-chevron" aria-hidden="true">
-          {open ? '−' : '+'}
-        </span>
-      </button>
-      {open && <div className="co-fold-body">{children}</div>}
-    </div>
+      </div>
+      <div className="co-fold-body">{children}</div>
+    </section>
   )
 }
 
@@ -77,7 +61,6 @@ export function SiteDetailsPanel({ form, errors, update }: Props) {
     update('locationSource', 'file')
     update('locationConfirmedAt', '')
     update('locationStatus', 'stale')
-    if (area.lengthM) update('estimatedLengthM', String(area.lengthM))
   }
 
   return (
@@ -86,64 +69,32 @@ export function SiteDetailsPanel({ form, errors, update }: Props) {
       title={t.cardTitle}
       className="co-site-details-card"
     >
-      <div className="co-two">
-        <FormField
+      <FormField
+        id="co-altitude"
+        label={t.altitudeLabel}
+        required
+        error={errors.altitudeM}
+      >
+        <input
           id="co-altitude"
-          label={t.altitudeLabel}
-          required
-          error={errors.altitudeM}
-        >
-          <input
-            id="co-altitude"
-            className="co-input"
-            type="number"
-            inputMode="decimal"
-            min={ALTITUDE_MIN}
-            max={ALTITUDE_MAX}
-            value={Number.isFinite(form.altitudeM) ? form.altitudeM : ''}
-            onChange={(e) =>
-              update(
-                'altitudeM',
-                e.target.value === '' ? Number.NaN : Number(e.target.value),
-              )
-            }
-          />
-          {!errors.altitudeM && <div className="co-help">{t.altitudeHint}</div>}
-        </FormField>
-        <FormField
-          id="co-length"
-          label={t.lengthLabel}
-          error={errors.estimatedLengthM}
-        >
-          <input
-            id="co-length"
-            className="co-input"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            value={form.estimatedLengthM}
-            placeholder={t.lengthPlaceholder}
-            onChange={(e) => update('estimatedLengthM', e.target.value)}
-          />
-          {!errors.estimatedLengthM && (
-            <div className="co-help">{t.lengthHint}</div>
-          )}
-        </FormField>
-      </div>
-      <Fold
+          className="co-input"
+          type="number"
+          inputMode="decimal"
+          min={ALTITUDE_MIN}
+          max={ALTITUDE_MAX}
+          value={Number.isFinite(form.altitudeM) ? form.altitudeM : ''}
+          onChange={(e) =>
+            update(
+              'altitudeM',
+              e.target.value === '' ? Number.NaN : Number(e.target.value),
+            )
+          }
+        />
+        {!errors.altitudeM && <div className="co-help">{t.altitudeHint}</div>}
+      </FormField>
+      <OpenSection
         title={t.contactSection}
-        defaultOpen
         hint={t.contactHint}
-        filled={Boolean(
-          form.siteContactName.trim() ||
-          form.siteContactPhone.trim() ||
-          form.accessNotes.trim(),
-        )}
-        hasError={Boolean(
-          errors.siteContactName ||
-          errors.siteContactPhone ||
-          errors.accessNotes,
-        )}
       >
         <div className="co-two co-mt">
           <FormField
@@ -199,7 +150,7 @@ export function SiteDetailsPanel({ form, errors, update }: Props) {
             {form.accessNotes.length} / {ACCESS_NOTES_MAX}
           </div>
         </div>
-      </Fold>
+      </OpenSection>
       <div className="co-fold co-site-files-trigger-wrap">
         <button
           type="button"

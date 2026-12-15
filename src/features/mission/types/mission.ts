@@ -142,10 +142,8 @@ export interface Mission {
   id: string
   orderId?: string
   orderCode?: string | null
-  orderTitle?: string
   orderPreferredDateFrom?: string | null
   orderPreferredDateTo?: string | null
-  orderPreferredTimeName?: string | null
   serviceName?: string | null
   customerName?: string
   missionCode: string
@@ -157,6 +155,7 @@ export interface Mission {
   deviceAssignments?: Array<{
     deviceId: string
     deviceRole: 'MAIN' | 'BACKUP' | string
+    deviceStatus?: string | null
     status: MissionDeviceAssignmentStatus
     checkupStatus: MissionDeviceCheckStatus
     replacementRequestedAt?: string | null

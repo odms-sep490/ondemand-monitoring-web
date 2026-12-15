@@ -1,16 +1,11 @@
-import type { Dispatch, SetStateAction } from 'react'
 import { Button } from '../../../../../shared/components/ui'
 import { useI18n } from '../../../../../shared/i18n'
 import { readonlyBannerMessages } from './ReadonlyBanner.messages'
 
 export function ReadonlyBanner({
-  setViewStage,
+  onReturn,
 }: {
-  setViewStage: Dispatch<
-    SetStateAction<
-      'intake' | 'criteria' | 'decision' | 'deposit' | 'planning' | null
-    >
-  >
+  onReturn: () => void
 }) {
   const { t } = useI18n(readonlyBannerMessages)
   return (
@@ -20,7 +15,7 @@ export function ReadonlyBanner({
       <Button
         type="button"
         variant="primary"
-        onClick={() => setViewStage(null)}
+        onClick={onReturn}
       >
         {t.back}
       </Button>

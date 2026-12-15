@@ -66,7 +66,7 @@ export function MissionPlanningCard({
         <p>
           {scope?.scopeLabel
             ? localizePlanningScopeLabel(scope.scopeLabel, lang)
-            : mission.orderTitle || t.orderScope}
+            : t.orderScope}
         </p>
         <span>
           <OrderIcon name="calendar" size={15} />

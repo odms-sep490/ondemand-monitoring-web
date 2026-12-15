@@ -13,7 +13,6 @@ import {
 const be: OrderCreateResponse = {
   id: '3f2b9c1e-aaaa-bbbb-cccc-1234567890ab',
   customerId: 'c-1',
-  title: 'Kiểm tra mái',
   serviceName: 'Giám sát công trình',
   address: 'KCN Long Hậu',
   latitude: 10.5,
@@ -21,7 +20,8 @@ const be: OrderCreateResponse = {
   radiusM: 300,
   preferredDateFrom: '2026-10-01',
   preferredDateTo: '2026-10-05',
-  preferredTimeName: 'Chiều',
+  preferredTimeStart: '13:00:00',
+  preferredTimeEnd: '17:00:00',
   orderStatus: 'PENDING',
   createdAt: '2026-09-28T02:00:00Z',
   updatedAt: '2026-09-28T02:00:00Z',
@@ -63,17 +63,16 @@ describe('toOrderRow', () => {
     expect(toOrderRow(be)).toMatchObject({
       id: be.id,
       code: 'ORD-3F2B9C1E',
-      title: 'Kiểm tra mái',
       address: 'KCN Long Hậu',
       dateFrom: '2026-10-01',
       dateTo: '2026-10-05',
-      timeName: 'Chiều',
+      timeName: '13:00–17:00',
       serviceName: 'Giám sát công trình',
       status: 'PENDING',
       radiusM: 300,
     })
     const bare = toOrderRow({ id: 'x', customerId: 'c' })
-    expect(bare).toMatchObject({ title: 'ORD-X', address: null, dateFrom: null, serviceName: null })
+    expect(bare).toMatchObject({ code: 'ORD-X', address: null, dateFrom: null, serviceName: null })
   })
 })
 
@@ -117,8 +116,6 @@ describe('toOrderDetail', () => {
     expect(toOrderDetail(be)).toMatchObject({
       status: 'PENDING',
       altitudeM: null,
-      resultFormats: [],
-      deliveryMethods: [],
     })
   })
 })

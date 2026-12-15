@@ -141,16 +141,10 @@ export function isValidCoverageArea(
   return true
 }
 
-export function formatAreaM2(areaM2: number): string {
-  if (areaM2 >= 10_000) return `${(areaM2 / 10_000).toFixed(2)} ha`
-  return `${Math.round(areaM2).toLocaleString()} m²`
-}
-
-export function formatLengthM(lengthM: number): string {
-  return lengthM >= 1_000
-    ? `${(lengthM / 1_000).toFixed(2)} km`
-    : `${Math.round(lengthM).toLocaleString()} m`
-}
+export {
+  formatAreaM2,
+  formatLengthM,
+} from '../../../../shared/lib/coverageArea'
 
 function haversineDistance(first: GeoPosition, second: GeoPosition): number {
   const lat1 = first[1] * DEG_TO_RAD

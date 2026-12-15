@@ -200,7 +200,7 @@ describe('ReviewNotice', () => {
           address: 'Vị trí cũ',
           latitude: 10.64,
           longitude: 106.69,
-          radiusM: 300,
+          radiusM: expect.closeTo(87.95, 2),
           coverageArea,
         }),
       }),

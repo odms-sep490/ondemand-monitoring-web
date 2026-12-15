@@ -41,11 +41,15 @@ function makeSession(): OrderAgentSession {
   }
 }
 
-function V5Harness() {
+function V5Harness({ step = 1 }: { step?: Step }) {
   const [form, setForm] = useState<FormState>(() => ({
     ...createDefaultForm(),
-    flightPurpose: '',
-    serviceId: '',
+    flightPurpose: step > 1 ? 'CONSTRUCTION_MONITORING' : '',
+    serviceId: step > 1 ? 'svc-build' : '',
+    description: step > 1 ? 'Ghi nhận mặt ngoài' : '',
+    ...(step > 2 ? { locationStatus: 'confirmed' as const } : {}),
+    siteContactName: step > 4 ? 'Nguyễn Văn A' : '',
+    siteContactPhone: step > 4 ? '0901234567' : '',
   }))
   const stepValidity: Partial<Record<Step, boolean>> = {
     1: Boolean(form.serviceId && form.flightPurpose && form.description.trim()),
@@ -98,7 +102,7 @@ describe('OrderConversation V5 — End-to-End Voice-to-Form DOM Automation', () 
     vi.restoreAllMocks()
   })
 
-  it('fills actual DOM textarea, service, purpose, contact and schedule via natural Vietnamese voice/chat', async () => {
+  it('selects the service, confirms the purpose and fills the description via chat', async () => {
     render(<V5Harness />)
 
     fireEvent.click(screen.getByRole('button', { name: /Mở trợ lý tạo yêu cầu/i }))
@@ -112,6 +116,12 @@ describe('OrderConversation V5 — End-to-End Voice-to-Form DOM Automation', () 
 
     await waitFor(() => {
       expect(screen.getByTestId('v5-service')).toHaveTextContent('svc-build')
+    })
+    fireEvent.change(await screen.findByLabelText('Mục đích chuyến bay'), {
+      target: { value: 'CONSTRUCTION_MONITORING' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận mục đích' }))
+    await waitFor(() => {
       expect(screen.getByTestId('v5-purpose')).toHaveTextContent('CONSTRUCTION_MONITORING')
     })
 
@@ -129,16 +139,31 @@ describe('OrderConversation V5 — End-to-End Voice-to-Form DOM Automation', () 
     const realTextarea = screen.getByLabelText('Mô tả yêu cầu giám sát') as HTMLTextAreaElement
     expect(realTextarea.value).toContain('quay toàn cảnh tòa nhà')
 
-    // 3. Speak contact details -> populates real contact name & phone
+  })
+
+  async function resumeStep(step: Step) {
+    const session = makeSession()
+    session.state.messages = [{ role: 'user', content: '[ONDEMAND_GUIDED_STEP:' + step + ']' }]
+    apiMock.mockResolvedValueOnce(session)
+    render(<V5Harness step={step} />)
+    fireEvent.click(screen.getByRole('button', { name: /Mở trợ lý tạo yêu cầu/i }))
+    return screen.findByLabelText('Nội dung trao đổi')
+  }
+
+  it('fills contact details in the contact step', async () => {
+    const input = await resumeStep(4)
     fireEvent.change(input, {
-      target: { value: 'Tôi tên Nguyễn Văn A, số điện thoại 0901234567' },
+      target: { value: 'Người liên hệ là Nguyễn Văn A, số điện thoại 0901234567' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
     await waitFor(() => {
       expect(screen.getByTestId('v5-contact')).toHaveTextContent('Nguyễn Văn A|0901234567')
     })
 
-    // 4. Speak relative date + time -> populates real date & time window
+  })
+
+  it('fills the time window in the schedule step', async () => {
+    const input = await resumeStep(5)
     fireEvent.change(input, {
       target: { value: 'Bay sáng mai lúc 8 giờ' },
     })

@@ -6,6 +6,10 @@ import { useI18n } from '../../shared/i18n'
 import { customerAppMessages } from './CustomerApp.messages'
 import { CustomerLayout } from './CustomerLayout'
 import { customerHref, parseCustomerRoute, type CustomerRoute } from './routes'
+import { env } from '../../config/env'
+import { apiRequest } from '../../shared/api/httpClient'
+import { setOperatingBoundaries } from '../../shared/lib/serviceArea'
+import { useApiQuery } from '../../shared/hooks/useApiQuery'
 
 const CreateOrderPage = lazy(() =>
   import('./pages/CreateOrder').then((m) => ({ default: m.CreateOrderPage })),
@@ -52,12 +56,36 @@ export function CustomerApp() {
   const hash = useHash()
   const route = parseCustomerRoute(hash)
   const { t } = useI18n(customerAppMessages)
+  const needsAreas = route.screen === 'createOrder' || route.screen === 'orderDetail'
 
   return (
     <CustomerLayout route={route} breadcrumb={t.breadcrumb[route.screen]}>
-      <Suspense fallback={<LoadingState />}>{renderScreen(route, t)}</Suspense>
+      <Suspense fallback={<LoadingState />}>
+        {needsAreas && !env.useMockApi ? (
+          <OperatingAreaGate key={route.screen}>{renderScreen(route, t)}</OperatingAreaGate>
+        ) : renderScreen(route, t)}
+      </Suspense>
     </CustomerLayout>
   )
+}
+
+function OperatingAreaGate({ children }: { children: React.ReactNode }) {
+  const { lang } = useI18n(customerAppMessages)
+  const query = useApiQuery(async (signal) => {
+    const areas = await apiRequest<Array<{ geometry: { coordinates: number[][][] } }>>(
+      '/api/customer/operating-areas', { signal },
+    )
+    if (!signal.aborted) setOperatingBoundaries(areas)
+    return areas
+  }, [])
+  if (query.loading) return <LoadingState />
+  if (query.error) {
+    return <EmptyState
+      title={lang === 'vi' ? 'Không tải được vùng hoạt động' : 'Could not load operating areas'}
+      action={<Button onClick={query.reload}>{lang === 'vi' ? 'Thử lại' : 'Retry'}</Button>}
+    />
+  }
+  return children
 }
 
 function renderScreen(

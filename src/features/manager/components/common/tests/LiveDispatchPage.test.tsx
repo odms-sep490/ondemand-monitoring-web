@@ -31,7 +31,6 @@ describe('LiveDispatchPage', () => {
       id: 'mission-1',
       missionCode: 'MS-1',
       status: 'PLANNING',
-      orderTitle: 'Chụp ảnh',
       scheduledStartAt: '2026-10-10T03:00:00Z',
       scheduledEndAt: '2026-10-10T04:00:00Z',
     } as Mission
@@ -69,7 +68,7 @@ describe('LiveDispatchPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Pilot A/ }))
     fireEvent.click(screen.getByLabelText('Chọn nhân sự cho Vận hành'))
     fireEvent.click(screen.getByRole('button', { name: /Operator B/ }))
-    fireEvent.click(screen.getByLabelText('Chọn nhân sự cho Bảo trì'))
+    fireEvent.click(screen.getByLabelText('Chọn nhân sự cho Kiểm tra sau bay'))
     fireEvent.click(screen.getByRole('button', { name: /Maintainer C/ }))
     fireEvent.click(screen.getByLabelText('Chọn nhân sự cho Nghiệm thu'))
     fireEvent.click(screen.getByRole('button', { name: /Inspector D/ }))
@@ -101,7 +100,6 @@ describe('LiveDispatchPage', () => {
       id: 'mission-1',
       missionCode: 'MS-1',
       status: 'PLANNING',
-      orderTitle: 'Chụp ảnh',
       scheduledStartAt: '2026-10-10T03:00:00Z',
       scheduledEndAt: '2026-10-10T04:00:00Z',
     } as Mission
@@ -127,7 +125,7 @@ describe('LiveDispatchPage', () => {
     clickLastStaffOption(/Seed Staff 1/)
     fireEvent.click(screen.getByLabelText('Chọn nhân sự cho Vận hành'))
     clickLastStaffOption(/Seed Staff 1/)
-    fireEvent.click(screen.getByLabelText('Chọn nhân sự cho Bảo trì'))
+    fireEvent.click(screen.getByLabelText('Chọn nhân sự cho Kiểm tra sau bay'))
     clickLastStaffOption(/Seed Staff 1/)
     fireEvent.click(screen.getByLabelText('Chọn nhân sự cho Nghiệm thu'))
     clickLastStaffOption(/Seed Staff 1/)
@@ -153,7 +151,6 @@ describe('LiveDispatchPage', () => {
       id: 'mission-1',
       missionCode: 'MS-1',
       status: 'PLANNING',
-      orderTitle: 'Chụp ảnh',
       scheduledStartAt: '2026-10-10T03:00:00Z',
       scheduledEndAt: '2026-10-10T04:00:00Z',
     } as Mission

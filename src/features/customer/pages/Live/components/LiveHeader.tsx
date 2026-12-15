@@ -11,7 +11,7 @@ export function LiveHeader({ order }: { order: OrderRow }) {
     <PageHeader
       back={<a className="cus-back" href={customerHref({ screen: 'orderDetail', orderId: order.id })}>{t.backToOrder}</a>}
       title={t.title}
-      subtitle={order.title}
+      subtitle={order.code}
       actions={<OrderStatusBadge status={order.status} />}
     />
   )

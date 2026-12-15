@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import type { PreflightSuggestion } from '../preflightTelemetry'
+import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../../../../shared/i18n'
 import { preflightPageMessages } from '../PreflightPage.messages'
 import { humanizePreflightDisplayText, statusText } from '../preflightHelpers'
@@ -10,12 +11,16 @@ export function RuntimePreflightItemRow({
   def,
   state,
   manual,
+  allowEditing = true,
   updating,
   onUpdate,
+  suggestion,
 }: {
   def: PreflightItemDef
   state: ItemState
+  suggestion?: PreflightSuggestion
   manual: boolean
+  allowEditing?: boolean
   updating: boolean
   onUpdate: (
     checkType: string,
@@ -25,19 +30,34 @@ export function RuntimePreflightItemRow({
   ) => Promise<void>
 }) {
   const { t } = useI18n(preflightPageMessages)
-  const failed = state.result === 'fail'
-  const passed = state.result === 'ok'
+  const [selection, setSelection] = useState<'ok' | 'fail' | null>(null)
+  const result = selection ?? state.result ?? suggestion?.result ?? null
+  const failed = result === 'fail'
+  const passed = result === 'ok'
   const checking = state.status === 'CHECKING'
-  const decided = passed || failed
+  const dirtyRef = useRef(false)
+  const canEnterResult = manual && allowEditing
   const [showFailureReason, setShowFailureReason] = useState(false)
   const [failureReason, setFailureReason] = useState('')
   const [batteryPercent, setBatteryPercent] = useState(
-    state.measuredValue?.replace('%', '') ?? '',
+    (state.measuredValue ?? suggestion?.measuredValue)?.replace('%', '') ?? '',
   )
   const [batteryError, setBatteryError] = useState<string | null>(null)
   useEffect(() => {
-    setBatteryPercent(state.measuredValue?.replace('%', '') ?? '')
-  }, [state.measuredValue])
+    if (dirtyRef.current) return
+    const value = state.measuredValue ?? suggestion?.measuredValue ?? ''
+    setBatteryPercent(value.replace('%', ''))
+  }, [state.measuredValue, suggestion?.measuredValue])
+  async function save(
+    status: 'PASSED' | 'FAILED',
+    message: string,
+    measuredValue?: string,
+  ) {
+    await onUpdate(def.key, status, message, measuredValue)
+    dirtyRef.current = false
+    if (def.key !== 'battery_health') setSelection(status === 'PASSED' ? 'ok' : 'fail')
+    setShowFailureReason(false)
+  }
   const resultLabel = failed
     ? t.itemFail
     : passed
@@ -94,7 +114,7 @@ export function RuntimePreflightItemRow({
           </div>
         </div>
 
-        {def.key === 'battery_health' && manual && !decided ? (
+        {def.key === 'battery_health' && canEnterResult ? (
           <div className="preflight-item-row__battery-entry">
             <label htmlFor="preflight-battery-percent">
               {t.batteryPercent}
@@ -113,6 +133,7 @@ export function RuntimePreflightItemRow({
                 placeholder={t.batteryPercentPlaceholder}
                 disabled={updating}
                 onChange={(event) => {
+                  dirtyRef.current = true
                   setBatteryPercent(event.target.value)
                   setBatteryError(null)
                 }}
@@ -128,8 +149,7 @@ export function RuntimePreflightItemRow({
                     return
                   }
                   setBatteryError(null)
-                  void onUpdate(
-                    def.key,
+                  void save(
                     'PASSED',
                     'Người vận hành nhập mức pin thủ công',
                     String(value),
@@ -145,14 +165,20 @@ export function RuntimePreflightItemRow({
               </span>
             ) : null}
           </div>
-        ) : manual && !decided ? (
+        ) : canEnterResult ? (
           <div className="preflight-item-row__actions">
             <button
               type="button"
               className="odm-btn odm-btn-ok preflight-item-row__decision"
               disabled={updating}
+              aria-pressed={passed}
               onClick={() => {
-                void onUpdate(def.key, 'PASSED', 'Người vận hành xác nhận đạt')
+                dirtyRef.current = true
+                void save(
+                  'PASSED',
+                  'Người vận hành xác nhận đạt',
+                  state.measuredValue ?? suggestion?.measuredValue ?? undefined,
+                )
                   .then(() => {
                     setShowFailureReason(false)
                   })
@@ -164,33 +190,34 @@ export function RuntimePreflightItemRow({
             <button
               type="button"
               className="odm-btn odm-btn-rd preflight-item-row__decision"
+              aria-pressed={failed}
               aria-expanded={showFailureReason}
               disabled={updating}
-              onClick={() => setShowFailureReason((value) => !value)}
+              onClick={() => {
+                dirtyRef.current = true
+                setSelection('fail')
+                setShowFailureReason((value) => !value)
+              }}
             >
               Không đạt
             </button>
           </div>
-        ) : manual ? (
-          <span
-            className={`preflight-item-row__result ${failed ? 'is-failed' : 'is-passed'}`}
-          >
-            {def.key === 'battery_health' && state.measuredValue
-              ? `${resultLabel} · ${state.measuredValue}`
-              : resultLabel}
-          </span>
         ) : (
-          <span
+          <div className="preflight-item-row__actions">
+            <span
             className={`preflight-item-row__result ${
               failed ? 'is-failed' : passed ? 'is-passed' : 'is-pending'
             }`}
           >
-            {resultLabel}
-          </span>
+              {def.key === 'battery_health' && state.measuredValue
+                ? `${resultLabel} · ${state.measuredValue}`
+                : resultLabel}
+            </span>
+          </div>
         )}
       </div>
 
-      {manual && !decided && showFailureReason ? (
+      {canEnterResult && showFailureReason ? (
         <div className="preflight-item-row__failure">
           <input
             id={`preflight-failure-${def.key}`}
@@ -205,7 +232,11 @@ export function RuntimePreflightItemRow({
             className="odm-btn odm-btn-rd preflight-item-row__failure-submit"
             disabled={updating || failureReason.trim().length === 0}
             onClick={() =>
-              void onUpdate(def.key, 'FAILED', failureReason.trim())
+              void save(
+                'FAILED',
+                failureReason.trim(),
+                state.measuredValue ?? suggestion?.measuredValue ?? undefined,
+              )
                 .then(() => {
                   setShowFailureReason(false)
                   setFailureReason('')

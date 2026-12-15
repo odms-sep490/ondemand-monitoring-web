@@ -1,3 +1,4 @@
+import { subscribeImageQualityEvents, subscribeMissionWorkspaceEvents } from '../../notifications/notificationRealtime'
 import { mediaIdentity } from '../lib/evidenceIdentity'
 import { useEffect, useId, useState } from 'react'
 import { Alert, Button, Checkbox, Empty, Tag } from 'antd'
@@ -189,8 +190,43 @@ export function CustomerEvidenceSelection({
     ]),
   )
   const suggestedIds = activeSuggestion?.suggestedImageEvidenceIds
+  const qualityPending = activeSuggestion?.warnings.includes('QUALITY_CHECKS_PENDING') === true
   const canApplySuggestion =
-    !locked && !suggestionBusy && Boolean(suggestedIds?.length)
+    !locked && !suggestionBusy && !qualityPending && Boolean(suggestedIds?.length)
+
+  const suggestionMediaIds = JSON.stringify(links.map(link => link.mediaId).sort())
+  useEffect(() => {
+    if (!qualityPending || locked) return
+    let alive = true
+    let loading = false
+    let queued = false
+    async function updateSuggestion() {
+      if (loading) { queued = true; return }
+      loading = true
+      do {
+        queued = false
+        try {
+          const result = await checklistEvidenceApi.getDeliverySuggestion(missionId, item.id)
+          if (alive) setSuggestion({ context: suggestionContext, result })
+        } catch {
+          if (alive) setSuggestionError(true)
+        }
+      } while (alive && queued)
+      loading = false
+    }
+    const stop = subscribeImageQualityEvents((event) => {
+      if (!event || (JSON.parse(suggestionMediaIds) as string[]).includes(event.mediaId)) void updateSuggestion()
+    })
+    // A reused job may have been requested by a different inspector. Mission hints
+    // let every authorized viewer see its completion without sharing private channels.
+    const stopMission = subscribeMissionWorkspaceEvents((event) => {
+      if (!event || (event.missionId === missionId && event.components.includes('checklist')))
+        void updateSuggestion()
+    })
+    // Covers jobs completed between POST and subscription, plus reconnect invalidations.
+    void updateSuggestion()
+    return () => { alive = false; stop(); stopMission() }
+  }, [qualityPending, locked, missionId, item.id, suggestionContext, suggestionMediaIds])
 
   async function requestSuggestion() {
     if (!showSuggestions || locked || suggestionBusy) return
@@ -199,7 +235,7 @@ export function CustomerEvidenceSelection({
     setSuggestion(null)
     setSuggestionError(false)
     try {
-      const result = await checklistEvidenceApi.getDeliverySuggestion(
+      const result = await checklistEvidenceApi.startDeliverySuggestion(
         missionId,
         item.id,
       )
@@ -375,7 +411,7 @@ export function CustomerEvidenceSelection({
               aria-busy={suggestionBusy}
               onClick={() => void requestSuggestion()}
             >
-              {suggestionText.request}
+              {suggestionBusy ? suggestionText.starting : suggestionText.request}
             </Button>
             {Boolean(suggestedIds?.length) && (
               <Button
@@ -403,26 +439,25 @@ export function CustomerEvidenceSelection({
               className="customer-evidence-selection__suggestion-result"
               showIcon
               type={
-                activeSuggestion.suggestedImageCount <
+                !qualityPending && (activeSuggestion.suggestedImageCount <
                   activeSuggestion.requiredImageCount ||
-                activeSuggestion.warnings.length > 0
+                activeSuggestion.warnings.length > 0)
                   ? 'warning'
                   : 'info'
               }
-              message={suggestionText.count(
-                activeSuggestion.suggestedImageCount,
-                activeSuggestion.requiredImageCount,
-              )}
+              message={qualityPending
+                ? suggestionReason(lang, 'QUALITY_CHECKS_PENDING')
+                : suggestionText.count(activeSuggestion.suggestedImageCount, activeSuggestion.requiredImageCount)}
               description={
                 activeSuggestion.warnings.length > 0 ||
                 activeSuggestion.suggestedImageCount <
                   activeSuggestion.requiredImageCount ||
                 activeSuggestion.suggestedImageCount === 0 ? (
                   <>
-                    {activeSuggestion.warnings.map((code) => (
+                    {activeSuggestion.warnings.filter(code => code !== 'QUALITY_CHECKS_PENDING').map((code) => (
                       <div key={code}>{suggestionReason(lang, code)}</div>
                     ))}
-                    {(activeSuggestion.suggestedImageCount === 0 ||
+                    {!qualityPending && (activeSuggestion.suggestedImageCount === 0 ||
                       activeSuggestion.suggestedImageCount <
                         activeSuggestion.requiredImageCount) && (
                       <div>{suggestionText.qualityHint}</div>

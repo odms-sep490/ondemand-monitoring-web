@@ -20,6 +20,18 @@ import type {
   MissionChecklistExecution,
 } from '../types/checklistExecution'
 
+const qualityEvents = vi.hoisted(() => ({ listener: undefined as undefined | ((event?: { mediaId: string }) => void), mission: undefined as undefined | ((event?: { missionId: string; components: string[] }) => void) }))
+vi.mock('../../notifications/notificationRealtime', () => ({
+  subscribeMissionWorkspaceEvents: vi.fn((listener) => {
+    qualityEvents.mission = listener
+    return () => { qualityEvents.mission = undefined }
+  }),
+  subscribeImageQualityEvents: vi.fn((listener) => {
+    qualityEvents.listener = listener
+    return () => { qualityEvents.listener = undefined }
+  }),
+}))
+
 const evidence = (id: string, eligible = true): MissionChecklistEvidence => ({
   evidenceId: id,
   mediaId: `media-${id}`,
@@ -95,7 +107,7 @@ describe('inspector delivery suggestions', () => {
       },
     ],
   }
-  const requestName = 'Get AI image suggestions'
+  const requestName = 'Get image suggestions'
   const applyName = 'Apply suggested images to draft'
   const assessment: ContentAssessment = {
     executionVersion: item.version,
@@ -123,7 +135,7 @@ describe('inspector delivery suggestions', () => {
     'preserves AI results and draft choices during background refresh (compact=%s)',
     async (compact) => {
       setLanguage('en')
-      vi.spyOn(checklistEvidenceApi, 'getDeliverySuggestion').mockResolvedValue(
+      vi.spyOn(checklistEvidenceApi, 'startDeliverySuggestion').mockResolvedValue(
         { ...result, contentAssessmentAvailable: true },
       )
       const pending = pendingAssessment()
@@ -222,7 +234,7 @@ describe('inspector delivery suggestions', () => {
         lang === 'vi'
           ? 'Ảnh thể hiện rõ mặt ngoài công trình.'
           : 'The building exterior is clearly visible.'
-      vi.spyOn(checklistEvidenceApi, 'getDeliverySuggestion').mockResolvedValue(
+      vi.spyOn(checklistEvidenceApi, 'startDeliverySuggestion').mockResolvedValue(
         { ...result, contentAssessmentAvailable: true },
       )
       const assess = vi
@@ -243,7 +255,7 @@ describe('inspector delivery suggestions', () => {
       )
       fireEvent.click(
         screen.getByRole('button', {
-          name: lang === 'vi' ? 'Lấy gợi ý ảnh từ AI' : requestName,
+          name: lang === 'vi' ? 'Lấy gợi ý ảnh' : requestName,
         }),
       )
       const select = await screen.findByRole('combobox', {
@@ -272,7 +284,7 @@ describe('inspector delivery suggestions', () => {
     'hides assessment when availability is %s',
     async (available) => {
       setLanguage('en')
-      vi.spyOn(checklistEvidenceApi, 'getDeliverySuggestion').mockResolvedValue(
+      vi.spyOn(checklistEvidenceApi, 'startDeliverySuggestion').mockResolvedValue(
         {
           ...result,
           contentAssessmentAvailable: available,
@@ -295,7 +307,7 @@ describe('inspector delivery suggestions', () => {
 
   it('discloses preview sharing and assesses only the chosen candidate without changing the draft', async () => {
     setLanguage('en')
-    vi.spyOn(checklistEvidenceApi, 'getDeliverySuggestion').mockResolvedValue({
+    vi.spyOn(checklistEvidenceApi, 'startDeliverySuggestion').mockResolvedValue({
       ...result,
       contentAssessmentAvailable: true,
     })
@@ -413,7 +425,7 @@ describe('inspector delivery suggestions', () => {
     'handles a Vietnamese assessment error with code %s',
     async (code, status, message, stale) => {
       setLanguage('vi')
-      vi.spyOn(checklistEvidenceApi, 'getDeliverySuggestion').mockResolvedValue(
+      vi.spyOn(checklistEvidenceApi, 'startDeliverySuggestion').mockResolvedValue(
         {
           ...result,
           contentAssessmentAvailable: true,
@@ -437,7 +449,7 @@ describe('inspector delivery suggestions', () => {
         />,
       )
       fireEvent.click(
-        screen.getByRole('button', { name: 'Lấy gợi ý ảnh từ AI' }),
+        screen.getByRole('button', { name: 'Lấy gợi ý ảnh' }),
       )
       const select = await screen.findByRole('combobox', {
         name: 'Ảnh cần đánh giá',
@@ -467,7 +479,7 @@ describe('inspector delivery suggestions', () => {
 
   it('discards a late assessment after getting new suggestions and waits before allowing another POST', async () => {
     setLanguage('en')
-    vi.spyOn(checklistEvidenceApi, 'getDeliverySuggestion').mockResolvedValue({
+    vi.spyOn(checklistEvidenceApi, 'startDeliverySuggestion').mockResolvedValue({
       ...result,
       contentAssessmentAvailable: true,
     })
@@ -508,7 +520,7 @@ describe('inspector delivery suggestions', () => {
   it('shows partial results and only updates the image draft after explicit apply', async () => {
     setLanguage('en')
     const request = vi
-      .spyOn(checklistEvidenceApi, 'getDeliverySuggestion')
+      .spyOn(checklistEvidenceApi, 'startDeliverySuggestion')
       .mockResolvedValue(result)
     const save = vi
       .spyOn(checklistEvidenceApi, 'selectForCustomer')
@@ -548,7 +560,7 @@ describe('inspector delivery suggestions', () => {
       screen.getByText('Too few images qualify for a suggestion.'),
     ).toBeVisible()
     expect(
-      screen.getByText(/image quality check in Mission Media/),
+      screen.getByText(/Image quality is checked automatically for this checklist/),
     ).toBeVisible()
     expect(screen.getByText('Passed human quality review')).toBeVisible()
     expect(screen.getByText('Similar to a suggested image')).toBeVisible()
@@ -583,7 +595,7 @@ describe('inspector delivery suggestions', () => {
     'rejects a suggestion after a change to the %s',
     async (changed) => {
       setLanguage('en')
-      vi.spyOn(checklistEvidenceApi, 'getDeliverySuggestion').mockResolvedValue(
+      vi.spyOn(checklistEvidenceApi, 'startDeliverySuggestion').mockResolvedValue(
         {
           ...result,
           executionVersion:
@@ -643,7 +655,7 @@ describe('inspector delivery suggestions', () => {
   it('leaves manual selection available after the GET fails', async () => {
     setLanguage('en')
     const request = vi
-      .spyOn(checklistEvidenceApi, 'getDeliverySuggestion')
+      .spyOn(checklistEvidenceApi, 'startDeliverySuggestion')
       .mockRejectedValue(new Error('offline'))
     const refresh = vi.fn()
     const { rerender } = render(
@@ -1149,4 +1161,35 @@ it('keeps duplicate-delivery conflicts recoverable without locking the unchanged
   fireEvent.click(screen.getByRole('button',{name:'Lưu lựa chọn gửi khách hàng'}))
   await screen.findByText(/Không thể lưu lựa chọn/)
   expect(screen.getByRole('checkbox')).toBeEnabled()
+})
+
+it('checks quality in the background and refreshes suggestions without changing the customer draft', async () => {
+  setLanguage('en')
+  const pending: DeliverySuggestion = {
+    executionVersion: item.version, policyVersion: 'test', requiredImageCount: 1,
+    suggestedImageCount: 0, suggestedImageEvidenceIds: [], warnings: ['QUALITY_CHECKS_PENDING'], candidates: [],
+  }
+  const complete: DeliverySuggestion = { ...pending, suggestedImageCount: 1, suggestedImageEvidenceIds: ['one'],
+    warnings: [], candidates: [{ evidenceId: 'one', recommendation: 'SUGGESTED', reasonCodes: ['TECHNICAL_CHECKS_PASS'] }] }
+  const start = vi.spyOn(checklistEvidenceApi, 'startDeliverySuggestion').mockResolvedValue(pending)
+  const read = vi.spyOn(checklistEvidenceApi, 'getDeliverySuggestion').mockResolvedValue(pending)
+  const save = vi.spyOn(checklistEvidenceApi, 'selectForCustomer')
+  const view = render(<CustomerEvidenceSelection missionId="m" item={item} refresh={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Get image suggestions' }))
+  expect(await screen.findByText(/Checking image quality in the background/)).toBeVisible()
+  await waitFor(() => expect(read).toHaveBeenCalledOnce())
+  expect(start).toHaveBeenCalledOnce()
+  expect(save).not.toHaveBeenCalled()
+  act(() => qualityEvents.listener?.({ mediaId: 'unrelated-media' }))
+  expect(read).toHaveBeenCalledOnce()
+  read.mockResolvedValue(complete)
+  act(() => qualityEvents.mission?.({ missionId: 'm', components: ['checklist'] }))
+  expect(await screen.findByText('1 of 1 required images suggested')).toBeVisible()
+  expect(screen.getByRole('checkbox', { name: /one.jpg/ })).not.toBeChecked()
+  expect(save).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Apply suggested images to draft' }))
+  expect(screen.getByRole('checkbox', { name: /one.jpg/ })).toBeChecked()
+  view.unmount()
+  expect(qualityEvents.listener).toBeUndefined()
+  expect(qualityEvents.mission).toBeUndefined()
 })

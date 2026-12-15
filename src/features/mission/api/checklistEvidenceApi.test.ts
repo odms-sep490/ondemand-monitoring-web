@@ -51,3 +51,10 @@ it('posts the versioned transfer and accepts an empty success response', async (
   await expect(checklistEvidenceApi.transfer('m/1', body)).resolves.toBeUndefined()
   expect(apiRequest).toHaveBeenLastCalledWith('/api/missions/m%2F1/checklist-evidence/transfer', { method: 'POST', body })
 })
+
+it('starts checklist-scoped quality preparation with POST while GET remains read-only', async () => {
+  await checklistEvidenceApi.startDeliverySuggestion('mission/a', 'execution/b')
+  expect(apiRequest).toHaveBeenLastCalledWith(
+    '/api/missions/mission%2Fa/checklist-executions/execution%2Fb/delivery-suggestion', { method: 'POST' },
+  )
+})

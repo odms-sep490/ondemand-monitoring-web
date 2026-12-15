@@ -1,3 +1,5 @@
+import { timeWindowId, timeWindowLabel } from '../createOrder/customPreferredTime'
+import { coverageRadiusMeters } from '../../../../shared/lib/coverageArea'
 import { displayOrderCode } from '../../../../shared/lib/orderCode'
 import type { OrderStatus } from '../../../../shared/types/domain'
 import type {
@@ -45,18 +47,17 @@ export function toOrderRow(order: OrderCreateResponse): OrderRow {
   return {
     id: order.id,
     code,
-    title: order.title?.trim() || code,
     address: orNull(order.address),
     dateFrom: orNull(order.preferredDateFrom),
     dateTo: orNull(order.preferredDateTo),
-    timeId: orNull(order.preferredTimeId),
-    timeName: orNull(order.preferredTimeName),
+    timeId: orNull(timeWindowId(order.preferredTimeStart, order.preferredTimeEnd)),
+    timeName: orNull(timeWindowLabel(order.preferredTimeStart, order.preferredTimeEnd)),
+    timeStart: orNull(order.preferredTimeStart),
+    timeEnd: orNull(order.preferredTimeEnd),
     serviceId: orNull(order.serviceId),
     serviceName: orNull(order.serviceName),
-    recurrenceType: orNull(order.recurrenceType),
-    recurrenceOccurrences: orNull(order.recurrenceOccurrences),
     status: normalizeStatus(order.orderStatus),
-    radiusM: orNull(order.radiusM),
+    radiusM: coverageRadiusMeters(order.coverageArea, order.radiusM),
     createdAt: orNull(order.createdAt),
     depositState:
       statusDepositState(
@@ -175,7 +176,6 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
     description: orNull(order.description),
     flightPurpose: orNull(order.flightPurpose),
     altitudeM: orNull(order.altitudeM),
-    estimatedLengthM: orNull(order.estimatedLengthM),
     siteContactName: orNull(order.siteContactName),
     siteContactPhone: orNull(order.siteContactPhone),
     accessNotes: orNull(order.accessNotes),
@@ -188,13 +188,8 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
     permitDocuments: order.permitDocuments ?? [],
     permitRequired: order.permitRequired ?? null,
     permitZoneName: orNull(order.permitZoneName),
-    recurrenceType: orNull(order.recurrenceType),
-    recurrenceOccurrences: orNull(order.recurrenceOccurrences),
-    weatherFallback: orNull(order.weatherFallback),
-    resultDeadline: orNull(order.resultDeadline),
-    resultFormats: order.resultFormats ?? [],
-    deliveryMethods: order.deliveryMethods ?? [],
     dataRetentionDays: orNull(order.dataRetentionDays),
+    policyAcceptance: order.policyAcceptance ?? null,
     termsAcceptedAt: orNull(order.termsAcceptedAt),
     executionPlanRevision: orNull(order.executionPlanRevision),
     executionPlanStatus: orNull(order.executionPlanStatus),
@@ -212,11 +207,22 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
     latitude: orNull(order.latitude),
     longitude: orNull(order.longitude),
     rejectReason: orNull(order.rejectReason),
+    cancellationNote: orNull(order.cancellationNote),
     requestedUpdateScope: orNull(order.requestedUpdateScope),
     reviewByName: orNull(order.reviewByName),
     reviewAt: orNull(order.reviewAt),
     updatedAt: orNull(order.updatedAt),
     deliverables: (order.deliverables ?? []).map(toDeliverableView),
+    attachmentNames: (order.deliverables ?? []).flatMap(({ requirement }) => {
+      const files = requirement?.customerAttachments
+      if (!Array.isArray(files)) return []
+      return files.flatMap((file) => typeof file?.fileName === 'string' ? [file.fileName] : [])
+    }),
+    areaFileNames: [...new Set((order.deliverables ?? []).flatMap(({ requirement }) => {
+      const files = requirement?.areaFiles
+      if (!Array.isArray(files)) return []
+      return files.flatMap((file) => typeof file?.fileName === 'string' ? [file.fileName] : [])
+    }))],
     timeline: buildTimeline(order),
   }
 }

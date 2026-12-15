@@ -1,4 +1,7 @@
+import { ContractTemplateDownload } from '../../../contract/ContractTemplateDownload'
 import { CancelledOrderContractPanel } from '../../../contract/CancelledOrderContractPanel'
+import { OrderCancellationNotice } from '../../../contract/OrderCancellationNotice'
+import { CancelledOrderRefundStatus } from './components/CancelledOrderRefundStatus'
 import { useEffect, useRef, useState } from 'react'
 
 import { ApiError, apiRequest } from '../../../../shared/api/httpClient'
@@ -85,6 +88,77 @@ function clearSavedReviewStep(orderId: string) {
   }
 }
 
+function resolveCurrentReviewStep(
+  savedStep: ReviewStep,
+  order: {
+    status: string
+    legalReviewStatus?: LegalReviewStatus | null
+    informationSubmittedAt?: string | null
+  },
+  readiness: {
+    canApprove: boolean
+    criteria: Array<{
+      code: string
+      type: string
+      required: boolean
+      result: string
+      note?: string | null
+    }>
+  } | null,
+): ReviewStep {
+  if (order.status !== 'UNDER_REVIEW' && order.status !== 'NEEDS_INFO') {
+    return savedStep
+  }
+
+  const areaDone =
+    order.legalReviewStatus === 'APPROVED' ||
+    order.legalReviewStatus === 'NOT_REQUIRED'
+
+  // If the area review is not complete (or was reset after customer updated location),
+  // keep or return the manager to step 2 instead of step 1 or an unreachable later step.
+  if (!areaDone) {
+    return 2
+  }
+
+  const manualRequired =
+    readiness?.criteria.filter(
+      (c) =>
+        c.code !== 'CAPABILITY' &&
+        c.code !== 'REQUESTED_SCOPE_FEASIBLE' &&
+        c.type === 'MANUAL' &&
+        c.required,
+    ) ?? []
+  const hasReadinessProgress =
+    Boolean(order.informationSubmittedAt) ||
+    manualRequired.some(
+      (c) => c.result === 'PASS' || c.result === 'FAIL' || Boolean(c.note?.trim()),
+    )
+  const allReadinessPassed =
+    readiness != null &&
+    readiness.canApprove &&
+    manualRequired.every((c) => c.result === 'PASS')
+
+  // If a previously saved step 4 now has an unconfirmed/reopened readiness criterion,
+  // return directly to step 3 so the manager can re-verify it.
+  if (savedStep === 4 && readiness != null && !allReadinessPassed) {
+    return 3
+  }
+
+  if (savedStep >= 2) {
+    return savedStep
+  }
+
+  // No local saved step (e.g. another browser/session or cleared storage):
+  // infer the furthest active review step from real server state.
+  if (allReadinessPassed && hasReadinessProgress) {
+    return 4
+  }
+  if (hasReadinessProgress) {
+    return 3
+  }
+  return 2
+}
+
 export function OrderReviewPage({ orderId }: { orderId: string }) {
   const { t } = useI18n(orderReviewPageMessages)
   const { t: pm } = useI18n(orderPlanningMessages)
@@ -99,9 +173,10 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
 
   const [navigateHome, setNavigateHome] = useState(false)
   const [assignStep, setAssignStep] = useState<6 | 7 | 8 | 9>(6)
-  const [reviewStep, setReviewStepState] = useState<ReviewStep>(
+  const [savedReviewStep, setReviewStepState] = useState<ReviewStep>(
     () => readRequestedReviewStep() ?? readSavedReviewStep(orderId),
   )
+  const [previousReviewStep, setPreviousReviewStep] = useState<ReviewStep | null>(null)
   const updateReviewStep = (step: ReviewStep) => {
     setReviewStepState(step)
     saveReviewStep(orderId, step)
@@ -113,6 +188,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
         setReviewStepState(requested)
         saveReviewStep(orderId, requested)
         setViewStage(null)
+        setPreviousReviewStep(null)
       }
     }
     applyHashStep()
@@ -175,23 +251,44 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
     reviewStartedLocally && orderData.status === 'PENDING'
       ? { ...orderData, status: 'UNDER_REVIEW' as const }
       : orderData
+  const readiness = readinessQuery.data
   const showExecutionPlan = ['APPROVED', 'IN_PROGRESS', 'COMPLETED'].includes(
     order.status,
+  )
+  const currentReviewStep: ReviewStep = resolveCurrentReviewStep(
+    savedReviewStep,
+    {
+      ...order,
+      legalReviewStatus: areaReviewStatus ?? order.legalReviewStatus,
+    },
+    readiness ?? null,
   )
 
   // Keep planning locked until the invoice and contract have been checked.
   const stepperProgress = orderProgress({
     status: order.status,
     depositPaid: planning?.depositPaid ?? false,
-    reviewStep,
+    reviewStep: currentReviewStep,
     planFinalized: planning?.isFinalized,
   })
   const reviewable = ['PENDING', 'UNDER_REVIEW'].includes(order.status)
-  const readOnly = showExecutionPlan || !reviewable
+  const viewingHistory = viewStage !== null || previousReviewStep !== null
+  const canContinueHistory = (step: ReviewStep) =>
+    viewingHistory && (showExecutionPlan || step <= currentReviewStep)
+  const reviewStep = previousReviewStep ??
+    (viewStage ? orderStageToReviewStep(viewStage) : null) ??
+    currentReviewStep
+  const readOnly = showExecutionPlan || !reviewable || viewingHistory
   const waitingForCustomerInfo = order.status === 'NEEDS_INFO'
-  const reviewing = !showExecutionPlan || viewStage !== null
+  const reviewing = !showExecutionPlan || previousReviewStep !== null ||
+    (viewStage !== null && viewStage !== 'deposit')
   const openStage = (stage: OrderStage) => {
-    if (stage !== 'planning' && planning?.depositPaid) return
+    setPreviousReviewStep(null)
+    if (stage === 'deposit') {
+      setViewStage(stage)
+      pageRef.current?.scrollIntoView?.({ block: 'start' })
+      return
+    }
     if (stage === 'planning') {
       setViewStage(null)
       pageRef.current?.scrollIntoView?.({ block: 'start' })
@@ -199,12 +296,23 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
     }
     const step = orderStageToReviewStep(stage)
     if (!step) return
-    updateReviewStep(step)
     setViewStage(stage)
     pageRef.current?.scrollIntoView?.({ block: 'start' })
   }
 
   const goToStep = async (step: ReviewStep) => {
+    if (viewingHistory) {
+      if (!showExecutionPlan && step > currentReviewStep) return
+      setViewStage(null)
+      setPreviousReviewStep(!showExecutionPlan && step === currentReviewStep ? null : step)
+      pageRef.current?.scrollIntoView?.({ block: 'start' })
+      return
+    }
+    if (step < currentReviewStep) {
+      setPreviousReviewStep(step)
+      pageRef.current?.scrollIntoView?.({ block: 'start' })
+      return
+    }
     if (reviewStep === 1 && step === 2 && order.status === 'PENDING') {
       setStartingReview(true)
       setStartReviewError(null)
@@ -236,7 +344,6 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
   }
 
   // The backend enforces the same criteria; this only keeps the button honest.
-  const readiness = readinessQuery.data
   const approveBlockedReason =
     order.status === 'UNDER_REVIEW' && readiness && !readiness.canApprove
       ? pm.approveBlocked(readiness.blockingReasons.join('; '))
@@ -259,7 +366,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
         order={order}
         viewStage={viewStage}
         openStage={openStage}
-        goToStep={goToStep}
+        onHoursUpdated={orderQuery.reload}
         onCancelOrder={async (reason) => {
           await apiRequest(`/api/orders/${encodeURIComponent(order.id)}/cancel`, {
             method: 'POST',
@@ -268,11 +375,21 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
           orderQuery.reload()
         }}
       />
+      {!showExecutionPlan && order.status !== 'CANCELLED' && order.status !== 'REJECTED' && (
+        <ContractTemplateDownload key={order.id} orderId={order.id} />
+      )}
       {order.status === 'CANCELLED' && (
-        <CancelledOrderContractPanel
-          orderId={order.id}
-          onUpdated={orderQuery.reload}
-        />
+        <>
+          <OrderCancellationNotice
+            orderId={order.id}
+            note={order.cancellationNote}
+          />
+          <CancelledOrderRefundStatus key={order.id} orderId={order.id} />
+          <CancelledOrderContractPanel
+            orderId={order.id}
+            onUpdated={orderQuery.reload}
+          />
+        </>
       )}
       {waitingForCustomerInfo ? (
         <div
@@ -291,18 +408,23 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
       ) : null}
       {showExecutionPlan && (
         // Stays mounted while history is open so unsaved planning drafts survive.
-        <div hidden={viewStage !== null}>
+        <div hidden={reviewing}>
           <OrderMissionPlanningSection
             orderId={order.id}
             initialOrder={order}
+            viewingDeposit={viewStage === 'deposit'}
             onAssignResources={setAssigningMissionId}
             onWorkflowInfo={setPlanning}
             onOrderUpdated={orderQuery.reload}
           />
         </div>
       )}
-      {readOnly && viewStage !== null && (
-        <ReadonlyBanner setViewStage={setViewStage} />
+      {viewingHistory && order.status !== 'CANCELLED' && (
+        <ReadonlyBanner onReturn={() => {
+          setViewStage(null)
+          setPreviousReviewStep(null)
+          pageRef.current?.scrollIntoView?.({ block: 'start' })
+        }} />
       )}
       {reviewing ? (
         <ReviewLayout
@@ -313,6 +435,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
           {reviewing && reviewStep === 1 ? (
             <ReviewStageRequest
               readOnly={readOnly}
+              canContinueHistory={canContinueHistory(2)}
               order={order}
               goToStep={goToStep}
               startingReview={startingReview}
@@ -323,6 +446,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
           {reviewing && reviewStep === 2 ? (
             <ReviewStageArea
               readOnly={readOnly}
+              canContinueHistory={canContinueHistory(3)}
               order={order}
               setAreaReviewStatus={setAreaReviewStatus}
               goToStep={goToStep}
@@ -333,6 +457,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
           {reviewing && reviewStep === 3 ? (
             <ReviewStageReadiness
               readOnly={readOnly}
+              canContinueHistory={canContinueHistory(4)}
               order={order}
               readinessQuery={readinessQuery}
               setNavigateHome={setNavigateHome}

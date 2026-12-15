@@ -1,4 +1,5 @@
 import { MANAGER_COLORS } from '../../theme/managerTheme'
+import { orderStatusTone } from '../../../../shared/lib/statusTone'
 
 export type DashTone = 'success' | 'warning' | 'danger' | 'neutral' | 'info'
 
@@ -21,6 +22,15 @@ export const CHART_COLORS = [
   '#F43F5E', // Rose
   '#64748B', // Slate
 ]
+
+const ORDER_TONE_COLORS = {
+  gray: '#64748B',
+  yellow: '#F59E0B',
+  blue: '#1565E8',
+  green: '#10B981',
+  orange: '#EA580C',
+  red: '#EF4444',
+}
 
 /** Semantic status color mapping verified against backend Order & Mission enums. */
 const STATUS_COLOR_MAP: Record<string, string> = {
@@ -61,6 +71,8 @@ const STATUS_COLOR_MAP: Record<string, string> = {
 export function statusChartColor(statusKey?: string, fallbackIndex = 0): string {
   if (statusKey) {
     const upper = statusKey.trim().toUpperCase()
+    const orderTone = orderStatusTone[upper as keyof typeof orderStatusTone]
+    if (orderTone) return ORDER_TONE_COLORS[orderTone]
     if (STATUS_COLOR_MAP[upper]) return STATUS_COLOR_MAP[upper]
   }
   return CHART_COLORS[fallbackIndex % CHART_COLORS.length]

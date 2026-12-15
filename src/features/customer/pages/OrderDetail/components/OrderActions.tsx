@@ -17,7 +17,7 @@ export function OrderActions({
   order: OrderDetailView
   onUpdated?: () => void
 }) {
-  const { t } = useI18n(orderActionsMessages)
+  const { t, lang } = useI18n(orderActionsMessages)
   const { t: cancelText } = useI18n(cancelOrderModalMessages)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [cancelling, setCancelling] = useState(false)
@@ -37,7 +37,7 @@ export function OrderActions({
       setCancelOpen(false)
       onUpdated?.()
     } catch (e) {
-      setError(e instanceof Error ? e.message : cancelText.failed)
+      setError(lang !== 'vi' && e instanceof Error ? e.message : cancelText.failed)
       onUpdated?.()
     } finally {
       setCancelling(false)
@@ -62,7 +62,7 @@ export function OrderActions({
       )}
       {cancelOpen && (
         <CancelOrderModal
-          orderTitle={order.title}
+          orderCode={order.code}
           cancelling={cancelling}
           error={error}
           onConfirm={() => void cancel()}

@@ -11,7 +11,6 @@ import {
   evidenceTypeFor,
   mediaTotals,
   normalizeContent,
-  resultFormatsFromMediaTotals,
   serializeChecklist,
   usesMedia,
   type ChecklistRow,
@@ -207,7 +206,8 @@ export function useOrderChecklist(
   else if (
     selected.some(
       (row) =>
-        row.includedImageCount + row.includedVideoCount > 0 &&
+        (row.sourceChecklistId === null ||
+          row.includedImageCount + row.includedVideoCount > 0) &&
         row.requestedImageCount + row.requestedVideoCount < 1,
     )
   )
@@ -243,8 +243,6 @@ export function useOrderChecklist(
   const selectedMediaTotals = mediaTotals(rows)
   const quoteContext = {
     ...(pricingContext ?? {}),
-    // Keep the preview inputs identical to the formats buildOrderPayload persists.
-    resultFormats: resultFormatsFromMediaTotals(selectedMediaTotals),
   }
   const quote = useChecklistQuote(serviceId, quoteItems, quoteContext)
 

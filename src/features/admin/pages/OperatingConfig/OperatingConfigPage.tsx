@@ -1,51 +1,39 @@
 import { OrderCriteriaTab } from './components/OrderCriteriaTab'
+import { FlightScheduleTab } from './components/FlightScheduleTab'
+import { OperatingAreasTab } from './components/OperatingAreasTab'
 import { useState } from 'react'
 
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import { useI18n } from '../../../../shared/i18n'
-import { adminApi } from '../../api/adminApi'
 import { MockDataBadge } from '../../../../shared/components/ui'
 import { PageHeader } from '../../../../shared/components/ui'
-import { NoFlyZonesTab } from './components/NoFlyZonesTab'
 import { PolicyTab } from './components/PolicyTab'
 import { BaseChecklistPricingTab } from './components/BaseChecklistPricingTab'
+import { CustomerAddedChecklistPricingTab } from './components/CustomerAddedChecklistPricingTab'
 import { baseChecklistPricingApi } from '../../api/baseChecklistPricingApi'
 import { operatingConfigPageMessages } from './OperatingConfigPage.messages'
 
-type Tab = 'policy' | 'pricing' | 'nfz' | 'criteria'
+import { ContractTemplateTab } from './components/ContractTemplateTab'
+
+type Tab = 'templates' | 'policy' | 'pricing' | 'customPricing' | 'criteria' | 'schedule' | 'operatingAreas'
 
 export function OperatingConfigPage() {
-  const { t } = useI18n(operatingConfigPageMessages)
+  const { t, lang } = useI18n(operatingConfigPageMessages)
   const [tab, setTab] = useState<Tab>('policy')
-  const { data: policyData } = useApiQuery(
-    (signal) => adminApi.listPolicies(signal),
-    [],
-  )
-  const { data: weightsData } = useApiQuery(
-    (signal) => adminApi.listWeights(signal),
-    [],
-  )
-  const { data: nfzData } = useApiQuery(
-    (signal) => adminApi.listNoFlyZones(signal),
-    [],
-  )
 
   const { data: pricingData } = useApiQuery(
     (signal) => baseChecklistPricingApi.list(signal),
     [],
   )
 
-  const counts: Record<Tab, number> = {
-    criteria: 0,
-    policy: (policyData?.items.length ?? 0) + (weightsData?.items.length ?? 0),
-    nfz: nfzData?.items.length ?? 0,
-    pricing: pricingData?.length ?? 0,
-  }
   const tabs: Array<{ key: Tab; label: string }> = [
     { key: 'criteria', label: 'Tiêu chí duyệt đơn' },
     { key: 'policy', label: t.policyTab },
+    { key: 'schedule', label: t.scheduleTab },
+    { key: 'operatingAreas', label: lang === 'vi' ? 'Vùng hoạt động' : 'Operating areas' },
     { key: 'pricing', label: 'Định giá' },
-    { key: 'nfz', label: t.nfzTab },
+    { key: 'customPricing', label: t.customPricingTab },
+    { key: 'templates', label: lang === 'vi' ? 'Mẫu hợp đồng' : 'Contract templates' },
   ]
 
   return (
@@ -66,16 +54,21 @@ export function OperatingConfigPage() {
             className={`adm-tab${tab === item.key ? ' is-active' : ''}`}
           >
             {item.label}
-            {item.key !== 'criteria' && (
-              <span className="adm-tab-count odm-mono">{counts[item.key]}</span>
+            {item.key === 'pricing' && (
+              <span className="adm-tab-count odm-mono">
+                {pricingData?.length ?? 0}
+              </span>
             )}
           </button>
         ))}
       </div>
+      {tab === 'templates' && <ContractTemplateTab />}
       {tab === 'criteria' && <OrderCriteriaTab />}
       {tab === 'policy' && <PolicyTab />}
+      {tab === 'schedule' && <FlightScheduleTab />}
+      {tab === 'operatingAreas' && <OperatingAreasTab />}
       {tab === 'pricing' && <BaseChecklistPricingTab />}
-      {tab === 'nfz' && <NoFlyZonesTab />}
+      {tab === 'customPricing' && <CustomerAddedChecklistPricingTab />}
     </div>
   )
 }

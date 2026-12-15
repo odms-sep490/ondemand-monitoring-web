@@ -12,7 +12,6 @@ const mission = {
   status: 'IN_FLIGHT',
   deviceId: '390b6b53-00a1-446c-abb2-93d8ffcd6454',
   droneCode: 'DRN-02',
-  orderTitle: 'Giám sát khu vực',
   plan: {
     waypoints: [
       { id: '2', sequence: 2, simX: 2, simY: 3, altitudeM: 10 },

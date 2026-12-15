@@ -29,9 +29,9 @@ export function OrdersTable({ rows }: { rows: OrderRow[] }) {
             className="cus-order-title"
             href={customerHref({ screen: 'orderDetail', orderId: row.id })}
           >
-            {row.title}
+            {row.code}
           </a>
-          <span className="mgr-cell-sub mgr-code">{row.code}</span>
+          {row.serviceName ? <span className="mgr-cell-sub">{localizeServiceName(row.serviceId ?? row.serviceName, lang, row.serviceName)}</span> : null}
         </span>
       ),
     },

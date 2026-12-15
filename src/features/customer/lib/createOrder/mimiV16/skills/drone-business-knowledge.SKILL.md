@@ -31,13 +31,13 @@ Ground every MiMi response, option list, pricing rule, and validation check in s
 ```
 
 ## Trigger Conditions
-- User asks about services, pricing, flight purposes, lead time (7 days), altitude limits (10-120m), or workflow steps.
+- User asks about services, pricing, flight purposes, current booking lead time, altitude limits (10-120m), or workflow steps.
 - Any tool needs to verify an enum value or service ID.
 
 ## Execution Rules
 - Never invent service IDs, prices, or enum values not present in `liveServices` or `business-schema.json`.
 - Distinguish clearly between `serviceId` (4 service cards: Giám sát công trình, Kiểm tra nhà xưởng, Giám sát khu vực, Giám sát rừng) and `flightPurpose` (7 Decree 288/2025/ND-CP options).
-- Quote exact lead time (`7 ngày`), altitude range (`10m - 120m`), and live pricing when available.
+- Quote the current booking lead time from the form or catalog, altitude range (`10m - 120m`), and live pricing when available.
 
 ## Positive Examples
 - "Có những mục đích chuyến bay nào?" -> lists all 7 real `FLIGHT_PURPOSES` from `RequestInfoPanel.messages.ts`.

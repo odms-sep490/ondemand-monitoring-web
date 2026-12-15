@@ -9,6 +9,8 @@ import { useI18n } from '../../../../../shared/i18n'
 import { managerFeedbackMessages } from '../../../feedback.messages'
 import { areaReviewDialogMessages } from './AreaReviewDialog.messages'
 
+const OTHER_REASON = '__other__'
+
 export function AreaReviewDialog({
   order,
   initial,
@@ -28,7 +30,15 @@ export function AreaReviewDialog({
   const [status, setStatus] = useState<AreaReviewChoice | null>(
     initial?.status ?? null,
   )
-  const [reason, setReason] = useState(initial?.reason ?? '')
+  const presetReasons = UNSUITABLE_REASONS.slice(0, -1)
+  const savedReason = initial?.reason ?? ''
+  const isCustomReason = Boolean(savedReason && !presetReasons.includes(savedReason))
+  const [reason, setReason] = useState(isCustomReason ? OTHER_REASON : savedReason)
+  const [otherReason, setOtherReason] = useState(
+    isCustomReason && !['Lý do khác', 'Other reason'].includes(savedReason)
+      ? savedReason
+      : '',
+  )
   const [note, setNote] = useState(initial?.note ?? '')
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
@@ -39,6 +49,10 @@ export function AreaReviewDialog({
     if (savingRef.current) return
     if (!status) return setError(t.chooseResult)
     if (reasonRequired && !reason.trim()) return setError(t.chooseReason)
+    const resolvedReason = reasonRequired
+      ? (reason === OTHER_REASON ? otherReason.trim() : reason.trim())
+      : null
+    if (reasonRequired && !resolvedReason) return setError(t.enterOtherReason)
     savingRef.current = true
     setSaving(true)
     setError('')
@@ -50,14 +64,14 @@ export function AreaReviewDialog({
       const savedStatus: LegalReviewStatus = status
       const result = await ordersApi.saveFlightAreaReview(order.id, {
         status: savedStatus,
-        reason: reason.trim() || null,
+        reason: resolvedReason,
         note: note.trim() || null,
       })
       toast.success(fb.areaReviewSaved)
       onSaved({
         status: result.legalReviewStatus ?? savedStatus,
         requestedScopeFeasible: result.requestedScopeFeasible ?? null,
-        reason: result.flightAreaReviewReason ?? (reason.trim() || null),
+        reason: result.flightAreaReviewReason ?? resolvedReason,
         note: result.flightAreaReviewNote ?? (note.trim() || null),
         reviewer: result.flightAreaReviewedByName ?? 'Manager',
         reviewedAt: result.flightAreaReviewedAt ?? new Date().toISOString(),
@@ -96,7 +110,7 @@ export function AreaReviewDialog({
           </button>
         </header>
         <div className="odm-or-area-modal-context">
-          <b>{order.title || t.monitoringRequest}</b>
+          <b>{t.monitoringRequest}</b>
           <span>{t.zonesToCheck(zoneCount)}</span>
         </div>
         <div className="odm-or-area-review-options">
@@ -129,12 +143,27 @@ export function AreaReviewDialog({
               onChange={(event) => setReason(event.target.value)}
             >
               <option value="">{t.selectReason}</option>
-              {UNSUITABLE_REASONS.map((item) => (
+              {presetReasons.map((item) => (
                 <option key={item}>{item}</option>
               ))}
+              <option value={OTHER_REASON}>{t.otherReason}</option>
             </select>
           </label>
         ) : null}
+        {reasonRequired && reason === OTHER_REASON && (
+          <label className="odm-or-area-field">
+            {t.otherReasonDetail}
+            <textarea
+              rows={2}
+              maxLength={500}
+              value={otherReason}
+              onChange={(event) => {
+                setOtherReason(event.target.value)
+                setError('')
+              }}
+            />
+          </label>
+        )}
         <label className="odm-or-area-field">
           {t.managerNote}
           <textarea

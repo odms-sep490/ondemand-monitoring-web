@@ -9,18 +9,32 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { OrderConversation } from './OrderConversation'
 import { createDefaultForm } from '../../../lib/createOrder/draftStorage'
 import type { OrderAgentSession } from '../../../lib/createOrder/orderAgent'
-import { apiRequest, ApiError } from '../../../../../shared/api/httpClient'
+import { ApiError } from '../../../../../shared/api/httpClient'
 import { customerApi } from '../../../api/customerApi'
+// jsdom does not finish exit animations. Assert the mounted loading state.
+vi.mock('motion/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('motion/react')>()),
+  AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
+}))
+// Speech and chat requests are interleaved. Each endpoint has an independent response queue.
+const { apiRequest, speechRequest } = vi.hoisted(() => ({
+  apiRequest: vi.fn<typeof import('../../../../../shared/api/httpClient').apiRequest>(),
+  speechRequest: vi.fn(),
+}))
 vi.mock('../../../../../shared/api/httpClient', async () => ({
   ...(await vi.importActual('../../../../../shared/api/httpClient')),
-  apiRequest: vi.fn(),
+  apiRequest: (...args: Parameters<typeof apiRequest>) =>
+    args[0].endsWith('/speech') ? speechRequest(...args) : apiRequest(...args),
 }))
 afterEach(() => {
   cleanup()
+  apiRequest.mockReset()
+  speechRequest.mockReset()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 function setup() {
+  speechRequest.mockResolvedValue(new Blob([], { type: "audio/wav" }))
   vi.spyOn(customerApi, 'getChecklistCatalog').mockResolvedValue([])
   const props = {
     form: createDefaultForm(),
@@ -55,7 +69,7 @@ function deferred<T>() {
   })
   return { promise, resolve, reject }
 }
-it('records chat and confirms proposals explicitly without ever submitting an order', async () => {
+it('applies a validated service proposal to the draft without submitting the order', async () => {
   const { props, session } = setup()
   const proposal = {
     ...session,
@@ -71,15 +85,6 @@ it('records chat and confirms proposals explicitly without ever submitting an or
   vi.mocked(apiRequest)
     .mockResolvedValueOnce(session)
     .mockResolvedValueOnce(proposal)
-    .mockResolvedValueOnce({
-      ...proposal,
-      revision: 2,
-      state: {
-        ...proposal.state,
-        pendingChanges: {},
-        confirmedFields: { serviceId: 's' },
-      },
-    })
   render(<OrderConversation {...props} />)
   fireEvent.click(screen.getByRole('button', { name: 'Mở trợ lý tạo yêu cầu' }))
   await screen.findByLabelText('Nội dung trao đổi')
@@ -90,18 +95,17 @@ it('records chat and confirms proposals explicitly without ever submitting an or
     expect(screen.getByRole('button', { name: 'Gửi' })).toBeEnabled(),
   )
   fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
-  await screen.findByText('Đề xuất — cần bạn xác nhận')
-  expect(props.setForm).toHaveBeenCalledTimes(1) // Session pointer only, not the proposal.
-  fireEvent.click(screen.getByText('Xác nhận lựa chọn này'))
+  await screen.findByText('Bạn có thể chọn dịch vụ này.')
   await waitFor(() => expect(props.setForm).toHaveBeenCalledTimes(2))
-  expect(vi.mocked(apiRequest).mock.calls.map((c) => c[0])).toEqual([
+  const apply = props.setForm.mock.calls.at(-1)?.[0]
+  expect(apply(props.form).serviceId).toBe('s')
+  expect(apiRequest.mock.calls.map(([path]) => path)).toEqual([
     '/api/customer/order-conversations',
     '/api/customer/order-conversations/session/messages',
-    '/api/customer/order-conversations/session/confirm',
   ])
   expect(props.onApply).not.toHaveBeenCalled()
 })
-it('asks for the site relationship before advancing to the map', async () => {
+it('asks for the flight purpose immediately after service selection', async () => {
   const { props, session } = setup()
   const guidedSession = {
     ...session,
@@ -125,49 +129,22 @@ it('asks for the site relationship before advancing to the map', async () => {
   vi.mocked(apiRequest)
     .mockResolvedValueOnce(session)
     .mockResolvedValueOnce(guidedSession)
-  const view = render(<OrderConversation {...props} />)
+  render(<OrderConversation {...props} />)
   fireEvent.click(
     screen.getByRole('button', { name: 'Mở trợ lý tạo yêu cầu' }),
   )
   await screen.findByLabelText('Nội dung trao đổi')
   fireEvent.click(screen.getByRole('button', { name: 'Chọn dịch vụ' }))
   await waitFor(() => expect(apiRequest).toHaveBeenCalledTimes(2))
-  expect(vi.mocked(apiRequest).mock.calls[1]?.[1]).toMatchObject({
-    body: expect.objectContaining({
-      text: expect.stringContaining(
-        'Trước khi chuyển sang bản đồ, hãy hỏi đúng một câu về mối liên hệ',
-      ),
-    }),
+  expect(apiRequest.mock.calls[1][1]?.body).toMatchObject({
+    text: expect.stringContaining('Chỉ hỏi khách mục đích chuyến bay'),
   })
-  expect(
-    screen.getByText('Tôi chọn dịch vụ Catalog service.'),
-  ).toBeInTheDocument()
-  expect(
-    screen.queryByText(/Trước khi chuyển sang bản đồ/),
-  ).not.toBeInTheDocument()
-
-  props.form.serviceId = 's'
-  view.rerender(<OrderConversation {...props} />)
-  const relationshipButton = screen.getByRole('button', {
-    name: 'Trả lời trợ lý về mối liên hệ với công trình',
-  })
-  expect(
-    screen.queryByRole('button', { name: 'Chọn khu vực trên bản đồ' }),
-  ).not.toBeInTheDocument()
-  expect(
-    screen.queryByRole('button', { name: 'Liên hệ và quyền giám sát' }),
-  ).not.toBeInTheDocument()
-  expect(
-    screen.queryByRole('button', { name: 'Chọn ngày và khung giờ' }),
-  ).not.toBeInTheDocument()
-  expect(
-    screen.queryByRole('button', { name: 'Bàn giao và xem lại' }),
-  ).not.toBeInTheDocument()
-  fireEvent.click(relationshipButton)
-  expect(screen.getByLabelText('Nội dung trao đổi')).toHaveFocus()
+  await screen.findByLabelText('Mục đích chuyến bay')
+  expect(screen.queryByText(/Chỉ hỏi khách mục đích/)).not.toBeInTheDocument()
+  expect(props.onApply).not.toHaveBeenCalled()
 })
 
-it('keeps the AI guide in relationship, purpose, map, checklist, site conditions, then schedule order', async () => {
+it('keeps the AI guide in purpose, description, map, checklist, site conditions, then schedule order', async () => {
   const { props, session } = setup()
   props.form.serviceId = 's'
   props.form.flightPurpose = ''
@@ -187,31 +164,18 @@ it('keeps the AI guide in relationship, purpose, map, checklist, site conditions
     },
   }
   vi.mocked(apiRequest)
-    .mockResolvedValueOnce(guidedSession)
-    .mockResolvedValueOnce(guidedSession)
+    .mockResolvedValue(guidedSession)
   const view = render(<OrderConversation {...props} />)
   fireEvent.click(screen.getByRole('button', { name: 'Mở trợ lý tạo yêu cầu' }))
 
-  expect(
-    await screen.findByRole('button', {
-      name: 'Trả lời trợ lý về mối liên hệ với công trình',
-    }),
-  ).toBeInTheDocument()
-
-  props.form.monitoringRelationship = 'CONTRACTOR'
-  view.rerender(<OrderConversation {...props} />)
-  expect(
-    screen.getByRole('button', { name: 'Mục đích chuyến bay' }),
-  ).toBeInTheDocument()
-  expect(
-    screen.queryByRole('button', { name: 'Chọn khu vực trên bản đồ' }),
-  ).not.toBeInTheDocument()
-
+  expect(await screen.findByLabelText('Mục đích chuyến bay')).toHaveValue('')
+  expect(screen.getByRole('button', { name: 'Xác nhận mục đích' })).toBeDisabled()
   props.form.flightPurpose = 'CONSTRUCTION_MONITORING'
   view.rerender(<OrderConversation {...props} />)
-  expect(
-    screen.getByRole('button', { name: 'Chọn khu vực trên bản đồ' }),
-  ).toBeInTheDocument()
+  expect(screen.getByLabelText('Mô tả yêu cầu giám sát')).toBeInTheDocument()
+  props.form.description = 'Ghi nhận tiến độ công trình'
+  view.rerender(<OrderConversation {...props} />)
+  expect(screen.getByRole('button', { name: 'Chọn khu vực trên bản đồ' })).toBeInTheDocument()
 
   props.form.locationStatus = 'confirmed'
   props.form.locationConfirmedAt = '2026-11-24T00:00:00Z'
@@ -261,12 +225,13 @@ it('keeps the AI guide in relationship, purpose, map, checklist, site conditions
   expect(vi.mocked(apiRequest).mock.calls[1]?.[1]).toMatchObject({
     body: expect.objectContaining({
       text: expect.stringContaining(
-        'Hiện chỉ hướng dẫn bước Điều kiện ra vào và quyền giám sát',
+        'Chỉ hướng dẫn bước Điều kiện ra vào và quyền giám sát',
       ),
     }),
   })
 
   Object.assign(props.form, {
+    monitoringRelationship: 'CONTRACTOR',
     siteContactName: 'An',
     siteContactPhone: '0901234567',
     accessNotes: 'Cổng chính',
@@ -274,8 +239,10 @@ it('keeps the AI guide in relationship, purpose, map, checklist, site conditions
     altitudeM: 50,
   })
   view.rerender(<OrderConversation {...props} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Điều kiện ra vào và quyền giám sát' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận và tiếp tục' }))
   expect(
-    screen.getByRole('button', { name: 'Chọn ngày và khung giờ' }),
+    await screen.findByRole('button', { name: 'Chọn ngày và khung giờ' }),
   ).toBeInTheDocument()
 
   Object.assign(props.form, {
@@ -284,28 +251,18 @@ it('keeps the AI guide in relationship, purpose, map, checklist, site conditions
     preferredTimeId: 'morning',
   })
   view.rerender(<OrderConversation {...props} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Chọn ngày và khung giờ' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận và tiếp tục' }))
   expect(
-    screen.getByRole('button', { name: 'Bàn giao và xem lại' }),
+    await screen.findByRole('button', { name: 'Bàn giao và xem lại' }),
   ).toBeInTheDocument()
 })
 
-it('validates an AI review request and calls the real apply boundary without submitting', async () => {
+it('opens review on explicit request without applying or submitting the draft', async () => {
   const { props, session } = setup()
-  const review = {
-    ...session,
-    revision: 1,
-    state: { ...session.state, requestedUiAction: 'REVIEW' as const },
-  }
-  const validated = {
-    ...review,
-    revision: 2,
-    state: { ...review.state, readyForReview: true },
-  }
-  vi.mocked(apiRequest)
-    .mockResolvedValueOnce(session)
-    .mockResolvedValueOnce(review)
-    .mockResolvedValueOnce(validated)
-  render(<OrderConversation {...props} />)
+  const onSubmitFinal = vi.fn()
+  apiRequest.mockResolvedValue(session)
+  render(<OrderConversation {...props} onSubmitFinal={onSubmitFinal} />)
   fireEvent.click(screen.getByRole('button', { name: 'Mở trợ lý tạo yêu cầu' }))
   await screen.findByLabelText('Nội dung trao đổi')
   fireEvent.change(screen.getByLabelText('Nội dung trao đổi'), {
@@ -315,15 +272,11 @@ it('validates an AI review request and calls the real apply boundary without sub
     expect(screen.getByRole('button', { name: 'Gửi' })).toBeEnabled(),
   )
   fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
-  await waitFor(() =>
-    expect(props.onApply).toHaveBeenCalledWith(validated, props.form),
-  )
-  expect(vi.mocked(apiRequest).mock.calls.map((call) => call[0])).toEqual([
-    '/api/customer/order-conversations',
-    '/api/customer/order-conversations/session/messages',
-    '/api/customer/order-conversations/session/validate',
-  ])
+  expect(await screen.findByText(/Đã mở lại màn hình xem lại và bàn giao/)).toBeInTheDocument()
+  expect(props.onApply).not.toHaveBeenCalled()
+  expect(onSubmitFinal).not.toHaveBeenCalled()
 })
+
 it('loads the current revision after 409 without replaying or applying speculative changes', async () => {
   const { props, session } = setup()
   vi.mocked(apiRequest)
@@ -340,7 +293,7 @@ it('loads the current revision after 409 without replaying or applying speculati
   fireEvent.click(screen.getByRole('button', { name: 'Mở trợ lý tạo yêu cầu' }))
   await screen.findByLabelText('Nội dung trao đổi')
   fireEvent.change(screen.getByLabelText('Nội dung trao đổi'), {
-    target: { value: 'Sửa yêu cầu' },
+    target: { value: 'Xin tư vấn' },
   })
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Gửi' })).toBeEnabled(),
@@ -354,25 +307,21 @@ it('loads the current revision after 409 without replaying or applying speculati
   expect(props.onApply).not.toHaveBeenCalled()
 })
 
-it('sends missing enum/date/map fields to validation without manufacturing geometry', async () => {
+it('does not manufacture geometry or a flight purpose when requesting advice', async () => {
   const { props, session } = setup()
   props.form.flightPurpose = ''
-  vi.mocked(apiRequest).mockResolvedValue(session)
+  apiRequest.mockResolvedValue(session)
   render(<OrderConversation {...props} />)
   fireEvent.click(screen.getByRole('button', { name: 'Mở trợ lý tạo yêu cầu' }))
-  await screen.findByLabelText('Nội dung trao đổi')
-  await waitFor(() =>
-    expect(screen.getByText('Kiểm tra và xem lại đơn')).toBeEnabled(),
-  )
-  fireEvent.click(screen.getByText('Kiểm tra và xem lại đơn'))
-  await screen.findByText(/Bản nháp còn thiếu thông tin/)
-  const call = vi
-    .mocked(apiRequest)
-    .mock.calls.find(([path]) => path.endsWith('/validate'))
-  const body = call?.[1]?.body as { draft: Record<string, unknown> }
-  expect(body.draft).not.toHaveProperty('coverageArea')
-  expect(body.draft).not.toHaveProperty('latitude')
-  expect(body.draft).not.toHaveProperty('flightPurpose')
+  fireEvent.change(await screen.findByLabelText('Nội dung trao đổi'), { target: { value: 'Xin tư vấn' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
+  await waitFor(() => expect(apiRequest).toHaveBeenCalledTimes(2))
+  const call = apiRequest.mock.calls.find(([path]) => path.endsWith('/messages'))
+  const body = call?.[1]?.body as { customerContext: Record<string, unknown> }
+  expect(body.customerContext.locationConfirmed).toBe(false)
+  expect(body.customerContext).not.toHaveProperty('coverageArea')
+  expect(body.customerContext).not.toHaveProperty('latitude')
+  expect(body.customerContext).not.toHaveProperty('flightPurpose')
   expect(props.onApply).not.toHaveBeenCalled()
 })
 
@@ -388,7 +337,7 @@ it('denied microphone permission keeps text chat usable', async () => {
   render(<OrderConversation {...props} />)
   fireEvent.click(screen.getByRole('button', { name: 'Mở trợ lý tạo yêu cầu' }))
   await screen.findByLabelText('Nội dung trao đổi')
-  fireEvent.click(screen.getByText('Nhập bằng giọng nói'))
+  fireEvent.click(screen.getByText('Nói với trợ lý'))
   await screen.findByText(/Không mở được micro/)
   fireEvent.change(screen.getByLabelText('Nội dung trao đổi'), {
     target: { value: 'Tôi nhập bằng bàn phím' },
@@ -410,12 +359,12 @@ it('shows an optimistic user bubble and compact animated assistant bubble until 
     target: { value: 'Tôi cần theo dõi công trình' },
   })
   await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi' })).toBeEnabled())
-  await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
+  await waitFor(() => expect(screen.queryByText('Trợ lý đang xử lý yêu cầu...')).not.toBeInTheDocument())
   fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
 
-  const loading = await screen.findByRole('status')
+  const loading = await screen.findByText('Trợ lý đang xử lý yêu cầu...')
   expect(loading).toHaveTextContent('Trợ lý đang xử lý yêu cầu...')
-  expect(loading.querySelector('.order-chat-typing i')).toBeInTheDocument()
+  expect(document.querySelector('.ai-thinking-glyph')).toBeInTheDocument()
   expect(document.querySelector('.order-agent-message.is-optimistic')).toHaveTextContent(
     'Tôi cần theo dõi công trình',
   )
@@ -433,7 +382,7 @@ it('shows an optimistic user bubble and compact animated assistant bubble until 
     },
   })
   expect(await screen.findByText('Tôi có thể hỗ trợ yêu cầu này.')).toBeInTheDocument()
-  await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
+  await waitFor(() => expect(screen.queryByText('Trợ lý đang xử lý yêu cầu...')).not.toBeInTheDocument())
   expect(screen.queryByText('Tôi cần theo dõi công trình')).not.toBeInTheDocument()
 })
 
@@ -461,7 +410,7 @@ it('replaces loading with the API error, keeps the message, and retries with the
   fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
 
   expect(await screen.findByText('Dịch vụ đang tạm thời không phản hồi.')).toBeInTheDocument()
-  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(screen.queryByText('Trợ lý đang xử lý yêu cầu...')).not.toBeInTheDocument()
   expect(input).toHaveValue('Giữ lại nội dung này')
   expect(document.querySelector('.order-agent-message.is-optimistic')).toHaveTextContent(
     'Giữ lại nội dung này',
@@ -492,7 +441,7 @@ it('ignores a late response after the chat modal closes', async () => {
   })
   await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi' })).toBeEnabled())
   fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
-  await screen.findByRole('status')
+  await screen.findByText('Trợ lý đang xử lý yêu cầu...')
 
   const closeButton = document.querySelector<HTMLButtonElement>(
     '.order-chat-restored .ant-modal-close',
@@ -536,7 +485,7 @@ it('switches sessions without applying the previous session response', async () 
   })
   await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi' })).toBeEnabled())
   fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
-  await screen.findByRole('status')
+  await screen.findByText('Trợ lý đang xử lý yêu cầu...')
 
   props.form.orderAgentSessionId = otherSession.id
   view.rerender(<OrderConversation {...props} />)
@@ -549,7 +498,7 @@ it('switches sessions without applying the previous session response', async () 
     },
   })
   await waitFor(() => expect(screen.queryByText('Phản hồi của phiên cũ.')).not.toBeInTheDocument())
-  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(screen.queryByText('Trợ lý đang xử lý yêu cầu...')).not.toBeInTheDocument()
 })
 
 it('plays the authenticated AI voice and mute stops audio and speaking animation', async () => {
@@ -580,7 +529,7 @@ it('plays the authenticated AI voice and mute stops audio and speaking animation
   vi.mocked(apiRequest)
     .mockResolvedValueOnce(session)
     .mockResolvedValueOnce(assistantReply)
-    .mockResolvedValueOnce(new Blob(['wav'], { type: 'audio/wav' }) as never)
+  speechRequest.mockResolvedValue(new Blob([new Uint8Array(256)], { type: 'audio/wav' }))
   render(<OrderConversation {...props} />)
   fireEvent.click(screen.getByRole('button', { name: 'Mở trợ lý tạo yêu cầu' }))
   await screen.findByLabelText('Nội dung trao đổi')
@@ -591,7 +540,7 @@ it('plays the authenticated AI voice and mute stops audio and speaking animation
   fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
   await screen.findByText('Đây là câu trả lời.')
   await waitFor(() => expect(FakeAudio.latest?.play).toHaveBeenCalled())
-  expect(apiRequest).toHaveBeenCalledWith(
+  expect(speechRequest).toHaveBeenCalledWith(
     expect.stringMatching(new RegExp(`/${session.id}/speech$`)),
     expect.objectContaining({ method: 'POST', responseType: 'blob' }),
   )
@@ -618,9 +567,9 @@ it('canceling recording stops microphone tracks without uploading audio',async()
   render(<OrderConversation {...props}/>)
   fireEvent.click(screen.getByRole('button', { name: 'Mở trợ lý tạo yêu cầu' }))
   await screen.findByLabelText('Nội dung trao đổi')
-  fireEvent.click(screen.getByText('Nhập bằng giọng nói'))
-  await screen.findByText('Dừng ghi âm')
-  fireEvent.click(screen.getByText('Tiếp tục nhập thủ công'))
+  fireEvent.click(screen.getByText('Nói với trợ lý'))
+  await screen.findByText('Dừng nói')
+  fireEvent.click(document.querySelector<HTMLButtonElement>('.order-chat-restored .ant-modal-close')!)
   expect(stop).toHaveBeenCalled()
   expect(vi.mocked(apiRequest).mock.calls.some(([path])=>path.endsWith('/transcribe'))).toBe(false)
 })

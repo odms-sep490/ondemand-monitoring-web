@@ -1,9 +1,12 @@
 import {
+  AuditOutlined,
   BellOutlined,
   CheckCircleOutlined,
+  ClockCircleOutlined,
   DollarOutlined,
   FileTextOutlined,
   RocketOutlined,
+  UserOutlined,
 } from '@ant-design/icons'
 import { Button, Tag } from 'antd'
 import { useState, type ReactNode } from 'react'
@@ -24,7 +27,6 @@ import {
   statusLabel,
 } from '../dashboardHelpers'
 import { DashboardEmptyState } from './DashboardEmptyState'
-import { FunnelPipelineChart } from './charts/FunnelPipelineChart'
 
 const MAX_MISSIONS = 2
 const MAX_ACTIVITIES = 12
@@ -113,7 +115,10 @@ export function MissionStatusCard({
             <DashboardEmptyState variant="NO_MISSIONS" title={m.empty} />
           )
         ) : (
-          <DashboardEmptyState variant="NO_DATA" title={m.missionsUnavailable} />
+          <DashboardEmptyState
+            variant="NO_DATA"
+            title={m.missionsUnavailable}
+          />
         )}
       </section>
     </CardComponent>
@@ -127,25 +132,45 @@ export function PipelineCard({
   pipeline: PricingPipeline
   available: boolean
 }) {
-  const { t } = useI18n(dashboardPageMessages)
+  const { t, locale } = useI18n(dashboardPageMessages)
   const p = t.pipeline
   const stages = [
-    { label: p.review, value: pipeline.pricingReviewCount },
-    { label: p.quoteReady, value: pipeline.quoteReadyCount },
-    { label: p.waitingCustomer, value: pipeline.waitingCustomerCount },
-    { label: p.waitingDeposit, value: pipeline.waitingDepositCount },
-    { label: p.depositPaid, value: pipeline.depositPaidCount },
+    { label: p.review, hint: p.reviewHint, value: pipeline.pricingReviewCount, tone: 'amber', icon: <AuditOutlined /> },
+    { label: p.quoteReady, hint: p.quoteReadyHint, value: pipeline.quoteReadyCount, tone: 'blue', icon: <FileTextOutlined /> },
+    { label: p.waitingCustomer, hint: p.waitingCustomerHint, value: pipeline.waitingCustomerCount, tone: 'indigo', icon: <UserOutlined /> },
+    { label: p.waitingDeposit, hint: p.waitingDepositHint, value: pipeline.waitingDepositCount, tone: 'orange', icon: <ClockCircleOutlined /> },
+    { label: p.depositPaid, hint: p.depositPaidHint, value: pipeline.depositPaidCount, tone: 'emerald', icon: <CheckCircleOutlined /> },
   ]
   return (
     <CardComponent className="mgr-pipeline-card" title={p.title}>
       {!available ? (
         <DashboardEmptyState variant="NO_DATA" title={p.unavailable} />
       ) : (
-        <FunnelPipelineChart
-          stages={stages}
-          empty={p.empty}
-          ariaLabel={p.title}
-        />
+        <>
+          <p className="mgr-muted">{p.note}</p>
+          <dl className="mgr-pipeline-summary">
+            {stages.map((stage, index) => (
+              <div
+                key={stage.label}
+                className={`mgr-pipeline-summary-row is-${stage.tone}${stage.value === 0 ? ' is-zero' : ''}`}
+              >
+                <dt>
+                  <span className="mgr-pipeline-summary-icon" aria-hidden="true">
+                    {stage.icon}
+                  </span>
+                  <span>
+                    {stage.label}
+                    <small>{stage.hint}</small>
+                  </span>
+                </dt>
+                <dd>
+                  <strong>{stage.value.toLocaleString(locale)}</strong>
+                  <span>{index === 0 ? p.itemUnit : p.orderUnit}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </>
       )}
     </CardComponent>
   )
@@ -153,7 +178,11 @@ export function PipelineCard({
 
 function activityVisual(type: string): { icon: ReactNode; tone: string } {
   const upper = (type || '').toUpperCase()
-  if (upper.includes('PAY') || upper.includes('DEPOSIT') || upper.includes('REFUND')) {
+  if (
+    upper.includes('PAY') ||
+    upper.includes('DEPOSIT') ||
+    upper.includes('REFUND')
+  ) {
     return { icon: <DollarOutlined />, tone: 'emerald' }
   }
   if (upper.includes('MISSION') || upper.includes('FLIGHT')) {
@@ -162,7 +191,11 @@ function activityVisual(type: string): { icon: ReactNode; tone: string } {
   if (upper.includes('APPROV') || upper.includes('COMPLET')) {
     return { icon: <CheckCircleOutlined />, tone: 'emerald' }
   }
-  if (upper.includes('ORDER') || upper.includes('QUOTE') || upper.includes('CONTRACT')) {
+  if (
+    upper.includes('ORDER') ||
+    upper.includes('QUOTE') ||
+    upper.includes('CONTRACT')
+  ) {
     return { icon: <FileTextOutlined />, tone: 'amber' }
   }
   return { icon: <BellOutlined />, tone: 'neutral' }
@@ -170,13 +203,21 @@ function activityVisual(type: string): { icon: ReactNode; tone: string } {
 
 function activityCategory(type: string, vi: boolean): string {
   const upper = (type || '').toUpperCase()
-  if (upper.includes('PAY') || upper.includes('DEPOSIT') || upper.includes('REFUND')) {
+  if (
+    upper.includes('PAY') ||
+    upper.includes('DEPOSIT') ||
+    upper.includes('REFUND')
+  ) {
     return vi ? 'Thanh toán' : 'Payments'
   }
   if (upper.includes('MISSION') || upper.includes('FLIGHT')) {
     return vi ? 'Nhiệm vụ' : 'Missions'
   }
-  if (upper.includes('ORDER') || upper.includes('QUOTE') || upper.includes('CONTRACT')) {
+  if (
+    upper.includes('ORDER') ||
+    upper.includes('QUOTE') ||
+    upper.includes('CONTRACT')
+  ) {
     return vi ? 'Đơn & báo giá' : 'Orders & quotes'
   }
   return vi ? 'Hệ thống' : 'System'
@@ -217,7 +258,10 @@ export function RecentActivityCard({
     >
       {!activitiesAvailable ? (
         <div className="mgr-activity-empty" role="status">
-          <DashboardEmptyState variant="NO_DATA" title={t.activity.unavailable} />
+          <DashboardEmptyState
+            variant="NO_DATA"
+            title={t.activity.unavailable}
+          />
         </div>
       ) : activities.length === 0 ? (
         <div className="mgr-activity-empty" role="status">

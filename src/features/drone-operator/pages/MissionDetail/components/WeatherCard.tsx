@@ -19,6 +19,7 @@ import {
 
 export function WeatherCard({
   weather,
+  location,
   weatherNotBefore,
   loading = false,
   reviewMode = false,
@@ -32,6 +33,7 @@ export function WeatherCard({
   onApproveWeather,
 }: {
   weather: WeatherPreflightStatus | null
+  location?: string
   weatherNotBefore?: string | null
   loading?: boolean
   reviewMode?: boolean
@@ -44,7 +46,14 @@ export function WeatherCard({
   approvingWeather?: boolean
   onApproveWeather?: () => void
 }) {
-  const { t } = useI18n(missionDetailPageMessages)
+  const { t, locale } = useI18n(missionDetailPageMessages)
+  const checkedAt = weather ? new Date(weather.checkedAt) : null
+  const checkedLabel = checkedAt && Number.isFinite(checkedAt.getTime())
+    ? t.weatherCheckedOn(
+      checkedAt.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+      checkedAt.toLocaleDateString(locale, { day: 'numeric', month: 'numeric' }),
+    )
+    : null
   const weatherIsFresh = isWeatherCheckFreshAfterPermit(
     weather,
     weatherNotBefore,
@@ -132,14 +141,13 @@ export function WeatherCard({
           </div>
         ) : weather ? (
           <>
-            <div className="mds-weather-checked-at">
-              Đã kiểm tra {new Date(weather.checkedAt).toLocaleString('vi-VN', {
-                day: 'numeric',
-                month: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </div>
+            {(checkedLabel || location) && (
+              <div className="mds-weather-checked-at">
+                {checkedLabel}
+                {checkedLabel && location ? ' · ' : null}
+                {location && <span>{t.weatherCheckLocation}: {location}</span>}
+              </div>
+            )}
             <div className="mds-weather-grid">
               <WeatherTile
                 label={t.windLabel}

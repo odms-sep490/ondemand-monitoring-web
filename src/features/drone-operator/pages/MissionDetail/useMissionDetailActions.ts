@@ -283,12 +283,12 @@ export function useMissionDetailActions({
     }
   }
 
-  async function handleReject(reason: string, notes: string) {
+  async function handleReject(reason: string) {
     const t = missionDetailActionMessages[getLanguage()]
     setSubmitting(true)
     setActionError(null)
     try {
-      await operatorApi.rejectMission(mission.id, { reason, notes })
+      await operatorApi.rejectMission(mission.id, { reason })
       setShowReject(false)
       refreshWorkspace(false)
     } catch (error) {

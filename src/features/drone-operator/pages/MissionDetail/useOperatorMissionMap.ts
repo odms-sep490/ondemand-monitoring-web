@@ -95,10 +95,9 @@ export function useOperatorMissionMap(
       homeMarker.current.setLatLng(home)
     } else {
       homeMarker.current = L.marker(home, {
-        icon: routeMarkerIcon('HOME', '#16a34a'),
+        icon: routeMarkerIcon('XUẤT PHÁT', '#16a34a'),
         keyboard: true,
-        title: 'Điểm xuất phát HOME',
-        alt: 'Điểm xuất phát HOME',
+        alt: 'Điểm xuất phát',
       })
         .addTo(map.current)
         .bindTooltip('Điểm xuất phát')
@@ -108,13 +107,15 @@ export function useOperatorMissionMap(
       targetMarker.current.setLatLng(point)
     } else {
       targetMarker.current = L.marker(point, {
-        icon: routeMarkerIcon('TARGET', '#dc2626'),
         keyboard: true,
-        title: 'Điểm giám sát',
         alt: 'Điểm giám sát',
       })
         .addTo(map.current)
-        .bindTooltip('Điểm giám sát')
+        .bindTooltip('Điểm giám sát', {
+          permanent: true,
+          direction: 'right',
+          offset: [10, -24],
+        })
     }
 
     if (routeLine.current) {
@@ -142,11 +143,13 @@ export function useOperatorMissionMap(
         polygon.current.setLatLngs(areaRings)
       } else {
         polygon.current = L.polygon(areaRings, {
-          color: '#16a34a',
-          fillColor: '#22c55e',
+          color: '#1677ff',
+          fillColor: '#4096ff',
           fillOpacity: 0.16,
-          weight: 2,
-        }).addTo(map.current)
+          weight: 2.5,
+        })
+          .addTo(map.current)
+          .bindTooltip('Vùng khoanh giám sát')
       }
     } else {
       if (polygon.current) {
@@ -159,11 +162,13 @@ export function useOperatorMissionMap(
         } else {
           circle.current = L.circle(point, {
             radius: mission.radiusMeters,
-            color: '#16a34a',
-            fillColor: '#22c55e',
+            color: '#1677ff',
+            fillColor: '#1677ff',
             fillOpacity: 0.16,
-            weight: 2,
-          }).addTo(map.current)
+            weight: 2.5,
+          })
+            .addTo(map.current)
+            .bindTooltip('Vùng giám sát')
         }
       } else if (circle.current) {
         circle.current.remove()
@@ -189,7 +194,7 @@ export function useOperatorMissionMap(
       if (areaBounds?.isValid()) {
         map.current.fitBounds(areaBounds, {
           padding: [52, 52],
-          maxZoom: 16,
+          maxZoom: 18,
         })
       } else {
         map.current.setView(point, 16)

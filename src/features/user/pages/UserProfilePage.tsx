@@ -21,7 +21,6 @@ import { useLanguage } from '../../../shared/i18n'
 import { authApi, authSession } from '../../auth/api/authApi'
 import { PasswordField } from '../../auth/components/PasswordField'
 import { getRoleHomePath } from '../../auth/routing'
-import { StaffLicensesSection } from '../../staff/components/StaffLicensesSection'
 import './UserProfilePage.css'
 
 function formatDate(value: string | undefined, vi: boolean): string {
@@ -557,11 +556,6 @@ export function UserProfilePage() {
                 )}
               </form>
 
-              {data.role === 'STAFF' && data.id ? (
-                <div className="up-card up-licenses">
-                  <StaffLicensesSection userId={data.id} />
-                </div>
-              ) : null}
 
               {linked && (
                 <p className="user-profile-success" role="status">

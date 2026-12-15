@@ -5,6 +5,7 @@ import { parseCustomerOrderNotification } from './notificationRealtime'
 type FakeClient = {
   active: boolean
   config: {
+    beforeConnect: () => Promise<void>
     onConnect: () => void
     connectHeaders: { Authorization: string }
     reconnectDelay: number
@@ -49,6 +50,7 @@ vi.mock('@stomp/stompjs', () => ({
 }))
 
 vi.mock('../auth/api/authApi', () => ({
+  getReadyAccessToken: async () => state.token,
   authSession: {
     getAccessToken: () => state.token,
     getUser: () => (state.userId ? { id: state.userId } : undefined),
@@ -141,6 +143,19 @@ describe('shared mission workspace websocket events', () => {
   afterEach(() => {
     cleanups.splice(0).forEach((cleanup) => cleanup())
     vi.unstubAllGlobals()
+  })
+
+  it('stops an obsolete reconnect after the session token changes', async () => {
+    const { subscribeMissionWorkspaceEvents } = await import('./notificationRealtime')
+    cleanups.push(subscribeMissionWorkspaceEvents(vi.fn()))
+    const old = state.clients.at(-1)!
+    state.token = 'new.jwt.token'
+    authChanged()
+    await old.config.beforeConnect()
+    expect(old.deactivate).toHaveBeenCalled()
+    const current = state.clients.at(-1)!
+    await current.config.beforeConnect()
+    expect(current.deactivate).not.toHaveBeenCalled()
   })
 
   it.each(['notification', 'mission'] as const)(

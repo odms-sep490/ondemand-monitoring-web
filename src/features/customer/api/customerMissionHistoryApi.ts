@@ -5,7 +5,6 @@ export interface CustomerMissionHistory {
   id: string
   missionCode: string
   orderId: string
-  orderTitle: string
   address: string | null
   /** Swagger lists the full mission enum; the BE only returns finished ones. */
   status: MissionStatus

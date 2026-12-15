@@ -1,16 +1,8 @@
-import {
-  AlertOutlined,
-  RocketOutlined,
-  SafetyCertificateOutlined,
-  TeamOutlined,
-} from '@ant-design/icons'
 import { Card, Skeleton } from 'antd'
 import {
-  Area,
   CartesianGrid,
   Cell,
   ComposedChart,
-  Legend,
   Line,
   Pie,
   PieChart,
@@ -26,6 +18,7 @@ import type {
   StaffWorkloadResponse,
 } from '../types'
 import { StaffWorkloadChart } from './StaffWorkloadChart'
+import { ResourceIssuesPanel } from './ResourceIssuesPanel'
 
 interface OverviewTabProps {
   overview: OverviewResponse | null
@@ -59,8 +52,6 @@ type DronePoint = {
   fullName: string
   lifetimeHours: number
   lifetimeSeconds: number
-  sinceMaintenanceHours: number
-  sinceMaintenanceSeconds: number
   cycles: number
 }
 
@@ -77,18 +68,8 @@ function DroneHoursTooltip({
     <div className="rl-tooltip">
       <div className="rl-tooltip-title">{d.fullName}</div>
       <div className="rl-tooltip-row">
-        <span>Tổng giờ tích lũy</span>
-        <strong>{d.lifetimeHours} giờ</strong>
-      </div>
-      <div className="rl-tooltip-row">
         <span>Thời gian đã hoạt động</span>
         <strong>{formatHMS(d.lifetimeSeconds)}</strong>
-      </div>
-      <div className="rl-tooltip-row">
-        <span>Từ lần bảo trì gần nhất</span>
-        <strong>
-          {d.sinceMaintenanceHours} giờ ({formatHMS(d.sinceMaintenanceSeconds)})
-        </strong>
       </div>
     </div>
   )
@@ -140,158 +121,11 @@ export function OverviewTab({
     fullName: d.deviceName || `Drone ${idx + 1}`,
     lifetimeHours: toHours(d.lifetimeActualSeconds),
     lifetimeSeconds: d.lifetimeActualSeconds ?? 0,
-    sinceMaintenanceHours: toHours(d.sinceMaintenanceSeconds),
-    sinceMaintenanceSeconds: d.sinceMaintenanceSeconds ?? 0,
     cycles: d.sinceMaintenanceCycles,
   }))
 
-  const openAlerts = overview?.openAlerts ?? 0
-  const totalStaff = overview?.totalStaff ?? staff.length
-  const warnStaff = overview?.warningStaff ?? 0
-  const blockedStaff = overview?.blockedStaff ?? 0
-
   return (
     <div className="rl-overview-deck">
-      {/* Asymmetric Bento Telemetry Hero */}
-      <div className="rl-bento-top">
-        <div className="rl-readiness-hero">
-          <div className="rl-readiness-top">
-            <div>
-              <div className="rl-readiness-eyebrow">
-                Sẵn sàng khai thác đội Drone
-              </div>
-              <div className="rl-readiness-metric">
-                <span className="rl-readiness-pct">{readyPct}%</span>
-                <span className="rl-readiness-total">
-                  {healthyDevices}/{totalDevices} drone ổn định
-                </span>
-              </div>
-            </div>
-            <span className="rl-readiness-badge">
-              <RocketOutlined />
-              <span>{totalDevices} Drone</span>
-            </span>
-          </div>
-
-          <div className="rl-spectrum-bar" aria-label="Phân bố sức khỏe">
-            {readyPct > 0 && (
-              <div
-                className="rl-spectrum-seg"
-                style={{ width: `${readyPct}%`, background: '#10b981' }}
-              />
-            )}
-            {warnPct > 0 && (
-              <div
-                className="rl-spectrum-seg"
-                style={{ width: `${warnPct}%`, background: '#f59e0b' }}
-              />
-            )}
-            {blockPct > 0 && (
-              <div
-                className="rl-spectrum-seg"
-                style={{ width: `${blockPct}%`, background: '#ef4444' }}
-              />
-            )}
-          </div>
-
-          <div className="rl-readiness-foot">
-            <span className="rl-readiness-item">
-              <span
-                className="rl-status-dot"
-                style={{ background: '#10b981' }}
-              />
-              {healthyDevices} ổn định
-            </span>
-            <span className="rl-readiness-item">
-              <span
-                className="rl-status-dot"
-                style={{ background: '#f59e0b' }}
-              />
-              {warningDevices} theo dõi
-            </span>
-            <span className="rl-readiness-item">
-              <span
-                className="rl-status-dot"
-                style={{ background: '#ef4444' }}
-              />
-              {blockedDevices} khóa bảo trì
-            </span>
-          </div>
-        </div>
-
-        <div className="rl-tile">
-          <div className="rl-tile-head">
-            <span className="rl-tile-label">Nhân sự vận hành</span>
-            <span
-              className="rl-tile-icon"
-              style={{ background: '#f5f3ff', color: '#7c3aed' }}
-            >
-              <TeamOutlined />
-            </span>
-          </div>
-          <div className="rl-tile-value">{totalStaff}</div>
-          <div className="rl-tile-meta">
-            <span
-              className="rl-pill-stat"
-              style={{ background: '#fef3c7', color: '#b45309' }}
-            >
-              {warnStaff} tải cao
-            </span>
-            <span
-              className="rl-pill-stat"
-              style={{ background: '#fee2e2', color: '#b91c1c' }}
-            >
-              {blockedStaff} quá ngưỡng
-            </span>
-          </div>
-        </div>
-
-        <div className="rl-tile">
-          <div className="rl-tile-head">
-            <span className="rl-tile-label">Cảnh báo đang mở</span>
-            <span
-              className="rl-tile-icon"
-              style={{
-                background: openAlerts > 0 ? '#fef2f2' : '#ecfdf5',
-                color: openAlerts > 0 ? '#dc2626' : '#059669',
-              }}
-            >
-              <AlertOutlined />
-            </span>
-          </div>
-          <div className="rl-tile-value">{openAlerts}</div>
-          <div className="rl-tile-meta">
-            <span
-              className="rl-pill-stat"
-              style={{ background: '#f1f5f9', color: '#475569' }}
-            >
-              {overview?.activeMaintenanceCycles ?? 0} chu kỳ bảo trì
-            </span>
-          </div>
-        </div>
-
-        <div className="rl-tile">
-          <div className="rl-tile-head">
-            <span className="rl-tile-label">Chính sách kích hoạt</span>
-            <span
-              className="rl-tile-icon"
-              style={{ background: '#eff6ff', color: '#1d4ed8' }}
-            >
-              <SafetyCertificateOutlined />
-            </span>
-          </div>
-          <div className="rl-tile-value">{overview?.activePolicies ?? 0}</div>
-          <div className="rl-tile-meta">
-            <span
-              className="rl-pill-stat"
-              style={{ background: '#eff6ff', color: '#1d4ed8' }}
-            >
-              Đang áp dụng giám sát
-            </span>
-          </div>
-        </div>
-      </div>
-
       {/* Charts Row: Semi-Circle Telemetry Gauge + Smooth Area/Line Drone Hours */}
       <div className="rl-charts-grid">
         <Card className="rl-chart-card" title="Phân bố sức khỏe đội Drone">
@@ -383,18 +217,6 @@ export function OverviewTab({
                 data={droneHoursData}
                 margin={{ top: 14, right: 16, left: 0, bottom: 20 }}
               >
-                <defs>
-                  <linearGradient
-                    id="rlLifetimeGrad"
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop offset="5%" stopColor="#2563eb" stopOpacity={0.34} />
-                    <stop offset="95%" stopColor="#2563eb" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
                 <CartesianGrid
                   strokeDasharray="3 3"
                   stroke="#e2e8f0"
@@ -417,26 +239,9 @@ export function OverviewTab({
                   tickLine={false}
                 />
                 <Tooltip content={<DroneHoursTooltip />} />
-                <Legend
-                  verticalAlign="top"
-                  height={28}
-                  formatter={(value) =>
-                    value === 'lifetimeHours'
-                      ? 'Tổng giờ tích lũy'
-                      : 'Từ lần bảo trì gần nhất'
-                  }
-                />
-                <Area
-                  type="monotone"
-                  dataKey="lifetimeHours"
-                  stroke="#2563eb"
-                  strokeWidth={2.4}
-                  fill="url(#rlLifetimeGrad)"
-                  activeDot={{ r: 5, fill: '#2563eb', stroke: '#fff', strokeWidth: 2 }}
-                />
                 <Line
                   type="monotone"
-                  dataKey="sinceMaintenanceHours"
+                  dataKey="lifetimeHours"
                   stroke="#0d9488"
                   strokeWidth={2.4}
                   dot={{ r: 4, fill: '#ffffff', stroke: '#0d9488', strokeWidth: 2 }}
@@ -449,6 +254,8 @@ export function OverviewTab({
       </div>
 
       <StaffWorkloadChart staff={staff} />
+
+      <ResourceIssuesPanel />
     </div>
   )
 }

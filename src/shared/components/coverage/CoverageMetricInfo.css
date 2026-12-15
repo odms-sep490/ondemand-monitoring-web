@@ -1,0 +1,24 @@
+.coverage-metric-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: -4px 0 -4px 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  font-size: 12px;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.coverage-metric-info:hover,
+.coverage-metric-info:focus-visible {
+  opacity: 1;
+  background: rgba(127, 127, 127, 0.14);
+}

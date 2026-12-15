@@ -57,6 +57,46 @@ let refreshJob:
   | undefined
 let bootstrapJob: { stamp: SessionStamp; promise: Promise<void> } | undefined
 
+function expiresSoon(token: string) {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const { exp } = JSON.parse(atob(payload)) as { exp?: unknown }
+    // Only a scheduling hint. Identity and token validity remain server-verified.
+    return (
+      typeof exp === 'number' &&
+      Number.isFinite(exp) &&
+      exp * 1000 <= Date.now() + 30_000
+    )
+  } catch {
+    return false
+  }
+}
+
+export async function getReadyAccessToken(): Promise<string | undefined> {
+  const stamp = authSession.capture()
+  if (authSession.getStatus() === 'loading') await restoreAuthSession()
+  if (!authSession.isCurrent(stamp)) throw sessionChangedError()
+  const token = authSession.getAccessToken()
+  if ((token && expiresSoon(token)) || (!token && authSession.getStatus() === 'authenticated')) {
+    await refreshAccessTokenOnce()
+    if (!authSession.isCurrent(stamp)) throw sessionChangedError()
+  }
+  if (authSession.getStatus() === 'unavailable') {
+    throw new AuthApiError(
+      'Authentication service is temporarily unavailable.',
+      'AUTH_SERVICE_UNAVAILABLE',
+    )
+  }
+  return authSession.getAccessToken()
+}
+
+async function tokenAfterRejection(rejectedToken: string | undefined) {
+  // Another request may already have refreshed while this 401 was in flight.
+  const current = authSession.getAccessToken()
+  if (current && current !== rejectedToken) return current
+  return (await refreshAccessTokenOnce())?.accessToken
+}
+
 function terminalSessionError(error: unknown) {
   return (
     error instanceof AuthApiError &&
@@ -128,7 +168,7 @@ export function restoreAuthSession(): Promise<void> {
       return
     }
     const token = authSession.getAccessToken()
-    if (token) {
+    if (token && !expiresSoon(token)) {
       try {
         const user = await validatedProfile(token)
         authSession.restore(
@@ -285,12 +325,17 @@ export async function authenticatedFetch(
   if (!authSession.isCurrent(stamp)) throw sessionChangedError()
   const request = (token?: string) => {
     const headers = new Headers(init.headers)
+    if (cookieAuthenticationPaths.has(path)) headers.delete('Authorization')
     protection.forEach((value, key) => headers.set(key, value))
     if (token) headers.set('Authorization', `Bearer ${token}`)
     return transportFetch(url, { ...init, credentials: 'include', headers })
   }
 
-  const response = await request(authSession.getAccessToken() ?? undefined)
+  const sentToken = cookieAuthenticationPaths.has(path)
+    ? undefined
+    : await getReadyAccessToken()
+  if (!authSession.isCurrent(stamp)) throw sessionChangedError()
+  const response = await request(sentToken)
   if (!authSession.isCurrent(stamp)) throw sessionChangedError()
   if (response.status !== 401) return response
   if (
@@ -299,18 +344,28 @@ export async function authenticatedFetch(
   )
     return response
 
-  const refreshed = await refreshAccessTokenOnce()
+  const refreshedToken = await tokenAfterRejection(sentToken)
   if (!authSession.isCurrent(stamp)) throw sessionChangedError()
-  if (!refreshed?.accessToken) return response
-  const retried = await request(refreshed.accessToken)
+  if (!refreshedToken) return response
+  const retried = await request(refreshedToken)
   if (!authSession.isCurrent(stamp)) throw sessionChangedError()
   return retried
 }
 
 async function request<T>(path: string, options: RequestOptions = {}) {
   const stamp = authSession.capture()
-  const { accessToken, skipRefresh, body, ...requestInit } = options
+  const { accessToken: suppliedToken, skipRefresh, body, ...requestInit } = options
+  let accessToken = suppliedToken
+  if (cookieAuthenticationPaths.has(path)) {
+    if (!path.endsWith('/logout') || !suppliedToken || expiresSoon(suppliedToken)) {
+      accessToken = undefined
+    }
+  } else if (suppliedToken && !skipRefresh) {
+    accessToken = (await getReadyAccessToken()) ?? suppliedToken
+  }
+  if (!authSession.isCurrent(stamp)) throw sessionChangedError()
   const headers = new Headers(options.headers)
+  if (cookieAuthenticationPaths.has(path)) headers.delete('Authorization')
   const protection = await csrfHeaders(
     `${env.apiBaseUrl}${path}`,
     options.method,
@@ -343,12 +398,12 @@ async function request<T>(path: string, options: RequestOptions = {}) {
     !skipRefresh &&
     path !== '/api/auth/refresh'
   ) {
-    const refreshed = await refreshAccessTokenOnce()
+    const refreshedToken = await tokenAfterRejection(accessToken)
     if (!authSession.isCurrent(stamp)) throw sessionChangedError()
-    if (refreshed?.accessToken) {
+    if (refreshedToken) {
       return request<T>(path, {
         ...options,
-        accessToken: refreshed.accessToken,
+        accessToken: refreshedToken,
         skipRefresh: true,
       })
     }

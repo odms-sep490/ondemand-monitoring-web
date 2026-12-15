@@ -115,7 +115,7 @@ function chooseStaff(name: string) {
   )
 }
 async function fill(id: string) {
-  for (const role of ['Phi công', 'Vận hành', 'Bảo trì', 'Nghiệm thu']) {
+  for (const role of ['Phi công', 'Vận hành', 'Kiểm tra sau bay', 'Nghiệm thu']) {
     fireEvent.click(screen.getByLabelText('Chọn nhân sự cho ' + role))
     chooseStaff('Staff ' + id)
   }
@@ -312,7 +312,7 @@ it.each([
   },
 )
 it('scoped submit returns to its origin and never mutates Order/Mission completion', async () => {
-  // The permit file can be added once the customer has paid the Deposit.
+  // A deposit alone does not authorize permit upload while crew responses are pending.
   vi.spyOn(financeApi, 'getManagerInvoice').mockResolvedValue({
     status: 'PARTIALLY_PAID',
     depositStatus: 'DEPOSIT_PAID',
@@ -345,7 +345,8 @@ it('scoped submit returns to its origin and never mutates Order/Mission completi
   expect(
     within(permitSteps).getByText('Giấy phép bay').closest('li'),
   ).toHaveClass('is-current')
-  expect(screen.getByText('Chưa chọn tệp')).toBeInTheDocument()
+  expect(screen.queryByLabelText('Chọn tệp giấy phép')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Tải tệp lên' })).not.toBeInTheDocument()
   fireEvent.click(
     screen.getByRole('button', { name: 'Hoàn tất giấy phép bay' }),
   )

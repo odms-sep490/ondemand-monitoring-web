@@ -813,7 +813,7 @@ export function ReportStudio({
               <Alert
                 type="warning"
                 showIcon
-                message="Nội dung AI cần kiểm tra. Không xem phân tích thay đổi là kết luận hư hỏng hoặc chứng nhận chuyên môn."
+                message="Nội dung AI cần kiểm tra. Không xem nội dung này là kết luận hư hỏng hoặc chứng nhận chuyên môn."
               />
               {report.evidence?.warnings.map((w) => (
                 <Alert key={w} type="warning" showIcon message={w} />
@@ -1372,7 +1372,7 @@ export function ReportStudio({
                   </p>
                   <Alert
                     type="warning"
-                    message="Nội dung AI cần kiểm tra. Không xem phân tích thay đổi là kết luận hư hỏng hoặc chứng nhận chuyên môn."
+                    message="Nội dung AI cần kiểm tra. Không xem nội dung này là kết luận hư hỏng hoặc chứng nhận chuyên môn."
                   />
                   {report.evidence?.warnings.map((w) => (
                     <Alert key={w} type="warning" message={w} />

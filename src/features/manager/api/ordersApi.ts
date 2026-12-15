@@ -1,3 +1,5 @@
+import { timeWindowLabel } from '../../customer/lib/createOrder/customPreferredTime'
+import { coverageRadiusMeters } from '../../../shared/lib/coverageArea'
 import { ApiError, apiRequest } from '../../../shared/api/httpClient'
 import { readOrderChecklistSnapshot } from '../lib/orderChecklistSnapshot'
 import type {
@@ -94,6 +96,8 @@ function filesFromDeliverables(
 
 function toOrderDetail(order: OrderCreateResponse): OrderDetail {
   return {
+    informationSubmittedAt: order.informationSubmittedAt ?? null,
+    cancellationNote: order.cancellationNote ?? null,
     executionPlanRevision: order.executionPlanRevision,
     id: order.id,
     code: order.orderCode || order.id,
@@ -113,15 +117,15 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
     preferredDate: order.preferredDateFrom,
     preferredDateFrom: order.preferredDateFrom,
     preferredDateTo: order.preferredDateTo,
-    preferredTimeName: order.preferredTimeName,
-    preferredWindow: order.preferredTimeName || null,
+    preferredTimeName: timeWindowLabel(order.preferredTimeStart, order.preferredTimeEnd),
+    preferredWindow: timeWindowLabel(order.preferredTimeStart, order.preferredTimeEnd) || null,
     submittedAt: order.createdAt,
     addressText: order.address || null,
     center:
       order.latitude != null && order.longitude != null
         ? { lat: order.latitude, lon: order.longitude }
         : null,
-    radiusM: order.radiusM ?? radiusFromDeliverables(order),
+    radiusM: coverageRadiusMeters(order.coverageArea, order.radiusM ?? radiusFromDeliverables(order)),
     coverageArea: order.coverageArea ?? null,
     nearestBase: null,
     mediaRequirements:
@@ -131,11 +135,9 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
     purpose: order.description || null,
     attachments: filesFromDeliverables(order, ['customerAttachments']),
     areaFiles: filesFromDeliverables(order, ['areaFiles']),
-    title: order.title,
     description: order.description,
     flightPurpose: order.flightPurpose ?? null,
     altitudeM: order.altitudeM ?? null,
-    estimatedLengthM: order.estimatedLengthM ?? null,
     siteContactName: order.siteContactName ?? null,
     siteContactPhone: order.siteContactPhone ?? null,
     accessNotes: order.accessNotes ?? null,
@@ -150,13 +152,8 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
     permitDocuments: order.permitDocuments ?? null,
     permitRequired: order.permitRequired ?? null,
     permitZoneName: order.permitZoneName ?? null,
-    recurrenceType: order.recurrenceType ?? null,
-    recurrenceOccurrences: order.recurrenceOccurrences ?? null,
-    weatherFallback: order.weatherFallback ?? null,
-    resultDeadline: order.resultDeadline ?? null,
-    resultFormats: order.resultFormats ?? null,
-    deliveryMethods: order.deliveryMethods ?? null,
     dataRetentionDays: order.dataRetentionDays ?? null,
+    policyAcceptance: order.policyAcceptance ?? null,
     termsAcceptedAt: order.termsAcceptedAt ?? null,
     deliverables: order.deliverables ?? null,
     legalReviewStatus: order.legalReviewStatus ?? 'NOT_REVIEWED',

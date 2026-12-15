@@ -33,9 +33,11 @@ describe('buildOrderPayload', () => {
   const form = {
     ...createDefaultForm(),
     title: ' Giám sát ',
+    termsAccepted: true,
+    policyConsent: { version: '2026-12-06', contentHash: 'a'.repeat(64), locale: 'vi' as const },
     address: ' KCN ',
     serviceId: 'svc-1',
-    preferredTimeId: 'pt-1',
+    preferredTimeId: 'CUSTOM:07:00-11:00',
     deliverableTypeId: 'dt-1',
     attachments: [
       {
@@ -72,15 +74,16 @@ describe('buildOrderPayload', () => {
       score,
     })
     expect(payload).toMatchObject({
-      title: 'Giám sát',
       address: 'KCN',
       serviceId: 'svc-1',
-      preferredTimeId: 'pt-1',
+      startTime: '07:00',
+      endTime: '11:00',
       description: undefined,
-      resultFormats: ['PHOTO'],
-      deliveryMethods: ['DOWNLOAD'],
       dataRetentionDays: 30,
+      termsAccepted: true,
+      policyConsent: form.policyConsent,
     })
+    expect(payload).not.toHaveProperty('title')
     expect(payload.deliverables).toHaveLength(1)
     expect(payload.deliverables[0].deliverableTypeId).toBe('dt-1')
     expect(payload.deliverables[0].requirement).toMatchObject({
@@ -97,22 +100,18 @@ describe('buildOrderPayload', () => {
     })
   })
 
-  it('uses checklist media while preserving selected delivery and retention options', () => {
+  it('preserves the selected retention option', () => {
     const payload = buildOrderPayload({
       form: {
         ...form,
-        resultFormats: ['PDF_REPORT'],
-        deliveryMethods: ['EMAIL'],
-        dataRetentionDays: 365,
+        dataRetentionDays: 30,
       },
       score,
       mediaTotals: { images: 4, videos: 1 },
     })
 
     expect(payload).toMatchObject({
-      resultFormats: ['PHOTO', 'VIDEO'],
-      deliveryMethods: ['EMAIL'],
-      dataRetentionDays: 365,
+      dataRetentionDays: 30,
     })
   })
 
@@ -143,47 +142,11 @@ describe('buildOrderPayload', () => {
     })
 
     expect(payload).toMatchObject({
-      flightPurpose: 'OTHER',
+      flightPurpose: 'Bay kiểm kê mái pin mặt trời',
       monitoringRelationship: 'OTHER',
     })
     expect(payload.deliverables[0].requirement).toMatchObject({
-      otherFlightPurpose: 'Bay kiểm kê mái pin mặt trời',
       otherMonitoringRelationship: 'Đơn vị bảo trì hệ thống',
     })
-  })
-
-  it('ignores removed advanced schedule choices, including values from old drafts', () => {
-    const base = { score }
-    const once = buildOrderPayload({
-      ...base,
-      form: {
-        ...form,
-        recurrenceType: 'NONE',
-        recurrenceOccurrences: 9,
-        weatherFallback: 'AUTO_RESCHEDULE',
-        resultDeadline: '',
-      },
-    })
-    expect(once).toMatchObject({
-      recurrenceType: 'NONE',
-      weatherFallback: 'CONTACT_CUSTOMER',
-    })
-    expect(once.recurrenceOccurrences).toBeUndefined()
-    expect(once.resultDeadline).toBeUndefined()
-    const weekly = buildOrderPayload({
-      ...base,
-      form: {
-        ...form,
-        recurrenceType: 'WEEKLY',
-        recurrenceOccurrences: 4,
-        resultDeadline: '2026-10-20',
-      },
-    })
-    expect(weekly).toMatchObject({
-      recurrenceType: 'NONE',
-      weatherFallback: 'CONTACT_CUSTOMER',
-    })
-    expect(weekly.recurrenceOccurrences).toBeUndefined()
-    expect(weekly.resultDeadline).toBeUndefined()
   })
 })

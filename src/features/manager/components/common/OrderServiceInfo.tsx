@@ -3,7 +3,14 @@ import { useState, type ReactNode } from 'react'
 import type { OrderDetail } from '../../types/orders'
 import type { OrderReviewMessages } from '../../pages/OrderReview/OrderReviewPage.messages'
 import { preferredRangeLabel } from '../../lib/viLabels'
-import { estimatedAreaHa } from './format'
+import {
+  coverageAreaStats,
+  formatAreaM2,
+  formatLengthM,
+} from '../../../../shared/lib/coverageArea'
+import { CoverageMetricInfo } from '../../../../shared/components/coverage/CoverageMetricInfo'
+import { coverageMetricInfoMessages } from '../../../../shared/components/coverage/CoverageMetricInfo.messages'
+import { useI18n } from '../../../../shared/i18n'
 import { OrderIcon, type OrderIconName } from './OrderIcon'
 import { resolveOrderGpsCenter } from './orderGps'
 
@@ -12,6 +19,7 @@ type InfoTile = {
   label: string
   value: ReactNode
   copyText?: string
+  hint?: ReactNode
 }
 
 function centerLabel(order: OrderDetail) {
@@ -62,7 +70,10 @@ function InfoTileCard({
         <OrderIcon name={tile.icon} size={20} />
       </span>
       <div className="odm-or-svc-tile-text">
-        <dt>{tile.label}</dt>
+        <dt>
+          {tile.label}
+          {tile.hint}
+        </dt>
         <dd className={copyText ? 'odm-or-svc-coords' : undefined}>
           {tile.value}
           {copyText ? (
@@ -100,7 +111,8 @@ export function OrderServiceInfo({
   /** Hide optional fields with no value in compact, read-only order previews. */
   hideEmpty?: boolean
 }) {
-  const areaHa = estimatedAreaHa(order.radiusM)
+  const { t: metricText } = useI18n(coverageMetricInfoMessages)
+  const stats = coverageAreaStats(order.coverageArea, order.radiusM)
   const preferred =
     preferredRangeLabel(
       order.preferredDateFrom ?? order.preferredDate,
@@ -127,12 +139,20 @@ export function OrderServiceInfo({
     {
       icon: 'radius',
       label: t.monitoringRadius,
-      value: order.radiusM != null ? `${order.radiusM} m` : '—',
+      value: stats ? formatLengthM(stats.radiusM) : '—',
+      hint: stats ? <CoverageMetricInfo metric="radius" /> : undefined,
     },
     {
       icon: 'area',
       label: t.estimatedArea,
-      value: areaHa != null ? `${areaHa} ha` : '—',
+      value: stats ? formatAreaM2(stats.areaM2) : '—',
+      hint: stats ? <CoverageMetricInfo metric="area" /> : undefined,
+    },
+    {
+      icon: 'swap',
+      label: metricText.perimeter,
+      value: stats ? formatLengthM(stats.perimeterM) : '—',
+      hint: stats ? <CoverageMetricInfo metric="perimeter" /> : undefined,
     },
   )
   const visibleTiles = hideEmpty
@@ -160,14 +180,9 @@ export function OrderServiceInfo({
                 <dd>
                   {preferred ? (
                     <>
-                      {preferred
-                        .split(' · ')[0]
-                        .split(/\s*→\s*/)
-                        .map((part, i) => (
-                          <span className="odm-or-svc-date" key={i}>
-                            {i > 0 ? `→ ${part}` : part}
-                          </span>
-                        ))}
+                      <span className="odm-or-svc-date">
+                        {preferred.split(' · ')[0].replace(/\s*→\s*/, ' – ')}
+                      </span>
                       {preferred.includes(' · ') ? (
                         <span className="odm-or-svc-period">
                           {preferred.split(' · ').slice(1).join(' · ')}

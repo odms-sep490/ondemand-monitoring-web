@@ -54,24 +54,27 @@ export function missionTargetGps(mission: OperatorMission) {
 export function routeMarkerIcon(label: string, color: string) {
   return L.divIcon({
     html: `<div style="
-      min-width:42px;
+      width:max-content;
       height:24px;
-      padding:0 8px;
+      padding:0 10px;
       border-radius:999px;
-      display:flex;
+      display:inline-flex;
       align-items:center;
       justify-content:center;
       box-sizing:border-box;
+      white-space:nowrap;
+      transform:translate(-50%, -50%);
       background:${color};
       color:#fff;
       border:2px solid #fff;
-      box-shadow:0 3px 10px rgba(15,23,42,.28);
-      font-size:10px;
+      box-shadow:0 3px 10px rgba(15,23,42,.35);
+      font-size:11px;
       font-weight:800;
       line-height:1;
+      letter-spacing:0.02em;
     ">${label}</div>`,
     className: 'mds-route-marker',
-    iconSize: [42, 24],
-    iconAnchor: [21, 12],
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
   })
 }

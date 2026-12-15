@@ -401,12 +401,24 @@
   color: var(--ui-text-3);
 }
 
-@media (min-width: 1181px) {
-  .co-review-row-value > span.is-detail {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
+.co-review-schedule-value {
+  grid-template-columns: minmax(110px, 140px) minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: baseline;
+}
+
+.co-review-schedule-value > strong {
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .co-review-schedule-value {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .co-review-schedule-value > strong + span {
+    margin-top: 8px;
   }
 }
 
@@ -1226,11 +1238,8 @@
   font-size: 13px;
 }
 
-.co-area-map .leaflet-control-scale-line {
-  border-color: #fff;
-  background: rgb(10 25 47 / 70%);
-  color: #fff;
-  text-shadow: none;
+.co-area-map .leaflet-control-scale {
+  display: none;
 }
 
 .co-area-map .leaflet-control-attribution {
@@ -1689,13 +1698,13 @@
 
 .co-area-metric-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 14px 0 0;
 }
 
 .co-area-metric-grid.has-vertices {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .co-area-metric-grid > div {
@@ -1706,6 +1715,10 @@
 }
 
 .co-area-metric-grid dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
   color: var(--ui-text-2);
   font-size: 11px;
 }
@@ -1950,9 +1963,6 @@
   border-radius: 8px;
   line-height: 1.5;
 }
-.co-additional-services .co-additional-status {
-  white-space: nowrap;
-}
 @media (max-width: 480px) {
   .co-pricing-estimate-card:not(.is-review) .co-money-total > span:last-child {
     font-size: 20px;
@@ -2038,6 +2048,13 @@
   height: clamp(124px, 16vh, 164px);
   flex: none;
   border-radius: 10px;
+}
+
+/* Two illustration rows share the space left above the action dock. */
+@media (min-width: 1200px) and (min-height: 801px) and (max-height: 1024px) {
+  .co-page.is-service-selection .co-service-grid .co-service-illustration {
+    height: clamp(84px, 50vh - 340px, 164px);
+  }
 }
 
 .co-page.is-service-selection .co-service-grid .co-service-name {
@@ -2229,16 +2246,28 @@
 .co-page.is-service-selection .co-grid.is-service > .co-summary.is-tall > .ant-card:first-child .co-mt {
   margin-top: 0;
 }
+.co-page.is-service-selection .co-grid.is-service > .co-summary.is-tall > .ant-card:first-child .co-mt:has(textarea) {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+.co-page.is-service-selection .co-grid.is-service > .co-summary.is-tall > .ant-card:first-child .co-mt:has(textarea) > .ui-form-field {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
 .co-page.is-service-selection .co-summary textarea.co-input {
-  min-height: 92px;
-  padding: 9px 12px;
+  flex: 1 1 auto;
+  min-height: 150px;
+  padding: 10px 12px;
+  resize: vertical;
 }
 .co-page.is-service-selection .co-summary .co-counter {
   margin-top: 4px;
   font-size: 11.5px;
 }
 .co-page.is-service-selection .co-summary .co-attachment-details {
-  margin-top: auto;
+  margin-top: 0;
 }
 .co-page.is-service-selection .co-pricing-estimate-card .ant-card-body {
   padding: 12px 16px 14px;

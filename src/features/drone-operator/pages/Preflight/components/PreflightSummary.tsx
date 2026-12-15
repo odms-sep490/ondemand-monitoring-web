@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { SummaryBanner } from './SummaryBanner'
 import type { PreflightItemDef } from './PreflightItem'
 
@@ -12,6 +13,8 @@ export function PreflightSummary({
   hasTriggered,
   triggering,
   handleTriggerCheck,
+  onConfirmAll,
+  hasManualItemsToConfirm,
   readyActionLabel,
   onReady,
   missionId,
@@ -21,7 +24,8 @@ export function PreflightSummary({
   replacementRequested,
   replacementRequestError,
   onRequestDroneReplacement,
-  onSendToMaintenance,
+  maintenanceAction,
+  ticketSent = false,
 }: {
   nOk: number
   nTotal: number
@@ -33,6 +37,8 @@ export function PreflightSummary({
   hasTriggered: boolean
   triggering: boolean
   handleTriggerCheck: () => Promise<void>
+  onConfirmAll?: () => void
+  hasManualItemsToConfirm?: boolean
   readyActionLabel?: string
   onReady: (() => void) | undefined
   missionId: string
@@ -42,7 +48,8 @@ export function PreflightSummary({
   replacementRequested: boolean
   replacementRequestError: string | null
   onRequestDroneReplacement: () => void
-  onSendToMaintenance?: () => void
+  maintenanceAction?: ReactNode
+  ticketSent?: boolean
 }) {
   return (
     <SummaryBanner
@@ -56,6 +63,8 @@ export function PreflightSummary({
       hasTriggered={hasTriggered}
       triggering={triggering}
       onTrigger={handleTriggerCheck}
+      onConfirmAll={onConfirmAll}
+      hasManualItemsToConfirm={hasManualItemsToConfirm}
       readyActionLabel={readyActionLabel}
       onReady={onReady}
       missionId={missionId}
@@ -65,7 +74,8 @@ export function PreflightSummary({
       replacementRequested={replacementRequested}
       replacementRequestError={replacementRequestError}
       onRequestDroneReplacement={onRequestDroneReplacement}
-      onSendToMaintenance={onSendToMaintenance}
+      maintenanceAction={maintenanceAction}
+      ticketSent={ticketSent}
     />
   )
 }

@@ -79,6 +79,7 @@ export type OrderDeliverableResponse = {
 
 /** Backend `OrderCreateResponse` (POST /api/orders, GET /api/orders/pending). */
 export type OrderCreateResponse = {
+  cancellationNote?: string | null
   checklistItems?: ChecklistSnapshot[]
   checklistSnapshotAt?: string | null
   checklistRevision?: number
@@ -89,17 +90,15 @@ export type OrderCreateResponse = {
   customerId: string
   customerName?: string
   customerEmail?: string | null
-  title?: string
   serviceId?: string
   serviceName?: string
   description?: string
   flightPurpose?: string
   altitudeM?: number
-  estimatedLengthM?: number
   siteContactName?: string
   siteContactPhone?: string
   accessNotes?: string
-  monitoringRelationship?: 'OWNER' | 'AUTHORIZED_PERSON' | 'CONTRACTOR' | 'MANAGER_OR_SUPERVISOR' | 'OTHER'
+  monitoringRelationship?: import('../lib/createOrder/types').MonitoringRelationship
   monitoringAuthorizationConfirmed?: boolean
   monitoringAuthorizationDocuments?: Array<{ id: string; documentName: string; fileName: string; notes?: string }>
   permitStatus?: string
@@ -115,15 +114,10 @@ export type OrderCreateResponse = {
   coverageArea?: Record<string, unknown> | null
   preferredDateFrom?: string
   preferredDateTo?: string
-  preferredTimeId?: string
-  preferredTimeName?: string
-  recurrenceType?: 'NONE' | 'WEEKLY' | 'MONTHLY'
-  recurrenceOccurrences?: number
-  weatherFallback?: 'AUTO_RESCHEDULE' | 'CONTACT_CUSTOMER' | 'CANCEL_ORDER'
-  resultDeadline?: string
-  resultFormats?: string[]
-  deliveryMethods?: string[]
+  preferredTimeStart?: string
+  preferredTimeEnd?: string
   dataRetentionDays?: number
+  policyAcceptance?: import('./orderPolicyApi').OrderPolicyReceipt | null
   termsAcceptedAt?: string
   executionPlanRevision?: number
   executionPlanStatus?: string

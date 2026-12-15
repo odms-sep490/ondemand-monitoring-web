@@ -1,0 +1,62 @@
+[
+  {
+    "step": 2,
+    "field": "map",
+    "text": "Con đã chọn xong rồi",
+    "label": "map_review"
+  },
+  {
+    "step": 2,
+    "field": "map",
+    "text": "Mình vẽ vùng xong rồi đó",
+    "label": "map_review"
+  },
+  {
+    "step": 2,
+    "field": "map",
+    "text": "Tìm đường Lê Lợi",
+    "label": "delegate"
+  },
+  {
+    "step": 4,
+    "field": "siteContactName",
+    "text": "Chuyển qua Nga",
+    "label": "clarify_navigation"
+  },
+  {
+    "step": 4,
+    "field": "siteContactName",
+    "text": "Chuyển qua phần khác đi",
+    "label": "clarify_navigation"
+  },
+  {
+    "step": 4,
+    "field": "siteContactName",
+    "text": "Người liên hệ là Trần Bình",
+    "label": "delegate"
+  },
+  {
+    "step": 4,
+    "field": "siteContactPhone",
+    "text": "Tôi sẽ đọc số điện thoại",
+    "label": "clarify_phone"
+  },
+  {
+    "step": 4,
+    "field": "siteContactPhone",
+    "text": "Đợi tôi đọc lại số",
+    "label": "clarify_phone"
+  },
+  {
+    "step": 4,
+    "field": "siteContactPhone",
+    "text": "0900000003",
+    "label": "delegate"
+  },
+  {
+    "step": 4,
+    "field": "siteContactPhone",
+    "text": "Số điện thoại là 0900000004",
+    "label": "delegate"
+  }
+]

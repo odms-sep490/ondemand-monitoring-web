@@ -37,6 +37,8 @@ import { PricingLoadError } from './components/PricingLoadError'
 
 export function ManagerPricingPanel({
   orderId,
+  orderStatus,
+  readOnly = false,
   onApproved,
   onChecklistReviewChanged,
   onPreparationChange,
@@ -44,6 +46,8 @@ export function ManagerPricingPanel({
   approveBlockedReason,
 }: {
   orderId: string
+  orderStatus?: string
+  readOnly?: boolean
   onApproved?: () => void
   onChecklistReviewChanged?: () => void
   onPreparationChange?: (preparing: boolean) => void
@@ -82,8 +86,11 @@ export function ManagerPricingPanel({
       setPreparedQuote(null)
     }
   }, [editRequest])
+  const isClosedOrder = orderStatus === 'CANCELLED' || orderStatus === 'REJECTED'
+  const isReadOnly = readOnly || isClosedOrder
   const activeQuote = preparedQuote ?? query.data?.currentQuote
   const preparingContract = Boolean(
+    !isClosedOrder &&
     !editingQuote &&
     activeQuote &&
     ['DRAFT', 'APPROVED'].includes(activeQuote.status),
@@ -536,6 +543,7 @@ export function ManagerPricingPanel({
           pendingReviewCount={pendingReviewCount}
           draft={draft}
           accepted={accepted}
+          readOnly={isReadOnly}
           setDraft={setDraft}
           error={error}
           message={message}

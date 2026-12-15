@@ -43,7 +43,6 @@ export type SeedOrder = {
   // features/manager/types/orders.ts `OrderCreateResponse`).
   customerId?: string
   customerName?: string
-  title?: string
   serviceId?: string
   description?: string
   address?: string
@@ -52,6 +51,8 @@ export type SeedOrder = {
   coverageArea?: Record<string, unknown> | null
   preferredDateFrom?: string
   preferredDateTo?: string
+  preferredTimeStart?: string
+  preferredTimeEnd?: string
   preferredTimeId?: string
   orderStatus?: OrderStatus
   rejectReason?: string | null

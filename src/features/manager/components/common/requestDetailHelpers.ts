@@ -1,5 +1,4 @@
 import type { DetailItem } from './requestDetailTypes'
-import type { OrderDetail } from '../../types/orders'
 import { getLanguage } from '../../../../shared/i18n'
 import { formatVn } from './format'
 import { requestDetailHelpersMessages } from './requestDetailHelpers.messages'
@@ -126,22 +125,6 @@ export function deliverableSummary(
       : null,
     text(requirement.resolution),
   ].filter((item): item is string => Boolean(item))
-}
-
-export function resultFormatsFromDeliverables(
-  order: OrderDetail,
-): string | null {
-  const formats =
-    order.deliverables
-      ?.map((deliverable) => {
-        const fromName = mediaTypeFromTitle(deliverable.deliverableTypeName)
-        if (fromName) return fromName
-        return text(deliverable.requirement?.mediaType)
-      })
-      .filter((item): item is string => Boolean(item)) ?? []
-
-  const uniqueFormats = [...new Set(formats)]
-  return uniqueFormats.length > 0 ? uniqueFormats.join(', ') : null
 }
 
 export function addOnItems(

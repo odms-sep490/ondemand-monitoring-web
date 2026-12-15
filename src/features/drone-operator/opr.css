@@ -536,6 +536,26 @@
   width: 140px;
 }
 
+.odm-opr-mission-table .odm-opr-mission-status-cell .odm-badge {
+  max-width: 100%;
+  box-sizing: border-box;
+  height: auto;
+  min-height: 24px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 12px;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.odm-opr-mission-status-cell .odm-opr-mission-replacement-request {
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.odm-opr-mission-status-cell .odm-badge-dot {
+  flex-shrink: 0;
+}
+
 .odm-opr-mission-deadline {
   width: 125px;
   white-space: nowrap;
@@ -1054,15 +1074,6 @@
   background: color-mix(in srgb, var(--red-fg, var(--ui-danger)) 6%, transparent);
   color: var(--red-fg, var(--ui-danger-text));
   font-size: 14px;
-}
-
-.mds-workflow-progress__detail {
-  margin: 14px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--bd);
-  color: var(--tx2);
-  font-size: 14px;
-  line-height: 1.5;
 }
 
 @media (max-width: 640px) {

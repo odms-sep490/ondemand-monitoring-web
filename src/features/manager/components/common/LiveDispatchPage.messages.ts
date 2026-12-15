@@ -46,7 +46,6 @@ export const liveDispatchPageMessages = defineMessages({
     confirmStepHint: 'Kiểm tra và gửi phân công',
     previous: 'Quay lại',
     next: 'Tiếp theo',
-    orderTitle: 'Yêu cầu khách hàng',
     orderId: 'Mã đơn hàng',
     customerDeadline: 'Khoảng thời gian khách mong muốn',
     areaRadius: 'Vùng giám sát',
@@ -136,7 +135,7 @@ export const liveDispatchPageMessages = defineMessages({
     openOrder: 'Xem đơn hàng',
     missionStatuses: {
       CREATED: 'Đã tạo',
-      PENDING_CONFIRMATION: 'Chờ staff & kiểm tra drone',
+      PENDING_CONFIRMATION: 'Chờ xác nhận',
       RESOURCE_ASSIGNING: 'Đang phân công nguồn lực',
       PLANNING: 'Chờ nhân sự nhận nhiệm vụ và kiểm tra thiết bị trước bay',
       READY: 'Sẵn sàng chờ nghiệm thu',
@@ -190,7 +189,6 @@ export const liveDispatchPageMessages = defineMessages({
     confirmStepHint: 'Review and create mission',
     previous: 'Back',
     next: 'Next',
-    orderTitle: 'Customer request',
     orderId: 'Order ID',
     customerDeadline: 'Customer requested window',
     areaRadius: 'Monitoring area',
@@ -279,7 +277,7 @@ export const liveDispatchPageMessages = defineMessages({
     openOrder: 'View order',
     missionStatuses: {
       CREATED: 'Created',
-      PENDING_CONFIRMATION: 'Awaiting staff and drone checks',
+      PENDING_CONFIRMATION: 'Awaiting confirmation',
       RESOURCE_ASSIGNING: 'Assigning resources',
       PLANNING: 'Waiting for staff and preflight',
       READY: 'Ready for inspector start',

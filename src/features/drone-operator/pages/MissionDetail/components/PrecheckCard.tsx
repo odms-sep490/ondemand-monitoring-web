@@ -8,7 +8,10 @@ import {
   preflightMessageLabel,
   preflightCheckName,
   checkLabel,
+  formatCheckedAt,
+  formatNumber,
 } from '../missionFormat'
+import { PostMetric } from './PostMetric'
 
 // ─── Thẻ kết quả kiểm tra trước bay ──────────────────────────────────────────
 
@@ -44,7 +47,23 @@ export function PrecheckCard({
       <div className="odm-card-body" style={{ padding: '10px 14px' }}>
         {preflight ? (
           <>
-
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                gap: 10,
+                marginBottom: 12,
+              }}
+            >
+              <PostMetric
+                label="Kiểm tra lúc"
+                value={formatCheckedAt(preflight.checkedAt)}
+              />
+              <PostMetric
+                label="Pin cất cánh"
+                value={formatNumber(preflight.takeoffBatteryPercent, '%')}
+              />
+            </div>
             <div
               style={{
                 display: 'flex',

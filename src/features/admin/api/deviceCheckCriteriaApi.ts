@@ -32,6 +32,18 @@ export type DeviceCheckCriterionInput = {
 
 const base = '/api/admin/device-check-criteria'
 const enc = encodeURIComponent
+const groupsBase = '/api/admin/device-check-groups'
+
+export const deviceCheckGroupsApi = {
+  list: (phase: DeviceCheckPhase, signal?: AbortSignal) =>
+    apiRequest<string[]>(groupsBase, { query: { phase }, signal }),
+  create: (phase: DeviceCheckPhase, name: string) =>
+    apiRequest<string>(groupsBase, { method: 'POST', query: { phase }, body: { name } }),
+  rename: (phase: DeviceCheckPhase, oldName: string, name: string) =>
+    apiRequest<string>(groupsBase, { method: 'PUT', query: { phase }, body: { oldName, name } }),
+  remove: (phase: DeviceCheckPhase, name: string) =>
+    apiRequest<void>(groupsBase, { method: 'DELETE', query: { phase, name } }),
+}
 
 export const deviceCheckCriteriaApi = {
   list(phase: DeviceCheckPhase, signal?: AbortSignal) {
@@ -71,4 +83,7 @@ export function moveCriterion(criteria: DeviceCheckCriterion[], id: string, delt
   if (from < 0 || to < 0 || to >= ids.length) return ids
   ;[ids[from], ids[to]] = [ids[to], ids[from]]
   return ids
+}
+export function formatCriterionCode({ id, phase }: Pick<DeviceCheckCriterion, 'id' | 'phase'>): string {
+  return `${phase}-${id.replaceAll('-', '').slice(0, 8).toUpperCase()}`
 }

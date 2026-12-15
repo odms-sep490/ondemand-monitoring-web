@@ -238,12 +238,6 @@
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
-.up-licenses {
-  padding: 20px;
-}
-.up-licenses > * {
-  margin: 0;
-}
 .user-profile-page button {
   font-family: inherit;
 }

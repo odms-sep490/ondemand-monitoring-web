@@ -27,56 +27,71 @@ export type FlightPermitUpdateRequest = {
   dataUrl?: string | null
 }
 
-/** Normalized AI resource estimate returned for one mission. */
-export type AiResourceEstimateResponse = {
-  orderId: string
-  missionId: string
-  model: string
-  generatedAt: string
-  estimatedStaffCount: number | null
-  staffByRole: { role: string; count: number | null; reason: string | null }[]
-  estimatedDeviceCount: number | null
-  devicesByType: {
-    deviceTypeCode: string
-    count: number | null
-    reason: string | null
-  }[]
-  summary: string | null
-  assumptions: string[]
+export type AiDeviceTypeEstimate = {
+  deviceTypeCode: string
+  quantity: number
 }
 
-export type MissionRecommendationRisk = 'LOW' | 'MEDIUM' | 'HIGH'
-export type MissionRecommendationsResponse = {
-  missionId: string
-  searchWindow: { from: string; to: string }
-  fixedTimeWindow: { start: string; end: string; timezone: string }
-  aiEstimation: {
-    minimumSuggestedDevices: number
-    recommendedDevices: number
-    reason: string | null
-    assumptions: string[]
-    warnings: string[]
-    model: string
-    generatedAt: string
-  }
-  recommendations: MissionRecommendationOption[]
+export type AiDeviceTypeMatch = {
+  deviceTypeCode: string
+  requiredQuantity: number
+  matchedQuantity: number
+  shortageQuantity: number
+  fulfillmentRatio: number
 }
-export type MissionRecommendationOption = {
+
+/** A concrete device or staff member that is free in the requested window. */
+export type AiResourceRef = {
   id: string
-  date: string
-  availableDeviceCount: number
-  capabilityCompatibleDeviceCount: number
+  name: string
+}
+
+export type AiCombinationSupply = {
+  deviceTypeCodes: string[]
+  availableCount: number
+  devices?: AiResourceRef[]
+}
+
+export type AiStaffRequirement = {
+  requiredPilotStaff: number
+  requiredSupportStaff: number
+  requiredTotalStaff: number
+}
+
+export type AiStaffAvailabilityEstimate = {
+  requiredPilotStaff: number
+  requiredSupportStaff: number
+  requiredTotalStaff: number
   availableStaffCount: number
-  recommendedDeviceCount: number
-  deviceShortageCount: number
-  staffShortageCount: number
-  deviceAvailabilityRatio: number
-  staffAvailabilityRatio: number
-  effectiveAvailabilityRatio: number
-  riskLevel: MissionRecommendationRisk
-  requiredCapabilities: string[]
-  deviceCandidates: { id: string; code: string | null; name: string; capabilityCodes: string[] }[]
-  warnings: string[]
+  matchedStaffCount: number
+  shortageStaffCount: number
+  fulfillmentRatio: number
+  fullySatisfied: boolean
+  availableStaff?: AiResourceRef[]
+}
+
+export type AiDailyAvailabilityEstimate = {
+  date: string
+  requiredTotalDevices: number
+  matchedTotalDevices: number
+  fulfillmentRatio: number
+  fullySatisfied: boolean
+  byDeviceType: AiDeviceTypeMatch[]
+  availableCombinations: AiCombinationSupply[]
+  staff: AiStaffAvailabilityEstimate
+  overallFullySatisfied: boolean
+}
+
+/** AI resource estimate and daily device & staff availability returned for one mission. */
+export type AiResourceEstimateResponse = {
+  devicesByType: AiDeviceTypeEstimate[]
+  reason: string
+  staffRequirement: AiStaffRequirement
+  dateFrom: string
+  dateTo: string
+  startTime: string
+  endTime: string
+  dailyAvailability: AiDailyAvailabilityEstimate[]
 }
 
 export type MissionWaypoint = {
@@ -142,12 +157,8 @@ export type Mission = {
   scheduledEndAt: string | null
   orderPreferredDateFrom?: string | null
   orderPreferredDateTo?: string | null
-  orderPreferredTimeName?: string | null
-  orderPreferredTimeId?: string | null
   orderPreferredTimeStart?: string | null
   orderPreferredTimeEnd?: string | null
-  orderWeatherFallback?:
-    'AUTO_RESCHEDULE' | 'CONTACT_CUSTOMER' | 'CANCEL_ORDER' | null
   lastRescheduleReason?: MissionRescheduleReason | null
   lastRescheduleNote?: string | null
   lastRescheduledAt?: string | null
@@ -196,7 +207,8 @@ export type PatchScheduleRequest = {
   scope?: 'MISSION_ONLY' | 'ORDER_AND_MISSION'
   orderPreferredDateFrom?: string
   orderPreferredDateTo?: string
-  orderPreferredTimeId?: string
+  orderStartTime?: string
+  orderEndTime?: string
 }
 
 export type PreferredTimeOption = {
@@ -275,16 +287,11 @@ export type MissionResponse = {
   orderId: string
   orderCode?: string | null
   orderStatus?: string | null
-  orderTitle: string
   scopeLabel?: string | null
   orderPreferredDateFrom?: string | null
   orderPreferredDateTo?: string | null
-  orderPreferredTimeName?: string | null
-  orderPreferredTimeId?: string | null
   orderPreferredTimeStart?: string | null
   orderPreferredTimeEnd?: string | null
-  orderWeatherFallback?:
-    'AUTO_RESCHEDULE' | 'CONTACT_CUSTOMER' | 'CANCEL_ORDER' | null
   serviceName?: string | null
   customerName: string
   missionCode: string

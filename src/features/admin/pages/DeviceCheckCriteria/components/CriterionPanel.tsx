@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 
 import { mgrPopupContainer } from '../../../../../shared/components/antd'
 import { useI18n } from '../../../../../shared/i18n'
+import { formatCriterionCode } from '../../../api/deviceCheckCriteriaApi'
 import type {
   DeviceCheckCriterion,
   DeviceCheckCriterionInput,
@@ -22,15 +23,13 @@ type Props = {
   onDelete: (criterion: DeviceCheckCriterion) => void
 }
 
-type Draft = { code: string; name: string; description: string; category: string; required: boolean; active: boolean }
+type Draft = { name: string; description: string; category: string; active: boolean }
 
 function toDraft(c: DeviceCheckCriterion | null): Draft {
   return {
-    code: c?.code ?? '',
     name: c?.name ?? '',
     description: c?.description ?? '',
     category: c?.category ?? '',
-    required: c?.required ?? true,
     active: c?.active ?? true,
   }
 }
@@ -55,11 +54,11 @@ export function CriterionPanel({ open, phase, criterion, categories, saving, onC
     setTouched(true)
     if (nameMissing) return
     onSave({
-      ...(criterion ? { version: criterion.version } : { phase, code: draft.code.trim() || undefined }),
+      ...(criterion ? { version: criterion.version } : { phase }),
       name: draft.name.trim(),
       description: draft.description.trim() || null,
       category: draft.category.trim() || null,
-      required: draft.required,
+      required: true,
       active: draft.active,
     })
   }
@@ -99,24 +98,12 @@ export function CriterionPanel({ open, phase, criterion, categories, saving, onC
           <span className="adm-crit-static">{t.tabs[criterion?.phase ?? phase]}</span>
         </div>
 
-        {criterion?.systemLogic && <div className="adm-crit-note">{t.panel.systemNote}</div>}
-
-        <label className="adm-crit-field">
-          <span className="adm-crit-label">{t.panel.code}</span>
-          {criterion ? (
-            <span className="adm-crit-static adm-crit-mono">{criterion.code}</span>
-          ) : (
-            <>
-              <Input
-                value={draft.code}
-                maxLength={50}
-                placeholder="vd: den_dinh_vi"
-                onChange={(e) => set('code', e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_'))}
-              />
-              <span className="adm-crit-hint">{t.panel.codeHint}</span>
-            </>
-          )}
-        </label>
+        {criterion && (
+          <div className="adm-crit-field">
+            <span className="adm-crit-label">{t.panel.code}</span>
+            <span className="adm-crit-static adm-crit-mono">{formatCriterionCode(criterion)}</span>
+          </div>
+        )}
 
         <label className="adm-crit-field">
           <span className="adm-crit-label">{t.panel.name} *</span>
@@ -150,14 +137,6 @@ export function CriterionPanel({ open, phase, criterion, categories, saving, onC
             onChange={(value) => set('category', value)}
           />
         </label>
-
-        <div className="adm-crit-switch">
-          <div>
-            <span className="adm-crit-label">{t.panel.required}</span>
-            <span className="adm-crit-hint">{t.panel.requiredHint}</span>
-          </div>
-          <Switch checked={draft.required} onChange={(v) => set('required', v)} aria-label={t.panel.required} />
-        </div>
 
         <div className="adm-crit-switch">
           <span className="adm-crit-label">{t.panel.active}</span>

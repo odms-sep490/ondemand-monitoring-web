@@ -1,5 +1,7 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 
+import { orderPolicyFixture } from '../src/features/customer/pages/CreateOrder/testFixtures/orderPolicyFixture'
+
 const VIEWPORTS = [
   { width: 1920, height: 1080 },
   { width: 1600, height: 900 },
@@ -129,7 +131,7 @@ async function inspectResponsiveState(
     ) {
       expect(layout.serviceCardCount).toBe(4)
       expect(layout.serviceCardsInViewport).toBe(4)
-      expect(layout.continueInViewport).toBe(true)
+      expect.soft(layout.continueInViewport, 'Continue visible at ' + viewport.width + 'px').toBe(true)
     }
     expect(
       layout.unlabeledFields,
@@ -166,17 +168,20 @@ test('service selection fits desktop viewports and keeps wizard actions working'
   await expect(page.locator('.co-create-hero')).toHaveCount(0)
   await expect(page.locator('.co-tabs')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Quay lại' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Hủy' })).toBeVisible()
-  await page.getByRole('button', { name: 'Hủy' }).click()
-  await expect(page.getByText('Rời trang tạo yêu cầu?')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Tạo lại' })).toBeVisible()
+  await page.getByRole('button', { name: 'Tạo lại' }).click()
+  await expect(page.getByText('Tạo lại yêu cầu?')).toBeVisible()
   await page.getByRole('button', { name: 'Tiếp tục tạo yêu cầu' }).click()
-  await expect(page.getByText('Rời trang tạo yêu cầu?')).toBeHidden()
+  await expect(page.getByText('Tạo lại yêu cầu?')).toBeHidden()
 
   await page.getByRole('button', { name: 'Quay lại' }).click()
   await expect(page.locator('.co-page.is-service-selection')).toBeVisible()
 })
 
 async function openWizard(page: Page) {
+  await page.route('**/api/order-policies/current', (route) =>
+    route.fulfill({ json: { success: true, data: orderPolicyFixture } }),
+  )
   await page.addInitScript(() => {
     localStorage.setItem('fieldwise.accessToken', 'mock-customer-token')
     localStorage.setItem(
@@ -319,13 +324,13 @@ test('CreateOrder six-step flow recovers validation and stays responsive', async
     page.getByText('Chọn quan hệ của bạn với khu vực giám sát.'),
   ).toBeVisible()
   await expect(
-    page.getByRole('radio', { name: 'Chủ sở hữu / Chủ đầu tư' }),
+    page.getByRole('radio', { name: 'Chủ sở hữu', exact: true }),
   ).toHaveAttribute('aria-describedby', 'co-monitoring-relationship-error')
   await inspectResponsiveState(page, 4, 'validation', testInfo)
   await page.getByLabel(/Người liên hệ/).fill('An Nguyễn')
   await page.getByLabel(/Số điện thoại/).fill('0901234567')
   await page.getByLabel(/Điều kiện ra vào/).fill('Cổng chính')
-  await page.getByRole('radio', { name: 'Chủ sở hữu / Chủ đầu tư' }).check()
+  await page.getByRole('radio', { name: 'Chủ sở hữu', exact: true }).check()
   await page.getByLabel(/Tôi xác nhận mình có quyền yêu cầu giám sát/).check()
 
   // Step 5: stale saved date survives reload and is never silently rewritten.
@@ -377,7 +382,7 @@ test('CreateOrder six-step flow recovers validation and stays responsive', async
     'true',
   )
   await expect(
-    page.getByText(/Vui lòng chọn ngày mới để tiếp tục/),
+    page.getByRole('alert').filter({ hasText: /Ngày bay đã chọn quá sớm/ }),
   ).toBeVisible()
   await inspectResponsiveState(page, 5, 'stale-draft-date', testInfo)
   await expect(page.getByLabel(/Ngày sớm nhất/)).toHaveValue(staleDate)
@@ -397,7 +402,7 @@ test('CreateOrder six-step flow recovers validation and stays responsive', async
     page.getByRole('heading', { name: 'Rà soát yêu cầu' }),
   ).toBeVisible()
   await expect(page.getByText('10.6402000, 106.6912000').first()).toBeVisible()
-  await expect(page.getByText('Cao 60 m')).toBeVisible()
+  await expect(page.getByText('Độ cao giám sát: 60 m')).toBeVisible()
   await expect(page.getByRole('button', { name: /Gửi yêu cầu/ })).toBeEnabled()
   await page.getByRole('button', { name: /Gửi yêu cầu/ }).click()
   await expect(page.getByText(/Bạn cần đồng ý điều khoản/)).toBeVisible()
@@ -420,7 +425,7 @@ test('CreateOrder six-step flow recovers validation and stays responsive', async
   await page
     .getByRole('button', { name: /Tiếp tục: Kết quả bàn giao & xác nhận/ })
     .click()
-  await expect(page.getByText('Cao 70 m')).toBeVisible()
+  await expect(page.getByText('Độ cao giám sát: 70 m')).toBeVisible()
 
   // Sequential footer navigation preserves the selected schedule and earlier choices.
   await page.getByRole('button', { name: 'Quay lại' }).click()
@@ -439,7 +444,7 @@ test('CreateOrder six-step flow recovers validation and stays responsive', async
   await page
     .getByRole('button', { name: /Tiếp tục: Kết quả bàn giao & xác nhận/ })
     .click()
-  await expect(page.getByText('Cao 70 m')).toBeVisible()
+  await expect(page.getByText('Độ cao giám sát: 70 m')).toBeVisible()
 
   expect(orderPosts).toEqual([])
   expect(pageErrors).toEqual([])

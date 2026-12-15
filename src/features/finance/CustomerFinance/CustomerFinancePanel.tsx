@@ -202,7 +202,6 @@ export function CustomerFinancePanel({
   }
 
   // The payment type is part of InvoiceSection's onPay contract; only deposits exist today.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async function pay(_type: 'deposit') {
     if (!invoice || !isContractDepositReady(invoice))
       return

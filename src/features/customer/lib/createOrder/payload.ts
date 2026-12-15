@@ -1,3 +1,4 @@
+import { customPreferredTimeParts } from './customPreferredTime'
 import type {
   CreateOrderPayload,
   GeoJsonPolygon,
@@ -5,7 +6,6 @@ import type {
 } from '../../api/customerApi'
 import { toNumber } from './format'
 import type { ReadinessScore, FormState } from './types'
-import { resultFormatsFromMediaTotals } from '../checklist/types'
 import { coverageAreaMetrics } from './coverageGeometry'
 
 export const ORDER_TITLE_MAX_LENGTH = 255
@@ -84,10 +84,6 @@ export function buildOrderPayload(input: {
     : form.quantity
   const latitude = toNumber(form.latitude, DEFAULT_LATITUDE)
   const longitude = toNumber(form.longitude, DEFAULT_LONGITUDE)
-  const lengthM = toNumber(form.estimatedLengthM, 0)
-  const resultFormats = totals
-    ? resultFormatsFromMediaTotals(totals)
-    : form.resultFormats.filter((format) => format !== 'PDF_REPORT')
   const coverageMetrics = coverageAreaMetrics(form.coverageArea)
   const detail = {
     radiusM: form.radiusM,
@@ -110,10 +106,6 @@ export function buildOrderPayload(input: {
       sizeBytes: attachment.sizeBytes,
       dataUrl: attachment.dataUrl,
     })),
-    otherFlightPurpose:
-      form.flightPurpose === 'OTHER'
-        ? form.otherFlightPurpose.trim()
-        : undefined,
     otherMonitoringRelationship:
       form.monitoringRelationship === 'OTHER'
         ? form.otherMonitoringRelationship.trim()
@@ -129,15 +121,15 @@ export function buildOrderPayload(input: {
     detail,
   })
   return {
-    title: form.title.trim(),
     description: form.description.trim() || undefined,
     serviceId: form.serviceId,
-    flightPurpose: form.flightPurpose,
+    flightPurpose: form.flightPurpose === 'OTHER'
+      ? form.otherFlightPurpose.trim()
+      : form.flightPurpose,
     address: form.address.trim(),
     longitude,
     latitude,
     altitudeM: form.altitudeM,
-    estimatedLengthM: lengthM > 0 ? lengthM : undefined,
     siteContactName: form.siteContactName.trim() || undefined,
     siteContactPhone: form.siteContactPhone.trim() || undefined,
     accessNotes: buildAccessNotes(form),
@@ -166,15 +158,11 @@ export function buildOrderPayload(input: {
       form.coverageArea ?? buildCoverageArea(longitude, latitude, form.radiusM),
     preferredDateFrom: form.preferredDateFrom,
     preferredDateTo: form.preferredDateTo,
-    preferredTimeId: form.preferredTimeId,
-    recurrenceType: 'NONE',
-    recurrenceOccurrences: undefined,
-    weatherFallback: 'CONTACT_CUSTOMER',
-    resultDeadline: undefined,
-    resultFormats,
-    deliveryMethods: form.deliveryMethods,
+    startTime: customPreferredTimeParts(form.preferredTimeId).start,
+    endTime: customPreferredTimeParts(form.preferredTimeId).end,
     dataRetentionDays: form.dataRetentionDays,
     termsAccepted: form.termsAccepted,
+    policyConsent: form.policyConsent,
     deliverables: deliverableEntries,
   }
 }

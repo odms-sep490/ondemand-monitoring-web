@@ -1,7 +1,8 @@
+import { timeWindowLabel } from '../../../../customer/lib/createOrder/customPreferredTime'
 import { reworkFlightStartAllowed, reworkMinimumStartInput } from '../../../lib/reworkFlightSchedule'
 import { missionCreatePageMessages } from '../../MissionCreate/MissionCreatePage.messages'
 import { CloseOutlined } from '@ant-design/icons'
-import { Button, Checkbox, Input, Select } from 'antd'
+import { Button, Input, Select } from 'antd'
 import { useState } from 'react'
 import type { MissionCalendarItem, MissionRescheduleReason } from '../../../types/missions'
 import type { PageMessages } from '../scheduleTypes'
@@ -61,11 +62,7 @@ export function ReschedulePanel({
   const [saveError, setSaveError] = useState<string | null>(null)
   const [reason, setReason] = useState<MissionRescheduleReason>('WEATHER_UNSAFE')
   const [note, setNote] = useState('')
-  const [customerConfirmed, setCustomerConfirmed] = useState(false)
 
-  const fallback = mission.orderWeatherFallback ?? 'CONTACT_CUSTOMER'
-  const rescheduleBlocked = fallback === 'CANCEL_ORDER'
-  const needsCustomerConfirmation = fallback === 'CONTACT_CUSTOMER'
   const runtimeStarted = Boolean(
     ['CONNECTED', 'PREFLIGHT_CHECKING', 'READY_TO_FLY', 'IN_FLIGHT', 'IN_PROGRESS', 'RETURNING', 'POSTFLIGHT_CHECKING', 'AWAITING_REVIEW', 'PENDING_REVIEW', 'COMPLETED', 'FAILED', 'CANCELLED']
       .includes(mission.status),
@@ -80,14 +77,6 @@ export function ReschedulePanel({
       setSaveError(t.validationOrder)
       return
     }
-    if (needsCustomerConfirmation && !customerConfirmed) {
-      setSaveError(t.customerConfirmationRequired)
-      return
-    }
-    if (rescheduleBlocked) {
-      setSaveError(t.cancelPolicyMessage)
-      return
-    }
     if (mission.purpose === 'REWORK' && !reworkFlightStartAllowed(newStart, mission.planningFinalizedAt)) {
       setSaveError(permitCopy.permitLeadTimeRequired)
       return
@@ -100,7 +89,8 @@ export function ReschedulePanel({
         scheduledEndAt: new Date(newEnd).toISOString(),
         reason,
         note: note.trim() || undefined,
-        customerConfirmed,
+        scope: 'MISSION_ONLY',
+        customerConfirmed: false,
       })
       // Merge only the fields a reschedule changes; the response lacks
       // radiusM, mediaRequirements and flightPlan, so a full spread would wipe them.
@@ -139,9 +129,8 @@ export function ReschedulePanel({
   if (mission.addressText) rows.push([t.location, mission.addressText])
   rows.push([
     t.customerWindow,
-    `${mission.orderPreferredDateFrom ?? '—'} → ${mission.orderPreferredDateTo ?? '—'}${mission.orderPreferredTimeName ? ` · ${mission.orderPreferredTimeName}` : ''}`,
+    `${mission.orderPreferredDateFrom ?? '—'} → ${mission.orderPreferredDateTo ?? '—'}${mission.orderPreferredTimeStart && mission.orderPreferredTimeEnd ? ` · ${timeWindowLabel(mission.orderPreferredTimeStart, mission.orderPreferredTimeEnd)}` : ''}`,
   ])
-  rows.push([t.customerFallback, t.fallbackLabels[fallback]])
 
   return (
     <aside
@@ -203,16 +192,16 @@ export function ReschedulePanel({
         </CardComponent>
       ) : null}
 
-      {!finished && (rescheduleBlocked || runtimeStarted) ? (
+      {!finished && runtimeStarted ? (
         <div className="mgr-form-error" role="alert">
-          {runtimeStarted ? t.runtimeStartedMessage : t.cancelPolicyMessage}
+          {t.runtimeStartedMessage}
         </div>
       ) : null}
 
       {finished ? null : !reschedule ? (
         <Button
           block
-          disabled={rescheduleBlocked || runtimeStarted}
+          disabled={runtimeStarted}
           onClick={() => setReschedule(true)}
         >
           {t.reschedule}
@@ -257,14 +246,6 @@ export function ReschedulePanel({
                 onChange={(e) => setNote(e.target.value)}
               />
             </label>
-            {needsCustomerConfirmation && (
-              <Checkbox
-                checked={customerConfirmed}
-                onChange={(e) => setCustomerConfirmed(e.target.checked)}
-              >
-                {t.customerConfirmed}
-              </Checkbox>
-            )}
             {saveError && (
               <div className="mgr-form-error" role="alert">
                 {saveError}

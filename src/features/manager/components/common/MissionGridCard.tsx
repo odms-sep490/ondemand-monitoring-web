@@ -7,7 +7,7 @@ import {
 } from '@ant-design/icons'
 import { useEffect, useRef, useState } from 'react'
 import type { OrderChecklistSnapshot, OrderDetail } from '../../types/orders'
-import type { MissionRecommendationsResponse, MissionResponse } from '../../types/missions'
+import type { AiResourceEstimateResponse, MissionResponse } from '../../types/missions'
 import type { ExecutionPlan } from '../../types/planning'
 import { StatusBadge, toUiTone } from '../../../../shared/components/ui'
 import {
@@ -22,6 +22,7 @@ import { missionsApi } from '../../api/missionsApi'
 import { planningError } from '../../lib/planningErrors'
 import { getVisibleMissionStaffAssignments } from '../../lib/missionStaffAssignments'
 import { droneApi, type AvailableDrone } from '../../../staff/api/droneApi'
+import { MissionAiEstimatePanel } from './MissionAiEstimatePanel'
 import { MissionUpdatePanel } from './MissionUpdatePanel'
 import {
   MissionGridDeviceList,
@@ -30,6 +31,7 @@ import {
 import { MissionGridAddDeviceForm } from './MissionGridAddDeviceForm'
 import { MissionGridFlyingDrone } from './MissionGridDroneSprite'
 import { useDroneAssignmentAnimation } from './useDroneAssignmentAnimation'
+import { flyStaffChip } from './flyStaffChip'
 import { useI18n } from '../../../../shared/i18n'
 import { missionGridCardMessages } from './MissionGridCard.messages'
 import './MissionGridCard.css'
@@ -51,6 +53,8 @@ interface MissionGridCardProps {
     onConfirm: (reason: string) => Promise<void>,
   ) => void
   onEditMission?: (mission: MissionResponse) => void
+  onDeleteDraft?: () => void
+  deleteDraftLabel?: string
 }
 
 export function MissionGridCard({
@@ -62,12 +66,19 @@ export function MissionGridCard({
   onPlanChanged,
   onRequestReason,
   onEditMission,
+  onDeleteDraft,
+  deleteDraftLabel,
   planningHref,
   sourceMission,
 }: MissionGridCardProps) {
-  const { t } = useI18n(missionGridCardMessages)
+  const { t, locale } = useI18n(missionGridCardMessages)
   const isPlanning = mission.status === 'PLANNING'
   const isReady = mission.status === 'READY'
+  const canCancelMission =
+    !disabled &&
+    plan.planStatus === 'FINALIZED' &&
+    !mission.actualStartAt &&
+    (isPlanning || mission.status === 'PENDING_CONFIRMATION' || isReady)
   const isCancelled = mission.status === 'CANCELLED'
   const canEditResources = !disabled && isPlanning
   const hasFlightWindow = Boolean(
@@ -80,6 +91,8 @@ export function MissionGridCard({
   missionIdRef.current = mission.id
   const animation = useDroneAssignmentAnimation(cardRef)
   const sourceRefs = useRef(new Map<string, HTMLDivElement>())
+  const staffSectionRef = useRef<HTMLDivElement>(null)
+  const deviceListRef = useRef<HTMLDivElement>(null)
   const assignmentAttemptRef = useRef(0)
   const recommendationAttemptRef = useRef(0)
   const deviceLoadAttemptRef = useRef(0)
@@ -88,7 +101,7 @@ export function MissionGridCard({
 
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
-  const [recommendationData, setRecommendationData] = useState<MissionRecommendationsResponse | null>(null)
+  const [recommendationData, setRecommendationData] = useState<AiResourceEstimateResponse | null>(null)
   const [recommendationError, setRecommendationError] = useState('')
   const [generatingRecommendations, setGeneratingRecommendations] = useState(false)
   const [activeDeviceId, setActiveDeviceId] = useState('')
@@ -171,6 +184,19 @@ export function MissionGridCard({
   const assignableDrones = availableDrones.filter(
     (drone) => !assignedDeviceIds.has(drone.id),
   )
+  const scheduledDate = mission.scheduledStartAt
+    ? new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date(mission.scheduledStartAt))
+    : null
+  // The four roles a mission needs; one person may hold all of them.
+  const assignedRoleSet = new Set<string>(assignedStaff.map((assignment) => assignment.assignedRole))
+  const openStaffRoles = (['PILOT', 'OPERATOR', 'MAINTAINER', 'INSPECTOR'] as const).filter(
+    (role) => !assignedRoleSet.has(role),
+  )
   const maxStaff = 10
   const maxDevices = 10
 
@@ -234,7 +260,11 @@ export function MissionGridCard({
   }
 
   // Submit Add Device
-  function handleConfirmAddDevice(deviceId: string) {
+  function handleConfirmAddDevice(
+    deviceId: string,
+    options: { source?: HTMLElement | null; role?: string } = {},
+  ) {
+    const deviceRole = options.role ?? selectedDeviceRole
     if (!deviceId || busy || assignmentInProgressRef.current) return
     const missionId = mission.id
     const intentId = assignmentAttemptRef.current
@@ -255,8 +285,8 @@ export function MissionGridCard({
       const requestSettled = { current: false }
       try {
         const flight = animation.flyToTarget(
-          sourceRefs.current.get(deviceId) ?? null,
-          animation.targetRef.current,
+          options.source ?? sourceRefs.current.get(deviceId) ?? null,
+          animation.targetRef.current ?? deviceListRef.current,
           () => {
             if (isCurrentRequest() && !requestSettled.current) {
               animation.awaitConfirmation()
@@ -264,7 +294,7 @@ export function MissionGridCard({
           },
         )
         const assignment = missionsApi
-          .assignDevice(missionId, deviceId, selectedDeviceRole)
+          .assignDevice(missionId, deviceId, deviceRole)
           .then(
             (response) => {
               requestSettled.current = true
@@ -398,7 +428,7 @@ export function MissionGridCard({
     setRecommendationError('')
     setRecommendationData(null)
     try {
-      const result = await missionsApi.generateRecommendations(missionId)
+      const result = await missionsApi.estimateResources(missionId)
       if (
         requestId !== recommendationAttemptRef.current ||
         missionId !== missionIdRef.current
@@ -417,6 +447,31 @@ export function MissionGridCard({
       ) {
         setGeneratingRecommendations(false)
       }
+    }
+  }
+
+  /** Assigns one suggested device with the drone flight, in the role picked in the list. */
+  function handleAssignSuggestedDevice(deviceId: string, role: string, source: HTMLElement | null) {
+    handleConfirmAddDevice(deviceId, { source, role })
+  }
+
+  /** Gives one suggested person every open mission role while their name flies to the staff list. */
+  async function handleAssignSuggestedStaff(staffId: string, name: string, source: HTMLElement | null) {
+    if (busy) return
+    const flight = flyStaffChip(source, staffSectionRef.current, name)
+    setBusy(true)
+    setErrorMsg('')
+    try {
+      await Promise.all([missionsApi.assignStaff(mission.id, staffId, [...openStaffRoles]), flight])
+      try {
+        await onPlanChanged()
+      } catch {
+        // The parent query owns refresh errors.
+      }
+    } catch (err: unknown) {
+      setErrorMsg(planningError(err))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -445,7 +500,7 @@ export function MissionGridCard({
               {mission.missionCode || t.mission}
             </a>
           </strong>
-          <span>{mission.scopeLabel || mission.orderTitle || t.orderScope}</span>
+          <span>{mission.scopeLabel || t.orderScope}</span>
           {(sourceMission || mission.inspectionSourceMissionId || mission.resultRevisionCaseId) && (
             <div className="odm-mcard-origin">
               <span>{t.originLabel}</span>
@@ -461,11 +516,13 @@ export function MissionGridCard({
           <StatusBadge tone={mission.purpose === 'REWORK' ? 'warning' : 'info'}>
             {mission.inspectionCorrectionId ? t.internalSupplement : mission.purpose === 'REWORK' ? t.customerRework : t.originalMission}
           </StatusBadge>
-          <StatusBadge
-            tone={toUiTone(missionStatusTone[mission.status] ?? 'gray')}
-          >
-            {missionStatusLabel[mission.status] ?? mission.status}
-          </StatusBadge>
+          {mission.status !== 'PENDING_CONFIRMATION' && (
+            <StatusBadge
+              tone={toUiTone(missionStatusTone[mission.status] ?? 'gray')}
+            >
+              {missionStatusLabel[mission.status] ?? mission.status}
+            </StatusBadge>
+          )}
           <button
             type="button"
             className="odm-btn odm-btn-sm odm-mcard-ai-estimate"
@@ -516,6 +573,16 @@ export function MissionGridCard({
                 onUpdated={onPlanChanged}
               />
             ))}
+          {isPlanning && !disabled && onDeleteDraft && (
+            <button
+              type="button"
+              className="odm-btn odm-btn-sm odm-btn-danger-soft"
+              disabled={busy}
+              onClick={onDeleteDraft}
+            >
+              {deleteDraftLabel}
+            </button>
+          )}
         </div>
       </div>
 
@@ -531,62 +598,27 @@ export function MissionGridCard({
         </p>
       )}
       {recommendationData && (
-        <section className="odm-mcard-ai-estimate-result odm-mcard-recommendations">
-          <div className="odm-mcard-recommendations-heading">
-            <span>{t.recommendationTitle}</span>
-            <small>{recommendationData.aiEstimation.model}</small>
-          </div>
-          <div className="odm-mcard-recommendation-results">
-            <p>{t.recommendationSearchWindow(recommendationData.searchWindow.from, recommendationData.searchWindow.to)}</p>
-            <p>{t.recommendationWindow(
-              recommendationData.fixedTimeWindow.start,
-              recommendationData.fixedTimeWindow.end,
-              recommendationData.fixedTimeWindow.timezone,
-            )}</p>
-            <div className="odm-mcard-recommendation-ai">
-              <strong>{t.recommendationEstimate(
-                recommendationData.aiEstimation.minimumSuggestedDevices,
-                recommendationData.aiEstimation.recommendedDevices,
-              )}</strong>
-              <details className="odm-recommendation-details"><summary>{t.recommendationReason}</summary>
-              {recommendationData.aiEstimation.reason && <p>{recommendationData.aiEstimation.reason}</p>}
-              {recommendationData.aiEstimation.assumptions.length > 0 && (
-                <ul>{recommendationData.aiEstimation.assumptions.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
-              )}
-              {recommendationData.aiEstimation.warnings.length > 0 && (
-                <div><b>{t.recommendationWarnings}</b><ul>{recommendationData.aiEstimation.warnings.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul></div>
-              )}
-              </details>
-            </div>
-            {recommendationData.recommendations.length === 0 ? (
-              <p>{t.recommendationEmpty}</p>
-            ) : recommendationData.recommendations.map((option) => (
-              <article className="odm-mcard-recommendation-option" key={option.id}>
-                <div className="odm-mcard-recommendation-option-head">
-                  <strong>{new Date(`${option.date}T12:00:00`).toLocaleDateString()}</strong>
-                  <span className={`is-${option.riskLevel.toLowerCase()}`}>{t.risk[option.riskLevel]}</span>
-                </div>
-                <p>{t.recommendationAvailability(option.availableDeviceCount, option.availableStaffCount)}</p>
-                <p>{t.recommendationDeviceCandidates(option.capabilityCompatibleDeviceCount, option.recommendedDeviceCount, option.deviceShortageCount)}</p>
-                <p>{t.recommendationStaffShortage(option.staffShortageCount)}</p>
-                <p>{t.recommendationRatios}: {Math.round(option.effectiveAvailabilityRatio * 100)}%</p>
-                {option.requiredCapabilities.length > 0 && <p>{t.recommendationCovered}: {option.requiredCapabilities.join(', ')}</p>}
-                <details className="odm-recommendation-details"><summary>{t.recommendationDevices(option.deviceCandidates.length)}</summary>
-                <ul className="odm-mcard-recommendation-pairs">
-                  {option.deviceCandidates.map((device) => (
-                    <li key={device.id}>
-                      <span>{device.name || device.code || device.id}</span>
-                      {device.code && <small>{device.code}</small>}
-                      {device.capabilityCodes.length > 0 && <small>{device.capabilityCodes.join(', ')}</small>}
-                    </li>
-                  ))}
-                </ul>
-                </details>
-                {option.warnings.length > 0 && <ul className="odm-mcard-recommendation-warnings">{option.warnings.map((warning, index) => <li key={`${index}-${warning}`}>{warning}</li>)}</ul>}
-              </article>
-            ))}
-          </div>
-        </section>
+        <MissionAiEstimatePanel
+          data={recommendationData}
+          locale={locale}
+          t={t}
+          assign={
+            canEditResources
+              ? {
+                  scheduledDate,
+                  assignedDeviceIds,
+                  assignedStaffIds: new Set(assignedStaff.map((assignment) => assignment.staffId)),
+                  openRoleCount: openStaffRoles.length,
+                  busy,
+                  hasMainDevice: currentDevices.some((device) => device.deviceRole === 'MAIN'),
+                  onAssignDevice: handleAssignSuggestedDevice,
+                  onAssignStaff: (staffId, name, source) =>
+                    void handleAssignSuggestedStaff(staffId, name, source),
+                }
+              : undefined
+          }
+          onClose={() => setRecommendationData(null)}
+        />
       )}
 
       {/* Schedule Section */}
@@ -647,7 +679,7 @@ export function MissionGridCard({
       </div>
 
       {/* Staff Section */}
-      <div className="odm-mcard-section odm-mcard-section--staff">
+      <div ref={staffSectionRef} className="odm-mcard-section odm-mcard-section--staff">
         <div className="odm-mcard-sec-head odm-mcard-staff-head">
           <span>{t.staffHead(assignedStaffCount, maxStaff)}</span>
           <div className="odm-mcard-staff-actions">
@@ -723,6 +755,7 @@ export function MissionGridCard({
           </p>
         ) : (
           <>
+            <div ref={deviceListRef}>
             <MissionGridDeviceList
               t={t}
               devices={currentDevices}
@@ -731,6 +764,7 @@ export function MissionGridCard({
               onRemove={handleRemoveDevice}
               enteringDeviceId={revealedDeviceId}
             />
+            </div>
 
             {canEditResources &&
               hasFlightWindow &&
@@ -772,7 +806,7 @@ export function MissionGridCard({
                   setShowAddDevice(false)
                   setErrorMsg('')
                 }}
-                onAssign={handleConfirmAddDevice}
+                onAssign={(deviceId) => handleConfirmAddDevice(deviceId)}
                 onSourceRef={(deviceId, element) => {
                   if (element) sourceRefs.current.set(deviceId, element)
                   else sourceRefs.current.delete(deviceId)
@@ -825,8 +859,8 @@ export function MissionGridCard({
 
       <MissionGridFlyingDrone overlayRef={animation.overlayRef} />
 
-      {/* Footer / Cancel Button for READY Missions */}
-      {isReady && !disabled && (
+      {/* Footer / Cancel Button for finalized unstarted Missions */}
+      {canCancelMission && (
         <div className="odm-mcard-footer">
           <button
             type="button"

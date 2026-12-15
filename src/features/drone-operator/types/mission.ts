@@ -17,6 +17,7 @@ export type OperatorMissionDeviceAssignment = {
   deviceRole?: 'MAIN' | 'SUPPORT' | string | null
   status?: MissionDeviceAssignmentStatus | null
   checkupStatus?: MissionDeviceCheckStatus | string | null
+  replacementRequestedAt?: string | null
 }
 
 export type OperatorMission = {
@@ -131,7 +132,6 @@ export type OperatorProfile = {
   email: string
   rank: string
   station: string
-  certExpiry: string
 }
 
 export type OperatorMissionTab = 'pending' | 'upcoming' | 'history'

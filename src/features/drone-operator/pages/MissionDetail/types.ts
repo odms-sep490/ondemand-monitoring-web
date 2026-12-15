@@ -16,6 +16,8 @@ export type RuntimePreflightStatus = {
   checkId: string
   status: RuntimeOverallStatus
   progress: number
+  checkedAt?: string
+  takeoffBatteryPercent?: number
   checks: RuntimeCheck[]
 }
 

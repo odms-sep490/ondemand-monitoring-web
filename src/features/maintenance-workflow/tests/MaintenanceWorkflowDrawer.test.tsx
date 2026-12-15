@@ -117,7 +117,7 @@ describe('MaintenanceWorkflowDrawer', () => {
     )
 
     expect(await screen.findByText(/MNT-EVO-001/)).toBeInTheDocument()
-    expect(screen.getByText('Chờ Technical nhận')).toBeInTheDocument()
+    expect(screen.getByText('Chờ kỹ thuật viên nhận')).toBeInTheDocument()
     const confirmBtn = screen.getByRole('button', { name: 'Xác nhận nhận đủ' })
     fireEvent.click(confirmBtn)
 

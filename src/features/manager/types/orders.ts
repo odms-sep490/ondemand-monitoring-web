@@ -1,3 +1,4 @@
+import type { OrderPolicyReceipt } from '../../customer/api/orderPolicyApi'
 // Types for MNG-02 (order approval queue) and MNG-03 (order review).
 // Field names follow [BE] `OrderCreateResponse` DTO (camelCase) where they
 // overlap; fields only described in [BRIEF]/[TK] are added alongside and
@@ -73,6 +74,7 @@ export type OrderAttachment = {
  * when its field is `null`.
  */
 export type OrderDetail = {
+  informationSubmittedAt?: string | null
   executionPlanRevision?: number
   checklistItems?: OrderChecklistSnapshot[]
   checklistSnapshotAt?: string | null
@@ -104,11 +106,9 @@ export type OrderDetail = {
   purpose: string | null
   attachments: OrderAttachment[] | null
   areaFiles?: OrderAttachment[] | null
-  title?: string | null
   description?: string | null
   flightPurpose?: string | null
   altitudeM?: number | null
-  estimatedLengthM?: number | null
   siteContactName?: string | null
   siteContactPhone?: string | null
   accessNotes?: string | null
@@ -121,13 +121,8 @@ export type OrderDetail = {
   permitDocuments?: OrderPermitDocument[] | null
   permitRequired?: boolean | null
   permitZoneName?: string | null
-  recurrenceType?: string | null
-  recurrenceOccurrences?: number | null
-  weatherFallback?: string | null
-  resultDeadline?: string | null
-  resultFormats?: string[] | null
-  deliveryMethods?: string[] | null
   dataRetentionDays?: number | null
+  policyAcceptance?: OrderPolicyReceipt | null
   termsAcceptedAt?: string | null
   deliverables?: OrderDeliverableResponse[] | null
   legalReviewStatus?: LegalReviewStatus | null
@@ -215,6 +210,8 @@ export type OrderDeliverableResponse = {
 
 /** BE actual response for `GET /api/orders/pending` and related order-detail endpoints. */
 export type OrderCreateResponse = {
+  informationSubmittedAt?: string | null
+  cancellationNote?: string | null
   executionPlanRevision?: number
   executionPlanStatus?: 'DRAFT' | 'FINALIZED'
   checklistItems?: OrderChecklistSnapshot[]
@@ -229,14 +226,12 @@ export type OrderCreateResponse = {
   customerCompanyName?: string | null
   customerCitizenIdentificationNumber?: string | null
   customerCompanyTaxCode?: string | null
-  title: string
   serviceId: string
   serviceName: string
   serviceDescription?: string | null
   description: string
   flightPurpose?: string | null
   altitudeM?: number | null
-  estimatedLengthM?: number | null
   siteContactName?: string | null
   siteContactPhone?: string | null
   accessNotes?: string | null
@@ -256,15 +251,10 @@ export type OrderCreateResponse = {
   coverageArea: Record<string, unknown> | null
   preferredDateFrom: string
   preferredDateTo: string
-  preferredTimeId: string
-  preferredTimeName: string
-  recurrenceType?: string | null
-  recurrenceOccurrences?: number | null
-  weatherFallback?: string | null
-  resultDeadline?: string | null
-  resultFormats?: string[] | null
-  deliveryMethods?: string[] | null
+  preferredTimeStart?: string | null
+  preferredTimeEnd?: string | null
   dataRetentionDays?: number | null
+  policyAcceptance?: OrderPolicyReceipt | null
   termsAcceptedAt?: string | null
   orderStatus: OrderStatus
   rejectReason: string | null

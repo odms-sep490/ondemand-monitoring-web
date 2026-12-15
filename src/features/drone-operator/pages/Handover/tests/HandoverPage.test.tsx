@@ -57,7 +57,7 @@ describe('HandoverScreen', () => {
         deviceId: 'drone-1',
         droneCode: 'DRN-1',
         deviceAssignments: [
-          { deviceId: 'drone-1', deviceRole: 'MAIN', status: 'READY_TO_FLY' },
+          { deviceId: 'drone-1', deviceRole: 'MAIN', status: 'READY_TO_FLY', checkupStatus: 'PASSED' },
         ],
       },
       missionId: 'mission-1',
@@ -108,7 +108,7 @@ describe('HandoverScreen', () => {
         deviceId: 'drone-1',
         droneCode: 'DRN-1',
         deviceAssignments: [
-          { deviceId: 'drone-1', deviceRole: 'MAIN', status: 'READY_TO_FLY' },
+          { deviceId: 'drone-1', deviceRole: 'MAIN', status: 'READY_TO_FLY', checkupStatus: 'PASSED' },
         ],
       },
       missionId: 'mission-1',

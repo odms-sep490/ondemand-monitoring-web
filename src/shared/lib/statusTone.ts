@@ -31,7 +31,7 @@ export const orderStatusTone: Record<OrderStatus, StatusTone> = {
   REJECTED: 'red',
   IN_PROGRESS: 'blue',
   COMPLETED: 'green',
-  CANCELLED: 'gray',
+  CANCELLED: 'red',
 }
 
 export const missionStatusTone: Record<MissionStatus, StatusTone> = {
@@ -56,7 +56,7 @@ export const missionStatusTone: Record<MissionStatus, StatusTone> = {
   PENDING_REVIEW: 'blue',
   COMPLETED: 'green',
   FAILED: 'red',
-  CANCELLED: 'gray',
+  CANCELLED: 'red',
 }
 
 export const droneStatusTone: Record<DroneStatus, StatusTone> = {
@@ -121,7 +121,7 @@ export const missionStatusLabel: Record<MissionStatus, string> = {
   PLANNING: 'Đang lập kế hoạch',
   CREATED: 'Đã tạo mission',
   WAITING_DEPOSIT: 'Chờ thanh toán tiền cọc',
-  PENDING_CONFIRMATION: 'Chờ staff & kiểm tra drone',
+  PENDING_CONFIRMATION: 'Chờ xác nhận',
   RESOURCE_ASSIGNING: 'Đang phân công nguồn lực',
   WAITING_OPERATOR_ACCEPTANCE: 'Chờ staff chấp nhận',
   READY: 'Sẵn sàng chờ nghiệm thu',
@@ -217,7 +217,7 @@ export const missionStatusLabelEn: Record<MissionStatus, string> = {
   PLANNING: 'Planning',
   CREATED: 'Created',
   WAITING_DEPOSIT: 'Waiting for deposit',
-  PENDING_CONFIRMATION: 'Awaiting staff and drone checks',
+  PENDING_CONFIRMATION: 'Awaiting confirmation',
   RESOURCE_ASSIGNING: 'Assigning resources',
   WAITING_OPERATOR_ACCEPTANCE: 'Waiting for staff acceptance',
   READY: 'Ready for inspector start',

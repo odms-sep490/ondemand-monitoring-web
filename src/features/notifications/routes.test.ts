@@ -79,6 +79,15 @@ describe('notification routes', () => {
     },
   )
 
+  it('does not force ?step=1 when routing ORDER_INFORMATION_SUBMITTED to manager review', () => {
+    const href = notificationHref(
+      { ...orderNotification, type: 'ORDER_INFORMATION_SUBMITTED' },
+      'MANAGER',
+    )
+    expect(href).toBe('#portal/manager/orders/order-1')
+    expect(href).not.toContain('step=1')
+  })
+
   it('maps mission notifications to an implemented route for each role', () => {
     expect(
       parseCustomerRoute(notificationHref(missionNotification, 'CUSTOMER')!),

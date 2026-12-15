@@ -119,9 +119,6 @@ export const checklistMessages = defineMessages({
       'Giá do hệ thống tính từ cấu hình hiện hành; quản lý vẫn xem xét và gửi báo giá cuối cùng.',
     quoteLoading: 'Đang tính giá…',
     quoteTotal: 'Tổng dự kiến',
-    rowPriceVisits: (n: number) => `Giá cho ${n} lần thực hiện`,
-    quoteOccurrences: (n: number) =>
-      `Giá đã nhân cho ${n} lần thực hiện theo lịch định kỳ.`,
     quoteAddOns: 'Dịch vụ bổ sung',
     quoteAwaiting: 'Chờ quản lý báo giá',
     quoteNote:
@@ -298,9 +295,6 @@ export const checklistMessages = defineMessages({
       'The price is calculated by the system from the current configuration; a manager still reviews it and sends the final quote.',
     quoteLoading: 'Calculating price…',
     quoteTotal: 'Estimated total',
-    rowPriceVisits: (n: number) => `Price for ${n} visits`,
-    quoteOccurrences: (n: number) =>
-      `Prices already cover ${n} scheduled visits.`,
     quoteAddOns: 'Add-ons',
     quoteAwaiting: 'Awaiting manager quote',
     quoteNote:

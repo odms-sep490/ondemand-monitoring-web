@@ -45,9 +45,6 @@ export function ReadinessCriterionRow({
       <div>
         <strong>
           {criterionTitleOverrides[c.code] ?? c.title}
-          {c.required ? (
-            <span className="odm-or-readiness-tag">{t.required}</span>
-          ) : null}
         </strong>
         <span>{criterionDescriptionOverrides[c.code] ?? c.description}</span>
         {c.decidedByName && !draft ? (

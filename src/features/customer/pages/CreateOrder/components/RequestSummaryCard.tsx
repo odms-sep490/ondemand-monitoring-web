@@ -10,7 +10,6 @@ import type {
 import { localizeServiceName } from '../../../lib/i18n/serviceNames'
 import { localizeDeliverableName } from '../../../lib/i18n/catalogNames'
 import { localizeTimeslot } from '../../../lib/i18n/timeslots'
-import { resultFormatsFromMediaTotals } from '../../../lib/checklist/types'
 import {
   coverageAreaMetrics,
   formatAreaM2,
@@ -59,7 +58,7 @@ type ReviewRow = {
   icon: IconName
   primary: string
   secondary?: string
-  detail?: string
+  detail?: string[]
 }
 
 /** `2026-10-07` → `07/10/2026` for Vietnamese; other values pass through. */
@@ -87,9 +86,6 @@ export function RequestSummaryCard(p: Props) {
   const { t: info } = useI18n(requestInfoPanelMessages)
   const { t: authorization } = useI18n(monitoringAuthorizationMessages)
   const { form } = p
-  const resultFormats = p.mediaTotals
-    ? resultFormatsFromMediaTotals(p.mediaTotals)
-    : form.resultFormats
   const dateFrom = formatDate(form.preferredDateFrom, lang)
   const dateTo = formatDate(form.preferredDateTo, lang)
   const dates = !dateFrom
@@ -128,11 +124,13 @@ export function RequestSummaryCard(p: Props) {
   const areaMetrics = coverageAreaMetrics(form.coverageArea)
   const areaSummary = areaMetrics
     ? [
-        ...(form.coverageAreaShape === 'CIRCLE'
-          ? [`${t.radius} ${form.radiusM} m`]
-          : []),
         formatAreaM2(areaMetrics.areaM2),
         `${t.perimeter} ${formatLengthM(areaMetrics.perimeterM)}`,
+        `${t.radius} ${formatLengthM(
+          form.coverageAreaShape === 'CIRCLE'
+            ? form.radiusM
+            : Math.sqrt(areaMetrics.areaM2 / Math.PI),
+        )}`,
       ].join(' · ')
     : `${t.radius} ${form.radiusM} m · ${calcArea(form.radiusM)} ha`
 
@@ -191,9 +189,6 @@ export function RequestSummaryCard(p: Props) {
       label: t.siteDetails,
       lines: [
         t.altitude(form.altitudeM),
-        Number(form.estimatedLengthM) > 0
-          ? t.length(Number(form.estimatedLengthM))
-          : '',
         form.areaFiles.length ? t.areaFiles(form.areaFiles.length) : '',
       ].filter(Boolean),
       step: 4,
@@ -250,13 +245,17 @@ export function RequestSummaryCard(p: Props) {
         ]
       : []),
     {
-      key: 'schedule',
+      key: 'schedule-dates',
       icon: 'clock',
-      label: t.schedule,
-      lines: [
-        [dates, timeWindow].filter(Boolean).join(' · ') || t.noValue,
-      ].filter(Boolean),
-      lead: 1,
+      label: t.flightDates,
+      lines: [dates || t.noValue],
+      step: 5,
+    },
+    {
+      key: 'schedule-time',
+      icon: 'clock',
+      label: t.timeWindow,
+      lines: [timeWindow || t.noValue],
       step: 5,
     },
     ...(p.variant !== 'review' && (p.mediaTotals || p.deliverable)
@@ -278,15 +277,7 @@ export function RequestSummaryCard(p: Props) {
             key: 'delivery',
             icon: 'mail' as const,
             label: t.delivery,
-            lines: [
-              resultFormats
-                .map((format) => delivery.formats[format])
-                .join(', '),
-              form.deliveryMethods
-                .map((method) => delivery.methods[method])
-                .join(', '),
-              delivery.days(form.dataRetentionDays),
-            ].filter(Boolean),
+            lines: [delivery.days(form.dataRetentionDays)],
             step: 6 as Step,
           },
         ]
@@ -323,7 +314,7 @@ export function RequestSummaryCard(p: Props) {
         : t.noValue,
       secondary: flightPurpose,
       detail: form.attachments.length
-        ? t.attachmentCount(form.attachments.length)
+        ? [t.attachmentCount(form.attachments.length)]
         : undefined,
     },
     {
@@ -358,14 +349,11 @@ export function RequestSummaryCard(p: Props) {
       icon: 'radio',
       primary: [
         t.altitude(form.altitudeM),
-        Number(form.estimatedLengthM) > 0
-          ? t.length(Number(form.estimatedLengthM))
-          : '',
       ]
         .filter(Boolean)
         .join(' · '),
       secondary: [
-        relationship,
+        relationship ? t.relationshipValue(relationship) : '',
         form.permitStatus === 'HAVE_PERMIT'
           ? t.permitHave(form.permitNumber.trim())
           : form.permitStatus === 'NEED_SUPPORT'
@@ -375,20 +363,24 @@ export function RequestSummaryCard(p: Props) {
         .filter(Boolean)
         .join(' · '),
       detail: [
-        [form.siteContactName.trim(), form.siteContactPhone.trim()]
-          .filter(Boolean)
-          .join(' · '),
-        form.accessNotes.trim(),
+        form.siteContactName.trim()
+          ? t.contactNameValue(form.siteContactName.trim())
+          : '',
+        form.siteContactPhone.trim()
+          ? t.contactPhoneValue(form.siteContactPhone.trim())
+          : '',
+        form.accessNotes.trim()
+          ? t.accessNotesValue(form.accessNotes.trim())
+          : '',
         form.areaFiles.length ? t.areaFiles(form.areaFiles.length) : '',
-      ]
-        .filter(Boolean)
-        .join(' · '),
+      ].filter(Boolean),
     },
     {
       step: 5,
       label: t.groupSchedule,
       icon: 'clock',
-      primary: [dates, timeWindow].filter(Boolean).join(' · ') || t.noValue,
+      primary: dates || t.noValue,
+      secondary: timeWindow || t.noValue,
     },
   ]
 
@@ -409,22 +401,29 @@ export function RequestSummaryCard(p: Props) {
             <section
               key={row.step}
               className="co-review-row"
-              aria-label={`${row.label}: ${[row.primary, row.secondary, row.detail].filter(Boolean).join('. ')}`}
+              aria-label={row.step === 5
+                ? `${row.label}: ${t.flightDates}: ${row.primary}. ${t.timeWindow}: ${row.secondary}`
+                : `${row.label}: ${[row.primary, row.secondary, row.detail].filter(Boolean).join('. ')}`}
             >
               <span className="co-review-row-icon" aria-hidden="true">
                 <Icon name={row.icon} width={18} height={18} />
               </span>
               <strong className="co-review-row-label">{row.label}</strong>
               <span className="co-review-row-divider" aria-hidden="true" />
-              <div className="co-review-row-value">
-                <strong>{row.primary || t.noValue}</strong>
-                {row.secondary && <span>{row.secondary}</span>}
-                {row.detail && (
-                  <span className="is-detail" title={row.detail}>
-                    {row.detail}
-                  </span>
-                )}
-              </div>
+              {row.step === 5 ? (
+                <div className="co-review-row-value co-review-schedule-value">
+                  <span>{t.flightDates}</span><strong>{row.primary}</strong>
+                  <span>{t.timeWindow}</span><strong>{row.secondary}</strong>
+                </div>
+              ) : (
+                <div className="co-review-row-value">
+                  <strong>{row.primary || t.noValue}</strong>
+                  {row.secondary && <span>{row.secondary}</span>}
+                  {row.detail?.map((detail) => (
+                    <span className="is-detail" key={detail}>{detail}</span>
+                  ))}
+                </div>
+              )}
               {p.onEdit && (
                 <button
                   type="button"

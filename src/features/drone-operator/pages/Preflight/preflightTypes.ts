@@ -38,6 +38,7 @@ export type PersistedPreflightCheck = {
   items: Array<{
     checkType: string
     checkName: string
+    source?: string
     status: PersistedPreflightItemStatus
     checkLevel: 'CRITICAL' | 'WARNING' | 'INFO'
     message?: string | null
@@ -49,6 +50,7 @@ export type PersistedPreflightUpdate = {
   status: PersistedPreflightItemStatus
   message: string
   measuredValue?: string
+  onlyIfPending?: boolean
 }
 
 export type StoredPreflightStatus = {

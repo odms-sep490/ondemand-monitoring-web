@@ -12,7 +12,7 @@ export const customerChatbotMessages = defineMessages({
       createRequest:
         'Bạn chọn dịch vụ, vị trí, phạm vi giám sát rồi gửi yêu cầu để quản lý duyệt.',
       flightZone:
-        'Khi bạn kéo vị trí hoặc đổi bán kính, hệ thống sẽ kiểm tra vùng cấm bay và báo hợp lệ ngay trên bản đồ.',
+        'Vị trí và vùng giám sát phải nằm trong vùng phục vụ. Quản lý kiểm tra khu vực bay khi duyệt đơn.',
       cost: 'Chi phí phụ thuộc diện tích, thời lượng, loại payload và độ phức tạp mission. Báo giá sẽ hiện trước khi bạn gửi duyệt.',
       weather:
         'Nếu thời tiết xấu, hệ thống sẽ cảnh báo và có thể gợi ý đổi lịch bay để đảm bảo an toàn.',
@@ -43,7 +43,7 @@ export const customerChatbotMessages = defineMessages({
       createRequest:
         'Choose a service, location and monitoring scope, then submit the request for manager approval.',
       flightZone:
-        'When you drag the location or change the radius, the system checks for no-fly zones and shows validity right on the map.',
+        'The location and monitoring area must be inside the service area. A manager checks the flight area while reviewing the order.',
       cost: 'Cost depends on the area, duration, payload type, and mission complexity. A quote is shown before you submit for approval.',
       weather:
         'If the weather is bad, the system will warn you and may suggest rescheduling the flight to keep it safe.',

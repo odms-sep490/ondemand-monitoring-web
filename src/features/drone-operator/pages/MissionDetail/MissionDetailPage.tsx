@@ -158,6 +158,11 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
         submitting={submitting}
         weatherStatus={weatherStatus}
         weatherLoading={weatherLoading}
+        showWeatherDuringRefresh={
+          monitoring.loading &&
+          monitoring.data?.checklist.missionId === mission.id &&
+          monitoring.data.permissions.canStartMission === true
+        }
         actionError={
           actionError
             ? typeof actionError === 'string'

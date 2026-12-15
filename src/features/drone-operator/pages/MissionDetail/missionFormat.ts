@@ -1,4 +1,11 @@
 import {
+  coverageAreaSquareMeters,
+  coverageAreaStats,
+  formatAreaM2,
+  formatLengthM,
+} from '../../../../shared/lib/coverageArea'
+import type { OperatorMission } from '../../types/mission'
+import {
   STATUS_LABEL,
   PREFLIGHT_NAME_LABELS,
   PREFLIGHT_NAME_FALLBACKS,
@@ -9,6 +16,18 @@ import type {
   RuntimeStatus,
   RuntimeCheck,
 } from './types'
+
+export function missionCoverageRadius(mission: OperatorMission) {
+  const hasDrawnArea = coverageAreaSquareMeters(mission.coverageArea) !== null
+  const stats = coverageAreaStats(mission.coverageArea, mission.radiusMeters)
+  if (!stats) return null
+  return {
+    meters: Math.round(stats.radiusM),
+    label: hasDrawnArea ? 'Bán kính tương đương' : 'Bán kính',
+    area: formatAreaM2(stats.areaM2),
+    perimeter: formatLengthM(stats.perimeterM),
+  }
+}
 
 export function missionStatusLabel(status?: string | null) {
   if (!status) return 'Chưa xác định'

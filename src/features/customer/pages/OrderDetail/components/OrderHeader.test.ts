@@ -6,7 +6,6 @@ import { getDisplayTitle } from './OrderHeader'
 describe('getDisplayTitle', () => {
   it('builds a concise title from service and location without duplicating the order code', () => {
     const order = {
-      title: 'f',
       serviceName: 'Giám sát công trình',
       address: 'Khu công nghiệp',
       code: 'ORD-123',
@@ -17,12 +16,9 @@ describe('getDisplayTitle', () => {
     )
   })
 
-  it('keeps meaningful short titles and falls back to localized copy when context is absent', () => {
+  it('falls back to localized copy when context is absent', () => {
     expect(
-      getDisplayTitle({ title: 'AI' } as OrderDetailView, 'Order details'),
-    ).toBe('AI')
-    expect(
-      getDisplayTitle({ title: '!' } as OrderDetailView, 'Order details'),
+      getDisplayTitle({ code: 'ORD-1' } as OrderDetailView, 'Order details'),
     ).toBe('Order details')
   })
 })

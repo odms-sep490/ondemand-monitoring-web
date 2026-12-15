@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { PreflightItemDef } from './PreflightItem'
 import { useI18n } from '../../../../../shared/i18n'
 import { preflightPageMessages } from '../PreflightPage.messages'
@@ -16,6 +17,8 @@ export function SummaryBanner({
   hasTriggered,
   triggering,
   onTrigger,
+  onConfirmAll,
+  hasManualItemsToConfirm,
   readyActionLabel,
   onReady,
   missionId,
@@ -24,7 +27,8 @@ export function SummaryBanner({
   replacementRequested,
   replacementRequestError,
   onRequestDroneReplacement,
-  onSendToMaintenance,
+  maintenanceAction,
+  ticketSent = false,
 }: {
   nOk: number
   nTotal: number
@@ -36,6 +40,8 @@ export function SummaryBanner({
   hasTriggered: boolean
   triggering: boolean
   onTrigger: () => void
+  onConfirmAll?: () => void
+  hasManualItemsToConfirm?: boolean
   readyActionLabel?: string
   onReady?: () => void
   missionId: string
@@ -45,8 +51,9 @@ export function SummaryBanner({
   replacementRequested: boolean
   replacementRequestError: string | null
   onRequestDroneReplacement: () => void
+  maintenanceAction?: ReactNode
+  ticketSent?: boolean
   /** Shown after a replacement was already requested; undefined once the ticket exists. */
-  onSendToMaintenance?: () => void
 }) {
   const { t, lang } = useI18n(preflightPageMessages)
   const bg = isFailed
@@ -82,7 +89,7 @@ export function SummaryBanner({
     >
       <div
         className={isReady ? 'preflight-summary-banner__result' : undefined}
-        style={{ minWidth: 150 }}
+        style={{ minWidth: isFailed ? 66 : 150 }}
       >
         {isReady && (
           <span className="preflight-summary-banner__check" aria-hidden="true">
@@ -102,7 +109,7 @@ export function SummaryBanner({
       </div>
       <div
         className={isReady ? 'preflight-summary-banner__message' : undefined}
-        style={{ flex: 1 }}
+        style={{ flex: 1, minWidth: isFailed ? 220 : undefined }}
       >
         {isReady ? (
           <div>
@@ -113,7 +120,17 @@ export function SummaryBanner({
           </div>
         ) : isFailed ? (
           <div style={{ fontSize: 18, fontWeight: 700 }}>
-            {t.failBlocked(failedItems.map((item) => item.label).join(', '))}
+            <div>{lang === 'vi' ? 'Không đạt · Chặn bay' : 'Failed · Flight blocked'}</div>
+            {failedItems.length > 0 && (
+              <div style={{ fontSize: 13, fontWeight: 500, marginTop: 4, overflowWrap: 'anywhere' }}>
+                {failedItems.map((item) => item.label).join(' · ')}
+              </div>
+            )}
+            {ticketSent && (
+              <div role="status" style={{ fontSize: 13, fontWeight: 600, marginTop: 4 }}>
+                {lang === 'vi' ? 'Đã gửi phiếu bảo trì. Kết quả đã khóa.' : 'Maintenance ticket submitted. Results are locked.'}
+              </div>
+            )}
             {replacementRequestError ? (
               <div
                 role="alert"
@@ -133,7 +150,9 @@ export function SummaryBanner({
         ) : (
           <div style={{ fontSize: 13.5 }}>
             {error ??
-              (hasTriggered ? t.runningPrecheck(progress) : t.pressTriggerHint)}
+              (onConfirmAll && (!hasTriggered || hasManualItemsToConfirm)
+                ? t.confirmAllManualHint
+                : hasTriggered ? t.runningPrecheck(progress) : t.pressTriggerHint)}
           </div>
         )}
       </div>
@@ -201,13 +220,12 @@ export function SummaryBanner({
             justifyContent: 'flex-end',
           }}
         >
-          {!replacementRequested && (
+          {!replacementRequested && !ticketSent && (
             <button
               type="button"
               className="odm-btn odm-btn-rd"
               onClick={onTrigger}
               disabled={triggering}
-              style={{ minWidth: 180 }}
             >
               {triggering ? t.triggeringAgain : t.triggerAgain}
             </button>
@@ -217,7 +235,6 @@ export function SummaryBanner({
             className="odm-btn odm-btn-p"
             onClick={onRequestDroneReplacement}
             disabled={replacementRequesting || replacementRequested}
-            style={{ minWidth: 210 }}
           >
             {replacementRequesting
               ? t.requestingDroneReplacement
@@ -225,27 +242,17 @@ export function SummaryBanner({
                 ? t.droneReplacementRequestSentShort
                 : t.requestDroneReplacement}
           </button>
-          {replacementRequested && (
-            <button
-              type="button"
-              className="odm-btn odm-btn-rd"
-              onClick={onSendToMaintenance}
-              disabled={!onSendToMaintenance || replacementRequesting}
-              style={{ minWidth: 180 }}
-            >
-              {onSendToMaintenance ? t.sendToMaintenance : t.sentToMaintenance}
-            </button>
-          )}
+          {maintenanceAction}
         </div>
-      ) : !hasTriggered || error ? (
+      ) : (!hasTriggered || error || (onConfirmAll && hasManualItemsToConfirm)) ? (
         <button
           type="button"
           className="odm-btn odm-btn-p"
-          onClick={onTrigger}
+          onClick={onConfirmAll ?? onTrigger}
           disabled={triggering}
           style={{ minWidth: 220 }}
         >
-          {triggering ? t.triggeringAgain : t.triggerPrecheck}
+          {triggering ? t.triggeringAgain : onConfirmAll ? t.confirmAllManual : t.triggerPrecheck}
         </button>
       ) : null}
     </div>

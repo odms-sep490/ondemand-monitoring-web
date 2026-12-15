@@ -1,4 +1,5 @@
 import { Button } from 'antd'
+import { AI_REPORTS_ENABLED } from '../../../../inspection-report/aiReportsFeature'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 
 import { MissionStatusTag } from '../../../components/common/MissionStatusTag'
@@ -76,7 +77,9 @@ export function MissionDetailHeader({
           >
             {t.viewOrderPlan}
           </Button>
-          <Button onClick={onOpenReports} href={onOpenReports ? undefined : `${managerHref({ screen: 'missionDetail', missionId: mission.id })}?tab=reports`}>{t.tabs.reports}</Button>
+          {AI_REPORTS_ENABLED && (
+            <Button onClick={onOpenReports} href={onOpenReports ? undefined : `${managerHref({ screen: 'missionDetail', missionId: mission.id })}?tab=reports`}>{t.tabs.reports}</Button>
+          )}
           {canSetup ||
           (mission.inspectionCorrectionId &&
             !['COMPLETED', 'FAILED', 'CANCELLED'].includes(mission.status)) ? (

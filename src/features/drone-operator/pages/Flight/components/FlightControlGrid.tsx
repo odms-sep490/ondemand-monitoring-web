@@ -20,16 +20,18 @@ export function FlightControlGrid({
       style={{
         ...toolbarGroupStyle,
         display: 'grid',
-        gridTemplateColumns: 'repeat(6, 46px)',
+        gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
         alignContent: 'center',
-        gap: 4,
+        gap: 5,
+        width: '100%',
+        minWidth: 0,
       }}
     >
       <div
         style={{
           gridColumn: '1 / -1',
           color: '#94a3b8',
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: 850,
           marginBottom: 1,
         }}
@@ -42,8 +44,9 @@ export function FlightControlGrid({
           onClick={() => onCommand(item.command)}
           disabled={commandDisabled(item.command)}
           style={{
-            width: 46,
-            height: 29,
+            width: '100%',
+            minWidth: 0,
+            height: 40,
             borderRadius: 8,
             border: '1px solid rgba(148,163,184,.18)',
             background: 'rgba(15,23,42,.78)',
@@ -54,13 +57,13 @@ export function FlightControlGrid({
             justifyContent: 'center',
             gap: 1,
             cursor: 'pointer',
-            fontSize: 7,
+            fontSize: 9,
             fontWeight: 850,
             boxShadow: 'inset 0 1px 0 rgba(255,255,255,.05)',
           }}
           title={t.controls[item.labelKey]}
         >
-          <Icon name={item.icon} size={12} />
+          <Icon name={item.icon} size={15} />
           <span>{t.controls[item.labelKey]}</span>
         </button>
       ))}
@@ -71,13 +74,14 @@ export function FlightControlGrid({
           disabled={commandDisabled(item.command)}
           style={{
             ...buttonStyle(),
-            width: 46,
-            height: 29,
-            fontSize: 7,
+            width: '100%',
+            minWidth: 0,
+            height: 40,
+            fontSize: 9,
           }}
           title={t.controls[item.labelKey]}
         >
-          <Icon name={item.icon} size={12} />
+          <Icon name={item.icon} size={15} />
           <span>
             {busyCommand === item.command
               ? t.toolbar.sending

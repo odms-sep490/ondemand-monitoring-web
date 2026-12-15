@@ -52,6 +52,8 @@ export const contractMessages = defineMessages({
     cancelReplacement: 'Hủy thay tệp',
     supersededFile: 'Bản này đã được thay thế và không còn tải xuống được.',
     download: 'Tải hợp đồng chính thức',
+    viewContract: 'Xem hợp đồng',
+    signedView: 'Xem bản đã ký',
     signedDownload: 'Tải bản đã ký',
     pending:
       'Đã nhận bản đã ký. Nếu gửi nhầm, bạn có thể thay bản mới trước khi quản lý xác nhận. Bạn có thể đặt cọc sau khi quản lý xác nhận hợp đồng.',
@@ -154,6 +156,8 @@ export const contractMessages = defineMessages({
     supersededFile:
       'This copy was replaced and is no longer available for download.',
     download: 'Download official contract',
+    viewContract: 'View contract',
+    signedView: 'View signed copy',
     signedDownload: 'Download signed copy',
     pending:
       'Your signed contract was received. You may replace it before manager confirmation. You can pay the deposit once the manager confirms the contract.',

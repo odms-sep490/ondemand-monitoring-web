@@ -26,7 +26,7 @@ function fixture() {
     monitoringRelationship: 'OWNER' as const,
     monitoringAuthorizationConfirmed: true,
     termsAccepted: true,
-    preferredTimeId: 'morning',
+    preferredTimeId: 'CUSTOM:07:00-11:00',
     deliverableTypeId: 'photo',
   }
   const canonicalDraft = {
@@ -63,7 +63,7 @@ it('maps service, checklist, customer-confirmed map, schedule, contact and deliv
   expect(next.serviceId).toBe('service')
   expect(next.coverageArea).toEqual(form.coverageArea)
   expect(next.preferredDateFrom).toBe(form.preferredDateFrom)
-  expect(next.preferredTimeId).toBe('morning')
+  expect(next.preferredTimeId).toBe('CUSTOM:07:00-11:00')
   expect(next.siteContactPhone).toBe('0901234567')
   expect(next.deliverableTypeId).toBe('photo')
   expect(next.agentChecklistItems?.[0].requestedVideoCount).toBe(1)

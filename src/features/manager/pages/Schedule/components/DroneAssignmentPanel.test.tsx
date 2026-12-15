@@ -45,7 +45,6 @@ const assignmentResponse = {
   status: 'PLANNING',
   scheduledStartAt: '2026-11-06T04:00:00Z',
   scheduledEndAt: '2026-11-06T05:00:00Z',
-  orderTitle: 'Inspection',
   customerName: 'Customer',
   operatorId: null,
   droneId: 'drone-1',

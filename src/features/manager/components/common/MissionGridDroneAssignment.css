@@ -352,3 +352,36 @@
     animation: none;
   }
 }
+
+/* Name chip that flies from an AI suggestion into the staff section */
+.mg-staff-flying-chip {
+  position: fixed;
+  z-index: 2000;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid #c4b5fd;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgb(76 29 149 / 22%);
+  color: #1e293b;
+  font-size: 13px;
+  pointer-events: none;
+}
+.mg-staff-flying-chip span {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #6d28d9;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.odm-mcard-section--staff { transition: box-shadow 200ms ease, background-color 200ms ease; border-radius: 12px; }
+.odm-mcard-section--staff.is-receiving { box-shadow: 0 0 0 2px #a78bfa; background: rgb(109 40 217 / 5%); }
+:root[data-theme='dark'] .mg-staff-flying-chip { border-color: rgb(167 139 250 / 45%); background: #1e293b; color: #f1f5f9; }

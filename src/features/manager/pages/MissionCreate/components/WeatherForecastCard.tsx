@@ -1,5 +1,9 @@
 import { OrderIcon } from '../../../components/common/OrderIcon'
-import { suitabilityTone, weatherMetric } from '../createMissionHelpers'
+import {
+  rainOutlook,
+  suitabilityTone,
+  weatherMetric,
+} from '../createMissionHelpers'
 import { WeatherGlyph } from './WeatherGlyph'
 import { missionCreatePageMessages } from '../MissionCreatePage.messages'
 import { useI18n } from '../../../../../shared/i18n'
@@ -30,6 +34,9 @@ export function WeatherForecastCard({
 }) {
   const { t, locale } = useI18n(missionCreatePageMessages)
   const manualWeather = Boolean(onCreated) || customSchedule
+  const orderLocation = brief.addressText?.trim() || (brief.center
+    ? `${brief.center.lat.toFixed(6)}, ${brief.center.lon.toFixed(6)}`
+    : null)
   return (
     <section className="odm-or-card odm-plan-weather">
       <header className="odm-or-card-head">
@@ -42,6 +49,17 @@ export function WeatherForecastCard({
         </span>
       </header>
       <div className="odm-or-card-body">
+        {orderLocation && (
+          <p className="odm-weather-location">
+            <OrderIcon name="pin" size={16} />
+            <span>
+              <span className="odm-or-field-label">
+                {t.weatherOrderLocation}
+              </span>{' '}
+              <strong>{orderLocation}</strong>
+            </span>
+          </p>
+        )}
         <p className="odm-or-muted odm-or-hint">
           {manualWeather ? t.weatherCheckHint : t.weatherForecastHint}
         </p>
@@ -123,6 +141,15 @@ export function WeatherForecastCard({
                               row.forecast.precipitationProbabilityPercent,
                               '%',
                             )}
+                            {row.forecast.precipitationMm ? (
+                              <span className="odm-or-weather-metric-sub">
+                                {' · '}
+                                {row.forecast.precipitationMm.toLocaleString(locale, {
+                                  maximumFractionDigits: 1,
+                                })}{' '}
+                                mm
+                              </span>
+                            ) : null}
                           </span>
                         </div>
                         <div className="odm-or-weather-metric">
@@ -145,6 +172,14 @@ export function WeatherForecastCard({
                           </span>
                         </div>
                       </div>
+                      <p className="odm-or-weather-desc">
+                        {t.weatherRainScope(
+                          row.forecast.forecastTime?.slice(11, 16) || forecastTime,
+                        )}{' '}
+                        <strong>
+                          {t.weatherRainOutlook[rainOutlook(row.forecast)]}
+                        </strong>
+                      </p>
                     </>
                   ) : (
                     <div className="odm-or-weather-desc">

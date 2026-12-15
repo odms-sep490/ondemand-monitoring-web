@@ -23,16 +23,21 @@ export function useCachedAreaAssessment({
   longitude,
   radiusM,
   altitudeM,
+  coverageArea,
 }: {
   latitude?: number
   longitude?: number
   radiusM: number
   altitudeM?: number
+  coverageArea?: Record<string, unknown> | null
 }) {
-  const cacheKey =
-    latitude == null || longitude == null || radiusM <= 0
-      ? null
-      : `${latitude}:${longitude}:${radiusM}:${altitudeM ?? ''}`
+  const canCheck =
+    latitude != null && Number.isFinite(latitude) && Math.abs(latitude) <= 90 &&
+    longitude != null && Number.isFinite(longitude) && Math.abs(longitude) <= 180 &&
+    coverageArea?.type === 'Polygon'
+  const cacheKey = canCheck
+    ? `${latitude}:${longitude}:${radiusM}:${altitudeM ?? ''}:${JSON.stringify(coverageArea)}`
+    : null
   const cached = cacheKey ? assessmentCache.get(cacheKey) : undefined
   const [data, setData] = useState<ManagerAreaAssessment | null | undefined>(
     cached,
@@ -44,7 +49,7 @@ export function useCachedAreaAssessment({
   const reload = useCallback(() => setReloadToken((token) => token + 1), [])
 
   useEffect(() => {
-    if (!cacheKey || latitude == null || longitude == null || radiusM <= 0) {
+    if (!cacheKey || latitude == null || longitude == null || !coverageArea) {
       setData(null)
       setError(undefined)
       setLoading(false)
@@ -71,6 +76,7 @@ export function useCachedAreaAssessment({
           radiusMeters: radiusM,
           requestedAltitudeAgl: altitudeM,
           includeOsm: false,
+          coverageArea,
         },
         controller.signal,
       )
@@ -90,8 +96,11 @@ export function useCachedAreaAssessment({
         if (requestId.current === id) setLoading(false)
       })
 
-    return () => controller.abort()
-  }, [cacheKey, latitude, longitude, radiusM, altitudeM, reloadToken])
+    return () => {
+      if (requestId.current === id) requestId.current += 1
+      controller.abort()
+    }
+  }, [cacheKey, latitude, longitude, radiusM, altitudeM, coverageArea, reloadToken])
 
-  return { data, error, loading, reload }
+  return { data: canCheck ? data : null, error, loading: canCheck && loading, reload, canCheck }
 }

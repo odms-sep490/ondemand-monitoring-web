@@ -79,6 +79,11 @@ export const dronesApi = {
     })
   },
 
+  /** `DELETE /api/drones/{id}` [BE]; 409 when the drone has mission/maintenance history. */
+  async deleteDrone(id: string): Promise<void> {
+    await apiRequest<unknown>(`/api/drones/${id}`, { method: 'DELETE' })
+  },
+
   createDrone(
     data: DeviceCreateRequest,
     image?: File,

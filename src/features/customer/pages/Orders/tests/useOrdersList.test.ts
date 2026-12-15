@@ -8,7 +8,7 @@ import { useOrdersList } from '../hooks/useOrdersList'
 const orders: OrderCreateResponse[] = Array.from({ length: 12 }, (_, i) => ({
   id: `o-${i}`,
   customerId: 'c',
-  title: i === 3 ? 'Special roof' : `Order ${i}`,
+  address: i === 3 ? 'Special roof' : `Address ${i}`,
   orderStatus: 'PENDING',
   createdAt: `2026-09-${String(i + 1).padStart(2, '0')}T00:00:00Z`,
 }))

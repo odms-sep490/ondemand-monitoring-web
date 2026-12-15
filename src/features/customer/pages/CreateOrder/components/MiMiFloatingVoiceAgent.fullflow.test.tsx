@@ -73,7 +73,6 @@ const PREFERRED_TIMES = [
 
 function makeEmptyForm(): FormState {
   return {
-    title: '',
     flightPurpose: '',
     otherFlightPurpose: '',
     description: '',
@@ -93,7 +92,6 @@ function makeEmptyForm(): FormState {
     monitoringAuthorizationConfirmed: false,
     monitoringAuthorizationDocuments: [],
     altitudeM: 60,
-    estimatedLengthM: '',
     siteContactName: '',
     siteContactPhone: '',
     accessNotes: '',
@@ -106,16 +104,10 @@ function makeEmptyForm(): FormState {
     preferredDateFrom: '2026-12-20',
     preferredDateTo: '',
     preferredTimeId: 'slot-morning',
-    recurrenceType: 'NONE',
-    recurrenceOccurrences: 1,
-    weatherFallback: 'AUTO_RESCHEDULE',
-    resultDeadline: '',
     deliverableTypeId: '',
     mediaType: 'IMAGE',
     quantity: 1,
     resolution: '4K',
-    resultFormats: ['PHOTO'],
-    deliveryMethods: ['DOWNLOAD'],
     dataRetentionDays: 30,
     termsAccepted: false,
     attachments: [],
@@ -208,5 +200,8 @@ describe('MiMiFloatingVoiceAgent — Full End-to-End Flow Debug Test', () => {
     expect(screen.getByTestId('purpose').textContent).toBe('CONSTRUCTION_MONITORING')
     expect(screen.getByTestId('step').textContent).toBe('3')
     expect(screen.getByTestId('date').textContent).toBe('2026-12-20')
+    // End hands-free mode before the test environment disposes its window.
+    fireEvent.click(screen.getByTestId('mimi-stop-btn'))
+    await waitFor(() => expect(screen.getByTestId('mimi-launcher-btn')).toBeTruthy())
   })
 })

@@ -21,6 +21,7 @@ import {
   fetchLatestPostflightCheck,
 } from '../checkData'
 import { isAwaitingResponse } from '../missionResponse'
+import { MissionMaintenanceAlert } from './MissionMaintenanceAlert'
 import { MissionHeader } from './MissionHeader'
 import { DecisionSummary } from './DecisionSummary'
 import { MissionMapCard } from './MissionMapCard'
@@ -36,7 +37,7 @@ import { useI18n } from '../../../../../shared/i18n'
 import { missionDetailPageMessages } from '../MissionDetailPage.messages'
 import { StatusBadge } from '../../../../../shared/components/odm/StatusBadge'
 
-type MissionTab = 'overview' | 'checklist' | 'checks' | 'media'
+type MissionTab = 'overview' | 'checklist' | 'checks' | 'weather' | 'media'
 
 // ─── Dashboard shell ──────────────────────────────────────────────────────────
 
@@ -45,6 +46,7 @@ export function MissionDashboard({
   submitting,
   weatherStatus,
   weatherLoading,
+  showWeatherDuringRefresh = false,
   actionError,
   access,
   responseAccessLoading = false,
@@ -64,6 +66,7 @@ export function MissionDashboard({
   submitting: boolean
   weatherStatus: WeatherPreflightStatus | null
   weatherLoading: boolean
+  showWeatherDuringRefresh?: boolean
   actionError: string | null
   access?: MissionPermissions
   responseAccessLoading?: boolean
@@ -105,6 +108,7 @@ export function MissionDashboard({
     { id: 'overview', label: t.tabOverview },
     { id: 'checklist', label: t.tabChecklist },
     { id: 'checks', label: t.tabDeviceChecks },
+    { id: 'weather', label: t.tabWeatherResults },
     ...(canViewMissionMedia
       ? [{ id: 'media' as const, label: t.tabMedia }]
       : []),
@@ -181,7 +185,6 @@ export function MissionDashboard({
         />
         <MissionWorkflowProgress
           mission={mission}
-          weather={weatherStatus}
           resultApprovalStatus={resultApprovalStatus}
           canOperatePayload={access?.canOperatePayload}
         />
@@ -280,27 +283,40 @@ export function MissionDashboard({
         onStartWorkflow={onStartWorkflow}
       />
 
+      {devices.filter((device) =>
+        (device.deviceStatus ?? (device.deviceId === mission.deviceId ? mission.deviceStatus : null)) === 'MAINTENANCE',
+      ).map((device) => (
+        <MissionMaintenanceAlert
+          key={device.id ?? device.deviceId}
+          missionId={mission.id}
+          device={device}
+          canRequest={Boolean(access?.canOperatePayload || access?.canControlFlight) &&
+            ['PENDING_CONFIRMATION', 'READY'].includes(mission.backendStatus ?? mission.status)}
+          onRequested={refreshWorkspace}
+        />
+      ))}
+
       <MissionWorkflowProgress
         mission={mission}
-        weather={weatherStatus}
         resultApprovalStatus={resultApprovalStatus}
         canOperatePayload={access?.canOperatePayload}
       />
 
-      {access?.canStartMission === true && flightPermitApproved ? (
+      {(access?.canStartMission === true || showWeatherDuringRefresh) && flightPermitApproved ? (
         <div className="mds-weather-review">
           <WeatherCard
             weather={weatherStatus}
+            location={mission.location || undefined}
             weatherNotBefore={mission.flightPermitUpdatedAt}
             loading={weatherLoading}
             reviewMode
             canCheckWeather
-            checkingWeather={submitting}
+            checkingWeather={submitting || showWeatherDuringRefresh}
             onCheckWeather={onCheckWeather ?? onStartWorkflow}
             canCancelMission={access?.canCancelMission === true}
             onCancelMission={onCancelMission}
-            canApproveWeather
-            approvingWeather={submitting}
+            canApproveWeather={access?.canStartMission === true || showWeatherDuringRefresh}
+            approvingWeather={submitting || showWeatherDuringRefresh}
             onApproveWeather={onAcceptWeather}
           />
         </div>
@@ -411,13 +427,7 @@ export function MissionDashboard({
                 preflight={preflightStatus}
                 weather={weatherStatus}
               />
-              {access?.canStartMission !== true && flightPermitApproved ? (
-                <WeatherCard
-                  weather={weatherStatus}
-                  weatherNotBefore={mission.flightPermitUpdatedAt}
-                  loading={weatherLoading}
-                />
-              ) : access?.canStartMission !== true ? (
+              {access?.canStartMission !== true && !flightPermitApproved ? (
                 <section className="odm-card" aria-labelledby="mds-flight-permit-checks-heading">
                   <div className="odm-card-header">
                     <h2 id="mds-flight-permit-checks-heading" className="mds-card-heading">
@@ -444,6 +454,15 @@ export function MissionDashboard({
             </div>
           </div>
           </div>
+        ) : null}
+
+        {tab === 'weather' ? (
+          <WeatherCard
+            weather={weatherStatus}
+            location={mission.location || undefined}
+            weatherNotBefore={mission.flightPermitUpdatedAt}
+            loading={weatherLoading}
+          />
         ) : null}
 
         {tab === 'media' && canViewMissionMedia ? (

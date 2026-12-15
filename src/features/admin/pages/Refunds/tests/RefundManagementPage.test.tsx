@@ -13,7 +13,6 @@ const baseRefund: RefundResponse = {
   id: 'refund-1',
   orderId: 'order-1',
   orderCode: 'ORD-001',
-  orderTitle: 'Survey order',
   customerId: 'customer-1',
   customerName: 'Customer One',
   customerEmail: 'customer@example.test',

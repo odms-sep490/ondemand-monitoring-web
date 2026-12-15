@@ -8,7 +8,7 @@ import { assignmentReadiness } from '../../../lib/assignmentReadiness'
 import { missionPlanningReturnHref } from '../../../lib/missionPlanningReturn'
 import { managerHref } from '../../../routes'
 import type { MissionCalendarItem } from '../../../types/missions'
-import { formatScheduled, formatStaffSummary } from '../missionsHelpers'
+import { formatScheduled } from '../missionsHelpers'
 import type { PageMessages } from '../missionsTypes'
 
 type Options = {
@@ -65,12 +65,6 @@ export function missionsColumns({
       responsive: ['lg'],
       render: (_, m) =>
         m.droneCode ? `${m.droneCode}${m.droneName ? ` ${m.droneName}` : ''}` : '—',
-    },
-    {
-      title: t.columns.crew,
-      key: 'crew',
-      responsive: ['lg'],
-      render: (_, m) => formatStaffSummary(m.staffAssignments),
     },
     {
       title: t.columns.status,

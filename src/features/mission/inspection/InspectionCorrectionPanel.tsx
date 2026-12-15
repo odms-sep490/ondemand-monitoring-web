@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Input, Tag, Radio } from 'antd'
 import {
   CheckCircleOutlined,
+  ClockCircleOutlined,
+  FileTextOutlined,
+  RightOutlined,
   SafetyCertificateOutlined,
   ReloadOutlined,
 } from '@ant-design/icons'
@@ -244,23 +247,26 @@ function CorrectionContent({
             .map((row, index) => (
               <article
                 key={row.id}
-                className={`inspection-corrections__request ${row.status === 'RESOLVED' ? 'is-resolved' : ''}`}
+                className={`inspection-corrections__request inspection-corrections__request-card ${row.status === 'RESOLVED' ? 'is-resolved' : ''}`}
               >
-                <div className="inspection-corrections__meta">
-                  <Tag color="blue">
-                    {row.mode === 'DOSSIER_ADJUSTMENT' ? t.dossier : t.flight}
-                  </Tag>
-                  <strong>
-                    {t.number} {query.data!.length - index}
-                  </strong>
-                  <Tag color={row.status === 'RESOLVED' ? 'green' : 'orange'}>
-                    {t.status[row.status]}
-                  </Tag>
-                  <small>{format(row.requestedAt)}</small>
-                  <span className="inspection-corrections__count">
-                    {t.itemCount(row.id === active?.id && row.status === 'OPEN' ? row.items.filter(item => !rows.some(execution => execution.id === item.executionId && execution.assessmentStatus === 'COMPLIANT')).length : row.items.length)}
-                  </span>
-                </div>
+                <header className="inspection-corrections__request-header">
+                  <div className="inspection-corrections__request-heading">
+                    <span className="inspection-corrections__request-icon" aria-hidden="true">
+                      {row.status === 'RESOLVED' ? <CheckCircleOutlined /> : <FileTextOutlined />}
+                    </span>
+                    <div>
+                      <strong>{t.number} {query.data!.length - index}</strong>
+                      <div className="inspection-corrections__request-facts">
+                        <time dateTime={row.requestedAt}><ClockCircleOutlined aria-hidden="true" />{format(row.requestedAt)}</time>
+                        <span>{t.itemCount(row.id === active?.id && row.status === 'OPEN' ? row.items.filter(item => !rows.some(execution => execution.id === item.executionId && execution.assessmentStatus === 'COMPLIANT')).length : row.items.length)}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="inspection-corrections__request-badges">
+                    <Tag color="blue">{row.mode === 'DOSSIER_ADJUSTMENT' ? t.dossier : t.flight}</Tag>
+                    <Tag color={row.status === 'RESOLVED' ? 'green' : 'orange'}>{t.status[row.status]}</Tag>
+                  </div>
+                </header>
                 <ol className="inspection-corrections__items">
                   {row.items.map((item, itemIndex) => (
                     <li key={item.executionId}>
@@ -280,41 +286,28 @@ function CorrectionContent({
                   ))}
                 </ol>
                 {row.status === 'RESOLVED' && (
-                  <p className="inspection-corrections__resolved">
-                    {t.resolvedHint}
-                  </p>
-                )}
-                {row.supplementalMissionId && (
-                  <p>
-                    {t.supplement}:{' '}
-                    <a
-                      href={
-                        manager
-                          ? managerHref({
-                              screen: 'missionDetail',
-                              missionId: row.supplementalMissionId,
-                            })
-                          : operatorHref({
-                              screen: 'missionDetail',
-                              missionId: row.supplementalMissionId,
-                            })
-                      }
-                    >
-                      {row.supplementalMissionCode}
-                    </a>
-                  </p>
+                  <div className="inspection-corrections__resolution">
+                    <CheckCircleOutlined aria-hidden="true" />
+                    <p>{t.resolvedHint}</p>
+                  </div>
                 )}
                 <details className="inspection-corrections__history">
                   <summary>
-                    {t.history} ({row.events.length})
+                    <RightOutlined className="inspection-corrections__history-chevron" aria-hidden="true" />
+                    <span>{t.history}</span>
+                    <span className="inspection-corrections__history-count">{row.events.length}</span>
                   </summary>
-                  {row.events.map((event, i) => (
-                    <p className="inspection-corrections__event" key={i}>
-                      <strong>{actionName(event.action)}</strong> ·{' '}
-                      {format(event.occurredAt)}
-                      {event.note && <> — {event.note}</>}
-                    </p>
-                  ))}
+                  <ol className="inspection-corrections__timeline">
+                    {row.events.map((event, i) => (
+                      <li className="inspection-corrections__timeline-entry" key={i}>
+                        <div className="inspection-corrections__timeline-meta">
+                          <strong>{actionName(event.action)}</strong>
+                          <time dateTime={event.occurredAt}>{format(event.occurredAt)}</time>
+                        </div>
+                        {event.note && <p className="inspection-corrections__timeline-note">{event.note}</p>}
+                      </li>
+                    ))}
+                  </ol>
                 </details>
               </article>
             ))}
