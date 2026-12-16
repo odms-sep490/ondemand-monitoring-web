@@ -19,6 +19,7 @@ jobs:
   frontend:
     permissions:
       contents: read
+      pull-requests: read
     outputs:
       publish: ${{ steps.release.outputs.publish }}
     name: Frontend
@@ -72,12 +73,21 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-      - name: Check whether the deployed app changed
+      - name: Require a merged main PR for the tested commit
         id: release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
+          GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
         run: |
+          # A direct push (including a locally created merge commit) is CI-only.
+          merged=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls?per_page=100" --paginate \
+            --jq '.[] | select(.merged_at != null and .base.ref == "main") | .merge_commit_sha')
+          if ! grep -Fxq "$GITHUB_SHA" <<< "$merged"; then
+            echo "No merged main PR for this revision. Skipping image publication."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if git log -1 --format=%s | grep -Fq "[verify-only]" &&
              git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
              git diff --quiet "$BEFORE" HEAD -- . ':!.github/workflows/ci.yml' ':!.github/scripts/ci_report.py' ':!.github/scripts/test_ci_report.py'; then
