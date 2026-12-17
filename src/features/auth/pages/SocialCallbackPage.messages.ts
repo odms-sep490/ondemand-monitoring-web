@@ -2,12 +2,18 @@ import { defineMessages } from '../../../shared/i18n'
 
 export const socialCallbackPageMessages = defineMessages({
   vi: {
-    linkedAccountError:
-      'Tài khoản Google này đã được liên kết với một tài khoản Cognito khác. Hãy nhờ quản trị viên gỡ liên kết trùng lặp hoặc làm cho bước liên kết Pre Sign-up của Cognito thành idempotent, rồi thử lại.',
-    missingCodeError:
-      'Google không trả về mã xác thực (authorization code). Kiểm tra lại URL callback và luồng code của Cognito.',
-    signInFailedGeneric:
-      'Không thể hoàn tất đăng nhập Google. Vui lòng thử lại.',
+    errors: {
+      linked:
+        'Tài khoản Google này đã được liên kết với một tài khoản khác. Vui lòng liên hệ bộ phận hỗ trợ.',
+      missingCode:
+        'Không nhận được mã xác thực từ Google. Vui lòng đăng nhập lại.',
+      denied:
+        'Bạn chưa cấp quyền đăng nhập bằng Google. Vui lòng thử lại hoặc đăng nhập bằng email.',
+      disabled: 'Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ bộ phận hỗ trợ.',
+      unverified:
+        'Vui lòng xác minh địa chỉ email với Google trước khi đăng nhập.',
+      generic: 'Không thể hoàn tất đăng nhập Google. Vui lòng thử lại.',
+    },
     secureWorkspaceAccess: 'Truy cập không gian làm việc an toàn',
     signInFailedTitle: 'Đăng nhập Google thất bại',
     backToSignIn: 'Quay lại đăng nhập',
@@ -23,12 +29,18 @@ export const socialCallbackPageMessages = defineMessages({
     verifying: 'Đang xác thực tài khoản của bạn một cách an toàn…',
   },
   en: {
-    linkedAccountError:
-      'This Google account is already linked to another Cognito account. Ask an administrator to remove the duplicate link or make the Cognito Pre Sign-up linking step idempotent, then try again.',
-    missingCodeError:
-      'Google did not return an authorization code. Check the Cognito callback URL and code flow configuration.',
-    signInFailedGeneric:
-      'Google sign-in could not be completed. Please try again.',
+    errors: {
+      linked:
+        'This Google account is already linked to another account. Please contact support.',
+      missingCode:
+        'We did not receive a verification code from Google. Please sign in again.',
+      denied:
+        'Google sign-in was not authorized. Please try again or sign in with email.',
+      disabled: 'Your account has been disabled. Please contact support.',
+      unverified:
+        'Please verify your email address with Google before signing in.',
+      generic: 'Google sign-in could not be completed. Please try again.',
+    },
     secureWorkspaceAccess: 'Secure workspace access',
     signInFailedTitle: 'Google sign-in failed',
     backToSignIn: 'Back to sign in',
