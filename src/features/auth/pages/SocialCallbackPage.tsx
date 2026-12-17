@@ -11,21 +11,30 @@ import { socialCallbackPageMessages } from './SocialCallbackPage.messages'
 const CALLBACK_PATH = '/social/callback'
 const processedSocialCodes = new Set<string>()
 
+type CallbackError = keyof typeof socialCallbackPageMessages.vi.errors
+
+function syncError(error: unknown): CallbackError {
+  if (error instanceof AuthApiError) {
+    switch (error.code) {
+      case 'IDENTITY_OWNERSHIP_CONFLICT':
+      case 'RESOURCE_ALREADY_EXISTS':
+        return 'linked'
+      case 'ACCOUNT_DISABLED':
+        return 'disabled'
+      case 'SOCIAL_EMAIL_NOT_VERIFIED':
+        return 'unverified'
+    }
+  }
+  return 'generic'
+}
+
 export function SocialCallbackPage() {
   const { t } = useI18n(socialCallbackPageMessages)
-  const [error, setError] = useState<string>()
+  const [error, setError] = useState<CallbackError>()
   const [isSlow, setIsSlow] = useState(false)
   const [userName, setUserName] = useState<string>()
   const [userRole, setUserRole] = useState<UserRole>()
   const started = useRef(false)
-
-  const getProviderErrorMessage = (value: string | null) => {
-    if (!value) return undefined
-    if (value.includes('SourceUser is already linked to DestinationUser')) {
-      return t.linkedAccountError
-    }
-    return value
-  }
 
   useEffect(() => {
     if (started.current) return
@@ -33,15 +42,23 @@ export function SocialCallbackPage() {
 
     const params = new URLSearchParams(window.location.search)
     const code = params.get('code')
-    const providerError = getProviderErrorMessage(
-      params.get('error_description') ?? params.get('error'),
-    )
+    const providerError = params.get('error_description') || params.get('error')
     const redirectUri = `${window.location.origin}${CALLBACK_PATH}`
     const storageKey = code ? `fieldwise.google.code.${code}` : undefined
     const slowTimer = window.setTimeout(() => setIsSlow(true), 8000)
 
     if (!code) {
-      setError(providerError ?? t.missingCodeError)
+      if (
+        providerError?.includes(
+          'SourceUser is already linked to DestinationUser',
+        )
+      ) {
+        setError('linked')
+      } else if (params.get('error') === 'access_denied') {
+        setError('denied')
+      } else {
+        setError(providerError ? 'generic' : 'missingCode')
+      }
       window.clearTimeout(slowTimer)
       return
     }
@@ -98,11 +115,7 @@ export function SocialCallbackPage() {
       .catch((requestError: unknown) => {
         processedSocialCodes.delete(code)
         if (storageKey) sessionStorage.removeItem(storageKey)
-        setError(
-          requestError instanceof AuthApiError
-            ? requestError.message
-            : t.signInFailedGeneric,
-        )
+        setError(syncError(requestError))
       })
       .finally(() => window.clearTimeout(slowTimer))
 
@@ -119,8 +132,8 @@ export function SocialCallbackPage() {
           </div>
           <p className="eyebrow">{t.secureWorkspaceAccess}</p>
           <h1>{t.signInFailedTitle}</h1>
-          <p>{error}</p>
-          <a className="button button--primary" href="#auth/login">
+          <p role="alert">{t.errors[error]}</p>
+          <a className="button button--primary" href="/#auth/login">
             <span>{t.backToSignIn}</span>
             <Icon name="arrow-left" />
           </a>
