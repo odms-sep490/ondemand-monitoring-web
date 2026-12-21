@@ -150,3 +150,60 @@ describe('buildOrderPayload', () => {
     })
   })
 })
+
+describe('buildOrderPayload item pricing', () => {
+  const area = rectangleCoverageArea([106.0, 10.0], [106.01, 10.01])
+  const base = {
+    ...createDefaultForm(),
+    serviceId: 'svc-1',
+    deliverableTypeId: 'dt-1',
+    preferredTimeId: 'CUSTOM:07:00-11:00',
+    coverageArea: area,
+  }
+  const score = { score: 90, level: 'good' as const, notes: [] }
+
+  it('sends the polygon and quantity-only items, never prices or totals', () => {
+    const payload = buildOrderPayload({
+      form: {
+        ...base,
+        monitoringItems: [
+          {
+            id: 'a',
+            name: ' Cột 1 ',
+            observationTypeCode: 'TOWER',
+            heightM: 12,
+            pin: [106.005, 10.005],
+            monitoringDescription: 'Chụp sứ',
+            referenceImageUrl: '',
+            photoCount: 3,
+            clipSeconds: [20, 40],
+          },
+        ],
+      },
+      score,
+      mediaTotals: { images: 3, videos: 2 },
+    })
+    expect(payload.monitoringArea).toEqual({ polygon: area })
+    expect(payload.monitoringItems).toEqual([
+      {
+        name: 'Cột 1',
+        observationTypeCode: 'TOWER',
+        heightM: 12,
+        pinLatitude: 10.005,
+        pinLongitude: 106.005,
+        monitoringDescription: 'Chụp sứ',
+        referenceImageUrl: undefined,
+        photoCount: 3,
+        clipSeconds: [20, 40],
+      },
+    ])
+    expect(payload).not.toHaveProperty('checklistItems')
+    expect(JSON.stringify(payload)).not.toMatch(/subtotal|unitPrice|totalPrice/i)
+  })
+
+  it('omits monitoring fields when there are no items', () => {
+    const payload = buildOrderPayload({ form: base, score })
+    expect(payload).not.toHaveProperty('monitoringArea')
+    expect(payload).not.toHaveProperty('monitoringItems')
+  })
+})

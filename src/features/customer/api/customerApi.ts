@@ -14,8 +14,25 @@ import type { GeoJsonPolygon as SharedGeoJsonPolygon } from '../../../shared/typ
 
 export type GeoJsonPolygon = SharedGeoJsonPolygon
 
+/** Item-based pricing: the area picked on the map. The server computes hectares and price. */
+export type MonitoringAreaPayload = { name?: string; polygon: GeoJsonPolygon }
+
+export type MonitoringItemPayload = {
+  name: string
+  observationTypeCode: string
+  heightM: number
+  pinLatitude?: number
+  pinLongitude?: number
+  monitoringDescription?: string
+  referenceImageUrl?: string
+  photoCount: number
+  clipSeconds: number[]
+}
+
 export type CreateOrderPayload = {
   checklistItems?: ChecklistInput[] | null
+  monitoringArea?: MonitoringAreaPayload
+  monitoringItems?: MonitoringItemPayload[]
   description?: string
   serviceId: string
   address?: string

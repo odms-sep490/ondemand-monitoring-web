@@ -7,6 +7,7 @@ import type {
 import { toNumber } from './format'
 import type { ReadinessScore, FormState } from './types'
 import { coverageAreaMetrics } from './coverageGeometry'
+import { toOrderItems } from './itemPricing'
 
 export const ORDER_TITLE_MAX_LENGTH = 255
 export const DEFAULT_LATITUDE = 10.6402
@@ -120,7 +121,16 @@ export function buildOrderPayload(input: {
     quantity,
     detail,
   })
+  const monitoringItems = form.monitoringItems ?? []
+  const hasMonitoring = monitoringItems.length > 0 && form.coverageArea !== null
   return {
+    // Item-based pricing: only quantities are sent; the server computes every amount.
+    ...(hasMonitoring
+      ? {
+          monitoringArea: { polygon: form.coverageArea as GeoJsonPolygon },
+          monitoringItems: toOrderItems(monitoringItems),
+        }
+      : {}),
     description: form.description.trim() || undefined,
     serviceId: form.serviceId,
     flightPurpose: form.flightPurpose === 'OTHER'
