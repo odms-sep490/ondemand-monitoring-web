@@ -1,6 +1,10 @@
 import type { PricingChecklistItem } from '../../types'
 import { formatVnd } from '../../../../shared/lib/formatVnd'
-import { pricingDescription } from '../../../../shared/lib/pricingPresentation'
+import {
+  pricingDescription,
+  quoteLineTypeLabel,
+  splitQuoteItemPrefix,
+} from '../../../../shared/lib/pricingPresentation'
 import { useI18n } from '../../../../shared/i18n'
 import { pricingMessages } from '../pricing.messages'
 
@@ -19,11 +23,18 @@ export function QuoteBreakdown({
 }) {
   const { t } = useI18n(pricingMessages)
   const groups = new Map<string, typeof items>()
+  const itemGroups = new Map<number, typeof items>()
   const orderLevel: typeof items = []
   for (const item of items) {
     const id = item.orderChecklistItemId
     if (!id) {
-      orderLevel.push(item)
+      // Item-based quote lines have no checklist id; the BE prefixes their description with "Hạng mục #N · ".
+      const { itemIndex } = splitQuoteItemPrefix(item.description)
+      if (itemIndex != null) {
+        itemGroups.set(itemIndex, [...(itemGroups.get(itemIndex) ?? []), item])
+      } else {
+        orderLevel.push(item)
+      }
       continue
     }
     groups.set(id, [...(groups.get(id) ?? []), item])
@@ -55,6 +66,33 @@ export function QuoteBreakdown({
             </section>
           )
         })}
+        {[...itemGroups.entries()]
+          .sort(([a], [b]) => a - b)
+          .map(([index, lines]) => (
+            <section
+              key={`item-${index}`}
+              className="finance-breakdown-group"
+              data-testid="breakdown-item-group"
+            >
+              <header>
+                <strong>{t.breakdownItemHeading(index)}</strong>
+                <b>{formatVnd(lines.reduce((sum, line) => sum + line.amount, 0))}</b>
+              </header>
+              <ul>
+                {lines.map((line, lineIndex) => (
+                  <li key={`${line.category}-${lineIndex}`}>
+                    <span>
+                      <em className="finance-line-type">
+                        {quoteLineTypeLabel(line.category)}
+                      </em>{' '}
+                      {pricingDescription(splitQuoteItemPrefix(line.description).text)}
+                    </span>
+                    <span>{formatVnd(line.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         {orderLevel.length > 0 && (
           <section className="finance-breakdown-group">
             <header>
@@ -68,7 +106,14 @@ export function QuoteBreakdown({
             <ul>
               {orderLevel.map((line, index) => (
                 <li key={`${line.category}-${index}`}>
-                  <span>{pricingDescription(line.description)}</span>
+                  <span>
+                    {line.category === 'DEPLOYMENT' ? (
+                      <em className="finance-line-type">
+                        {quoteLineTypeLabel(line.category)}
+                      </em>
+                    ) : null}{' '}
+                    {pricingDescription(line.description)}
+                  </span>
                   <span>{formatVnd(line.amount)}</span>
                 </li>
               ))}

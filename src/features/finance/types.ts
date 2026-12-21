@@ -77,6 +77,10 @@ export type PricingCategory =
   | 'PERMIT'
   | 'DISCOUNT'
   | 'MANAGER_ADJUSTMENT'
+  | 'MEDIA'
+  | 'DEPLOYMENT'
+  | 'ITEM_BASE'
+  | 'DIFFICULTY'
 
 export type QuoteItem = {
   id: string

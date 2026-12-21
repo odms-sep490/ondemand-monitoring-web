@@ -141,3 +141,42 @@ export function pricingDescription(value: string | null | undefined) {
 export function pricingPolicyName(value: string) {
   return descriptions[value] ?? value
 }
+
+const quoteTypeLabels: Record<'vi' | 'en', Record<string, string>> = {
+  vi: {
+    DEPLOYMENT: 'Phí triển khai',
+    ITEM_BASE: 'Giá cơ bản hạng mục',
+    DIFFICULTY: 'Phụ phí độ khó',
+    AREA: 'Diện tích',
+    ALTITUDE: 'Chiều cao',
+    MEDIA: 'Ảnh / video',
+  },
+  en: {
+    DEPLOYMENT: 'Deployment fee',
+    ITEM_BASE: 'Item base price',
+    DIFFICULTY: 'Difficulty surcharge',
+    AREA: 'Area',
+    ALTITUDE: 'Height',
+    MEDIA: 'Photos / video',
+  },
+}
+
+/** vi/en label of a quote line `type`; unknown types fall back to the generic label so a new BE type never renders blank. */
+export function quoteLineTypeLabel(type: string | null | undefined) {
+  if (!type) return ''
+  const lang = getLanguage() === 'en' ? 'en' : 'vi'
+  return quoteTypeLabels[lang][type] ?? pricingLabel(type)
+}
+
+const ITEM_PREFIX = /^Hạng mục #(\d+) · /
+
+/**
+ * Item-based quote lines carry no `orderChecklistItemId`; the backend prefixes their description with
+ * "Hạng mục #N · ". Returns that item index (null for order-level lines) and the text without the prefix.
+ */
+export function splitQuoteItemPrefix(description: string | null | undefined) {
+  const text = description ?? ''
+  const match = ITEM_PREFIX.exec(text)
+  if (!match) return { itemIndex: null as number | null, text }
+  return { itemIndex: Number(match[1]), text: text.slice(match[0].length) }
+}

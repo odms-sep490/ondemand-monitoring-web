@@ -116,6 +116,7 @@ export const pricingMessages = defineMessages({
     breakdownTitle: (count: number) => `Chi tiết giá hệ thống · ${count} dòng`,
     breakdownFallbackName: 'Nội dung',
     breakdownOrderLevel: 'Theo đơn hàng',
+    breakdownItemHeading: (index: number) => `Hạng mục #${index}`,
 
     sourceCustom: 'Khách yêu cầu thêm',
     customerRequested: (images: number, videos: number) =>
@@ -258,6 +259,7 @@ export const pricingMessages = defineMessages({
     breakdownTitle: (count: number) => `System price details · ${count} lines`,
     breakdownFallbackName: 'Item',
     breakdownOrderLevel: 'Order level',
+    breakdownItemHeading: (index: number) => `Item #${index}`,
 
     sourceCustom: 'Customer extra',
     customerRequested: (images: number, videos: number) =>
