@@ -51,7 +51,15 @@ export type PreviewItem = {
   footprint?: FootprintPolygon
 }
 
-export type PreviewRequest = { areaHa: number; items: PreviewItem[] }
+/**
+ * `areaPolygon` is the same GeoJSON Polygon as order creation's monitoringArea.polygon; the server measures it
+ * itself and ignores `areaHa`. `areaHa` is only a fallback when no polygon is sent.
+ */
+export type PreviewRequest = {
+  areaPolygon?: FootprintPolygon
+  areaHa?: number
+  items: PreviewItem[]
+}
 
 export type BreakdownLine = {
   code: string
@@ -94,6 +102,8 @@ export type ItemFootprintArea = {
 
 export type PreviewResponse = {
   configVersion: number
+  /** Hectares actually priced (computed by the server from `areaPolygon` when one was sent). */
+  areaHa?: number
   breakdown: ItemPricingBreakdown
   itemFootprints?: ItemFootprintArea[]
 }

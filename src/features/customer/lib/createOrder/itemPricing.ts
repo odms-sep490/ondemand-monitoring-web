@@ -3,6 +3,7 @@ import type {
   ItemPricingBreakdown,
   ItemPricingCatalog,
   ItemPricingParameters,
+  FootprintPolygon,
   PreviewRequest,
 } from '../../api/itemPricingApi'
 import { coverageAreaMetrics } from './coverageGeometry'
@@ -90,6 +91,14 @@ export function isItemPriceable(item: MonitoringItemDraft): boolean {
   )
 }
 
+/** The polygon exactly as order creation sends it (monitoringArea.polygon), or null when there is no ring. */
+export function toAreaPolygon(
+  area: CoverageAreaGeometry | null | undefined,
+): FootprintPolygon | null {
+  if (!area?.coordinates?.[0]?.length) return null
+  return { type: 'Polygon', coordinates: area.coordinates }
+}
+
 export type PreviewPlan = {
   request: PreviewRequest
   /** Item id per request item, so server `itemIndex` (1-based) maps back to a draft. */
@@ -102,12 +111,14 @@ export function buildPreviewPlan(
   items: MonitoringItemDraft[],
 ): PreviewPlan | null {
   const areaHa = areaToHectares(area)
+  const areaPolygon = toAreaPolygon(area)
   const priceable = items.filter(isItemPriceable)
   if (areaHa === null || priceable.length === 0 || items.length > ITEM_LIMITS.maxItems)
     return null
   return {
     request: {
-      areaHa,
+      // The server measures the polygon itself (same as order creation); areaHa is a fallback only.
+      ...(areaPolygon ? { areaPolygon } : { areaHa }),
       items: priceable.map((item) => ({
         observationTypeCode: item.observationTypeCode,
         heightM: item.heightM as number,

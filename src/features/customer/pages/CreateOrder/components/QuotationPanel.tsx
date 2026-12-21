@@ -87,6 +87,9 @@ export function QuotationPanel({ quote, items, catalog, hasArea, variant = 'full
               <WarningFilled aria-hidden="true" /> {t.quoteStale}
             </p>
           )}
+          {quote.areaHa !== null && (
+            <p className="iq-note iq-priced-area">{t.pricedArea(formatQuantity(quote.areaHa))}</p>
+          )}
           <div className="iq-table-wrap">
             <table className="iq-table">
               <thead>

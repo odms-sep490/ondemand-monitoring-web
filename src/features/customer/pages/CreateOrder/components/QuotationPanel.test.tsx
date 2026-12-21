@@ -72,6 +72,7 @@ function quote(patch: Partial<ItemQuoteState> = {}): ItemQuoteState {
   return {
     status: 'ready',
     breakdown,
+    areaHa: 12.3456,
     itemIds: ['a'],
     footprintAreaM2ById: {},
     error: undefined,
@@ -99,6 +100,16 @@ describe('QuotationPanel', () => {
     expect(within(table).getByText('Tạm tính trước VAT').closest('tr')).toHaveTextContent('793.500')
     expect(within(table).getByText('Chưa xác nhận')).toBeInTheDocument()
     expect(screen.getByText('Giá chưa bao gồm VAT; VAT chưa được xác nhận.')).toBeInTheDocument()
+  })
+
+  it('shows the server-returned priced area, not a client estimate', () => {
+    renderPanel(quote())
+    expect(screen.getByText('Diện tích tính giá: 12,3456 ha (do hệ thống tính)')).toBeInTheDocument()
+  })
+
+  it('omits the priced area until the server has returned one', () => {
+    renderPanel(quote({ areaHa: null }))
+    expect(screen.queryByText(/Diện tích tính giá/)).not.toBeInTheDocument()
   })
 
   it('lists deliverables per item with photos, clips in seconds and the description', () => {

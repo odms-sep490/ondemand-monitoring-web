@@ -387,7 +387,9 @@ describe('CreateOrderPage wizard', () => {
     expect(request.items).toEqual([
       { observationTypeCode: 'TOWER', heightM: 12, photoCount: 3, clipSeconds: [] },
     ])
-    expect(request.areaHa).toBeGreaterThan(0)
+    expect(request.areaPolygon?.type).toBe('Polygon')
+    expect(request.areaPolygon?.coordinates[0].length).toBeGreaterThanOrEqual(4)
+    expect(request.areaHa).toBeUndefined()
   })
 
   it('shows an error with retry when the quotation cannot be calculated', async () => {

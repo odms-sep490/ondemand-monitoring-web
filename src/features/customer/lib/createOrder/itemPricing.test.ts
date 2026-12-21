@@ -123,6 +123,12 @@ describe('areaToHectares / buildPreviewPlan', () => {
     expect(buildPreviewPlan(square, [item({ heightM: null })])).toBeNull()
   })
 
+  it('sends the area polygon (as order creation does) and not a client areaHa', () => {
+    const plan = buildPreviewPlan(square, [item()])
+    expect(plan?.request.areaPolygon).toEqual({ type: 'Polygon', coordinates: square.coordinates })
+    expect(plan?.request.areaHa).toBeUndefined()
+  })
+
   it('skips incomplete items but keeps ids aligned with request order', () => {
     const plan = buildPreviewPlan(square, [
       item({ id: 'a' }),

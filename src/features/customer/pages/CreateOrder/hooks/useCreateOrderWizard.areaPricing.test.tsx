@@ -217,7 +217,9 @@ describe('item pricing in the customer wizard', () => {
     act(() => result.current.items.setItems([item()]))
     await waitFor(() => expect(result.current.items.quote.status).toBe('ready'))
     const request = vi.mocked(itemPricingApi.preview).mock.lastCall![0]
-    expect(request.areaHa).toBeCloseTo(30, 0)
+    // Same polygon the create payload sends as monitoringArea.polygon; the server measures it.
+    expect(request.areaPolygon).toEqual(result.current.f.form.coverageArea)
+    expect(request.areaHa).toBeUndefined()
     expect(request.items).toEqual([{ observationTypeCode: 'TOWER', heightM: 10, photoCount: 2, clipSeconds: [] }])
   })
 

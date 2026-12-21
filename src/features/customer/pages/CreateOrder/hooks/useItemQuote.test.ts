@@ -53,6 +53,26 @@ describe('useItemQuote freshness', () => {
     expect(result.current.breakdown?.subtotalBeforeVat).toBe(250)
   })
 
+  it('sends areaPolygon, exposes the server areaHa and re-requests when the polygon changes', async () => {
+    preview.mockResolvedValue({ configVersion: 1, areaHa: 1.2345, breakdown: breakdown(100) })
+    const { result, rerender } = renderHook(({ a }) => useItemQuote(a, [item()]), {
+      initialProps: { a: area },
+    })
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    expect(preview).toHaveBeenCalledTimes(1)
+    expect(preview.mock.calls[0][0].areaPolygon).toEqual(area)
+    expect(preview.mock.calls[0][0].areaHa).toBeUndefined()
+    expect(result.current.areaHa).toBe(1.2345)
+
+    const bigger: CoverageAreaGeometry = {
+      type: 'Polygon',
+      coordinates: [[[106.0, 10.0], [106.02, 10.0], [106.02, 10.02], [106.0, 10.02], [106.0, 10.0]]],
+    }
+    rerender({ a: bigger })
+    await waitFor(() => expect(preview).toHaveBeenCalledTimes(2))
+    expect(preview.mock.calls[1][0].areaPolygon).toEqual(bigger)
+  })
+
   it('reports idle with no breakdown when nothing can be priced', () => {
     const { result } = renderHook(() => useItemQuote(area, []))
     expect(result.current.status).toBe('idle')

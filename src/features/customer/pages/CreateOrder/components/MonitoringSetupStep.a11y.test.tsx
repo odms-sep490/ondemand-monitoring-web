@@ -21,7 +21,7 @@ function renderStep() {
       catalogLoading={false}
       catalogError={false}
       onReloadCatalog={vi.fn()}
-      quote={{ status: 'idle', breakdown: null, itemIds: [], footprintAreaM2ById: {}, error: undefined, retry: vi.fn() }}
+      quote={{ status: 'idle', breakdown: null, areaHa: null, itemIds: [], footprintAreaM2ById: {}, error: undefined, retry: vi.fn() }}
       showIssues={false}
     />,
   )

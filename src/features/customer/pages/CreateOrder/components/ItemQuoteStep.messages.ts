@@ -40,7 +40,7 @@ export const itemQuoteStepMessages = defineMessages({
     vertexOutside: 'Điểm bấm nằm ngoài vùng giám sát. Vùng khoanh phải nằm hoàn toàn bên trong vùng giám sát.',
     footprintInvalid: 'Vùng khoanh không hợp lệ (cạnh tự cắt nhau hoặc quá nhỏ). Hãy bỏ đỉnh cuối hoặc khoanh lại.',
     footprintOutsideNow: 'Vùng khoanh phải nằm hoàn toàn bên trong vùng giám sát.',
-    areaLive: 'Vùng giám sát',
+    areaLive: 'Vùng giám sát (ước tính)',
     areaLiveValue: (ha: string, area: string) => `${ha} ha (${area})`,
     noAreaYet: 'Chưa có vùng giám sát',
     geometryPoint: 'Điểm',
@@ -129,6 +129,7 @@ export const itemQuoteStepMessages = defineMessages({
     quoteEmpty:
       'Thêm item, chọn loại quan sát và nhập chiều cao để xem báo giá chi tiết.',
     quoteNoArea: 'Cần có khu vực giám sát hợp lệ để tính giá.',
+    pricedArea: (ha: string) => `Diện tích tính giá: ${ha} ha (do hệ thống tính)`,
     quoteLoading: 'Đang tính giá...',
     quoteUpdating: 'Đang cập nhật...',
     quoteError: 'Không tính được báo giá lúc này.',
@@ -200,7 +201,7 @@ export const itemQuoteStepMessages = defineMessages({
     vertexOutside: 'That point is outside the monitoring area. An item outline must lie fully inside it.',
     footprintInvalid: 'The outline is not valid (edges cross or it is too small). Remove the last point or outline again.',
     footprintOutsideNow: 'The outline must lie fully inside the monitoring area.',
-    areaLive: 'Monitoring area',
+    areaLive: 'Monitoring area (estimate)',
     areaLiveValue: (ha: string, area: string) => `${ha} ha (${area})`,
     noAreaYet: 'No monitoring area yet',
     geometryPoint: 'Point',
@@ -288,6 +289,7 @@ export const itemQuoteStepMessages = defineMessages({
     quoteEmpty:
       'Add an item, choose its observation type and enter its height to see the detailed quotation.',
     quoteNoArea: 'A valid monitoring area is needed to price the order.',
+    pricedArea: (ha: string) => `Priced area: ${ha} ha (calculated by the system)`,
     quoteLoading: 'Calculating...',
     quoteUpdating: 'Updating...',
     quoteError: 'The quotation could not be calculated right now.',
