@@ -316,7 +316,11 @@ export function RequestSummaryCard(p: Props) {
         : p.service
           ? localizeServiceName(p.service.id, lang, p.service.name)
           : t.noValue,
-      secondary: p.itemSummary ? undefined : flightPurpose,
+      secondary: p.itemSummary
+        ? p.service
+          ? localizeServiceName(p.service.id, lang, p.service.name)
+          : undefined
+        : flightPurpose,
       detail: form.attachments.length
         ? [t.attachmentCount(form.attachments.length)]
         : undefined,

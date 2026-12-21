@@ -29,24 +29,6 @@ import { CustomerCreateRequestPage } from '../pages/CustomerCreateRequest'
 
 // The app router pulls in ManagerLayout -> lottie-react -> lottie-web, which
 // needs a real canvas at import time and crashes under jsdom.
-// Leaflet cannot map real pixels in jsdom: the item pin map is a stub that drops a pin at the area centre.
-vi.mock('../pages/CreateOrder/components/ItemPinMap', () => ({
-  ItemPinMap: (props: {
-    area: { coordinates: [number, number][][] } | null
-    placing: boolean
-    onPick: (position: [number, number]) => void
-  }) => {
-    const vertices = (props.area?.coordinates[0] ?? []).slice(0, -1)
-    const lng = vertices.reduce((sum, p) => sum + p[0], 0) / (vertices.length || 1)
-    const lat = vertices.reduce((sum, p) => sum + p[1], 0) / (vertices.length || 1)
-    return (
-      <button type="button" disabled={!props.placing} onClick={() => props.onPick([lng, lat])}>
-        stub-map-click
-      </button>
-    )
-  },
-}))
-
 // Fixture numbers only; the app reads every price from the API.
 const itemCatalogFixture = {
   configVersion: 1,
@@ -405,11 +387,16 @@ describe('Customer portal i18n (vi -> en)', () => {
     })
     fireEvent.click(
       screen.getByRole('button', {
-        name: /Continue: Location & monitoring area/,
+        name: /Continue: Area, service & items/,
       }),
     )
     await settled()
     expect(viLines()).toEqual([])
+
+    // Step 2 (merged): the service is a required dropdown on this screen.
+    const service = (await screen.findByLabelText(/^Service/)) as HTMLSelectElement
+    await waitFor(() => expect(service.options.length).toBeGreaterThan(1))
+    fireEvent.change(service, { target: { value: service.options[1].value } })
 
     // Step 2: confirm coordinates, then draw a custom monitoring boundary.
     fireEvent.click(screen.getByText('Advanced coordinates'))
@@ -423,6 +410,7 @@ describe('Customer portal i18n (vi -> en)', () => {
       await screen.findByRole('button', { name: 'Confirm coordinates' }),
     )
     await screen.findByText('Selected')
+    fireEvent.click(screen.getByRole('button', { name: 'Draw monitoring area' }))
     fireEvent.click(screen.getByRole('button', { name: 'Draw area' }))
     const map = screen.getByRole('region', {
       name: 'Location and monitoring area map',
@@ -454,13 +442,10 @@ describe('Customer portal i18n (vi -> en)', () => {
     await screen.findByText('4', { selector: 'dd' })
     await settled()
     expect(viLines()).toEqual([])
-    fireEvent.click(
-      screen.getByRole('button', { name: /Continue: Items & quotation/ }),
-    )
 
-    // Step 3: add an item, drop its pin and read the live quotation in English.
-    fireEvent.click(await screen.findByRole('button', { name: /Add item/ }))
-    fireEvent.click(await screen.findByRole('button', { name: 'stub-map-click' }))
+    // Same screen: pin an item inside the area and read the live quotation in English.
+    fireEvent.click(screen.getByRole('button', { name: 'Pin a point' }))
+    fireEvent.click(map, { clientX: 400, clientY: 250 })
     fireEvent.click(await screen.findByRole('radio', { name: /Power pole/ }))
     fireEvent.change(screen.getByLabelText(/Estimated object height/), {
       target: { value: '12' },

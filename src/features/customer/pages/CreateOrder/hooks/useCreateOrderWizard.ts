@@ -50,9 +50,7 @@ export function useCreateOrderWizard() {
   const stored = useMemo(readStoredDraft, [])
   const f = useCreateOrderForm(stored)
   const { form, step } = f
-  const meta = useCreateOrderMeta(form.serviceId, f.setForm, {
-    autoSelectService: true,
-  })
+  const meta = useCreateOrderMeta(form.serviceId, f.setForm)
   const service = meta.services.find((s) => s.id === form.serviceId)
   const catalogQuery = useItemPricingCatalog()
   const catalog = catalogQuery.data ?? null
@@ -95,7 +93,8 @@ export function useCreateOrderWizard() {
       monitoringValid: form.locationStatus === 'confirmed',
     },
     messages: t.validation,
-    canAdvance: (current) => current !== 3 || itemsValid,
+    // Items live on the merged area step (id 3 is retired); leaving it needs a valid item list.
+    canAdvance: (current) => (current !== 2 && current !== 3) || itemsValid,
   })
 
   const score = useMemo(

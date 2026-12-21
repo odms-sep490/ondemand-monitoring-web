@@ -1,5 +1,6 @@
 export type Step = 1 | 2 | 3 | 4 | 5 | 6
-export const STEPS: readonly Step[] = [1, 2, 3, 4, 5, 6]
+/** Screens the customer walks through; id 3 (items only) was merged into step 2, see `steps.ts`. */
+export const STEPS: readonly Step[] = [1, 2, 4, 5, 6]
 
 export type MapPoint = { x: number; y: number }
 export type CoverageAreaShape =

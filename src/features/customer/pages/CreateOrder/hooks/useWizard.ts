@@ -5,6 +5,7 @@ import {
   type LocationCheck,
   type ValidationMessages,
 } from '../../../lib/createOrder/validators'
+import { nextStep, previousStep } from '../../../lib/createOrder/steps'
 import type {
   FormErrors,
   FormState,
@@ -24,6 +25,7 @@ type Options = {
 
 const errorFieldIds: Partial<Record<keyof FormErrors, string>> = {
   serviceId: 'co-service',
+  monitoringItems: 'co-items',
   flightPurpose: 'co-flight-purpose',
   otherFlightPurpose: 'co-other-flight-purpose',
   address: 'co-address',
@@ -78,14 +80,13 @@ const stepFourErrors: Array<keyof FormErrors> = [
 ]
 
 function firstInvalidStep(errors: FormErrors): Step {
+  if (errors.flightPurpose || errors.otherFlightPurpose) return 1
   if (
     errors.serviceId ||
-    errors.flightPurpose ||
-    errors.otherFlightPurpose
+    errors.monitoringItems ||
+    stepTwoErrors.some((key) => Boolean(errors[key]))
   )
-    return 1
-  if (stepTwoErrors.some((key) => Boolean(errors[key]))) return 2
-  if (errors.monitoringItems) return 3
+    return 2
   if (stepFourErrors.some((key) => Boolean(errors[key]))) return 4
   if (
     errors.preferredDateFrom ||
@@ -124,9 +125,9 @@ export function useWizard(o: Options) {
     showErrors,
     next: () => {
       if (validate(o.step) && (o.canAdvance?.(o.step) ?? true))
-        o.setStep((c) => Math.min(6, c + 1) as Step)
+        o.setStep((c) => nextStep(c))
     },
-    back: () => o.setStep((c) => Math.max(1, c - 1) as Step),
+    back: () => o.setStep((c) => previousStep(c)),
     reached,
     /** Back is always allowed; forward only to a reached step, and only if every step in between is still valid. */
     goTo: (target: Step) => {

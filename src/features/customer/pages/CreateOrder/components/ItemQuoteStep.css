@@ -1,32 +1,11 @@
 /* Item-based quotation step: customer inputs (left) + live quotation (right). */
-.iq-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-.iq-editor { display: grid; gap: 16px; min-width: 0; }
-.iq-aside { position: sticky; top: 16px; min-width: 0; max-height: calc(100vh - 32px); overflow-y: auto; }
-.iq-card, .iq-item, .iq-quote {
+.iq-item, .iq-quote {
   background: var(--ui-surface, #fff);
   border: 1px solid var(--ui-border, #e6ecf5);
   border-radius: 16px;
 }
-.iq-card { padding: 16px 20px; }
-.iq-area { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.iq-area h2, .iq-items h2, .iq-quote h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--ui-text, #0f1b3d); }
-.iq-area__value, .iq-items__head p, .iq-quote__head p { margin: 0; color: var(--ui-muted, #64748b); font-size: 13px; }
-.iq-area__missing { margin: 0; color: #b42318; font-size: 13px; }
-.iq-mapcard { padding: 0; overflow: hidden; position: relative; }
-.iq-map { height: 340px; width: 100%; }
-.iq-map.is-placing { cursor: crosshair; }
-.iq-map.is-placing .leaflet-container, .iq-map.is-placing.leaflet-container { cursor: crosshair; }
-.iq-banner {
-  display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 13px;
-  background: #e6f0ff; color: #0f3d91; border-bottom: 1px solid #c7dcff;
-}
-.iq-banner > span { flex: 1; }
-.iq-banner.is-error { background: #fef3f2; color: #b42318; border-color: #fecdca; }
+.iq-items h2, .iq-quote h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--ui-text, #0f1b3d); }
+.iq-items__head p, .iq-quote__head p { margin: 0; color: var(--ui-muted, #64748b); font-size: 13px; }
 .iq-pin { background: none; border: 0; }
 .iq-pin span {
   display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50% 50% 50% 0;
@@ -101,12 +80,7 @@
 .iq-explain p { margin: 0 0 6px; font-size: 13px; color: var(--ui-muted, #64748b); }
 .iq-nohidden { display: grid; gap: 2px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #ecfdf3; color: #067647; font-size: 13px; }
 
-@media (max-width: 1000px) {
-  .iq-layout { grid-template-columns: minmax(0, 1fr); }
-  .iq-aside { position: static; max-height: none; overflow: visible; }
-}
 @media (max-width: 640px) {
   .iq-grid { grid-template-columns: minmax(0, 1fr); }
   .iq-items__head { flex-direction: column; }
-  .iq-map { height: 280px; }
 }

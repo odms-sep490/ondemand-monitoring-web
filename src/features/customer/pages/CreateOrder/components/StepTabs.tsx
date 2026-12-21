@@ -49,7 +49,7 @@ export function StepTabs({ step, reached = step, labels, onSelect }: Props) {
                     aria-hidden="true"
                   />
                 ) : (
-                  item
+                  STEPS.indexOf(item) + 1
                 )}
               </span>
               <span className="co-tab-text">

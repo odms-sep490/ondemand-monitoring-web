@@ -1,8 +1,10 @@
 import type {
   PreferredTimeOption,
+  ServiceOption,
   ServiceDeliverableOption,
 } from '../../../api/customerApi'
 import type { ItemPricingCatalog } from '../../../api/itemPricingApi'
+import { footprintAreaM2, formatFootprintArea } from '../../../lib/createOrder/footprint'
 import type {
   FormErrors,
   FormState,
@@ -21,6 +23,7 @@ type Props = {
   errors: FormErrors
   update: UpdateField
   time?: PreferredTimeOption
+  service?: ServiceOption
   deliverables: ServiceDeliverableOption[]
   deliverablesLoading: boolean
   deliverablesError?: unknown
@@ -33,7 +36,7 @@ type Props = {
   onEdit: (step: Step) => void
 }
 
-/** Step 6: review the request and submit. */
+/** Review the request and submit. */
 export function ReviewStep(p: Props) {
   return (
     <div className="co-confirm-layout">
@@ -43,9 +46,16 @@ export function ReviewStep(p: Props) {
           mediaTotals={p.mediaTotals}
           form={p.form}
           time={p.time}
+          service={p.service}
           itemSummary={{
             count: p.items.length,
-            names: p.items.map((item) => item.name.trim()),
+            names: p.items.map((item) => {
+              const name = item.name.trim()
+              const areaM2 = p.quote.footprintAreaM2ById[item.id] ?? footprintAreaM2(item.footprint)
+              return item.footprint && areaM2 !== null
+                ? `${name} (${formatFootprintArea(areaM2)})`
+                : name
+            }),
           }}
           onEdit={p.onEdit}
         />

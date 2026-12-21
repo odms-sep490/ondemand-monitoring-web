@@ -1,9 +1,10 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type Dispatch, type SetStateAction } from 'react'
 
 import {
   createDefaultForm,
   isStep,
 } from '../../../lib/createOrder/draftStorage'
+import { normalizeStep } from '../../../lib/createOrder/steps'
 import type {
   FormErrors,
   FormState,
@@ -14,7 +15,17 @@ import type {
 
 /** Wizard form state (fields, errors, step, map point) seeded from a stored draft. */
 export function useCreateOrderForm(stored: StoredCreateOrderDraft | null) {
-  const [step, setStep] = useState<Step>(isStep(stored?.step) ? stored.step : 1)
+  const [step, setRawStep] = useState<Step>(
+    isStep(stored?.step) ? normalizeStep(stored.step) : 1,
+  )
+  // The retired "items" screen (id 3) lives inside step 2 now; anything that still opens it lands there.
+  const setStep: Dispatch<SetStateAction<Step>> = useCallback(
+    (value) =>
+      setRawStep((current) =>
+        normalizeStep(typeof value === 'function' ? value(current) : value),
+      ),
+    [],
+  )
   const [form, setForm] = useState<FormState>(() => ({
     ...createDefaultForm(),
     ...(stored?.form ?? {}),

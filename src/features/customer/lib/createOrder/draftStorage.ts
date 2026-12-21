@@ -88,7 +88,12 @@ export function readStoredDraft(): StoredCreateOrderDraft | null {
             : (draft.form.flightPurpose ?? 'SURVEY_MONITORING'),
         otherFlightPurpose: draft.form.otherFlightPurpose ?? '',
         monitoringItems: Array.isArray(draft.form.monitoringItems)
-          ? draft.form.monitoringItems
+          ? draft.form.monitoringItems.map((item) => ({
+              ...item,
+              // Drafts saved before footprints existed only have a pin.
+              footprint: item.footprint ?? null,
+              pin: item.pin ?? null,
+            }))
           : [],
         permitExpiresOn: draft.form.permitExpiresOn ?? '',
         permitDocuments: draft.form.permitDocuments ?? [],

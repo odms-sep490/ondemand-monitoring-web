@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 
 import { useI18n } from '../../../../../shared/i18n'
 import type { ItemPricingCatalog } from '../../../api/itemPricingApi'
+import { footprintAreaM2, formatFootprintArea } from '../../../lib/createOrder/footprint'
 import {
   explanationFigures,
   formatQuantity,
@@ -151,6 +152,13 @@ export function QuotationPanel({ quote, items, catalog, hasArea, variant = 'full
                   {item.clipSeconds.length > 0 && <li>{t.deliverableClips(item.clipSeconds)}</li>}
                   {item.photoCount === 0 && item.clipSeconds.length === 0 && (
                     <li>{t.deliverableNoMedia}</li>
+                  )}
+                  {item.footprint && (
+                    <li>
+                      {t.deliverableFootprint(
+                        formatFootprintArea(quote.footprintAreaM2ById[item.id] ?? footprintAreaM2(item.footprint)),
+                      )}
+                    </li>
                   )}
                   {item.monitoringDescription.trim() && <li>{item.monitoringDescription.trim()}</li>}
                 </ul>

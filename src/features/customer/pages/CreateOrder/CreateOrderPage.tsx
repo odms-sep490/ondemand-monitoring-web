@@ -8,13 +8,13 @@ import { useI18n } from '../../../../shared/i18n'
 import { clearStoredDraft } from '../../lib/createOrder/draftStorage'
 import { ConfirmSubmitModal } from './components/ConfirmSubmitModal'
 import { CreatedSuccess } from './components/CreatedSuccess'
-import { ItemQuoteStep } from './components/ItemQuoteStep'
-import { LocationStep } from './components/LocationStep'
+import { MonitoringSetupStep } from './components/MonitoringSetupStep'
 import { ReviewStep } from './components/ReviewStep'
 import { ScheduleStep } from './components/ScheduleStep'
 import { ServiceStep } from './components/ServiceStep'
 import { MiMiFloatingVoiceAgent } from './components/MiMiFloatingVoiceAgent'
 import { validateStep } from '../../lib/createOrder/validators'
+import { nextStep } from '../../lib/createOrder/steps'
 import { SiteDetailsStep } from './components/SiteDetailsStep'
 import { WizardFooter } from './components/WizardFooter'
 import { createOrderPageMessages } from './CreateOrderPage.messages'
@@ -28,7 +28,7 @@ import {
 } from '../../lib/createOrder/coverageGeometry'
 import type { Step } from '../../lib/createOrder/types'
 
-/** Customer wizard: purpose, area, items with live quotation, site details, schedule, then confirmation. */
+/** Customer wizard: purpose, area + service + items with live quotation, site details, schedule, then confirmation. */
 export function CreateOrderPage() {
   const [draftVersion, setDraftVersion] = useState(0)
 
@@ -76,9 +76,14 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
   )
 
   function goNext() {
-    if (step === 3 && !items.valid) {
-      f.setErrors((current) => ({ ...current, monitoringItems: t.blockedItems }))
-      return
+    if (step === 2) {
+      // Service, location and area first; then the items on that area.
+      const stepValid = wizard.validate(2)
+      if (!items.valid) {
+        f.setErrors((current) => ({ ...current, monitoringItems: t.blockedItems }))
+        return
+      }
+      if (!stepValid) return
     }
     wizard.next()
   }
@@ -137,12 +142,12 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
     <nav className="co-action-dock" aria-label={t.navigationLabel}>
       <WizardFooter
         step={step}
-        nextLabel={t.stepLabels[Math.min(6, step + 1) as Step]}
+        nextLabel={t.stepLabels[nextStep(step)]}
         submitDisabled={meta.loading || submit.submitting || !items.valid}
         submitting={submit.submitting}
         nextDisabled={false}
         blockedReason={
-          (step === 3 || step === 6) && !items.valid
+          (step === 2 || step === 6) && !items.valid
             ? t.blockedItems
             : step === 6 && meta.loading
               ? t.blockedLoading
@@ -164,13 +169,14 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
         <ServiceStep form={form} errors={f.errors} update={f.update} />
       )}
       {step === 2 && (
-        <LocationStep form={form} errors={f.errors} update={f.update} />
-      )}
-      {step === 3 && (
-        <ItemQuoteStep
-          area={form.coverageArea}
+        <MonitoringSetupStep
+          form={form}
+          errors={f.errors}
+          update={f.update}
+          services={meta.services}
+          servicesLoading={meta.loading}
           items={items.list}
-          onChange={items.setItems}
+          onItemsChange={items.setItems}
           catalog={items.catalog}
           catalogLoading={items.catalogLoading}
           catalogError={items.catalogError}
@@ -178,7 +184,6 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
           quote={items.quote}
           showIssues={Boolean(f.errors.monitoringItems)}
           disabled={submit.submitting}
-          onEditArea={() => wizard.goTo(2)}
         />
       )}
       {step === 4 && (
@@ -204,6 +209,7 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
           errors={f.errors}
           update={f.update}
           time={time}
+          service={service}
           deliverables={meta.deliverables}
           deliverablesLoading={meta.deliverablesLoading}
           deliverablesError={meta.deliverablesError}
@@ -220,7 +226,7 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
   return (
     <div
       ref={pageRef}
-      className={`cus-page co-page${step === 1 ? ' is-service-selection' : ''}${step === 3 ? ' is-content-step' : ''}${step === 6 ? ' is-review-step' : ''}`}
+      className={`cus-page co-page${step === 1 ? ' is-service-selection' : ''}${step === 2 ? ' is-content-step' : ''}${step === 6 ? ' is-review-step' : ''}`}
       data-confirming-order={submit.confirmOpen || undefined}
     >
       <h1 className="odm-visually-hidden">

@@ -16,33 +16,6 @@ import {
 } from '../../../api/itemPricingApi'
 import { CREATE_ORDER_DRAFT_STORAGE_KEY } from '../../../lib/createOrder/draftStorage'
 import { ApiError } from '../../../../../shared/api/httpClient'
-import type { GeoPosition } from '../../../lib/createOrder/types'
-
-// Leaflet cannot map real pixels in jsdom: the pin map is replaced by a stub that "clicks" a chosen position.
-let pinTarget: 'inside' | 'outside' = 'inside'
-vi.mock('../components/ItemPinMap', () => ({
-  ItemPinMap: (props: {
-    area: { coordinates: GeoPosition[][] } | null
-    placing: boolean
-    onPick: (position: GeoPosition) => void
-  }) => {
-    const ring = props.area?.coordinates[0] ?? []
-    const vertices = ring.slice(0, -1)
-    const center: GeoPosition = vertices.length
-      ? [
-          vertices.reduce((sum, p) => sum + p[0], 0) / vertices.length,
-          vertices.reduce((sum, p) => sum + p[1], 0) / vertices.length,
-        ]
-      : [0, 0]
-    const position = (): GeoPosition =>
-      pinTarget === 'inside' ? center : [center[0] + 5, center[1] + 5]
-    return (
-      <button type="button" disabled={!props.placing} onClick={() => props.onPick(position())}>
-        stub-map-click
-      </button>
-    )
-  },
-}))
 
 // Numbers below are test fixtures only; the app reads every price from the catalog / preview responses.
 const catalogFixture: ItemPricingCatalog = {
@@ -100,7 +73,6 @@ const originalScrollIntoView = Object.getOwnPropertyDescriptor(
 )
 
 beforeEach(() => {
-  pinTarget = 'inside'
   vi.spyOn(orderPolicyApi, 'current').mockResolvedValue(orderPolicyFixture)
   resetMockDb()
   localStorage.removeItem(CREATE_ORDER_DRAFT_STORAGE_KEY)
@@ -132,18 +104,46 @@ async function renderWizard() {
   return view
 }
 
-/** Step 1 -> step 2 (location). There is no service to pick any more. */
+const STEP2 = 'Khu vực, dịch vụ & hạng mục'
+
+/** Step 1 -> merged step 2, then pick the service from the dropdown (required, nothing is picked for the customer). */
 async function fillService() {
   fireEvent.change(await screen.findByLabelText(/Mục đích chuyến bay/), {
     target: { value: 'CONSTRUCTION_MONITORING' },
   })
-  next('Vị trí & vùng giám sát')
+  next(STEP2)
+  const select = (await screen.findByLabelText(/^Dịch vụ/)) as HTMLSelectElement
+  expect(select.value).toBe('')
+  await waitFor(() => expect(select.options.length).toBeGreaterThan(1))
+  fireEvent.change(select, { target: { value: select.options[1].value } })
 }
 
-/** Step 3: add one item, drop its pin and fill the required fields. */
-async function fillItem() {
-  fireEvent.click(await screen.findByRole('button', { name: /Thêm item/ }))
-  fireEvent.click(await screen.findByRole('button', { name: 'stub-map-click' }))
+let mapCtx: { map: HTMLElement; center: { x: number; y: number } }
+
+/** Clicks the map at an offset (px) from the confirmed location, like a customer clicking the satellite image. */
+function clickMap(dx: number, dy: number) {
+  fireEvent.click(mapCtx.map, {
+    clientX: mapCtx.center.x + dx,
+    clientY: mapCtx.center.y + dy,
+  })
+}
+
+const toolbar = (name: string) =>
+  fireEvent.click(screen.getByRole('button', { name }))
+
+/** Pins a new item at the centre of the area (the "Ghim điểm" tool) and fills the required fields. */
+async function fillItem(geometry: 'pin' | 'footprint' = 'pin') {
+  if (geometry === 'pin') {
+    toolbar('Ghim điểm')
+    clickMap(0, 0)
+  } else {
+    toolbar('Khoanh item')
+    clickMap(-40, -30)
+    clickMap(40, -30)
+    clickMap(40, 30)
+    clickMap(-40, 30)
+    fireEvent.click(await screen.findByRole('button', { name: /Hoàn tất/ }))
+  }
   fireEvent.click(await screen.findByRole('radio', { name: /Cột điện/ }))
   fireEvent.change(screen.getByLabelText(/Chiều cao ước tính/), {
     target: { value: '12' },
@@ -160,6 +160,7 @@ async function drawArea(shape: 'Tự vẽ vùng' | 'Đa giác' = 'Tự vẽ vùn
     await screen.findByRole('button', { name: 'Xác nhận tọa độ' }),
   )
   await screen.findByText('Đã chọn')
+  toolbar('Vẽ vùng giám sát')
   fireEvent.click(screen.getByRole('button', { name: shape }))
   const map = screen.getByRole('region', {
     name: 'Bản đồ chọn vị trí và khu vực giám sát',
@@ -193,12 +194,16 @@ async function drawArea(shape: 'Tự vẽ vùng' | 'Đa giác' = 'Tự vẽ vùn
   await waitFor(() =>
     expect(screen.getByText('Số đỉnh').parentElement).toHaveTextContent('4'),
   )
+  // Closing the ring re-fits the view around the (symmetric) area, so its centre is the middle of the container.
+  mapCtx = { map, center: { x: 400, y: 250 } }
 }
 
-async function fillLocation(shape: 'Tự vẽ vùng' | 'Đa giác' = 'Tự vẽ vùng') {
+async function fillLocation(
+  shape: 'Tự vẽ vùng' | 'Đa giác' = 'Tự vẽ vùng',
+  geometry: 'pin' | 'footprint' = 'pin',
+) {
   await drawArea(shape)
-  next('Hạng mục & báo giá')
-  await fillItem()
+  await fillItem(geometry)
   const forward = await screen.findByRole('button', {
     name: 'Tiếp tục: Chi tiết & quyền giám sát',
   })
@@ -233,41 +238,63 @@ describe('CreateOrderPage wizard', () => {
     expect(screen.queryByText('Chọn dịch vụ giám sát.')).toBeNull()
   })
 
-  it('continues to the map step with the first active service picked silently', async () => {
+  it('merges area, service and items on one screen with the service as a required dropdown', async () => {
     await renderWizard()
-    await fillService()
+    fireEvent.change(await screen.findByLabelText(/Mục đích chuyến bay/), {
+      target: { value: 'CONSTRUCTION_MONITORING' },
+    })
+    next(STEP2)
     expect(
       await screen.findByRole('region', {
         name: 'Bản đồ chọn vị trí và khu vực giám sát',
       }),
     ).toBeInTheDocument()
-    expect(screen.queryByText('Chọn dịch vụ giám sát.')).not.toBeInTheDocument()
+    const select = screen.getByLabelText(/^Dịch vụ/) as HTMLSelectElement
+    expect(select.tagName).toBe('SELECT')
+    expect(select.value).toBe('')
     expect(screen.getByLabelText(/Địa chỉ hoặc khu vực/)).toBeInTheDocument()
+    for (const name of ['Chọn vị trí', 'Vẽ vùng giám sát', 'Ghim điểm', 'Khoanh item']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
+    // Pins and outlines need an area first.
+    expect(screen.getByRole('button', { name: 'Ghim điểm' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Khoanh item' })).toBeDisabled()
+    expect(screen.getByRole('region', { name: 'Báo giá tạm tính' })).toBeInTheDocument()
   })
 
-  it('shows the shared map and requires a confirmed location and coverage area', async () => {
+  it('has five steps: the area and the old items screens are one step', async () => {
     await renderWizard()
-    await fillService()
-    expect(
-      await screen.findByRole('region', {
-        name: 'Bản đồ chọn vị trí và khu vực giám sát',
-      }),
-    ).toBeInTheDocument()
-    next('Hạng mục & báo giá')
+    expect(screen.queryByRole('button', { name: /Vị trí & vùng giám sát/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Hạng mục & báo giá/ })).toBeNull()
+    fireEvent.change(await screen.findByLabelText(/Mục đích chuyến bay/), {
+      target: { value: 'CONSTRUCTION_MONITORING' },
+    })
+    next(STEP2)
+    await screen.findByLabelText(/^Dịch vụ/)
+    expect(screen.getByRole('button', { name: 'Quay lại' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tiếp tục: Chi tiết & quyền giám sát' })).toBeInTheDocument()
+  })
+
+  it('requires the service, a confirmed location and a coverage area', async () => {
+    await renderWizard()
+    fireEvent.change(await screen.findByLabelText(/Mục đích chuyến bay/), {
+      target: { value: 'CONSTRUCTION_MONITORING' },
+    })
+    next(STEP2)
+    await screen.findByLabelText(/^Dịch vụ/)
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục: Chi tiết & quyền giám sát' }))
+    expect(await screen.findByText('Chọn dịch vụ giám sát.')).toBeInTheDocument()
     expect(
       await screen.findByText(
         'Xác nhận lại vị trí để đồng bộ địa chỉ, tọa độ và điểm trên bản đồ.',
       ),
     ).toBeInTheDocument()
-    expect(screen.getByLabelText(/Địa chỉ hoặc khu vực/)).toBeInTheDocument()
   })
 
-  it('blocks continuing from the items step until an item is valid', async () => {
+  it('blocks continuing until an item is valid', async () => {
     await renderWizard()
     await fillService()
     await drawArea()
-    next('Hạng mục & báo giá')
-    await screen.findByRole('button', { name: /Thêm item/ })
     expect(screen.getByText(/Chưa có item nào/)).toBeInTheDocument()
     fireEvent.click(
       screen.getByRole('button', { name: 'Tiếp tục: Chi tiết & quyền giám sát' }),
@@ -276,26 +303,56 @@ describe('CreateOrderPage wizard', () => {
     expect(screen.queryByLabelText(/Người liên hệ/)).toBeNull()
   })
 
-  it('rejects a pin placed outside the monitoring area and keeps placing', async () => {
-    pinTarget = 'outside'
+  it('rejects a pin clicked outside the monitoring area, then accepts one inside', async () => {
     await renderWizard()
     await fillService()
     await drawArea()
-    next('Hạng mục & báo giá')
-    fireEvent.click(await screen.findByRole('button', { name: /Thêm item/ }))
-    fireEvent.click(await screen.findByRole('button', { name: 'stub-map-click' }))
-    expect(await screen.findByText('Vị trí bấm nằm ngoài khu vực giám sát.')).toBeInTheDocument()
-    expect(screen.queryByText(/^Ghim:/)).toBeNull()
-    pinTarget = 'inside'
-    fireEvent.click(screen.getByRole('button', { name: 'stub-map-click' }))
-    expect(await screen.findByText(/^Ghim:/)).toBeInTheDocument()
+    toolbar('Ghim điểm')
+    clickMap(330, 0)
+    expect(await screen.findByText(/Ghim nằm ngoài khu vực giám sát/)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/Tên item 1/)).toBeNull()
+    clickMap(0, 0)
+    expect(await screen.findByLabelText(/Tên item 1/)).toBeInTheDocument()
+    expect(screen.getByText('Điểm')).toBeInTheDocument()
+  })
+
+  it('outlines an item footprint inside the area, shows its area live and sends it with the quote', async () => {
+    await renderWizard()
+    await fillService()
+    await drawArea()
+    toolbar('Khoanh item')
+    clickMap(-40, -30)
+    clickMap(40, -30)
+    clickMap(40, 30)
+    expect(await screen.findByText(/Đang khoanh:/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Hoàn tất/ }))
+    const card = (await screen.findByLabelText(/Tên item 1/)).closest('article') as HTMLElement
+    expect(within(card).getByText('Vùng')).toBeInTheDocument()
+    expect(within(card).getByText(/\d(\.\d{3})* m²|\d+,\d{2} ha/)).toBeInTheDocument()
+    fireEvent.click(within(card).getByRole('radio', { name: /Cột điện/ }))
+    fireEvent.change(within(card).getByLabelText(/Chiều cao ước tính/), { target: { value: '12' } })
+    await waitFor(() => expect(itemPricingApi.preview).toHaveBeenCalled())
+    const request = vi.mocked(itemPricingApi.preview).mock.calls.at(-1)![0]
+    expect(request.items[0].footprint).toMatchObject({ type: 'Polygon' })
+    const quote = screen.getByRole('region', { name: 'Báo giá tạm tính' })
+    expect((await within(quote).findAllByText(/tham khảo, không tính giá/)).length).toBeGreaterThan(0)
+    expect(within(quote).getByText(/Diện tích vùng khoanh:/)).toBeInTheDocument()
+  })
+
+  it('rejects an outline corner outside the monitoring area', async () => {
+    await renderWizard()
+    await fillService()
+    await drawArea()
+    toolbar('Khoanh item')
+    clickMap(330, 0)
+    expect(await screen.findByText(/Điểm bấm nằm ngoài vùng giám sát/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Hoàn tất/ })).toBeDisabled()
   })
 
   it('prices live through the preview API and explains every cost from the catalog', async () => {
     await renderWizard()
     await fillService()
     await drawArea()
-    next('Hạng mục & báo giá')
     await fillItem()
     const quote = await screen.findByRole('region', { name: 'Báo giá tạm tính' })
     await within(quote).findByText(/987\.654/)
@@ -319,7 +376,6 @@ describe('CreateOrderPage wizard', () => {
     await renderWizard()
     await fillService()
     await drawArea()
-    next('Hạng mục & báo giá')
     await fillItem()
     expect(await screen.findByText('Không tính được báo giá lúc này.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Thử lại/ })).toBeInTheDocument()
@@ -382,6 +438,31 @@ describe('CreateOrderPage wizard', () => {
     expect(
       window.localStorage.getItem('odm.customer.createOrderDraft.v2'),
     ).toBeNull()
+  }, 45_000)
+
+  it('submits an outlined item with its footprint, no pin and no checklistItems, and shows its area in review', async () => {
+    const create = vi.spyOn(customerApi, 'createOrder')
+    await renderWizard()
+    await fillService()
+    await fillLocation('Tự vẽ vùng', 'footprint')
+    next('Kết quả bàn giao & xác nhận')
+    await waitFor(() => expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull())
+    expect(await screen.findByText(/Hạng mục 1 \(\d[\d.,]* (m²|ha)\)/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/)).not.toBeDisabled())
+    fireEvent.click(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/))
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }))
+    await screen.findByRole('dialog')
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận gửi' }))
+    await screen.findByText('Đã tạo yêu cầu')
+    const payload = create.mock.calls[0][0] as unknown as Record<string, unknown>
+    const [sent] = payload.monitoringItems as Array<Record<string, unknown>>
+    expect(sent.footprint).toMatchObject({ type: 'Polygon' })
+    expect(sent.pinLatitude).toBeUndefined()
+    expect(sent.pinLongitude).toBeUndefined()
+    expect(payload).not.toHaveProperty('checklistItems')
+    expect(vi.mocked(itemPricingApi.preview).mock.calls.at(-1)![0].items[0].footprint).toMatchObject({
+      type: 'Polygon',
+    })
   }, 45_000)
 
   /** Fills the whole wizard up to the confirm dialog. */
@@ -540,7 +621,7 @@ describe('CreateOrderPage wizard', () => {
     act(() => setLanguage('en'))
     expect(
       await screen.findByRole('button', {
-        name: 'Continue: Location & monitoring area',
+        name: 'Continue: Area, service & items',
       }),
     ).toBeInTheDocument()
     expect(screen.getByLabelText(/Purpose of the flight/)).toBeInTheDocument()

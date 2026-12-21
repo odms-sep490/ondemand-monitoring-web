@@ -87,7 +87,8 @@ it('applies all validated data once and opens the existing Review without callin
   vi.mocked(customerApi.listServiceDeliverables).mockResolvedValue([{id:'link',serviceId:'construction',deliverableTypeId:'photo',deliverableTypeName:'Photo'}])
   const create=vi.spyOn(customerApi,'createOrder')
   const {result}=renderHook(useCreateOrderWizard)
-  await waitFor(()=>expect(result.current.f.form.serviceId).toBe('construction'))
+  await waitFor(()=>expect(result.current.meta.services).toHaveLength(2))
+  act(()=>result.current.f.update('serviceId','construction'))
   await waitFor(()=>expect(result.current.meta.deliverables).toHaveLength(1))
   act(()=>result.current.f.setForm(current=>({...current,
     ...circleArea(1),latitude:'10.6402',longitude:'106.6912',locationStatus:'confirmed',locationConfirmedAt:'confirmed',
@@ -119,9 +120,48 @@ it('applies all validated data once and opens the existing Review without callin
 })
 
 describe('item pricing in the customer wizard', () => {
-  it('picks the first active service silently instead of asking the customer', async () => {
+  it('does not pick a service for the customer: the dropdown starts empty and the service is required', async () => {
     const { result } = renderHook(useCreateOrderWizard)
-    await waitFor(() => expect(result.current.f.form.serviceId).toBe('construction'))
+    await waitFor(() => expect(result.current.meta.services).toHaveLength(2))
+    expect(result.current.f.form.serviceId).toBe('')
+    let valid = true
+    act(() => {
+      valid = result.current.wizard.validate(2)
+    })
+    expect(valid).toBe(false)
+    expect(result.current.f.errors.serviceId).toBeTruthy()
+  })
+
+  it('walks five steps: next and back skip the retired items id 3', () => {
+    const { result } = renderHook(useCreateOrderWizard)
+    expect(result.current.f.step).toBe(1)
+    act(() => result.current.f.setStep(2))
+    act(() => result.current.wizard.back())
+    expect(result.current.f.step).toBe(1)
+    act(() => result.current.f.setStep(3))
+    expect(result.current.f.step).toBe(2)
+    act(() => result.current.f.setStep(4))
+    act(() => result.current.wizard.back())
+    expect(result.current.f.step).toBe(2)
+  })
+
+  it('opens a saved step-3 draft on the merged step 2', async () => {
+    localStorage.setItem(
+      CREATE_ORDER_DRAFT_STORAGE_KEY,
+      JSON.stringify({ step: 3, form: { ...createDefaultForm(), serviceId: 'other-service' } }),
+    )
+    const { result } = renderHook(useCreateOrderWizard)
+    expect(result.current.f.step).toBe(2)
+  })
+
+  it('restores drafts saved before footprints existed with a null footprint', () => {
+    const legacyItem = { ...item(), footprint: undefined }
+    localStorage.setItem(
+      CREATE_ORDER_DRAFT_STORAGE_KEY,
+      JSON.stringify({ step: 2, form: { ...createDefaultForm(), monitoringItems: [legacyItem] } }),
+    )
+    const { result } = renderHook(useCreateOrderWizard)
+    expect(result.current.items.list[0].footprint).toBeNull()
   })
 
   it('keeps a saved service that is still active', async () => {

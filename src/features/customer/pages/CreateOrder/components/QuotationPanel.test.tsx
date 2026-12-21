@@ -8,6 +8,7 @@ import type {
 } from '../../../api/itemPricingApi'
 import type { MonitoringItemDraft } from '../../../lib/createOrder/types'
 import type { ItemQuoteState } from '../hooks/useItemQuote'
+import { footprintFromVertices } from '../../../lib/createOrder/footprint'
 import { QuotationPanel } from './QuotationPanel'
 
 beforeEach(() => setLanguage('vi'))
@@ -106,6 +107,31 @@ describe('QuotationPanel', () => {
     expect(within(section).getByText('3 ảnh')).toBeInTheDocument()
     expect(within(section).getByText('2 video clip (20 giây, 40 giây)')).toBeInTheDocument()
     expect(within(section).getByText('Chụp sứ cách điện')).toBeInTheDocument()
+  })
+
+  it('lists the footprint area as reference only: server value first, local measurement as fallback, never priced', () => {
+    const footprint = footprintFromVertices([
+      [106.0, 10.0],
+      [106.0002, 10.0],
+      [106.0002, 10.0002],
+    ])
+    const withFootprint = [{ ...items[0], footprint }]
+    const { rerender } = render(
+      <QuotationPanel
+        quote={quote({ footprintAreaM2ById: { a: 12_500 } })}
+        items={withFootprint}
+        catalog={catalog}
+        hasArea
+      />,
+    )
+    const section = screen.getByText('Sản phẩm bàn giao').parentElement!
+    expect(within(section).getByText('Diện tích vùng khoanh: 1,25 ha (tham khảo, không tính giá)')).toBeInTheDocument()
+    rerender(<QuotationPanel quote={quote()} items={withFootprint} catalog={catalog} hasArea />)
+    expect(within(screen.getByText('Sản phẩm bàn giao').parentElement!).getByText(/Diện tích vùng khoanh: \d+ m² \(tham khảo, không tính giá\)/)).toBeInTheDocument()
+    // The footprint never adds a priced row.
+    expect(within(screen.getByRole('table')).queryByText(/khoanh/i)).toBeNull()
+    rerender(<QuotationPanel quote={quote()} items={items} catalog={catalog} hasArea />)
+    expect(screen.queryByText(/Diện tích vùng khoanh:/)).toBeNull()
   })
 
   it('explains the cost using only catalog parameters, plus the no-hidden-cost promise', () => {

@@ -1,8 +1,10 @@
 import {
   AimOutlined,
+  BorderOutlined,
   CheckCircleFilled,
   DeleteOutlined,
   DownOutlined,
+  EnvironmentOutlined,
   PlusOutlined,
   UpOutlined,
   WarningFilled,
@@ -13,30 +15,22 @@ import { useMemo, useState } from 'react'
 import { useI18n } from '../../../../../shared/i18n'
 import type { ItemPricingCatalog } from '../../../api/itemPricingApi'
 import {
-  createItemDraft,
   formatQuantity,
   formatVnd,
-  isPinInsideArea,
   validateItem,
   type ItemIssue,
 } from '../../../lib/createOrder/itemPricing'
-import {
-  formatAreaM2,
-  coverageAreaMetrics,
-} from '../../../lib/createOrder/coverageGeometry'
+import { footprintAreaM2, formatFootprintArea } from '../../../lib/createOrder/footprint'
 import type {
   CoverageAreaGeometry,
-  GeoPosition,
   MonitoringItemDraft,
 } from '../../../lib/createOrder/types'
-import { ItemPinMap } from './ItemPinMap'
 import { itemQuoteStepMessages } from './ItemQuoteStep.messages'
 import './ItemQuoteStep.css'
 
 type Props = {
   area: CoverageAreaGeometry | null
   items: MonitoringItemDraft[]
-  onChange: (items: MonitoringItemDraft[]) => void
   catalog: ItemPricingCatalog | null
   catalogLoading: boolean
   catalogError: boolean
@@ -44,19 +38,22 @@ type Props = {
   /** Show every validation problem (after a blocked "continue"). */
   showIssues: boolean
   disabled?: boolean
-  onEditArea: () => void
+  selectedId: string | null
+  onSelect: (id: string) => void
+  onPatch: (id: string, change: Partial<MonitoringItemDraft>) => void
+  onRemove: (id: string) => void
+  onAddItem: () => void
+  onStartPin: (id: string) => void
+  onStartFootprint: (id: string) => void
+  /** Server-measured footprint areas (m²) from the live quotation; the local measurement is the fallback. */
+  footprintAreaM2ById: Record<string, number | null>
 }
 
-/** Left column: area summary, map with item pins and one editable card per item. */
+/** Item list under the map: one editable card per item; selecting a card highlights the item on the map. */
 export function ItemEditor(p: Props) {
   const { t, lang } = useI18n(itemQuoteStepMessages)
-  const [placingId, setPlacingId] = useState<string | null>(null)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
-  const [pickError, setPickError] = useState(false)
   const catalog = p.catalog
-  const metrics = coverageAreaMetrics(p.area)
-  const placingItem = p.items.find((item) => item.id === placingId)
 
   const issuesById = useMemo(
     () =>
@@ -66,152 +63,85 @@ export function ItemEditor(p: Props) {
     [p.items, p.area, p.catalog],
   )
 
-  function patch(id: string, change: Partial<MonitoringItemDraft>) {
-    p.onChange(p.items.map((item) => (item.id === id ? { ...item, ...change } : item)))
-  }
-
-  function addItem() {
-    const draft = createItemDraft(p.items.length + 1, p.catalog, t.itemDefaultName)
-    p.onChange([...p.items, draft])
-    setSelectedId(draft.id)
-    setPlacingId(draft.id)
-    setPickError(false)
-  }
-
-  function removeItem(id: string) {
-    p.onChange(p.items.filter((item) => item.id !== id))
-    if (placingId === id) setPlacingId(null)
-    if (selectedId === id) setSelectedId(null)
-  }
-
-  function pick(position: GeoPosition) {
-    if (!placingId) return
-    if (!isPinInsideArea(position, p.area)) {
-      setPickError(true)
-      return
-    }
-    setPickError(false)
-    patch(placingId, { pin: position })
-    setPlacingId(null)
-  }
-
-  function startPlacing(id: string) {
-    setPlacingId(id)
-    setSelectedId(id)
-    setPickError(false)
-    setCollapsed((c) => ({ ...c, [id]: false }))
-  }
-
   return (
-    <div className="iq-editor" aria-label={t.editorLabel}>
-      <section className="iq-card iq-area">
-        <div className="iq-area__info">
-          <h2>{t.areaTitle}</h2>
-          {metrics ? (
-            <p className="iq-area__value">
-              {t.areaValue}: <strong>{formatAreaM2(metrics.areaM2)}</strong>
-              <span> ({formatQuantity(metrics.areaM2 / 10_000)} {t.areaUnit})</span>
-            </p>
-          ) : (
-            <p className="iq-area__missing" role="alert">{t.areaMissing}</p>
-          )}
+    <section className="iq-items" id="co-items" aria-label={t.itemsTitle}>
+      <div className="iq-items__head">
+        <div>
+          <h2>{t.itemsTitle}</h2>
+          <p>{t.itemsHint}</p>
         </div>
-        <Button onClick={p.onEditArea}>{t.areaChange}</Button>
-      </section>
+        <Button
+          type="primary"
+          icon={<PlusOutlined />}
+          onClick={p.onAddItem}
+          disabled={p.disabled || !p.area || !p.catalog}
+        >
+          {t.addItem}
+        </Button>
+      </div>
 
-      <section className="iq-card iq-mapcard">
-        {placingItem && (
-          <div className={`iq-banner${pickError ? ' is-error' : ''}`} role={pickError ? 'alert' : 'status'}>
-            <AimOutlined aria-hidden="true" />
-            <span>{pickError ? t.pinOutsideToast : t.placingBanner(placingItem.name)}</span>
-            <Button size="small" onClick={() => { setPlacingId(null); setPickError(false) }}>
-              {t.cancelPlacing}
-            </Button>
-          </div>
-        )}
-        <ItemPinMap
-          area={p.area}
-          label={t.mapLabel}
-          selectedId={selectedId}
-          placing={Boolean(placingId)}
-          items={p.items.map((item, index) => ({
-            id: item.id,
-            label: item.name.trim() || t.itemFallback(index + 1),
-            pin: item.pin,
-            invalid: Boolean(item.pin) && !isPinInsideArea(item.pin, p.area),
-          }))}
-          onPick={pick}
-          onSelect={(id) => { setSelectedId(id); setCollapsed((c) => ({ ...c, [id]: false })) }}
-        />
-      </section>
-
-      <section className="iq-items">
-        <div className="iq-items__head">
-          <div>
-            <h2>{t.itemsTitle}</h2>
-            <p>{t.itemsHint}</p>
-          </div>
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={addItem}
-            disabled={p.disabled || !p.area || !p.catalog}
-          >
-            {t.addItem}
-          </Button>
+      {p.catalogLoading && !p.catalog && <p className="iq-state" role="status">{t.catalogLoading}</p>}
+      {p.catalogError && (
+        <div className="iq-state is-error" role="alert">
+          <span>{t.catalogError}</span>
+          <Button size="small" onClick={p.onReloadCatalog}>{t.retry}</Button>
         </div>
+      )}
+      {!p.items.length && !p.catalogLoading && !p.catalogError && (
+        <p className="iq-empty">{p.area ? t.emptyItems : t.areaMissing}</p>
+      )}
 
-        {p.catalogLoading && !p.catalog && <p className="iq-state" role="status">{t.catalogLoading}</p>}
-        {p.catalogError && (
-          <div className="iq-state is-error" role="alert">
-            <span>{t.catalogError}</span>
-            <Button size="small" onClick={p.onReloadCatalog}>{t.retry}</Button>
-          </div>
-        )}
-        {!p.items.length && !p.catalogLoading && !p.catalogError && (
-          <p className="iq-empty">{t.emptyItems}</p>
-        )}
-
-        {catalog &&
-          p.items.map((item, index) => {
-            const issues = issuesById[item.id] ?? []
-            const open = !collapsed[item.id]
-            const visible = p.showIssues ? issues : issues.filter((i) => i === 'pinOutside')
-            return (
-              <article
-                key={item.id}
-                className={`iq-item${selectedId === item.id ? ' is-selected' : ''}${issues.length ? ' has-issues' : ''}`}
-              >
-                <header className="iq-item__head">
-                  <span className="iq-item-index">{index + 1}</span>
-                  <input
-                    className="co-input iq-item__name"
-                    aria-label={`${t.fieldName} ${index + 1}`}
-                    value={item.name}
-                    maxLength={200}
-                    onChange={(e) => patch(item.id, { name: e.target.value })}
-                    onFocus={() => setSelectedId(item.id)}
-                  />
-                  <span className={`iq-item__status${issues.length ? '' : ' is-ok'}`}>
-                    {issues.length ? <WarningFilled aria-hidden="true" /> : <CheckCircleFilled aria-hidden="true" />}
-                    {issues.length ? t.itemSummaryIncomplete : ''}
-                  </span>
-                  <Button
-                    type="text"
-                    aria-label={open ? t.collapse : t.expand}
-                    aria-expanded={open}
-                    icon={open ? <UpOutlined /> : <DownOutlined />}
-                    onClick={() => setCollapsed((c) => ({ ...c, [item.id]: open }))}
-                  />
-                  <Button
-                    type="text"
-                    danger
-                    aria-label={`${t.deleteItem} ${index + 1}`}
-                    icon={<DeleteOutlined />}
-                    onClick={() => removeItem(item.id)}
-                    disabled={p.disabled}
-                  />
-                </header>
+      {catalog &&
+        p.items.map((item, index) => {
+          const issues = issuesById[item.id] ?? []
+          const open = !collapsed[item.id]
+          const visible = p.showIssues
+            ? issues
+            : issues.filter((i) => i === 'pinOutside' || i === 'footprintOutside' || i === 'footprintInvalid')
+          const areaM2 = p.footprintAreaM2ById[item.id] ?? footprintAreaM2(item.footprint)
+          const geometry = item.pin && item.footprint ? t.geometryBoth : item.footprint ? t.geometryArea : item.pin ? t.geometryPoint : t.geometryNone
+          return (
+            <article
+              key={item.id}
+              data-item-id={item.id}
+              className={`iq-item${p.selectedId === item.id ? ' is-selected' : ''}${issues.length ? ' has-issues' : ''}`}
+              onFocusCapture={() => p.onSelect(item.id)}
+              onClick={() => p.onSelect(item.id)}
+            >
+              <header className="iq-item__head">
+                <span className="iq-item-index">{index + 1}</span>
+                <input
+                  className="co-input iq-item__name"
+                  aria-label={`${t.fieldName} ${index + 1}`}
+                  value={item.name}
+                  maxLength={200}
+                  onChange={(e) => p.onPatch(item.id, { name: e.target.value })}
+                />
+                <span className={`iq-geometry${item.pin || item.footprint ? '' : ' is-empty'}`}>
+                  <EnvironmentOutlined aria-hidden="true" />
+                  {geometry}
+                  {item.footprint && areaM2 !== null && <strong>{formatFootprintArea(areaM2)}</strong>}
+                </span>
+                <span className={`iq-item__status${issues.length ? '' : ' is-ok'}`}>
+                  {issues.length ? <WarningFilled aria-hidden="true" /> : <CheckCircleFilled aria-hidden="true" />}
+                  {issues.length ? t.itemSummaryIncomplete : ''}
+                </span>
+                <Button
+                  type="text"
+                  aria-label={open ? t.collapse : t.expand}
+                  aria-expanded={open}
+                  icon={open ? <UpOutlined /> : <DownOutlined />}
+                  onClick={() => setCollapsed((c) => ({ ...c, [item.id]: open }))}
+                />
+                <Button
+                  type="text"
+                  danger
+                  aria-label={`${t.deleteItem} ${index + 1}`}
+                  icon={<DeleteOutlined />}
+                  onClick={() => p.onRemove(item.id)}
+                  disabled={p.disabled}
+                />
+              </header>
 
                 {open && (
                   <div className="iq-item__body">
@@ -229,7 +159,7 @@ export function ItemEditor(p: Props) {
                               role="radio"
                               aria-checked={selected}
                               className={`iq-type${selected ? ' is-selected' : ''}`}
-                              onClick={() => patch(item.id, { observationTypeCode: type.code })}
+                              onClick={() => p.onPatch(item.id, { observationTypeCode: type.code })}
                             >
                               <span className="iq-type__name">{lang === 'vi' ? type.nameVi : type.nameEn}</span>
                               {type.description && <span className="iq-type__desc">{type.description}</span>}
@@ -254,7 +184,7 @@ export function ItemEditor(p: Props) {
                           step="any"
                           value={item.heightM ?? ''}
                           onChange={(e) =>
-                            patch(item.id, { heightM: e.target.value === '' ? null : Number(e.target.value) })
+                            p.onPatch(item.id, { heightM: e.target.value === '' ? null : Number(e.target.value) })
                           }
                         />
                         <small className="iq-hint">{t.fieldHeightHint(formatQuantity(catalog.parameters.heightMaxM))}</small>
@@ -270,7 +200,7 @@ export function ItemEditor(p: Props) {
                           min={catalog.parameters.photoMin}
                           step={1}
                           value={item.photoCount}
-                          onChange={(e) => patch(item.id, { photoCount: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
+                          onChange={(e) => p.onPatch(item.id, { photoCount: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
                         />
                         <small className="iq-hint">{t.fieldPhotosHint(formatQuantity(catalog.parameters.photoMin))}</small>
                         <FieldError show={visible.includes('photoMin')} text={t.issues.photoMin} />
@@ -285,7 +215,7 @@ export function ItemEditor(p: Props) {
                         maxLength={2000}
                         placeholder={t.fieldDescriptionPlaceholder}
                         value={item.monitoringDescription}
-                        onChange={(e) => patch(item.id, { monitoringDescription: e.target.value })}
+                        onChange={(e) => p.onPatch(item.id, { monitoringDescription: e.target.value })}
                       />
                       <FieldError show={visible.includes('description')} text={t.issues.description} />
                     </label>
@@ -298,7 +228,7 @@ export function ItemEditor(p: Props) {
                         maxLength={1000}
                         placeholder={t.fieldReferencePlaceholder}
                         value={item.referenceImageUrl}
-                        onChange={(e) => patch(item.id, { referenceImageUrl: e.target.value })}
+                        onChange={(e) => p.onPatch(item.id, { referenceImageUrl: e.target.value })}
                       />
                     </label>
 
@@ -317,7 +247,7 @@ export function ItemEditor(p: Props) {
                               step={1}
                               value={Number.isFinite(seconds) ? seconds : ''}
                               onChange={(e) =>
-                                patch(item.id, {
+                                p.onPatch(item.id, {
                                   clipSeconds: item.clipSeconds.map((value, i) =>
                                     i === clipIndex ? Math.floor(Number(e.target.value) || 0) : value,
                                   ),
@@ -332,7 +262,7 @@ export function ItemEditor(p: Props) {
                             aria-label={`${t.removeClip} ${clipIndex + 1}`}
                             icon={<DeleteOutlined />}
                             onClick={() =>
-                              patch(item.id, { clipSeconds: item.clipSeconds.filter((_, i) => i !== clipIndex) })
+                              p.onPatch(item.id, { clipSeconds: item.clipSeconds.filter((_, i) => i !== clipIndex) })
                             }
                           />
                         </div>
@@ -342,7 +272,7 @@ export function ItemEditor(p: Props) {
                         size="small"
                         icon={<PlusOutlined />}
                         onClick={() =>
-                          patch(item.id, {
+                          p.onPatch(item.id, {
                             clipSeconds: [...item.clipSeconds, catalog.parameters.clipBlockSeconds],
                           })
                         }
@@ -352,24 +282,36 @@ export function ItemEditor(p: Props) {
                     </fieldset>
 
                     <div className="iq-pinrow">
-                      <Button icon={<AimOutlined />} onClick={() => startPlacing(item.id)} disabled={!p.area}>
+                      <Button icon={<AimOutlined />} onClick={() => p.onStartPin(item.id)} disabled={!p.area || p.disabled}>
                         {item.pin ? t.movePin : t.placePin}
                       </Button>
                       {item.pin && (
-                        <span className="iq-hint">
-                          {t.pinSet(item.pin[1].toFixed(6), item.pin[0].toFixed(6))}
-                        </span>
+                        <Button type="text" onClick={() => p.onPatch(item.id, { pin: null })}>
+                          {t.removePin}
+                        </Button>
+                      )}
+                      <Button icon={<BorderOutlined />} onClick={() => p.onStartFootprint(item.id)} disabled={!p.area || p.disabled}>
+                        {item.footprint ? t.redrawFootprint : t.drawFootprint}
+                      </Button>
+                      {item.footprint && (
+                        <Button type="text" onClick={() => p.onPatch(item.id, { footprint: null })}>
+                          {t.removeFootprint}
+                        </Button>
+                      )}
+                      {item.pin && (
+                        <span className="iq-hint">{t.pinAt(item.pin[1].toFixed(6), item.pin[0].toFixed(6))}</span>
                       )}
                       <FieldError show={visible.includes('geometry')} text={t.issues.geometry} />
                       <FieldError show={visible.includes('pinOutside')} text={t.issues.pinOutside} />
+                      <FieldError show={visible.includes('footprintInvalid')} text={t.issues.footprintInvalid} />
+                      <FieldError show={visible.includes('footprintOutside')} text={t.issues.footprintOutside} />
                     </div>
                   </div>
                 )}
-              </article>
-            )
-          })}
-      </section>
-    </div>
+            </article>
+          )
+        })}
+    </section>
   )
 }
 

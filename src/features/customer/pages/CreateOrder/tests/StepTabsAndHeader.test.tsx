@@ -10,9 +10,9 @@ import { StepTabs } from '../components/StepTabs'
 import { CreateOrderPage } from '../CreateOrderPage'
 
 const labels = {
-  1: 'Dịch vụ & mục tiêu',
-  2: 'Vị trí & vùng giám sát',
-  3: 'Nội dung giám sát',
+  1: 'Mục đích & mô tả',
+  2: 'Khu vực, dịch vụ & hạng mục',
+  3: 'Hạng mục (đã gộp)',
   4: 'Chi tiết & quyền giám sát',
   5: 'Thời gian',
   6: 'Kết quả bàn giao & xác nhận',
@@ -25,13 +25,13 @@ afterEach(() => {
 })
 
 describe('StepTabs', () => {
-  it('exposes six steps with their full titles, the current one marked and later ones disabled', () => {
-    render(<StepTabs step={3} labels={labels} onSelect={() => {}} />)
+  it('exposes five steps with their full titles, the current one marked and later ones disabled', () => {
+    render(<StepTabs step={4} labels={labels} onSelect={() => {}} />)
     const nav = screen.getByRole('navigation')
     const tabs = within(nav).getAllByRole('button')
-    expect(tabs).toHaveLength(6)
+    expect(tabs).toHaveLength(5)
     // Full text is in the DOM (CSS wraps or hides it, never truncates), so the accessible names are complete.
-    expect(tabs[5].textContent).toContain('Kết quả bàn giao & xác nhận')
+    expect(tabs[4].textContent).toContain('Kết quả bàn giao & xác nhận')
     expect(
       within(nav).getByRole('button', { name: /Kết quả bàn giao & xác nhận/ }),
     ).toBeTruthy()
@@ -41,7 +41,6 @@ describe('StepTabs', () => {
       'step',
       null,
       null,
-      null,
     ])
     expect(tabs.map((tab) => (tab as HTMLButtonElement).disabled)).toEqual([
       false,
@@ -49,16 +48,15 @@ describe('StepTabs', () => {
       false,
       true,
       true,
-      true,
     ])
   })
 
   it('lets finished steps be reopened but not later ones', () => {
     const onSelect = vi.fn()
-    render(<StepTabs step={3} labels={labels} onSelect={onSelect} />)
+    render(<StepTabs step={4} labels={labels} onSelect={onSelect} />)
     const nav = screen.getByRole('navigation')
     fireEvent.click(
-      within(nav).getByRole('button', { name: /Vị trí & vùng giám sát/ }),
+      within(nav).getByRole('button', { name: /Khu vực, dịch vụ & hạng mục/ }),
     )
     fireEvent.click(within(nav).getByRole('button', { name: /Thời gian/ }))
     expect(onSelect).toHaveBeenCalledTimes(1)
