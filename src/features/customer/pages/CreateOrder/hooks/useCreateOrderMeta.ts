@@ -14,12 +14,7 @@ import type { FormState } from '../../../lib/createOrder/types'
 export function useCreateOrderMeta(
   serviceId: string,
   setForm: Dispatch<SetStateAction<FormState>>,
-  options: {
-    /** Item pricing: no service picker, so fall back to the first active service. */
-    autoSelectService?: boolean
-  } = {},
 ) {
-  const autoSelectService = options.autoSelectService ?? false
   const base = useApiQuery(
     (signal) =>
       Promise.all([
@@ -64,19 +59,16 @@ export function useCreateOrderMeta(
     if (!base.data) return
     setForm((current) => ({
       ...current,
-      // Item pricing has no service picker: keep a saved id that is still active, otherwise fall back to the
-      // first active service so the order stays linked to one. Other callers clear a stale id and let the customer pick.
+      // Keep a saved service id that is still active; otherwise clear it and let the customer pick.
       serviceId: base.data!.services.some((service) => service.id === current.serviceId)
         ? current.serviceId
-        : autoSelectService
-          ? (base.data!.services[0]?.id ?? '')
-          : '',
+        : '',
       // The customer picks the time window themselves (step 4 asks for it). Only a saved id that no longer exists is cleared.
       preferredTimeId: current.preferredTimeId.startsWith('CUSTOM:') || base.data!.times.some((time) => time.id === current.preferredTimeId)
         ? current.preferredTimeId
         : '',
     }))
-  }, [base.data, setForm, autoSelectService])
+  }, [base.data, setForm])
 
   useEffect(() => {
     if (!serviceId || !deliverablesQuery.data) return

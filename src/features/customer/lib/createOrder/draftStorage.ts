@@ -75,8 +75,11 @@ export function readStoredDraft(): StoredCreateOrderDraft | null {
     if (!draft.form) return draft
     const storedForm = { ...draft.form } as FormState & {
       estimatedLengthM?: string
+      agentChecklistItems?: unknown
     }
     delete storedForm.estimatedLengthM
+    // The checklist was retired in favour of items; drop it from drafts saved before that.
+    delete storedForm.agentChecklistItems
     return {
       ...draft,
       form: {
@@ -134,11 +137,18 @@ export function readStoredDraft(): StoredCreateOrderDraft | null {
   }
 }
 
+function withoutRetiredFields(draft: StoredCreateOrderDraft): StoredCreateOrderDraft {
+  if (!draft.form || !('agentChecklistItems' in draft.form)) return draft
+  const form = { ...draft.form } as FormState & { agentChecklistItems?: unknown }
+  delete form.agentChecklistItems
+  return { ...draft, form }
+}
+
 export function writeStoredDraft(draft: StoredCreateOrderDraft) {
   try {
     window.localStorage.setItem(
       CREATE_ORDER_DRAFT_STORAGE_KEY,
-      JSON.stringify(draft),
+      JSON.stringify(withoutRetiredFields(draft)),
     )
   } catch {
     // Storage may be full or blocked; the draft is a convenience only.

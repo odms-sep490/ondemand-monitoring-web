@@ -4,6 +4,7 @@ import {
   CREATE_ORDER_DRAFT_STORAGE_KEY,
   createDefaultForm,
   readStoredDraft,
+  writeStoredDraft,
 } from './draftStorage'
 
 describe('create-order location draft', () => {
@@ -103,5 +104,20 @@ describe('create-order location draft', () => {
     expect(readStoredDraft()?.form).toMatchObject({
       dataRetentionDays: 30,
     })
+  })
+  it('drops the retired agent checklist when reading and writing drafts', () => {
+    const form: Record<string, unknown> = {
+      ...createDefaultForm(),
+      agentChecklistItems: [{ id: 'old' }],
+    }
+    window.localStorage.setItem(
+      CREATE_ORDER_DRAFT_STORAGE_KEY,
+      JSON.stringify({ step: 2, form }),
+    )
+    expect(readStoredDraft()?.form).not.toHaveProperty('agentChecklistItems')
+
+    writeStoredDraft({ step: 2, form: form as never, mapPoint: null } as never)
+    const saved = JSON.parse(window.localStorage.getItem(CREATE_ORDER_DRAFT_STORAGE_KEY) ?? '{}')
+    expect(saved.form).not.toHaveProperty('agentChecklistItems')
   })
 })
