@@ -1,0 +1,110 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+
+import { itemPricingApi } from '../../../../api/itemPricingApi'
+import { ItemPricingTab } from './ItemPricingTab'
+import { CONFIG_V1, LEVEL_BASIC, LEVEL_HARD, PARAMS, TYPE_ROOF } from './testFixtures'
+
+afterEach(() => vi.restoreAllMocks())
+
+function mockApi() {
+  vi.spyOn(itemPricingApi, 'getConfig').mockResolvedValue({
+    current: CONFIG_V1,
+    versions: [CONFIG_V1],
+  })
+  vi.spyOn(itemPricingApi, 'listObservationTypes').mockResolvedValue([TYPE_ROOF])
+  vi.spyOn(itemPricingApi, 'listDifficultyLevels').mockResolvedValue([LEVEL_BASIC, LEVEL_HARD])
+}
+
+describe('ItemPricingTab', () => {
+  it('shows loaded parameters, history and the live example', async () => {
+    mockApi()
+    render(<ItemPricingTab />)
+    const deploy = await screen.findByLabelText(/Phí triển khai/)
+    expect(deploy).toHaveValue(CONFIG_V1.deployFee)
+    expect(screen.getByText('Đang áp dụng phiên bản v1')).toBeInTheDocument()
+    expect(screen.getByText('Lịch sử phiên bản')).toBeInTheDocument()
+    // 100 deploy + 40 area + 200 base + 45 height + 20 photos + 14 clips + 22 duration
+    await waitFor(() => expect(screen.getByTestId('ip-example-total')).toBeInTheDocument())
+    const total = screen.getByTestId('ip-example-total').textContent ?? ''
+    expect(total.replace(/\D/g, '')).toBe('441')
+
+    fireEvent.change(screen.getByLabelText(/Phí triển khai/), { target: { value: '150' } })
+    await waitFor(() =>
+      expect((screen.getByTestId('ip-example-total').textContent ?? '').replace(/\D/g, '')).toBe('491'),
+    )
+  })
+
+  it('blocks saving without a note and shows validation errors', async () => {
+    mockApi()
+    const create = vi.spyOn(itemPricingApi, 'createConfigVersion')
+    render(<ItemPricingTab />)
+    fireEvent.change(await screen.findByLabelText(/Phí triển khai/), { target: { value: '-5' } })
+    expect(await screen.findAllByText('Phải lớn hơn hoặc bằng 0.')).not.toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu phiên bản mới' }))
+    expect(create).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('ip-diff')).not.toBeInTheDocument()
+  })
+
+  it('confirms with a diff and then creates the new version', async () => {
+    mockApi()
+    const create = vi
+      .spyOn(itemPricingApi, 'createConfigVersion')
+      .mockResolvedValue({ ...CONFIG_V1, configVersion: 2 })
+    render(<ItemPricingTab />)
+    fireEvent.change(await screen.findByLabelText(/Phí triển khai/), { target: { value: '150' } })
+    fireEvent.change(screen.getByLabelText(/Ghi chú thay đổi/), { target: { value: 'Raise fee' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu phiên bản mới' }))
+
+    const diff = await screen.findByTestId('ip-diff')
+    expect(within(diff).getByText('Phí triển khai')).toBeInTheDocument()
+    expect(within(diff).queryByText('Giá mỗi ảnh')).not.toBeInTheDocument()
+    expect(create).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận lưu' }))
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith({
+        ...PARAMS,
+        deployFee: 150,
+        changeNote: 'Raise fee',
+      }),
+    )
+  })
+
+  it('shows an error state with retry when the config fails to load', async () => {
+    vi.spyOn(itemPricingApi, 'getConfig').mockRejectedValue(new Error('boom'))
+    vi.spyOn(itemPricingApi, 'listObservationTypes').mockResolvedValue([])
+    vi.spyOn(itemPricingApi, 'listDifficultyLevels').mockResolvedValue([])
+    render(<ItemPricingTab />)
+    expect(await screen.findAllByText('Không tải được cấu hình giá.')).not.toHaveLength(0)
+  })
+
+  it('creates an observation type through the inline row', async () => {
+    mockApi()
+    const create = vi.spyOn(itemPricingApi, 'createObservationType').mockResolvedValue(TYPE_ROOF)
+    render(<ItemPricingTab />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Thêm loại quan sát' }))
+    fireEvent.change(screen.getByLabelText('Mã'), { target: { value: 'wall' } })
+    fireEvent.change(screen.getByLabelText('Tên (VI)'), { target: { value: 'Tường' } })
+    fireEvent.change(screen.getByLabelText('Tên (EN)'), { target: { value: 'Wall' } })
+    fireEvent.change(screen.getByLabelText('Giá cơ bản (₫)'), { target: { value: '30' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith({
+        code: 'WALL',
+        nameVi: 'Tường',
+        nameEn: 'Wall',
+        description: null,
+        basePrice: 30,
+        sortOrder: null,
+      }),
+    )
+  })
+
+  it('keeps the default difficulty level from being deactivated', async () => {
+    mockApi()
+    render(<ItemPricingTab />)
+    expect(await screen.findByRole('button', { name: 'Ngừng Cơ bản' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Ngừng Khó' })).toBeEnabled()
+  })
+})

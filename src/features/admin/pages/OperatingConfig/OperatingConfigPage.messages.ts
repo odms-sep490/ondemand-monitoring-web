@@ -6,13 +6,13 @@ export const operatingConfigPageMessages = defineMessages({
     subtitle: 'Chính sách, lịch bay, định giá và vùng hoạt động',
     policyTab: 'Chính sách',
     scheduleTab: 'Cấu hình ngày',
-    customPricingTab: 'Yêu cầu ngoài gói',
+    itemPricingTab: 'Cấu hình giá theo item',
   },
   en: {
     title: 'Operating configuration',
     subtitle: 'Policies, flight scheduling, pricing and operating areas',
     policyTab: 'Policy',
     scheduleTab: 'Scheduling',
-    customPricingTab: 'Additional requests',
+    itemPricingTab: 'Item pricing',
   },
 })

@@ -5,7 +5,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { setLanguage } from '../../../../../shared/i18n'
 import { OperatingConfigPage } from '../OperatingConfigPage'
 import { adminApi } from '../../../api/adminApi'
-import { baseChecklistPricingApi } from '../../../api/baseChecklistPricingApi'
+import { itemPricingApi } from '../../../api/itemPricingApi'
 import { useMockTransport } from './helpers'
 
 useMockTransport()
@@ -26,20 +26,25 @@ describe('OperatingConfigPage', () => {
 
   it('no longer offers a no-fly zones tab', () => {
     render(<OperatingConfigPage />)
-    expect(screen.getByRole('tab', { name: /Định giá/ })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Cấu hình giá theo item' })).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: /Vùng cấm bay/ })).not.toBeInTheDocument()
   })
 
-  it('keeps pricing inside operational configuration', async () => {
-    vi.spyOn(baseChecklistPricingApi, 'list').mockResolvedValue([])
+  it('replaces checklist pricing tabs with item pricing configuration', async () => {
+    vi.spyOn(itemPricingApi, 'getConfig').mockResolvedValue({
+      current: null,
+      versions: [],
+    })
+    vi.spyOn(itemPricingApi, 'listObservationTypes').mockResolvedValue([])
+    vi.spyOn(itemPricingApi, 'listDifficultyLevels').mockResolvedValue([])
     render(<OperatingConfigPage />)
 
-    fireEvent.click(screen.getByRole('tab', { name: /Định giá/ }))
+    expect(screen.queryByRole('tab', { name: /Định giá$/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Yêu cầu ngoài gói' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Cấu hình giá theo item' }))
 
     expect(
-      await screen.findByRole('heading', {
-        name: 'Giá Base Checklist',
-      }),
+      await screen.findByRole('heading', { name: 'Tham số chung' }),
     ).toBeInTheDocument()
   })
 
