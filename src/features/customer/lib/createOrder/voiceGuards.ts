@@ -1,4 +1,3 @@
-import type { AgentChecklistActions } from './orderActionAgent'
 import type { FormState } from './types'
 
 const plain = (text: string) =>
@@ -124,7 +123,7 @@ export function normalizeSpoken(
 }
 
 /** Requests with one unambiguous answer; null lets the normal pipeline handle the sentence. */
-export function answerVoiceGuard(spoken: string, checklist?: AgentChecklistActions): string | null {
+export function answerVoiceGuard(spoken: string): string | null {
   const text = plain(spoken)
 
   const phone = text.match(/\bso (?:dien thoai|dt)(?: lien he)?(?: la| thanh)? (\+?[\d .()-]{3,20})\s*[.!]?$/)
@@ -140,16 +139,6 @@ export function answerVoiceGuard(spoken: string, checklist?: AgentChecklistActio
   if (/\b(?:khong|dung|khoi) (?:can |muon )?(?:ve |khoanh |dung |chon )?(?:hinh (?:tron|chu nhat|vuong)|vung|khoanh vung)\b/.test(text))
     return 'Dạ, MiMi không vẽ thêm và giữ nguyên vùng hiện tại. Bạn muốn làm gì tiếp theo ạ?'
 
-  const all = /^(?:hay |giup (?:toi|minh) )?(bo chon|chon) (?:het|tat ca|toan bo)(?: (?:cac|moi))? ?(?:checklist|hang muc|muc)\s*[.!]?$/.exec(text)
-  if (all && checklist) {
-    const clearing = all[1] === 'bo chon'
-    const count = clearing ? checklist.checklistClearAll?.() : checklist.checklistSelectAll?.()
-    if (count === null || count === undefined)
-      return 'Danh sách hạng mục chưa sẵn sàng. Bạn chọn dịch vụ rồi chờ danh sách tải xong giúp MiMi nha!'
-    if (count === 0)
-      return clearing ? 'Hiện không có hạng mục nào đang được chọn để bỏ ạ.' : 'Không còn hạng mục nào trong gói để chọn thêm ạ.'
-    return clearing ? `MiMi đã bỏ chọn ${count} hạng mục rồi nè!` : `MiMi đã chọn thêm ${count} hạng mục trong gói rồi nè!`
-  }
   return null
 }
 

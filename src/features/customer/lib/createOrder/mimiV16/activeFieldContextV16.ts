@@ -48,8 +48,8 @@ export interface ActiveFieldContextV16 {
 
 export const STEP_FIELDS_V16: Record<Step, readonly string[]> = {
   1: ['serviceId', 'flightPurpose', 'otherFlightPurpose', 'description'],
-  2: ['address', 'coverageArea'],
-  3: ['checklist'],
+  2: ['address', 'coverageArea', 'monitoringItems'],
+  3: [],
   4: ['siteContactName', 'siteContactPhone', 'monitoringRelationship'],
   5: ['preferredDateFrom', 'preferredTimeId'],
   6: ['reviewConfirm'],
@@ -69,7 +69,7 @@ export function computeMissingFieldsV16(
   if (!form.description.trim()) missing.push('description')
   if (form.locationStatus !== 'confirmed' || !form.address.trim()) missing.push('address')
   if (!form.coverageAreaShape || !form.coverageArea) missing.push('coverageArea')
-  if (!checklistValid) missing.push('checklist')
+  if (!checklistValid) missing.push('monitoringItems')
   if (!form.siteContactName.trim()) missing.push('siteContactName')
   if (!form.siteContactPhone.trim()) missing.push('siteContactPhone')
   if (!form.monitoringRelationship) missing.push('monitoringRelationship')

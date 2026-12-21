@@ -3,8 +3,7 @@
  *
  * Grounded 100% in the real 6-step CreateOrderPage implementation:
  *   Step 1: Chọn dịch vụ & Thông tin yêu cầu
- *   Step 2: Vị trí & Khoanh vùng giám sát (Bản đồ)
- *   Step 3: Nội dung giám sát (Checklist)
+ *   Step 2: Khu vực, dịch vụ & hạng mục giám sát (bản đồ, báo giá trực tiếp); bước 3 cũ đã bỏ
  *   Step 4: Thông tin hiện trường & Quyền giám sát
  *   Step 5: Lịch bay mong muốn
  *   Step 6: Kết quả bàn giao & Xác nhận
@@ -13,6 +12,7 @@
 import type { CoverageAreaGeometry, FormState, Step } from '../types'
 import { FLIGHT_PURPOSES, MONITORING_RELATIONSHIPS } from '../types'
 import { coverageAreaMetrics, isValidCoverageArea } from '../coverageGeometry'
+import { normalizeStep } from '../steps'
 import {
   isCoverageInsideOperatingArea,
   isInsideOperatingArea,
@@ -22,7 +22,6 @@ import {
 export type StepIdV20 =
   | 'step_1_service_request'
   | 'step_2_location_map'
-  | 'step_3_monitoring_checklist'
   | 'step_4_site_authorization'
   | 'step_5_flight_schedule'
   | 'step_6_deliverables_confirm'
@@ -34,7 +33,7 @@ export interface FieldDefinitionV20 {
   aliases: string[]
   stepIndex: Step
   stepId: StepIdV20
-  fieldType: 'card' | 'select' | 'text' | 'textarea' | 'file' | 'location' | 'geometry_type' | 'geometry' | 'checklist' | 'number' | 'phone' | 'checkbox' | 'date'
+  fieldType: 'card' | 'select' | 'text' | 'textarea' | 'file' | 'location' | 'geometry_type' | 'geometry' | 'items' | 'number' | 'phone' | 'checkbox' | 'date'
   required: boolean
   conditional?: boolean
   dependencies: string[]
@@ -78,15 +77,15 @@ export const WORKFLOW_STEPS_V20: readonly StepDefinitionV20[] = [
   {
     stepId: 'step_2_location_map',
     stepIndex: 2,
-    stepName: 'Vị trí & Khoanh vùng giám sát',
+    stepName: 'Khu vực & hạng mục giám sát',
     route: '/#portal/customer/create-order',
-    component: 'LocationMapStep',
-    fieldIds: ['address', 'coverageAreaShape', 'coverageArea'],
-    requiredFields: ['address', 'coverageArea'],
+    component: 'MonitoringSetupStep',
+    fieldIds: ['address', 'coverageAreaShape', 'coverageArea', 'monitoringItems'],
+    requiredFields: ['address', 'coverageArea', 'monitoringItems'],
     optionalFields: ['coverageAreaShape'],
     conditionalFields: [],
-    fieldOrder: ['address', 'coverageAreaShape', 'coverageArea'],
-    nextStep: 3,
+    fieldOrder: ['address', 'coverageAreaShape', 'coverageArea', 'monitoringItems'],
+    nextStep: 4,
     previousStep: 1,
     availableTools: [
       'get_map_state',
@@ -105,24 +104,13 @@ export const WORKFLOW_STEPS_V20: readonly StepDefinitionV20[] = [
       'clear_geometry',
       'undo_geometry',
       'redo_geometry',
+      'add_item',
+      'update_item',
+      'remove_item',
+      'read_quote',
       'go_next_step',
       'go_previous_step',
     ],
-  },
-  {
-    stepId: 'step_3_monitoring_checklist',
-    stepIndex: 3,
-    stepName: 'Nội dung giám sát (Checklist)',
-    route: '/#portal/customer/create-order',
-    component: 'MonitoringChecklistStep',
-    fieldIds: ['checklist'],
-    requiredFields: ['checklist'],
-    optionalFields: [],
-    conditionalFields: [],
-    fieldOrder: ['checklist'],
-    nextStep: 4,
-    previousStep: 2,
-    availableTools: ['update_checklist', 'go_next_step', 'go_previous_step'],
   },
   {
     stepId: 'step_4_site_authorization',
@@ -159,7 +147,7 @@ export const WORKFLOW_STEPS_V20: readonly StepDefinitionV20[] = [
       'altitudeM',
     ],
     nextStep: 5,
-    previousStep: 3,
+    previousStep: 2,
     availableTools: ['update_field', 'go_next_step', 'go_previous_step'],
   },
   {
@@ -308,18 +296,18 @@ export const WORKFLOW_FIELDS_V20: Record<string, FieldDefinitionV20> = {
     updateTool: 'draw_circle',
     verificationTool: 'validate_geometry',
   },
-  checklist: {
-    fieldId: 'checklist',
-    label: 'Nội dung giám sát (Checklist)',
-    description: 'Các hạng mục chụp ảnh / quay video theo dịch vụ',
-    aliases: ['checklist', 'hạng mục giám sát'],
-    stepIndex: 3,
-    stepId: 'step_3_monitoring_checklist',
-    fieldType: 'checklist',
+  monitoringItems: {
+    fieldId: 'monitoringItems',
+    label: 'Hạng mục giám sát',
+    description: 'Mỗi hạng mục có loại quan sát, chiều cao, số ảnh, clip và mô tả; khách tự ghim hoặc khoanh vị trí trên bản đồ',
+    aliases: ['hạng mục giám sát', 'hạng mục', 'item', 'nội dung giám sát'],
+    stepIndex: 2,
+    stepId: 'step_2_location_map',
+    fieldType: 'items',
     required: true,
-    dependencies: ['serviceId'],
-    questionTemplate: 'Ở bước 3 (Nội dung giám sát), hệ thống đã chọn sẵn các hạng mục chụp ảnh và quay video mặc định. Bạn muốn giữ nguyên để qua bước 4, hay muốn bỏ chọn hoặc đổi số lượng ảnh, video nào không?',
-    updateTool: 'update_checklist',
+    dependencies: ['coverageArea'],
+    questionTemplate: 'Ở bước 2, bạn thêm các hạng mục cần giám sát nhé: nói loại quan sát, chiều cao, số ảnh; còn vị trí thì bạn bấm "Ghim điểm" hoặc "Khoanh item" rồi bấm lên bản đồ. Báo giá cập nhật ngay bên cạnh.',
+    updateTool: 'add_item',
     verificationTool: 'get_form_state',
   },
   siteContactName: {
@@ -494,7 +482,8 @@ export const WORKFLOW_FIELDS_V20: Record<string, FieldDefinitionV20> = {
 }
 
 export function getStepDefinitionV20(step: Step): StepDefinitionV20 {
-  return WORKFLOW_STEPS_V20.find((s) => s.stepIndex === step) ?? WORKFLOW_STEPS_V20[0]
+  const wanted = normalizeStep(step)
+  return WORKFLOW_STEPS_V20.find((s) => s.stepIndex === wanted) ?? WORKFLOW_STEPS_V20[0]
 }
 
 export function getFieldStepIndexV20(fieldId: string): Step | null {
@@ -668,8 +657,8 @@ export function captureApplicationStateV20(params: {
       : undefined
   checkField('coverageArea', true, true, mapGeometry.valid, geomInvalid)
 
-  // Step 3
-  checkField('checklist', true, true, checklistValid)
+  // Step 2 (continued): monitoring items share the screen with the area; step 3 is retired.
+  checkField('monitoringItems', true, true, checklistValid)
 
   // Step 4
   const altValid = Number.isFinite(form.altitudeM) && form.altitudeM >= 10 && form.altitudeM <= 120
@@ -708,8 +697,15 @@ export function captureApplicationStateV20(params: {
 
   const stepValidity: Record<Step, boolean> = {
     1: completedFields.includes('serviceId') && completedFields.includes('flightPurpose') && (form.flightPurpose !== 'OTHER' || completedFields.includes('otherFlightPurpose')),
-    2: completedFields.includes('address') && completedFields.includes('coverageArea'),
-    3: completedFields.includes('checklist'),
+    2:
+      completedFields.includes('address') &&
+      completedFields.includes('coverageArea') &&
+      completedFields.includes('monitoringItems'),
+    // Step 3 is retired and follows step 2 so older consumers keep a complete record.
+    3:
+      completedFields.includes('address') &&
+      completedFields.includes('coverageArea') &&
+      completedFields.includes('monitoringItems'),
     4:
       completedFields.includes('altitudeM') &&
       completedFields.includes('siteContactName') &&

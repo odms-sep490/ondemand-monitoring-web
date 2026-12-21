@@ -70,10 +70,8 @@ export function buildContextualHotwords(input: ContextualHotwordsInput): string[
     push('Dịch vụ giám sát')
     for (const svc of serviceCatalog.services) push(svc.name)
     push('Chi phí dự kiến')
-  } else if (input.currentStep === 2 || input.activeField === 'address') {
-    for (const t of ['Vị trí giám sát', 'Bản đồ khu vực', 'Tệp khu vực']) push(t)
-  } else if (input.currentStep === 3 || input.activeField === 'checklist') {
-    for (const t of ['Nội dung giám sát', 'Checklist', 'Chụp ảnh', 'Quay video', 'Báo cáo PDF']) push(t)
+  } else if (input.currentStep === 2 || input.activeField === 'address' || input.activeField === 'monitoringItems') {
+    for (const t of ['Vị trí giám sát', 'Bản đồ khu vực', 'Tệp khu vực', 'Hạng mục giám sát', 'Ghim điểm', 'Khoanh item', 'Chụp ảnh', 'Quay video']) push(t)
   } else if (input.currentStep === 4 || input.activeField.startsWith('siteContact')) {
     for (const t of ['Người liên hệ hiện trường', 'Chủ sở hữu', 'Nhà thầu', 'Giấy phép bay']) push(t)
   } else if (input.currentStep === 5 || input.activeField.startsWith('preferred')) {

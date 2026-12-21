@@ -109,7 +109,7 @@ describe('MIMI AI V20 — End-to-End Workflow Synchronization, Map Tools & Criti
     expect(snap.navigationAvailability.canGoNext).toBe(false)
   })
 
-  it('Case 04: Step 2 with valid address AND valid geometry -> validates and advances to Step 3', () => {
+  it('Case 04: Step 2 with valid address AND valid geometry but no items -> stays on Step 2 and asks for items', () => {
     const geom = circleCoverageArea([HCMC_LON, HCMC_LAT], radiusMetersFromHectares(2))
     const form = step2FormWithAddress({ coverageAreaShape: 'CIRCLE', coverageArea: geom })
     let actualStep: Step = 2
@@ -123,9 +123,27 @@ describe('MIMI AI V20 — End-to-End Workflow Synchronization, Map Tools & Criti
       navigate: (s) => { actualStep = s; return true },
       readActualStep: () => actualStep,
     })
-    expect(res.nextStep).toBe(3)
-    expect(actualStep).toBe(3)
-    expect(res.nextField).toBe('checklist')
+    expect(res.nextStep).toBe(2)
+    expect(actualStep).toBe(2)
+    expect(res.nextField).toBe('monitoringItems')
+  })
+
+  it('Case 04b: Step 2 with valid map and valid items -> advances to Step 4 (Step 3 was merged into Step 2)', () => {
+    const geom = circleCoverageArea([HCMC_LON, HCMC_LAT], radiusMetersFromHectares(2))
+    const form = step2FormWithAddress({ coverageAreaShape: 'CIRCLE', coverageArea: geom })
+    let actualStep: Step = 2
+    const res = runMimiV20Turn({
+      utterance: 'Tiếp tục đi',
+      form,
+      step: 2,
+      services: SERVICES,
+      checklistValid: true,
+      session: createMimiV20SessionState(),
+      navigate: (s) => { actualStep = s; return true },
+      readActualStep: () => actualStep,
+    })
+    expect(res.nextStep).toBe(4)
+    expect(actualStep).toBe(4)
   })
 
   it('Case 05: User says "Hello" while at Step 2 -> brief greeting + Step 2 missing field, NEVER resets to Step 1', () => {
@@ -169,7 +187,7 @@ describe('MIMI AI V20 — End-to-End Workflow Synchronization, Map Tools & Criti
       step: 2,
       form: step2FormWithAddress({ coverageAreaShape: 'CIRCLE', coverageArea: geom }),
       services: SERVICES,
-      checklistValid: false,
+      checklistValid: true,
     })
     expect(snap.mapGeometry.valid).toBe(true)
     expect(snap.mapGeometry.areaHa).toBeGreaterThan(1.4)
@@ -201,7 +219,7 @@ describe('MIMI AI V20 — End-to-End Workflow Synchronization, Map Tools & Criti
       form: step2FormWithAddress({ coverageAreaShape: 'CIRCLE', coverageArea: geom }),
       step: 2,
       services: SERVICES,
-      checklistValid: false,
+      checklistValid: true,
       session: createMimiV20SessionState(),
       navigate: () => false,
       readActualStep: () => 2,
@@ -305,7 +323,7 @@ describe('MIMI AI V20 — End-to-End Workflow Synchronization, Map Tools & Criti
   // ── FULL 6×6 WORKFLOW GUARD MATRIX (36 source->target combinations) ────────
 
   describe('6x6 Workflow Guard Matrix: 0 wrong-step leaks & 0 hallucinated fields', () => {
-    const steps: Step[] = [1, 2, 3, 4, 5, 6]
+    const steps: Step[] = [1, 2, 4, 5, 6]
     for (const sourceStep of steps) {
       for (const targetStep of steps) {
         it(`guards Step ${sourceStep} against Step ${targetStep} field proposal`, () => {
@@ -387,76 +405,28 @@ describe('MIMI AI V20 — End-to-End Workflow Synchronization, Map Tools & Criti
       expect(hs.actualStep).toBe(2)
     })
 
-    it.each([
-      'Tao không muốn chỉnh sửa gì hết.',
-      'Không muốn',
-      'Giữ nguyên',
-      'Không cần sửa gì đâu',
-      'Ổn rồi',
-    ])('Step 3 Checklist: "%s" keeps valid checklist & auto-advances to Step 4', (utterance) => {
-      let actualStep: Step = 3
+    it('Step 2 items: valid map but no items -> MiMi tells the user how to add items on the map and stays on Step 2', () => {
+      let actualStep: Step = 2
+      const geom = circleCoverageArea([HCMC_LON, HCMC_LAT], radiusMetersFromHectares(2))
       const res = runMimiV20Turn({
-        utterance,
-        form: step2FormWithAddress(),
-        step: 3,
+        utterance: 'Ổn rồi',
+        form: step2FormWithAddress({ coverageAreaShape: 'CIRCLE', coverageArea: geom }),
+        step: 2,
         services: SERVICES,
-        checklistValid: true,
+        checklistValid: false,
         session: createMimiV20SessionState(),
         navigate: (s) => { actualStep = s; return true },
         readActualStep: () => actualStep,
       })
-      expect(res.handled).toBe(true)
-      expect(res.intent).toBe('CHECKLIST_KEEP_AND_ADVANCE')
-      expect(res.nextStep).toBe(4)
-      expect(actualStep).toBe(4)
-      expect(res.nextField).toBe('siteContactName')
-      expect(res.reply).toContain('bước 4')
+      expect(actualStep).toBe(2)
+      expect(res.nextStep).toBe(2)
+      expect(res.reply).toMatch(/Ghim điểm|Khoanh item/)
     })
 
-    it('Step 3 Checklist: supports direct image/video/select-all voice commands', () => {
-      let images = 4
-      let videos = 1
-      let allSelected = false
-      const checklistActions = {
-        checklistSelectAll: () => { allSelected = true },
-        checklistSetImages: (n: number) => { images = n },
-        checklistSetVideos: (n: number) => { videos = n },
-      }
-      const r1 = runMimiV20Turn({
-        utterance: 'Đổi thành 6 ảnh giúp mình',
-        form: step2FormWithAddress(),
-        step: 3,
-        services: SERVICES,
-        checklistValid: true,
-        checklistActions,
-        session: createMimiV20SessionState(),
-      })
-      expect(r1.handled).toBe(true)
-      expect(images).toBe(6)
-
-      const r2 = runMimiV20Turn({
-        utterance: 'Bỏ quay video đi',
-        form: step2FormWithAddress(),
-        step: 3,
-        services: SERVICES,
-        checklistValid: true,
-        checklistActions,
-        session: createMimiV20SessionState(),
-      })
-      expect(r2.handled).toBe(true)
-      expect(videos).toBe(0)
-
-      const r3 = runMimiV20Turn({
-        utterance: 'Chọn tất cả',
-        form: step2FormWithAddress(),
-        step: 3,
-        services: SERVICES,
-        checklistValid: true,
-        checklistActions,
-        session: createMimiV20SessionState(),
-      })
-      expect(r3.handled).toBe(true)
-      expect(allSelected).toBe(true)
+    it('No workflow step 3 or checklist field remains in the registry', () => {
+      expect(WORKFLOW_STEPS_V20.map((s) => s.stepIndex)).toEqual([1, 2, 4, 5, 6])
+      expect(Object.keys(WORKFLOW_FIELDS_V20)).not.toContain('checklist')
+      expect(Object.keys(WORKFLOW_FIELDS_V20)).toContain('monitoringItems')
     })
 
     it('Step 4 -> Step 5 -> Step 6: completes site contact ("Nguyễn Văn A."), phone, access, relationship, auth, schedule & terms', () => {

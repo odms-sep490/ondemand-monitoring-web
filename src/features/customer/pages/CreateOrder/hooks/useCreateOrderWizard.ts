@@ -17,7 +17,7 @@ import {
 } from '../../../lib/createOrder/itemPricing'
 import type { MonitoringItemDraft } from '../../../lib/createOrder/types'
 import { ApiError } from '../../../../../shared/api/httpClient'
-import type { FormErrors, FormState } from '../../../lib/createOrder/types'
+import type { FormErrors, FormState, Step } from '../../../lib/createOrder/types'
 import { canonicalDraftToFormState, type OrderAgentSession } from '../../../lib/createOrder/orderAgent'
 import { validateStep } from '../../../lib/createOrder/validators'
 import { CREATE_ORDER_DRAFT_STORAGE_KEY } from '../../../lib/createOrder/draftStorage'
@@ -179,11 +179,15 @@ export function useCreateOrderWizard() {
         throw new Error('Vui lòng bổ sung các trường còn thiếu trên biểu mẫu trước khi xem lại.')
       }
       // Persist before replacing the live form: quota errors leave the current form intact.
-      try {window.localStorage.setItem(CREATE_ORDER_DRAFT_STORAGE_KEY,JSON.stringify({form:next,step:6,mapPoint:f.mapPoint}))}
+      // The server draft has no items: send the customer to step 2 to add them before the review.
+      const itemsReady=areItemsValid(next.monitoringItems??[],next.coverageArea,catalog)
+      const targetStep:Step=itemsReady?6:2
+      try {window.localStorage.setItem(CREATE_ORDER_DRAFT_STORAGE_KEY,JSON.stringify({form:next,step:targetStep,mapPoint:f.mapPoint}))}
       catch {throw new Error('Chưa lưu được bản nháp trên máy này. Biểu mẫu được giữ nguyên; hãy kiểm tra dung lượng lưu trữ rồi thử lại.')}
       f.setForm(next)
       f.setErrors({})
-      f.setStep(6)
+      f.setStep(targetStep)
+      return {nextStep:targetStep,needsItems:!itemsReady}
     },
     items,
     f,

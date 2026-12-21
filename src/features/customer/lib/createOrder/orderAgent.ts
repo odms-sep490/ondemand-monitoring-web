@@ -74,20 +74,17 @@ export function applyConfirmedAgentChanges(
   ]
   if (Object.keys(visibleChanges).some((key) => !allowed.includes(key)))
     throw new Error('AI đề xuất trường không được phép.')
-  const { checklistItems, ...fields } = visibleChanges
+  // A server proposal may still carry checklist items; the item flow has no checklist, so they are
+  // ignored and the customer adds items on step 2 instead.
+  const { checklistItems: ignoredChecklistItems, ...fields } = visibleChanges
+  void ignoredChecklistItems
   const changedService = Boolean(
     fields.serviceId && fields.serviceId !== current.serviceId,
   )
   return {
     ...current,
     ...fields,
-    ...(changedService
-      ? {
-          deliverableTypeId: '',
-          agentChecklistItems: undefined,
-        }
-      : {}),
-    ...(checklistItems ? { agentChecklistItems: checklistItems } : {}),
+    ...(changedService ? { deliverableTypeId: '' } : {}),
   }
 }
 
@@ -101,7 +98,12 @@ function member<T extends string | number>(
   return value as T
 }
 
-/** Converts the actual Spring OrderCreateRequest, never an AI readiness assertion. */
+/**
+ * Converts the actual Spring OrderCreateRequest, never an AI readiness assertion.
+ * A checklist-based draft maps into an items-less form: service, purpose, schedule, contact and
+ * delivery are kept, the checklist is dropped and `monitoringItems` stay exactly as the customer
+ * has them, so the customer adds the items on step 2.
+ */
 export function canonicalDraftToFormState(
   current: FormState,
   session: OrderAgentSession,
@@ -124,7 +126,6 @@ export function canonicalDraftToFormState(
     throw new Error('Hãy xác nhận khu vực trên bản đồ trước khi mở xem lại.')
   if (
     !draft.serviceId ||
-    !draft.checklistItems?.length ||
     !draft.deliverables.length ||
     !draft.termsAccepted ||
     !draft.monitoringAuthorizationConfirmed ||
@@ -178,7 +179,6 @@ export function canonicalDraftToFormState(
       typeof requirement.quantity === 'number'
         ? requirement.quantity
         : current.quantity,
-    agentChecklistItems: draft.checklistItems,
     orderAgentSessionId: session.id,
   }
 }

@@ -88,7 +88,6 @@ export type FormState = {
   otherFlightPurpose: string
   description: string
   orderAgentSessionId?: string
-  agentChecklistItems?: import('../checklist/types').ChecklistInput[]
   address: string
   normalizedAddress: string
   latitude: string

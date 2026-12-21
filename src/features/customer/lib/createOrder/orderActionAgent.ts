@@ -14,13 +14,21 @@ import {
   type Step,
 } from './types'
 import { applyConfirmedAgentChanges, type AgentChanges } from './orderAgent'
+import {
+  executeItemToolAction,
+  parseItemToolAction,
+  type ItemToolAction,
+  type MimiItemContext,
+} from './mimiItemTools'
+import { parseItemUtterance } from './mimiItemUtterance'
+import { normalizeStep } from './steps'
 
 export type SectionTarget =
   | 'service'
   | 'purpose'
   | 'description'
   | 'location'
-  | 'checklist'
+  | 'items'
   | 'contact'
   | 'schedule'
   | 'review'
@@ -30,7 +38,7 @@ export const SECTION_TARGETS: readonly SectionTarget[] = [
   'purpose',
   'description',
   'location',
-  'checklist',
+  'items',
   'contact',
   'schedule',
   'review',
@@ -68,12 +76,7 @@ export type AgentAction =
   | { type: 'search_location'; query: string }
   | { type: 'clear_monitoring_area' }
   | { type: 'open_map' }
-  | { type: 'checklist_select_all' }
-  | { type: 'checklist_clear_all' }
-  | { type: 'checklist_select_mandatory_only' }
-  | { type: 'checklist_toggle_item'; index?: number; keyword?: string; selected: boolean }
-  | { type: 'checklist_set_images'; count: number }
-  | { type: 'checklist_set_videos'; count: number }
+  | ItemToolAction
   | {
       type: 'set_contact'
       name?: string
@@ -122,12 +125,10 @@ export const AGENT_ACTION_TYPES = [
   'search_location',
   'clear_monitoring_area',
   'open_map',
-  'checklist_select_all',
-  'checklist_clear_all',
-  'checklist_select_mandatory_only',
-  'checklist_toggle_item',
-  'checklist_set_images',
-  'checklist_set_videos',
+  'add_item',
+  'update_item',
+  'remove_item',
+  'read_quote',
   'set_contact',
   'autofill_account_contact',
   'set_schedule',
@@ -268,42 +269,23 @@ export function parseAgentAction(raw: unknown): AgentAction | null {
         ...(shiftDays !== undefined ? { shiftDays } : {}),
       }
     }
-    case 'checklist_toggle_item': {
-      const index =
-        typeof value.index === 'number' && Number.isInteger(value.index) && value.index >= 0
-          ? value.index
-          : undefined
-      const keyword = str('keyword')
-      if (index === undefined && !keyword) return null
-      if (typeof value.selected !== 'boolean') return null
-      return {
-        type: 'checklist_toggle_item',
-        ...(index !== undefined ? { index } : {}),
-        ...(keyword ? { keyword } : {}),
-        selected: value.selected,
-      }
+    case 'add_item':
+    case 'update_item':
+    case 'remove_item':
+    case 'read_quote':
+      return parseItemToolAction(value)
+    case 'reopen_selection': {
+      // The checklist section no longer exists; its old name opens the items on step 2.
+      const target = value.target === 'checklist' ? 'items' : value.target
+      return SECTION_TARGETS.includes(target as SectionTarget)
+        ? { type: 'reopen_selection', target: target as SectionTarget }
+        : null
     }
-    case 'checklist_set_images':
-      return Number.isInteger(value.count) &&
-        (value.count as number) >= 0 &&
-        (value.count as number) <= 50
-        ? { type: 'checklist_set_images', count: value.count as number }
-        : null
-    case 'checklist_set_videos':
-      return Number.isInteger(value.count) &&
-        (value.count as number) >= 0 &&
-        (value.count as number) <= 20
-        ? { type: 'checklist_set_videos', count: value.count as number }
-        : null
-    case 'reopen_selection':
-      return SECTION_TARGETS.includes(value.target as SectionTarget)
-        ? { type: 'reopen_selection', target: value.target as SectionTarget }
-        : null
     case 'navigate_step':
       return Number.isInteger(value.step) &&
         (value.step as number) >= 1 &&
         (value.step as number) <= 6
-        ? { type: 'navigate_step', step: value.step as Step }
+        ? { type: 'navigate_step', step: normalizeStep(value.step as Step) }
         : null
     case 'clear_service':
     case 'go_back':
@@ -315,9 +297,6 @@ export function parseAgentAction(raw: unknown): AgentAction | null {
     case 'evaluate_description':
     case 'apply_description':
     case 'clear_monitoring_area':
-    case 'checklist_select_all':
-    case 'checklist_clear_all':
-    case 'checklist_select_mandatory_only':
     case 'autofill_account_contact':
     case 'validate_complete_draft':
     case 'open_map':
@@ -770,7 +749,7 @@ function detectExplicitSection(text: string): SectionTarget | null {
   if (/\b(muc dich|muc dich bay)\b/.test(text)) return 'purpose'
   if (/\b(mo ta|noi dung nhiem vu)\b/.test(text)) return 'description'
   if (/\b(khu vuc|dia chi|dia diem|vi tri|ban do)\b/.test(text)) return 'location'
-  if (/\b(checklist|hang muc|san pham)\b/.test(text)) return 'checklist'
+  if (/\b(checklist|hang muc|san pham|item)\b/.test(text)) return 'items'
   if (/\b(lien he|nguoi lien he|so dien thoai|hien truong|quyen giam sat)\b/.test(text)) return 'contact'
   if (/\b(lich bay|ngay bay|khung gio|thoi gian)\b/.test(text)) return 'schedule'
   if (/\b(xem lai|ban giao|tong ket|dieu khoan)\b/.test(text)) return 'review'
@@ -955,7 +934,7 @@ export function parseUtterance(raw: string, context: ParseContext): ParseResult 
   } else {
     const explicitStepMatch = text.match(/\b(?:sang|ve|den|toi|mo|quay lai|chuyen sang)\s+buoc\s+([1-6])\b/)
     if (explicitStepMatch) {
-      actions.push({ type: 'navigate_step', step: Number(explicitStepMatch[1]) as Step })
+      actions.push({ type: 'navigate_step', step: normalizeStep(Number(explicitStepMatch[1]) as Step) })
     }
   }
 
@@ -1058,7 +1037,7 @@ export function parseUtterance(raw: string, context: ParseContext): ParseResult 
   }
 
   const wantsEditSection = /\b(sua|doi|chinh|mo|xem|quay lai)\b/.test(text)
-  if (explicitTarget && wantsEditSection && !hasExplicitNewValue && explicitTarget !== 'service' && explicitTarget !== 'checklist') {
+  if (explicitTarget && wantsEditSection && !hasExplicitNewValue && explicitTarget !== 'service' && explicitTarget !== 'items') {
     const hasLoc = Boolean(extractLocationQuery(original, text))
     if (!hasLoc && !actions.some((a) => a.type === 'navigate_step' || a.type === 'go_back' || a.type === 'reopen_selection')) {
       return { actions: [{ type: 'reopen_selection', target: explicitTarget }] }
@@ -1088,7 +1067,7 @@ export function parseUtterance(raw: string, context: ParseContext): ParseResult 
       actions: [],
       clarification: `Anh/chị muốn chọn dịch vụ nào: ${partial.map((m) => m.service.name).join(' hay ')}?`,
     }
-  } else if (wantsService && mem?.activeSection !== 'checklist') {
+  } else if (wantsService && mem?.activeSection !== 'items') {
     const ordinal = Object.entries(ORDINALS).find(([phrase]) =>
       new RegExp(`\\b(cai|dich vu|the|lua chon)?\\s*${phrase}\\b`).test(text),
     )
@@ -1184,41 +1163,9 @@ export function parseUtterance(raw: string, context: ParseContext): ParseResult 
     actions.push({ type: 'open_map' })
   }
 
-  // 13. Checklist & Deliverables
-  if (
-    /\b(tich|chon|lay)\s+(het|tat ca|toan bo)\s*(cac\s+)?(hang muc|checklist|muc)?\b/.test(text) &&
-    /\b(checklist|hang muc|muc|het|tat ca)\b/.test(text)
-  ) {
-    actions.push({ type: 'checklist_select_all' })
-  } else if (/\b(bo het|bo chon het|xoa het checklist|bo tat ca)\b/.test(text)) {
-    actions.push({ type: 'checklist_clear_all' })
-  } else if (/\b(chi lay.*bat buoc|chi chon.*bat buoc|muc bat buoc)\b/.test(text)) {
-    actions.push({ type: 'checklist_select_mandatory_only' })
-  } else {
-    const itemOrdinal = Object.entries(ORDINALS).find(([phrase]) =>
-      new RegExp(`\\bmuc\\s+${phrase}\\b`).test(text),
-    )
-    if (itemOrdinal) {
-      const deselect = /\b(bo|xoa|huy)\b/.test(text)
-      actions.push({
-        type: 'checklist_toggle_item',
-        index: itemOrdinal[1] < 0 ? 0 : itemOrdinal[1],
-        selected: !deselect,
-      })
-    }
-  }
-
-  if (/\b(bo|khong (can|lay|quay)|bo qua)\s*(quay\s*)?(video|phim)\b|\bkhong\s+video\b/.test(text)) {
-    actions.push({ type: 'checklist_set_videos', count: 0 })
-  } else if (/\b(them lai|tich them|bat lai|them|co|chup anh va quay|quay)\s*(cai\s*)?(quay\s*)?(video|phim)\b/.test(text)) {
-    actions.push({ type: 'checklist_set_videos', count: 1 })
-  }
-
-  if (/\b(bo|khong (can|lay|chup))\s*(chup\s*)?anh\b/.test(text)) {
-    actions.push({ type: 'checklist_set_images', count: 0 })
-  } else if (/\b(chup anh va quay video|them chup anh|co chup anh)\b/.test(text)) {
-    actions.push({ type: 'checklist_set_images', count: 3 })
-  }
+  // 13. Monitoring items (add / update / remove) and the live quotation. Prices and difficulty are never set here.
+  const itemAction = parseItemUtterance(original)
+  if (itemAction) actions.push(itemAction)
 
   // 14. Contact & Site Information (including Account Autofill, spoken phone & email)
   if (
@@ -1241,7 +1188,8 @@ export function parseUtterance(raw: string, context: ParseContext): ParseResult 
     .match(/(?:(?:th[êe]m\s+)?ghi\s*ch[úu]\s*(?:h[iệe]n\s*tr[ưu][ờo]ng\s*)?|[đd]i[ềe]u\s*ki[ệe]n\s*ra\s*v[àa]o)\s*(?:l[àa]|:)\s*(.+)$/i)?.[1]
     ?.trim()
   const altMatch = text.match(/\b(?:do cao|cao(?:\s+bay|\s+xuong|\s+len)?)\D{0,15}(\d{1,4})\s*(?:m|met)\b/)
-  const altitudeM = altMatch ? Number(altMatch[1]) : undefined
+  // "cao 12 mét" inside an item command is the item height, not the flight altitude.
+  const altitudeM = altMatch && !itemAction ? Number(altMatch[1]) : undefined
   const relationship: MonitoringRelationship | undefined = /\b(toi la|toi thuoc|noi nham|vai tro|quan he)\b/.test(text)
     ? /\b(uy quyen|duoc uy quyen)\b/.test(text)
       ? 'AUTHORIZED_PERSON'
@@ -1328,12 +1276,6 @@ export function parseUtterance(raw: string, context: ParseContext): ParseResult 
 export type ActionResult = { action: AgentAction; ok: boolean; message: string }
 
 export type ExecutorHandlers = {
-  checklistSelectAll?: () => number | null
-  checklistClearAll?: () => number | null
-  checklistSelectMandatoryOnly?: () => number | null
-  checklistToggleItem?: (index: number | undefined, keyword: string | undefined, selected: boolean) => number | null
-  checklistSetImages?: (count: number) => number | null
-  checklistSetVideos?: (count: number) => number | null
   openStep?: (step: Step) => void
   reopenSection?: (target: SectionTarget) => void
   goBack?: () => Step | null
@@ -1343,21 +1285,12 @@ export type ExecutorHandlers = {
   preferredTimes?: PreferredTimeCatalogItem[]
 }
 
-/** Checklist operations the page exposes to the agents. */
-export type AgentChecklistActions = Pick<
-  ExecutorHandlers,
-  | 'checklistSelectAll'
-  | 'checklistClearAll'
-  | 'checklistSelectMandatoryOnly'
-  | 'checklistToggleItem'
-  | 'checklistSetImages'
-  | 'checklistSetVideos'
->
-
 export type ExecutionContext = {
   services: CatalogService[]
   purposeLabels: Record<FlightPurpose, string>
   handlers: ExecutorHandlers
+  /** Catalog and live quotation for the item tools; without a catalog they refuse to change items. */
+  items?: MimiItemContext
 }
 
 /**
@@ -1594,7 +1527,7 @@ export function executeFormActions(
           })
           break
         }
-        next = { ...next, serviceId: '', deliverableTypeId: '', agentChecklistItems: undefined }
+        next = { ...next, serviceId: '', deliverableTypeId: '' }
         results.push({
           action,
           ok: true,
@@ -1608,12 +1541,13 @@ export function executeFormActions(
           purpose: 'phần mục đích bay. Anh/chị muốn chọn mục đích nào?',
           description: 'phần mô tả nhiệm vụ. Anh/chị muốn cập nhật nội dung gì?',
           location: 'phần khu vực giám sát trên bản đồ. Anh/chị muốn chọn địa điểm nào?',
-          checklist: 'phần checklist & sản phẩm.',
+          items: 'phần khu vực và hạng mục giám sát (bước 2).',
           contact: 'phần liên hệ và điều kiện hiện trường.',
           schedule: 'phần lịch bay dự kiến.',
           review: 'màn hình xem lại và bàn giao.',
         }
         context.handlers.reopenSection?.(action.target)
+        if (action.target === 'items') context.handlers.openStep?.(2)
         results.push({ action, ok: true, message: `Đã mở lại ${labelsMap[action.target]}` })
         break
       }
@@ -1663,103 +1597,14 @@ export function executeFormActions(
         results.push({ action, ok: true, message: 'Đã giữ nguyên thông tin hiện tại.' })
         break
       }
-      case 'checklist_select_all': {
-        const changed = next.serviceId ? context.handlers.checklistSelectAll?.() ?? null : null
-        results.push(
-          changed === null
-            ? {
-                action,
-                ok: false,
-                message: 'Checklist chưa sẵn sàng (cần chọn dịch vụ trước) nên em chưa tích được.',
-              }
-            : {
-                action,
-                ok: true,
-                message: `Đã tích tất cả hạng mục checklist (${changed} mục thay đổi).`,
-              },
-        )
-        break
-      }
-      case 'checklist_clear_all': {
-        const changed = next.serviceId ? context.handlers.checklistClearAll?.() ?? null : null
-        results.push(
-          changed === null
-            ? { action, ok: false, message: 'Checklist chưa sẵn sàng nên em chưa bỏ chọn được.' }
-            : {
-                action,
-                ok: true,
-                message: `Đã bỏ chọn các hạng mục checklist (${changed} mục thay đổi).`,
-              },
-        )
-        break
-      }
-      case 'checklist_select_mandatory_only': {
-        const changed = next.serviceId
-          ? context.handlers.checklistSelectMandatoryOnly?.() ?? null
-          : null
-        results.push(
-          changed === null
-            ? { action, ok: false, message: 'Checklist chưa sẵn sàng nên em chưa lọc mục bắt buộc.' }
-            : {
-                action,
-                ok: true,
-                message: `Đã chỉ giữ lại các hạng mục bắt buộc (${changed} mục thay đổi).`,
-              },
-        )
-        break
-      }
-      case 'checklist_toggle_item': {
-        const changed = next.serviceId
-          ? context.handlers.checklistToggleItem?.(action.index, action.keyword, action.selected) ??
-            null
-          : null
-        results.push(
-          changed === null
-            ? { action, ok: false, message: 'Không tìm thấy hạng mục checklist phù hợp.' }
-            : {
-                action,
-                ok: true,
-                message: action.selected
-                  ? `Đã chọn hạng mục checklist (${changed} mục cập nhật).`
-                  : `Đã bỏ chọn hạng mục checklist (${changed} mục cập nhật).`,
-              },
-        )
-        break
-      }
-      case 'checklist_set_images': {
-        const changed = next.serviceId
-          ? context.handlers.checklistSetImages?.(action.count) ?? null
-          : null
-        results.push(
-          changed === null
-            ? { action, ok: false, message: 'Checklist chưa sẵn sàng nên em chưa đổi cấu hình ảnh.' }
-            : {
-                action,
-                ok: true,
-                message:
-                  action.count === 0
-                    ? 'Đã bỏ chụp ảnh ở các hạng mục cho phép.'
-                    : `Đã bật chụp ảnh (${action.count} ảnh mỗi hạng mục).`,
-              },
-        )
-        break
-      }
-      case 'checklist_set_videos': {
-        const changed = next.serviceId
-          ? context.handlers.checklistSetVideos?.(action.count) ?? null
-          : null
-        results.push(
-          changed === null
-            ? { action, ok: false, message: 'Checklist chưa sẵn sàng nên em chưa đổi số video.' }
-            : {
-                action,
-                ok: true,
-                message:
-                  action.count === 0
-                    ? 'Đã bỏ quay video ở các hạng mục cho phép.'
-                    : `Đã bật quay video (${action.count} video mỗi hạng mục).`,
-              },
-        )
+      case 'add_item':
+      case 'update_item':
+      case 'remove_item':
+      case 'read_quote': {
+        const outcome = executeItemToolAction(next, action, context.items ?? { catalog: null, quote: null })
+        next = outcome.form
+        if (outcome.ok && action.type !== 'read_quote') context.handlers.openStep?.(2)
+        results.push({ action, ok: outcome.ok, message: outcome.message })
         break
       }
       case 'open_map':
@@ -1896,11 +1741,12 @@ export class TranscriptGuard {
 
 export function submitBlockers(
   stepValidity: Partial<Record<1 | 2 | 3 | 4 | 5 | 6, boolean>> | undefined,
-  checklistValid: boolean | undefined,
+  itemsValid: boolean | undefined,
 ): number[] {
-  const steps = [1, 2, 3, 4, 5, 6] as const
+  // Step 3 is retired: the monitoring items live on step 2 together with the area.
+  const steps = [1, 2, 4, 5, 6] as const
   const missing: number[] = steps.filter((step) => stepValidity?.[step] !== true)
-  if (checklistValid !== true && !missing.includes(3)) missing.push(3)
+  if (itemsValid !== true && !missing.includes(2)) missing.push(2)
   return missing.sort()
 }
 

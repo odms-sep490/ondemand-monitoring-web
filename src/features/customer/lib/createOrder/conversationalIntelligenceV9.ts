@@ -11,8 +11,7 @@
  *  - Verified Drone Domain Knowledge Base (no fabricated specs, prices or guarantees)
  *  - Deterministic Response Relevance Validator
  */
-import type { ServiceOption, ServicePricingEstimate } from '../../api/customerApi'
-import type { ChecklistRow } from '../checklist/types'
+import type { ServiceOption } from '../../api/customerApi'
 import { normalizeVi, type AgentAction, type SectionTarget } from './orderActionAgent'
 import type { FormState } from './types'
 
@@ -77,8 +76,8 @@ export type GroundedContext = {
   selectedService?: ServiceOption
   activeSection: SectionTarget
   completedCount: number
-  pricingEstimate?: ServicePricingEstimate | null
-  checklistRows?: ChecklistRow[]
+  /** Live quotation summary (from the item-pricing preview), already formatted; never computed here. */
+  quoteSummary?: string
   topicState?: TopicState
 }
 
@@ -326,7 +325,6 @@ function buildGroundedAnswer(
     )
   ) {
     if (ctx.topicState?.activeTopic === 'video_recording' || /\bvideo\b/.test(text)) {
-      actions.push({ type: 'checklist_set_videos', count: 1 })
       if (nextOption === 'top_down_video') {
         actions.push({ type: 'append_description', text: 'quay video góc từ trên xuống' })
       } else if (nextOption === 'orbit_video') {
@@ -335,15 +333,14 @@ function buildGroundedAnswer(
         actions.push({ type: 'append_description', text: 'quay video toàn cảnh khu vực' })
       }
       return {
-        reply: 'Đã bật tùy chọn quay video trong checklist và cập nhật yêu cầu góc quay vào bản nháp.',
+        reply: 'Đã cập nhật yêu cầu góc quay vào bản nháp. Số clip và thời lượng bạn chọn ở từng hạng mục trong bước Khu vực & hạng mục nhé.',
         actions,
         nextOption,
       }
     }
     if (ctx.topicState?.activeTopic === 'photography') {
-      actions.push({ type: 'checklist_set_images', count: 1 })
       return {
-        reply: 'Đã cập nhật tùy chọn chụp ảnh trong checklist cho anh/chị.',
+        reply: 'Số ảnh bạn đặt ở từng hạng mục trong bước Khu vực & hạng mục nhé; mỗi hạng mục có mức tối thiểu do hệ thống cấu hình.',
         actions,
         nextOption,
       }
@@ -353,15 +350,14 @@ function buildGroundedAnswer(
   // 2. Hybrid Question + Action ("Quay video như thế nào, nếu quay được toàn cảnh thì thêm video giúp tôi")
   if (analysis.isHybridQuestionAction && analysis.subject === 'video_recording') {
     if (ctx.form.serviceId) {
-      actions.push({ type: 'checklist_set_videos', count: 1 })
       if (/\btoan canh\b/.test(text)) {
         nextOption = 'panoramic_video'
         actions.push({ type: 'append_description', text: 'quay video toàn cảnh' })
       }
     }
     const actionNote = ctx.form.serviceId
-      ? ' Hệ thống hỗ trợ quay toàn cảnh nên em đã bật tùy chọn quay video trong checklist và bổ sung vào mô tả nhiệm vụ.'
-      : ' Anh/chị chọn dịch vụ trước rồi em sẽ bật tùy chọn quay video trong checklist ngay.'
+      ? ' Hệ thống hỗ trợ quay toàn cảnh nên em đã bổ sung vào mô tả nhiệm vụ; số clip và thời lượng bạn chọn ở từng hạng mục.'
+      : ' Anh/chị chọn dịch vụ trước rồi thêm clip video cho từng hạng mục ở bước Khu vực & hạng mục nhé.'
     return {
       reply:
         `${svcPrefix}, drone hỗ trợ quay toàn cảnh từ trên cao, quay góc từ trên xuống và quay vòng quanh công trình theo đúng phạm vi đã khoanh vùng (độ cao bay hợp lệ 10–120m).` +
@@ -377,18 +373,16 @@ function buildGroundedAnswer(
       if (analysis.questionCategory === 'HOW_LONG') {
         return {
           reply:
-            'Thời lượng video không cố định sẵn mà phụ thuộc vào diện tích khu vực giám sát, số hạng mục checklist và yêu cầu cụ thể của anh/chị. Anh/chị có thể ghi rõ thời lượng mong muốn trong phần mô tả để đội vận hành lên kế hoạch bay phù hợp.',
+            'Thời lượng video không cố định sẵn mà phụ thuộc vào diện tích khu vực giám sát, số hạng mục và yêu cầu cụ thể của anh/chị. Anh/chị có thể ghi rõ thời lượng mong muốn trong phần mô tả để đội vận hành lên kế hoạch bay phù hợp.',
           actions: [],
           nextOption,
         }
       }
       if (analysis.questionCategory === 'HOW_MUCH') {
-        const priceNote = ctx.pricingEstimate?.totalPrice
-          ? ` Mức tạm tính hiện tại của đơn là ${ctx.pricingEstimate.totalPrice.toLocaleString('vi-VN')} VNĐ.`
-          : ''
+        const priceNote = ctx.quoteSummary ? ` ${ctx.quoteSummary}` : ''
         return {
           reply:
-            `Chi phí quay video phụ thuộc vào số lượng video trong từng hạng mục checklist và gói dịch vụ đã chọn.${priceNote} Mức giá trên hệ thống là giá tạm tính tham khảo; quản lý sẽ xác nhận báo giá chính thức trước khi triển khai.`,
+            `Chi phí quay video phụ thuộc vào số clip và tổng thời lượng bạn đặt ở từng hạng mục.${priceNote} Mức giá trên hệ thống là giá tạm tính tham khảo; quản lý sẽ xác nhận báo giá chính thức trước khi triển khai.`,
           actions: [],
           nextOption,
         }
@@ -404,7 +398,7 @@ function buildGroundedAnswer(
       if (/\b(chinh sua|hau ky|cat ghep)\b/.test(text)) {
         return {
           reply:
-            'Hệ thống bàn giao video ghi nhận hiện trường theo đúng hạng mục checklist (định dạng VIDEO, kèm ảnh hoặc báo cáo PDF nếu anh/chị chọn). Nếu cần yêu cầu biên tập/cắt ghép riêng, anh/chị có thể ghi chú trong mô tả để quản lý xác nhận phạm vi.',
+            'Hệ thống bàn giao video ghi nhận hiện trường theo đúng từng hạng mục (định dạng VIDEO, kèm ảnh hoặc báo cáo PDF nếu anh/chị chọn). Nếu cần yêu cầu biên tập/cắt ghép riêng, anh/chị có thể ghi chú trong mô tả để quản lý xác nhận phạm vi.',
           actions: [],
           nextOption,
         }
@@ -435,7 +429,7 @@ function buildGroundedAnswer(
       }
       return {
         reply:
-          `${svcPrefix}, quy trình quay video bằng drone gồm các góc ghi hình thực tế được hỗ trợ: quay toàn cảnh khu vực từ trên cao, quay góc từ trên xuống (mặt bằng/mái), quay vòng quanh ngoại thất công trình và quay theo từng hạng mục checklist cụ thể (độ cao 10–120m). Video hoàn thành sẽ bàn giao qua tải trực tiếp hoặc email. Nếu muốn bật quay video cho đơn này, anh/chị chỉ cần nói "Thêm video luôn".`,
+          `${svcPrefix}, quy trình quay video bằng drone gồm các góc ghi hình thực tế được hỗ trợ: quay toàn cảnh khu vực từ trên cao, quay góc từ trên xuống (mặt bằng/mái), quay vòng quanh ngoại thất công trình và quay theo từng hạng mục cụ thể (độ cao 10–120m). Video hoàn thành sẽ bàn giao qua tải trực tiếp hoặc email. Nếu muốn bật quay video cho đơn này, anh/chị chỉ cần nói "Thêm video luôn".`,
         actions: [],
         nextOption: 'panoramic_video',
       }
@@ -487,11 +481,8 @@ function buildGroundedAnswer(
     }
 
     case 'pricing': {
-      const priceNote = ctx.pricingEstimate?.totalPrice
-        ? `Mức tạm tính hiện tại là ${ctx.pricingEstimate.totalPrice.toLocaleString('vi-VN')} VNĐ.`
-        : ctx.selectedService?.defaultPrice
-          ? `Giá tham khảo của ${ctx.selectedService.name} từ ${ctx.selectedService.defaultPrice.toLocaleString('vi-VN')} VNĐ.`
-          : 'Chi phí phụ thuộc vào dịch vụ và số hạng mục ảnh/video anh/chị chọn.'
+      const priceNote =
+        ctx.quoteSummary ?? 'Chi phí phụ thuộc vào các hạng mục, ảnh và clip video anh/chị thêm ở bước Khu vực & hạng mục.'
       return {
         reply: `${priceNote} Đây là giá tạm tính tham khảo; quản lý sẽ xác nhận báo giá chính thức sau khi kiểm tra khu vực và yêu cầu cụ thể.`,
         actions: [],
@@ -503,7 +494,7 @@ function buildGroundedAnswer(
       if (analysis.isRepair && svcName) {
         return {
           reply:
-            `Em xin lỗi đã hiểu nhầm ý anh/chị. Em đã ghi nhận anh/chị đang chọn ${svcName} và giữ nguyên toàn bộ bản nháp hiện tại. Anh/chị muốn em giải thích cụ thể hơn về cách quay video, chụp ảnh, checklist hay khu vực bay ạ?`,
+            `Em xin lỗi đã hiểu nhầm ý anh/chị. Em đã ghi nhận anh/chị đang chọn ${svcName} và giữ nguyên toàn bộ bản nháp hiện tại. Anh/chị muốn em giải thích cụ thể hơn về cách quay video, chụp ảnh, hạng mục giám sát hay khu vực bay ạ?`,
           actions: [],
           nextOption,
         }

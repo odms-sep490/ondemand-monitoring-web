@@ -6,7 +6,7 @@
       "id": "create_order",
       "name": "Tạo yêu cầu giám sát drone",
       "route": "/#portal/customer/create-order",
-      "totalSteps": 6,
+      "totalSteps": 5,
       "steps": [
         {
           "step": 1,
@@ -30,33 +30,21 @@
         },
         {
           "step": 2,
-          "id": "location_and_area",
-          "titleVi": "Vị trí & Khu vực giám sát",
+          "id": "location_area_items",
+          "titleVi": "Khu vực, dịch vụ & Hạng mục giám sát",
           "sections": [
-            "location"
+            "location",
+            "service",
+            "items"
           ],
           "requiredFields": [
             "address",
             "locationStatus",
-            "coverageArea"
+            "coverageArea",
+            "monitoringItems"
           ],
           "optionalFields": [
             "areaFiles"
-          ],
-          "nextStep": 3
-        },
-        {
-          "step": 3,
-          "id": "monitoring_content",
-          "titleVi": "Nội dung giám sát & Đầu ra",
-          "sections": [
-            "checklist"
-          ],
-          "requiredFields": [
-            "checklist"
-          ],
-          "optionalFields": [
-            "resolution"
           ],
           "nextStep": 4
         },

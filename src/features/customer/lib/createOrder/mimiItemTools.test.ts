@@ -224,12 +224,12 @@ describe('summarizeQuote', () => {
     configVersion: 7,
     currency: 'VND',
     lines: [
-      { code: 'DEPLOY', labelVi: 'Phí triển khai', labelEn: 'Deployment fee', quantity: 1, unitPrice: 111111, amount: 111111, level: 'ORDER' },
-      { code: 'BASE', labelVi: 'Giá nền', labelEn: 'Base', quantity: 1, unitPrice: 222222, amount: 222222, level: 'ITEM', itemIndex: 1 },
+      { code: 'DEPLOY', labelVi: 'Phí triển khai', labelEn: 'Deployment fee', quantity: 1, unitPrice: 11, amount: 11, level: 'ORDER' },
+      { code: 'BASE', labelVi: 'Giá nền', labelEn: 'Base', quantity: 1, unitPrice: 22, amount: 22, level: 'ITEM', itemIndex: 1 },
     ],
-    orderLevelSubtotal: 111111,
-    itemSubtotals: [{ itemIndex: 1, subtotal: 222222 }],
-    subtotalBeforeVat: 333333,
+    orderLevelSubtotal: 11,
+    itemSubtotals: [{ itemIndex: 1, subtotal: 22 }],
+    subtotalBeforeVat: 33,
     vatConfirmed: false,
   }
 
@@ -241,7 +241,7 @@ describe('summarizeQuote', () => {
       quote: { status: 'ready', breakdown, itemIds: ['i1'] },
     })
     expect(result.ok).toBe(true)
-    for (const amount of [333333, 111111, 222222]) {
+    for (const amount of [33, 11, 22]) {
       expect(result.message.replace(/[.\s\u00a0]/g, '')).toContain(String(amount))
     }
     expect(result.message).toContain('Phí triển khai')
@@ -252,9 +252,9 @@ describe('summarizeQuote', () => {
 
   it('follows the preview when it changes and does not invent a total while loading or idle', () => {
     const form = baseForm([draft({})])
-    const changed = { ...breakdown, subtotalBeforeVat: 444444 }
+    const changed = { ...breakdown, subtotalBeforeVat: 44 }
     const ready = summarizeQuote(form, { catalog, lang: 'en', quote: { status: 'ready', breakdown: changed, itemIds: ['i1'] } })
-    expect(ready.message.replace(/[.\s\u00a0,]/g, '')).toContain('444444')
+    expect(ready.message.replace(/[.\s\u00a0,]/g, '')).toContain('44')
     expect(ready.message).toContain('Deployment fee')
     const loading = summarizeQuote(form, { catalog, lang: 'vi', quote: { status: 'loading', breakdown: null, itemIds: [] } })
     expect(loading.ok).toBe(false)

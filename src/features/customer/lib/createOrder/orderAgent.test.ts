@@ -57,7 +57,7 @@ function fixture() {
   }
   return { form, session }
 }
-it('maps service, checklist, customer-confirmed map, schedule, contact and delivery into the actual form', () => {
+it('maps service, customer-confirmed map, schedule, contact and delivery into the actual form', () => {
   const { form, session } = fixture()
   const next = canonicalDraftToFormState(form, session)
   expect(next.serviceId).toBe('service')
@@ -66,10 +66,11 @@ it('maps service, checklist, customer-confirmed map, schedule, contact and deliv
   expect(next.preferredTimeId).toBe('CUSTOM:07:00-11:00')
   expect(next.siteContactPhone).toBe('0901234567')
   expect(next.deliverableTypeId).toBe('photo')
-  expect(next.agentChecklistItems?.[0].requestedVideoCount).toBe(1)
+  // Server checklist rows are ignored: the customer adds items on step 2 and the quote comes from the catalog.
+  expect('agentChecklistItems' in next).toBe(false)
+  expect(next.monitoringItems).toEqual(form.monitoringItems)
   expect(next.termsAccepted).toBe(true)
   expect(next.orderAgentSessionId).toBe('session')
-  expect(form.agentChecklistItems).toBeUndefined()
 })
 it('rejects unvalidated drafts and a geometry the customer did not confirm', () => {
   const { form, session } = fixture()
@@ -95,10 +96,11 @@ it('rejects unvalidated drafts and a geometry the customer did not confirm', () 
 it('invalidates service dependencies while retaining unrelated confirmed map and schedule', () => {
   const { form } = fixture()
   const next = applyConfirmedAgentChanges(
-    { ...form, agentChecklistItems: [{ sourceChecklistId: 'old' }] },
+    form,
     { serviceId: 'new' },
   )
-  expect(next.agentChecklistItems).toBeUndefined()
+  expect(next.serviceId).toBe('new')
+  expect(next.monitoringItems).toEqual(form.monitoringItems)
   expect(next.deliverableTypeId).toBe('')
   expect(next.coverageArea).toEqual(form.coverageArea)
   expect(next.preferredDateFrom).toBe(form.preferredDateFrom)

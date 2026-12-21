@@ -14,6 +14,7 @@ import type {
 import { FLIGHT_PURPOSES, MONITORING_RELATIONSHIPS } from './types'
 import { preferredTimeLabel, type AgentServiceOption, type PreferredTimeCatalogItem } from './orderActionAgent'
 import { analyzeUtteranceV10 } from './v10VoiceIntelligence'
+import { nextStep as nextWizardStep } from './steps'
 
 // ── 19-State Conversation State Machine ──────────────────────────────────────
 
@@ -71,7 +72,7 @@ export type SlotFieldType =
   | 'phone'
   | 'file_optional'
   | 'map_location'
-  | 'checklist'
+  | 'items'
   | 'date'
   | 'checkbox'
 
@@ -378,22 +379,22 @@ export function buildWorkflowSlots(ctx: WorkflowRuntimeContext): WorkflowSlot[] 
       confidenceScore: form.locationStatus === 'confirmed' ? 1 : 0,
       valueSource: form.address ? 'ui' : 'default',
     },
-    // Step 3
+    // Step 2 (merged): monitoring items priced from the admin catalog
     {
-      fieldId: 'checklist',
-      fieldName: 'Nội dung giám sát (Checklist)',
-      fieldType: 'checklist',
-      step: 3,
+      fieldId: 'monitoringItems',
+      fieldName: 'Hạng mục giám sát',
+      fieldType: 'items',
+      step: 2,
       currentValue: checklistValid,
       required: true,
       visible: true,
       enabled: true,
-      validationRules: ['checklist_valid'],
+      validationRules: ['monitoring_items_valid'],
       availableOptions: [],
       dependencies: ['serviceId'],
-      questionTemplate: 'Ở bước nội dung giám sát, bạn muốn chọn hạng mục chụp ảnh hay quay video nào nè?',
-      altQuestionTemplate: 'Bạn kiểm tra lại danh sách hạng mục cần chụp/quay ở bước 3 giúp MiMi nha.',
-      targetSelector: '.co-checklist-section, [data-step="3"]',
+      questionTemplate: 'Ở bước 2, bạn muốn giám sát hạng mục nào? Bạn nói loại quan sát, hoặc bấm "Ghim điểm"/"Khoanh item" rồi bấm lên bản đồ nhé.',
+      altQuestionTemplate: 'Bạn kiểm tra lại các hạng mục giám sát và báo giá ở bước 2 giúp MiMi nha.',
+      targetSelector: '.iq-items, .iq-quote',
       completionStatus: checklistValid ? 'completed' : 'missing',
       confidenceScore: checklistValid ? 1 : 0,
       valueSource: checklistValid ? 'ui' : 'default',
@@ -777,11 +778,11 @@ function buildStepReadyPrompt(
   if (isReadyForFinalReview(slots, currentStep)) {
     return buildFinalSummary(form, services)
   }
-  if (currentStep === 3) {
-    return 'Ở bước 3, các hạng mục checklist mặc định đã được chọn sẵn. Bạn muốn chỉnh thêm ảnh/video hoặc bỏ quay video không, hay nói "tiếp tục" để sang bước 4 nhập thông tin liên hệ nha?'
+  if (currentStep === 2 || currentStep === 3) {
+    return 'Ở bước 2, vị trí và hạng mục giám sát đã đủ. Bạn muốn chỉnh hạng mục hoặc xem lại báo giá bên cạnh không, hay nói "tiếp tục" để sang bước 4 nhập thông tin liên hệ nha?'
   }
   if (currentStep < 6) {
-    return `Phần bước ${currentStep} đã đủ thông tin rồi nè. Bạn nói "tiếp tục" để MiMi chuyển sang bước ${currentStep + 1} nha!`
+    return `Phần bước ${currentStep} đã đủ thông tin rồi nè. Bạn nói "tiếp tục" để MiMi chuyển sang bước ${nextWizardStep(currentStep)} nha!`
   }
   const missingAny = slots.find(
     (s) => s.visible && s.required && (s.completionStatus === 'missing' || s.completionStatus === 'invalid'),
@@ -801,8 +802,7 @@ function buildFinalSummary(form: FormState, services: WorkflowRuntimeContext['se
     : 'Chưa chọn'
   const descShort = form.description.trim() ? form.description.trim().slice(0, 80) : 'Không có ghi chú thêm'
   const attachText = form.areaFiles.length > 0 ? `${form.areaFiles.length} tệp` : 'Không đính kèm'
-  const priceText = formatVnd(svc?.defaultPrice)
-  return `MiMi tổng hợp lại yêu cầu của bạn nha: Dịch vụ ${svc?.name ?? 'chưa chọn'}, mục đích ${purposeLabel}, mô tả "${descShort}", tệp đính kèm: ${attachText}, chi phí dự kiến ${priceText}. Bạn muốn chỉnh sửa gì nữa hông, hay nói "xác nhận gửi đơn" để MiMi mở bảng chốt đơn nè?`
+  return `MiMi tổng hợp lại yêu cầu của bạn nha: Dịch vụ ${svc?.name ?? 'chưa chọn'}, mục đích ${purposeLabel}, mô tả "${descShort}", tệp đính kèm: ${attachText}, ${(form.monitoringItems ?? []).length} hạng mục giám sát (chi phí dự kiến xem ở bảng báo giá, quản lý xác nhận báo giá cuối). Bạn muốn chỉnh sửa gì nữa hông, hay nói "xác nhận gửi đơn" để MiMi mở bảng chốt đơn nè?`
 }
 
 // ── Main 12-Step Proactive Conversation Engine ───────────────────────────────
@@ -1044,23 +1044,18 @@ export function processProactiveTurn(
     if (/(gia bao nhieu|chi phi)/.test(norm) || v10.intent === 'ASK_PRICE') {
       const mentioned = inferServiceFromText(norm, ctx.services, memory.previousServiceId, nextForm.serviceId).service
       const target = mentioned ?? ctx.services.find((s) => s.id === nextForm.serviceId)
-      if (target) {
-        answer = `Gói ${target.name} hiện có chi phí tham khảo ${formatVnd(target.defaultPrice)} (quản lý sẽ chốt báo giá cuối trước khi thanh toán).`
-      } else {
-        const list = ctx.services.map((s) => `${s.name} ${formatVnd(s.defaultPrice)}`).join(', ')
-        answer = `Giá tham khảo hiện tại là: ${list}.`
-      }
+      answer = `${target ? `Dịch vụ ${target.name} không có giá cố định. ` : ''}Chi phí được tính theo từng hạng mục bạn thêm ở bước 2 (phí triển khai, diện tích, loại quan sát, chiều cao, ảnh, clip) và hiện ngay ở bảng báo giá; quản lý xác nhận báo giá cuối trước khi thanh toán.`
     } else if (/(khac nhau cho nao|so sanh)/.test(norm)) {
       answer =
         'Kiểm tra nhà xưởng tập trung vào mái và kết cấu công nghiệp, Giám sát công trình theo dõi tiến độ thi công, Giám sát khu vực quan sát tổng thể mặt bằng, còn Giám sát rừng theo dõi thảm thực vật và điểm bất thường.'
     } else if (/quay video/.test(norm)) {
-      answer = 'Có nha bạn, ở bước 3 và bước 6 bạn có thể chọn cả chụp ảnh, quay video và báo cáo PDF luôn.'
+      answer = 'Có nha bạn, ở bước 2 bạn đặt số ảnh và clip video cho từng hạng mục, còn ở bước 6 bạn chọn sản phẩm bàn giao.'
     } else if (/sua yeu cau/.test(norm)) {
       answer = 'Được chứ bạn! Bất cứ lúc nào bạn muốn đổi dịch vụ, sửa mô tả hoặc quay lại bước trước cứ nói với MiMi nha.'
     } else if (/drone hoat dong/.test(norm)) {
       answer = 'Đội bay sẽ khảo sát đúng phạm vi bạn khoanh trên bản đồ, xin phép bay theo quy định rồi bàn giao ảnh/video trực tiếp trên hệ thống.'
     } else {
-      answer = 'Mỗi dịch vụ gồm bay drone theo checklist bạn chọn ở bước 3 và bàn giao dữ liệu trực tiếp trên cổng khách hàng.'
+      answer = 'Mỗi dịch vụ gồm bay drone theo các hạng mục bạn thêm ở bước 2 và bàn giao dữ liệu trực tiếp trên cổng khách hàng.'
     }
 
     const pendingSlot = pickNextQuestionSlot(slotsBefore, nextStep)
@@ -1456,7 +1451,7 @@ export function processProactiveTurn(
 
   if ((wantsAdvance || (memory.autoAdvance && !nextSlotCurrentStep && confirmations.length > 0)) && currentStepRequiredOk && nextStep < 6) {
     const prevStep = nextStep
-    nextStep = (nextStep + 1) as Step
+    nextStep = nextWizardStep(nextStep)
     uiActions.push({
       fieldId: 'step',
       actionType: 'ADVANCE_STEP',
@@ -1545,7 +1540,7 @@ export function processProactiveTurn(
       nextStep,
       reply: `MiMi đã ${confirmations.join(', ')} rồi nè. ${buildStepReadyPrompt(slotsAfter, nextStep, nextForm, ctx.services)}`,
       nextQuestionFieldId: null,
-      highlightSelector: readyReview ? '.co-submit-btn' : `[data-step="${Math.min(6, nextStep + 1)}"]`,
+      highlightSelector: readyReview ? '.co-submit-btn' : `[data-step="${nextWizardStep(nextStep)}"]`,
       validationPassed: true,
       progressPercent: progressAfter.percent,
       completedRequiredCount: progressAfter.completed,

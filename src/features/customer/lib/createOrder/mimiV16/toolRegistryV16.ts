@@ -5,6 +5,7 @@
  * and returns structured output. Mutation tools are always verified by `crossFieldGuardV16`.
  */
 import { FLIGHT_PURPOSES, type FlightPurpose, type FormState, type Step } from '../types'
+import { normalizeStep, nextStep as nextWizardStep, previousStep as previousWizardStep } from '../steps'
 import uiFieldRegistry from './knowledge/ui-field-registry.json'
 import workflowMap from './knowledge/workflow-map.json'
 import serviceCatalog from './knowledge/service-catalog.json'
@@ -74,7 +75,7 @@ function validateStepFields(
   checklistValid = false,
 ): { valid: boolean; missing: string[] } {
   const wf = workflowMap.workflows[0]
-  const stepDef = wf.steps.find((s) => s.step === step)
+  const stepDef = wf.steps.find((s) => s.step === normalizeStep(step))
   if (!stepDef) return { valid: false, missing: ['unknown_step'] }
   const missing: string[] = []
   for (const req of stepDef.requiredFields) {
@@ -90,7 +91,7 @@ function validateStepFields(
       missing.push('locationStatus')
     } else if (req === 'coverageArea' && (!form.coverageAreaShape || !form.coverageArea)) {
       missing.push('coverageArea')
-    } else if (req === 'checklist' && !checklistValid) missing.push('checklist')
+    } else if (req === 'monitoringItems' && !checklistValid) missing.push('monitoringItems')
     else if (req === 'siteContactName' && !form.siteContactName.trim()) missing.push('siteContactName')
     else if (req === 'siteContactPhone' && !form.siteContactPhone.trim()) missing.push('siteContactPhone')
     else if (req === 'monitoringRelationship' && !form.monitoringRelationship) {
@@ -292,7 +293,7 @@ export function executeToolV16(
     }
 
     case 'validate_current_step': {
-      const step = (Number(args.step) || env.currentStep) as Step
+      const step = normalizeStep((Number(args.step) || env.currentStep) as Step)
       const result = validateStepFields(step, beforeForm, env.checklistValid)
       data = { step, valid: result.valid, missing: result.missing }
       break
@@ -321,7 +322,7 @@ export function executeToolV16(
           error: `Step ${env.currentStep} still missing: ${check.missing.join(', ')}`,
         }
       }
-      const target = Math.min(6, env.currentStep + 1) as Step
+      const target = nextWizardStep(env.currentStep)
       nextStep = target
       env.onNavigateStep?.(target)
       data = { previousStep: env.currentStep, currentStep: target }
@@ -329,7 +330,7 @@ export function executeToolV16(
     }
 
     case 'go_previous_step': {
-      const target = Math.max(1, env.currentStep - 1) as Step
+      const target = previousWizardStep(env.currentStep)
       nextStep = target
       env.onNavigateStep?.(target)
       data = { previousStep: env.currentStep, currentStep: target }

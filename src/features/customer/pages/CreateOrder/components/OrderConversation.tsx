@@ -1293,9 +1293,9 @@ export function OrderConversation(p: Props) {
       p.onOpenStep(1)
       return
     }
-    const stepMap: Record<'location' | 'checklist' | 'contact' | 'schedule' | 'review', Step> = {
+    const stepMap: Record<'location' | 'items' | 'contact' | 'schedule' | 'review', Step> = {
       location: 2,
-      checklist: 3,
+      items: 2,
       contact: 4,
       schedule: 5,
       review: 6,
@@ -1328,7 +1328,7 @@ export function OrderConversation(p: Props) {
             : currentStep === 2
               ? 'location'
               : currentStep === 3
-                ? 'checklist'
+                ? 'items'
                 : currentStep === 4
                   ? 'contact'
                   : currentStep === 5
@@ -1369,8 +1369,8 @@ export function OrderConversation(p: Props) {
             ? 'description'
             : currentSection === 'location'
               ? 'address'
-              : currentSection === 'checklist'
-                ? 'checklist'
+              : currentSection === 'items'
+                ? 'monitoringItems'
                 : currentSection === 'contact'
                   ? 'siteContactName'
                   : currentSection === 'schedule'
@@ -1422,8 +1422,6 @@ export function OrderConversation(p: Props) {
         Boolean(live.current.form.siteContactName.trim() && live.current.form.siteContactPhone.trim()),
         Boolean(live.current.form.preferredDateFrom && live.current.form.preferredTimeId),
       ].filter(Boolean).length,
-      pricingEstimate: p.pricingEstimate,
-      checklistRows: p.checklistRows,
       topicState: topicStateRef.current,
     })
     // Keep V16's mutation and negation guards. Only use a more specific,
@@ -1505,8 +1503,6 @@ export function OrderConversation(p: Props) {
       services: activeServices,
       displayedServices: activeServices,
       preferredTimes: p.preferredTimes,
-      pricingEstimate: p.pricingEstimate,
-      checklistRows: p.checklistRows,
       accountContact: authUser ? { fullName: authUser.fullName, phone: accountProfile?.customerProfile?.phoneNumber ?? accountProfile?.phoneNumber, email: authUser.email } : undefined,
       checklistValid: live.current.checklistValid,
       purposeLabels: requestInfoPanelMessages.vi.flightPurposes,
@@ -1524,7 +1520,6 @@ export function OrderConversation(p: Props) {
       (v3Plan.actions.some(
         (a) =>
           a.type === 'query_pricing' ||
-          a.type === 'checklist_clear_optional' ||
           a.type === 'show_draft',
       ) ||
         (plan.actions.length === 0 &&
@@ -2518,7 +2513,7 @@ export function OrderConversation(p: Props) {
           if (completedStep === 3) setReviewedChecklistKey(checklistReviewKey)
           const stepDraftKey: Partial<Record<Step, string>> = {
             2: 'location',
-            3: 'checklist',
+            3: 'items',
             4: 'contact',
             5: 'schedule',
           }

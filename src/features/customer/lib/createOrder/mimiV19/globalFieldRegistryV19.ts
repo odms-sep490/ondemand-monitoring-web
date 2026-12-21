@@ -17,7 +17,7 @@ export type FieldTypeV19 =
   | 'coordinates'
   | 'map_polygon'
   | 'number'
-  | 'checklist'
+  | 'items'
   | 'multi_checkbox'
   | 'radio'
   | 'date'
@@ -51,7 +51,7 @@ export const GLOBAL_FIELD_REGISTRY_V19: readonly GlobalFieldSpecV19[] = [
     fieldType: 'service_card',
     required: true,
     editable: true,
-    dependencies: ['flightPurpose', 'agentChecklistItems'],
+    dependencies: ['flightPurpose', 'monitoringItems'],
     validationRules: ['non_empty_valid_service_id'],
     navigationTarget: '[data-mimi-target="service-grid"]',
     updateTool: 'select_service',
@@ -242,20 +242,20 @@ export const GLOBAL_FIELD_REGISTRY_V19: readonly GlobalFieldSpecV19[] = [
     verificationTool: 'get_form_state',
   },
 
-  // ── STEP 3: Nội dung giám sát & Đầu ra ──
+  // ── STEP 2 (continued): hạng mục giám sát trên cùng màn với khu vực; bước 3 cũ đã bỏ ──
   {
-    fieldId: 'agentChecklistItems',
-    fieldName: 'Hạng mục nội dung giám sát (Checklist)',
-    fieldAliases: ['checklist', 'hạng mục giám sát', 'nội dung giám sát', 'danh mục kiểm tra', 'hạng mục'],
-    stepId: 3,
-    fieldType: 'checklist',
+    fieldId: 'monitoringItems',
+    fieldName: 'Hạng mục giám sát',
+    fieldAliases: ['hạng mục giám sát', 'nội dung giám sát', 'hạng mục', 'item', 'đối tượng giám sát'],
+    stepId: 2,
+    fieldType: 'items',
     required: true,
     editable: true,
     dependencies: [],
-    validationRules: ['mandatory_checklist_items_selected'],
-    navigationTarget: '[data-mimi-target="monitoring-checklist"]',
-    updateTool: 'toggle_checklist_item',
-    clearTool: 'clear_checklist',
+    validationRules: ['at_least_one_complete_item'],
+    navigationTarget: '.iq-items',
+    updateTool: 'add_item',
+    clearTool: 'remove_item',
     verificationTool: 'get_form_state',
   },
   {
@@ -561,7 +561,7 @@ export function computeDynamicProgressV19(
       step: 2,
       valid: Boolean(form.coverageArea && isValidCoverageArea(form.coverageArea) && (areaMetrics?.areaM2 ?? 0) > 0),
     },
-    { field: 'agentChecklistItems', step: 3, valid: Boolean(checklistValid) },
+    { field: 'monitoringItems', step: 2, valid: Boolean(checklistValid) },
     { field: 'siteContactName', step: 4, valid: Boolean(form.siteContactName?.trim()) },
     {
       field: 'siteContactPhone',
@@ -583,7 +583,8 @@ export function computeDynamicProgressV19(
   const stepCompletion: Record<Step, boolean> = {
     1: checks.filter((c) => c.step === 1).every((c) => c.valid),
     2: checks.filter((c) => c.step === 2).every((c) => c.valid),
-    3: checks.filter((c) => c.step === 3).every((c) => c.valid),
+    // Step 3 is retired; it follows step 2 so existing consumers keep a complete record.
+    3: checks.filter((c) => c.step === 2).every((c) => c.valid),
     4: checks.filter((c) => c.step === 4).every((c) => c.valid),
     5: checks.filter((c) => c.step === 5).every((c) => c.valid),
     6: readyToSubmit,

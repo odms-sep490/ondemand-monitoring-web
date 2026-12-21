@@ -75,7 +75,10 @@ describe('V11 MiMiFloatingVoiceAgent (Direct Autonomous UI Agent)', () => {
     fireEvent.change(input, { target: { value: 'Kiểm tra nhà xưởng giá bao nhiêu?' } })
     fireEvent.submit(input.closest('form')!)
     await waitFor(() => {
-      expect(screen.getByTestId('mimi-voice-overlay').textContent).toContain('4.200.000')
+      // The price follows the monitoring items, never the service: no fixed service price is quoted.
+      const text = screen.getByTestId('mimi-voice-overlay').textContent ?? ''
+      expect(text).toMatch(/hạng mục/i)
+      expect(text).not.toContain('4.200.000')
     })
     expect(screen.getByTestId('real-form-service').textContent).toBe('NONE')
 

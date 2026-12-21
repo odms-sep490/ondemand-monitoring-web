@@ -117,9 +117,9 @@ function stripAccents(s: string): string {
     .trim()
 }
 
+/** Price follows the monitoring items, not the service, so a service never carries a price here. */
 function getServicePrice(svc: V19ServiceOption): number | null {
-  if (typeof svc.defaultPrice === 'number') return svc.defaultPrice
-  if (typeof svc.basePrice === 'number') return svc.basePrice
+  void svc
   return null
 }
 
@@ -376,29 +376,17 @@ export function runMimiV19Turn(rawUtterance: string, ctx: V19RuntimeContext): V1
   if (isHypothetical || (/\?$/.test(rawUtterance.trim()) && !/\b(doi sang|chuyen sang|sua thanh|them|xoa)\b/.test(norm))) {
     const svc = matchServiceV19(norm, ctx.services, form.serviceId)
     if (/\b(neu doi sang|thi sao)\b/.test(norm) && svc) {
-      const p = getServicePrice(svc)
       return makeResult({
         handled: true,
         intent: 'CONSULTATION',
-        reply: `Nếu đổi sang ${svc.name}${p ? ` (giá tham khảo ${p.toLocaleString('vi-VN')} ₫)` : ''}, chi phí dự kiến và danh sách hạng mục checklist sẽ tự cập nhật lại; các thông tin vị trí và lịch bay vẫn được giữ nguyên. Bạn có muốn MiMi đổi không?`,
+        reply: `Nếu đổi sang ${svc.name}, các hạng mục, vị trí và lịch bay vẫn được giữ nguyên; giá chỉ phụ thuộc vào các hạng mục bạn thêm. Bạn có muốn MiMi đổi không?`,
       })
     }
     if (/\b(gia bao nhieu|bao nhieu tien|chi phi)\b/.test(norm)) {
-      if (svc) {
-        const p = getServicePrice(svc)
-        return makeResult({
-          handled: true,
-          intent: 'QUESTION',
-          reply: `${svc.name} có mức giá tham khảo từ ${p ? `${p.toLocaleString('vi-VN')} ₫` : 'bảng giá hiện hành'}. MiMi vẫn giữ nguyên lựa chọn hiện tại của bạn nha!`,
-        })
-      }
-      const list = ctx.services
-        .map((s) => `${s.name}: ${getServicePrice(s)?.toLocaleString('vi-VN') ?? 'liên hệ'} ₫`)
-        .join('; ')
       return makeResult({
         handled: true,
         intent: 'QUESTION',
-        reply: `Giá tham khảo các dịch vụ hiện có: ${list}. MiMi không thay đổi lựa chọn trên form đâu nha!`,
+        reply: `Giá không phụ thuộc vào việc chọn dịch vụ nào mà tính theo từng hạng mục bạn thêm; bảng báo giá hiện ngay cạnh danh sách hạng mục ở bước 2. MiMi không thay đổi lựa chọn trên form đâu nha!`,
       })
     }
     if (/\b(2 hecta|hecta).*met vuong\b/.test(norm)) {
@@ -910,7 +898,7 @@ export function runMimiV19Turn(rawUtterance: string, ctx: V19RuntimeContext): V1
   const sectionNavMap: Array<{ rx: RegExp; step: Step; label: string }> = [
     { rx: /\b(quay lai|ve|mo lai)\s+(?:phan\s+)?(dich vu|buoc 1)\b/, step: 1, label: 'chọn dịch vụ (Bước 1)' },
     { rx: /\b(quay lai|ve|mo lai)\s+(?:phan\s+)?(vi tri|dia chi|ban do|khoanh vung)\b/, step: 2, label: 'vị trí & bản đồ (Bước 2)' },
-    { rx: /\b(quay lai|ve|mo lai)\s+(?:phan\s+)?(checklist|noi dung giam sat|dau ra)\b/, step: 3, label: 'nội dung giám sát (Bước 3)' },
+    { rx: /\b(quay lai|ve|mo lai)\s+(?:phan\s+)?(checklist|hang muc|noi dung giam sat|dau ra)\b/, step: 2, label: 'khu vực và hạng mục giám sát (Bước 2)' },
     { rx: /\b(quay lai|ve|mo lai)\s+(?:phan\s+)?(lien he|quyen giam sat|giay phep)\b/, step: 4, label: 'liên hệ & quyền giám sát (Bước 4)' },
     { rx: /\b(quay lai|ve|mo lai)\s+(?:phan\s+)?(lich bay|ngay gio|thoi gian)\b/, step: 5, label: 'lịch bay (Bước 5)' },
   ]

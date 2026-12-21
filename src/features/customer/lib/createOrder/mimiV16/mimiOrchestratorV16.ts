@@ -79,7 +79,7 @@ const NEXT_FIELD_QUESTIONS: Record<string, string> = {
   attachments: 'Bạn có cần đính kèm thêm bản vẽ hay ảnh khu vực không? Nếu không cần thì nói "không cần" hoặc "tiếp theo" để mình sang Bước 2 nhé!',
   address: 'Trên bản đồ bước 2, bạn nhập địa chỉ hoặc chọn vị trí cần giám sát (bấm Tìm vị trí hoặc Chọn trên bản đồ) nhé!',
   coverageArea: 'Trên bản đồ bước 2, bạn chọn công cụ khoanh vùng (Tự vẽ vùng, Đa giác, Hình chữ nhật hoặc Hình tròn) để khoanh phạm vi cần drone giám sát nhé!',
-  checklist: 'Ở bước 3 (Nội dung giám sát), hệ thống đã chọn sẵn các hạng mục chụp ảnh và quay video mặc định. Bạn muốn giữ nguyên để qua bước 4, hay muốn bỏ chọn hoặc đổi số lượng ảnh, video nào không?',
+  monitoringItems: 'Ở bước 2, bạn thêm các hạng mục cần giám sát: nói loại quan sát, chiều cao, số ảnh; còn vị trí thì bấm "Ghim điểm" hoặc "Khoanh item" rồi bấm lên bản đồ. Báo giá cập nhật ngay bên cạnh.',
   siteContactName: 'Bạn cho mình biết tên người liên hệ tại hiện trường nhé.',
   siteContactPhone: 'Bạn cho mình số điện thoại liên hệ tại hiện trường nhé.',
   monitoringRelationship: 'Vai trò của bạn đối với khu vực giám sát là gì (Chủ sở hữu, Nhà thầu, Người được ủy quyền...)?',
@@ -90,8 +90,8 @@ const NEXT_FIELD_QUESTIONS: Record<string, string> = {
 
 const STEP_READY_PROMPTS: Record<Step, string> = {
   1: 'Thông tin Bước 1 đã đầy đủ. Bạn có muốn đính kèm tệp hay nói "tiếp theo" để sang Bước 2 (Vị trí & Khu vực) nhé?',
-  2: 'Vị trí và vùng khoanh giám sát ở Bước 2 đã có sẵn rồi nè. Bạn muốn chỉnh lại địa chỉ/vùng khoanh hay nói "tiếp theo" để sang Bước 3 nhé?',
-  3: 'Nội dung giám sát ở Bước 3 đã sẵn sàng. Bạn muốn chỉnh thêm hạng mục hay nói "tiếp theo" để sang Bước 4 nhé?',
+  2: 'Vị trí, vùng khoanh và các hạng mục ở Bước 2 đã có sẵn rồi nè. Bạn muốn chỉnh lại hay nói "tiếp theo" để sang Bước 4 (thông tin hiện trường) nhé?',
+  3: 'Bước 3 cũ đã gộp vào Bước 2. Bạn nói "tiếp theo" để sang Bước 4 (thông tin hiện trường) nhé?',
   4: 'Thông tin liên hệ & quyền giám sát ở Bước 4 đã đầy đủ. Bạn muốn sửa gì thêm hay nói "tiếp theo" để sang Bước 5 nhé?',
   5: 'Lịch bay ở Bước 5 đã sẵn sàng. Bạn muốn đổi ngày/giờ hay nói "tiếp theo" để sang Bước 6 kiểm tra lại nhé?',
   6: NEXT_FIELD_QUESTIONS.reviewConfirm,
@@ -436,17 +436,8 @@ export function runMimiV16Turn(
       runTool('get_available_services')
       const norm = detection.accentFreeTranscript
       if (/\b(gia|bao nhieu|chi phi)\b/.test(norm)) {
-        // "Dịch vụ này" is about the selected service; otherwise list the catalog.
-        const current = envInput.services.filter((s) => s.id === envInput.form.serviceId)
-        const asked = /\b(dich vu|goi) (nay|do|dang chon|da chon)\b/.test(norm) && current.length ? current : envInput.services
-        const priceInfo = asked
-          .map((s) =>
-            typeof s.basePrice === 'number' && s.basePrice > 0
-              ? `${s.name}: từ ${Math.round(s.basePrice).toLocaleString('vi-VN')} ₫`
-              : `${s.name}: chưa có mức giá mặc định`,
-          )
-          .join('; ')
-        reply = `Chi phí dự kiến phụ thuộc dịch vụ, diện tích và hạng mục checklist (${priceInfo || 'sẽ tính tự động khi bạn chọn dịch vụ'}). Mình giữ nguyên các lựa chọn hiện tại — bạn có muốn tiếp tục điền yêu cầu không?`
+        // The price follows the monitoring items, not the service; the live quotation sits next to the items.
+        reply = 'Chi phí được tính theo từng hạng mục bạn thêm ở Bước 2 (loại quan sát, chiều cao, số ảnh, clip) cộng phí triển khai và phụ phí diện tích; bảng báo giá hiện ngay cạnh danh sách hạng mục và quản lý sẽ xác nhận báo giá cuối cùng. Mình giữ nguyên các lựa chọn hiện tại — bạn có muốn tiếp tục điền yêu cầu không?'
       } else {
         const named = envInput.services.find((s) => {
           const name = s.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase()

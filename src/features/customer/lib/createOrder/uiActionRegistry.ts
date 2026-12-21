@@ -2,15 +2,12 @@
  * V11 Centralized Direct UI Action Registry & Visual Feedback Engine.
  *
  * Connects MiMi directly to the original CreateOrderPage single source of truth (`FormState`,
- * `step`, `checklist`, `validateStep`, `submit.openConfirm`).
+ * `step`, `monitoringItems`, `validateStep`, `submit.openConfirm`).
  * Never maintains a duplicate AI draft; verifies actual UI state after every execution.
  */
 import type { FormState, Step } from './types'
-import type {
-  AgentChecklistActions,
-  AgentServiceOption,
-  PreferredTimeCatalogItem,
-} from './orderActionAgent'
+import type { AgentServiceOption, PreferredTimeCatalogItem } from './orderActionAgent'
+import type { MimiItemContext } from './mimiItemTools'
 
 export type DirectUiActionId =
   | 'SELECT_SERVICE'
@@ -20,9 +17,9 @@ export type DirectUiActionId =
   | 'UPDATE_DESCRIPTION'
   | 'SELECT_LOCATION'
   | 'SET_MONITORING_AREA'
-  | 'SELECT_CHECKLIST_ITEM'
-  | 'DESELECT_CHECKLIST_ITEM'
-  | 'SELECT_ALL_CHECKLIST'
+  | 'ADD_MONITORING_ITEM'
+  | 'UPDATE_MONITORING_ITEM'
+  | 'REMOVE_MONITORING_ITEM'
   | 'SELECT_DELIVERABLE'
   | 'FILL_CONTACT_INFORMATION'
   | 'SET_FLIGHT_DATE'
@@ -40,7 +37,7 @@ export interface RegisteredUiAction {
   id: DirectUiActionId
   route: string
   step: Step | 'any'
-  targetField?: keyof FormState | 'checklist' | 'step' | 'price' | 'submit'
+  targetField?: keyof FormState | 'items' | 'step' | 'price' | 'submit'
   targetSelector: string
   reversible: boolean
   requiresConfirmation: boolean
@@ -51,9 +48,9 @@ export const DIRECT_UI_ACTION_REGISTRY: Record<DirectUiActionId, RegisteredUiAct
   SELECT_SERVICE: {
     id: 'SELECT_SERVICE',
     route: '/customer/orders/create',
-    step: 1,
+    step: 2,
     targetField: 'serviceId',
-    targetSelector: '.co-service-grid, .co-service-card, [data-step="1"]',
+    targetSelector: '#co-service, .ms-service',
     reversible: true,
     requiresConfirmation: false,
     descriptionVi: 'Chọn dịch vụ giám sát trên trang tạo đơn',
@@ -118,40 +115,40 @@ export const DIRECT_UI_ACTION_REGISTRY: Record<DirectUiActionId, RegisteredUiAct
     requiresConfirmation: false,
     descriptionVi: 'Mở bản đồ khu vực giám sát',
   },
-  SELECT_CHECKLIST_ITEM: {
-    id: 'SELECT_CHECKLIST_ITEM',
+  ADD_MONITORING_ITEM: {
+    id: 'ADD_MONITORING_ITEM',
     route: '/customer/orders/create',
-    step: 3,
-    targetField: 'checklist',
-    targetSelector: '.co-checklist-list, .co-checklist-card, input[type="checkbox"]',
+    step: 2,
+    targetField: 'items',
+    targetSelector: '.iq-items, .iq-quote',
     reversible: true,
     requiresConfirmation: false,
-    descriptionVi: 'Chọn hạng mục trong danh sách checklist',
+    descriptionVi: 'Thêm hạng mục giám sát; giá cập nhật ngay trong báo giá',
   },
-  DESELECT_CHECKLIST_ITEM: {
-    id: 'DESELECT_CHECKLIST_ITEM',
+  UPDATE_MONITORING_ITEM: {
+    id: 'UPDATE_MONITORING_ITEM',
     route: '/customer/orders/create',
-    step: 3,
-    targetField: 'checklist',
-    targetSelector: '.co-checklist-list, .co-checklist-card, input[type="checkbox"]',
+    step: 2,
+    targetField: 'items',
+    targetSelector: '.iq-items, .iq-quote',
     reversible: true,
     requiresConfirmation: false,
-    descriptionVi: 'Bỏ chọn hạng mục không bắt buộc trong checklist',
+    descriptionVi: 'Sửa loại, chiều cao, số ảnh, clip hoặc mô tả của hạng mục',
   },
-  SELECT_ALL_CHECKLIST: {
-    id: 'SELECT_ALL_CHECKLIST',
+  REMOVE_MONITORING_ITEM: {
+    id: 'REMOVE_MONITORING_ITEM',
     route: '/customer/orders/create',
-    step: 3,
-    targetField: 'checklist',
-    targetSelector: '.co-checklist-list, .co-checklist-card',
+    step: 2,
+    targetField: 'items',
+    targetSelector: '.iq-items, .iq-quote',
     reversible: true,
     requiresConfirmation: false,
-    descriptionVi: 'Chọn tất cả hạng mục checklist phù hợp',
+    descriptionVi: 'Xóa hạng mục khỏi danh sách giám sát',
   },
   SELECT_DELIVERABLE: {
     id: 'SELECT_DELIVERABLE',
     route: '/customer/orders/create',
-    step: 3,
+    step: 6,
     targetField: 'deliverableTypeId',
     targetSelector: '.co-deliverable-grid, [name="deliverableTypeId"]',
     reversible: true,
@@ -284,7 +281,6 @@ export interface UiObservationSnapshot {
   checklistValid: boolean
   stepValidity: Record<number, boolean>
   missingSteps: number[]
-  indicativePriceVnd: number | null
 }
 
 /**
@@ -301,9 +297,8 @@ export function observeRealUiState(params: {
   const { form, step, services, preferredTimes, checklistValid, stepValidity } = params
   const activeServices = services.filter((s) => s.isActive !== false)
   const selected = activeServices.find((s) => s.id === form.serviceId) ?? null
-  const missingSteps = [1, 2, 3, 4, 5].filter((s) => !stepValidity[s])
-  const rawPrice = (selected as (AgentServiceOption & { defaultPrice?: number | null }) | null)?.defaultPrice
-  const indicativePriceVnd = typeof rawPrice === 'number' && Number.isFinite(rawPrice) ? rawPrice : null
+  // Step 3 is retired; the monitoring items are validated together with the area on step 2.
+  const missingSteps = [1, 2, 4, 5].filter((s) => !stepValidity[s])
 
   return {
     route: typeof window !== 'undefined' ? window.location.hash || window.location.pathname : '/customer/orders/create',
@@ -322,7 +317,6 @@ export function observeRealUiState(params: {
     checklistValid,
     stepValidity,
     missingSteps,
-    indicativePriceVnd,
   }
 }
 
@@ -358,15 +352,11 @@ export interface DirectExecutionContext {
   preferredTimes: PreferredTimeCatalogItem[]
   checklistValid: boolean
   stepValidity: Record<number, boolean>
-  checklistActions?: AgentChecklistActions
+  /** Catalog and live quotation the item tools read; the page owns both. */
+  itemContext?: MimiItemContext
   setForm: (updater: (prev: FormState) => FormState) => void
   onOpenStep: (step: Step) => void
   onRequestFinalConfirm: () => void
-}
-
-export function formatVndShort(amount: number | null): string {
-  if (amount == null || amount <= 0) return 'chưa có mức giá mặc định'
-  return `${amount.toLocaleString('vi-VN')} đồng`
 }
 
 /**
@@ -388,7 +378,7 @@ export type Phase6UiActionName =
   | 'configureMonitoringArea'
   | 'selectDate'
   | 'selectTimeSlot'
-  | 'selectChecklist'
+  | 'manageMonitoringItems'
   | 'updateField'
   | 'clearField'
   | 'undoLastAction'
@@ -519,13 +509,13 @@ export const PHASE6_UI_ACTION_REGISTRY: Record<Phase6UiActionName, Phase6UiActio
     reversible: true,
     verify: (_b, after) => Boolean(after.preferredTimeId),
   },
-  selectChecklist: {
-    name: 'selectChecklist',
-    directActionId: 'SELECT_ALL_CHECKLIST',
-    step: 3,
+  manageMonitoringItems: {
+    name: 'manageMonitoringItems',
+    directActionId: 'UPDATE_MONITORING_ITEM',
+    step: 2,
     requiresConfirmation: false,
     reversible: true,
-    verify: () => true,
+    verify: (before, after) => before.monitoringItems !== after.monitoringItems,
   },
   updateField: {
     name: 'updateField',

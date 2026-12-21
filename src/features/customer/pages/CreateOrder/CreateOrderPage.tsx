@@ -257,6 +257,8 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
           Object.keys(validateStep(target, form, { monitoringValid: form.locationStatus === 'confirmed' }, t.validation)).length === 0 && (target < 3 || items.valid),
         ]))}
         checklistValid={items.valid}
+        itemCatalog={items.catalog}
+        itemQuote={{ status: items.quote.status, breakdown: items.quote.breakdown, itemIds: items.quote.itemIds }}
         onRequestFinalConfirm={openSubmitConfirmation}
       />
       {renderOrderStep(step)}

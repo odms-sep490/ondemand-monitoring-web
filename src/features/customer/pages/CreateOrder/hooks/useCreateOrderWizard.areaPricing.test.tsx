@@ -82,7 +82,7 @@ afterEach(() => {
   localStorage.removeItem(CREATE_ORDER_DRAFT_STORAGE_KEY)
 })
 
-it('applies all validated data once and opens the existing Review without calling createOrder',async()=>{
+it('applies all validated data once and opens the existing Review without calling createOrder when the items are valid',async()=>{
   vi.mocked(customerApi.listPreferredTimes).mockResolvedValue([{id:'CUSTOM:07:00-11:00',code:'MORNING',name:'Morning',startTime:'07:00',endTime:'11:00'}])
   vi.mocked(customerApi.listServiceDeliverables).mockResolvedValue([{id:'link',serviceId:'construction',deliverableTypeId:'photo',deliverableTypeName:'Photo'}])
   const create=vi.spyOn(customerApi,'createOrder')
@@ -95,6 +95,7 @@ it('applies all validated data once and opens the existing Review without callin
     address:'Test site',normalizedAddress:'Test site',flightPurpose:'CONSTRUCTION_MONITORING',description:'Theo dõi mái',
     siteContactName:'Customer',siteContactPhone:'0901234567',accessNotes:'Gate',monitoringRelationship:'OWNER',
     monitoringAuthorizationConfirmed:true,termsAccepted:true,preferredTimeId:'CUSTOM:07:00-11:00',deliverableTypeId:'photo',
+    monitoringItems:[item()],
   })))
   await waitFor(()=>expect(result.current.f.form.preferredTimeId).toBe('CUSTOM:07:00-11:00'))
   const before=result.current.f.form
@@ -117,6 +118,35 @@ it('applies all validated data once and opens the existing Review without callin
   act(()=>result.current.wizard.goTo(4))
   expect(result.current.f.step).toBe(4)
   expect(create).not.toHaveBeenCalled()
+})
+
+it('sends the customer to step 2 to add items when the server draft has none (checklist rows are ignored)',async()=>{
+  vi.mocked(customerApi.listPreferredTimes).mockResolvedValue([{id:'CUSTOM:07:00-11:00',code:'MORNING',name:'Morning',startTime:'07:00',endTime:'11:00'}])
+  vi.mocked(customerApi.listServiceDeliverables).mockResolvedValue([{id:'link',serviceId:'construction',deliverableTypeId:'photo',deliverableTypeName:'Photo'}])
+  const {result}=renderHook(useCreateOrderWizard)
+  await waitFor(()=>expect(result.current.meta.services).toHaveLength(2))
+  act(()=>result.current.f.update('serviceId','construction'))
+  await waitFor(()=>expect(result.current.meta.deliverables).toHaveLength(1))
+  act(()=>result.current.f.setForm(current=>({...current,
+    ...circleArea(1),latitude:'10.6402',longitude:'106.6912',locationStatus:'confirmed',locationConfirmedAt:'confirmed',
+    address:'Test site',normalizedAddress:'Test site',flightPurpose:'CONSTRUCTION_MONITORING',description:'Theo dõi mái',
+    siteContactName:'Customer',siteContactPhone:'0901234567',accessNotes:'Gate',monitoringRelationship:'OWNER',
+    monitoringAuthorizationConfirmed:true,termsAccepted:true,preferredTimeId:'CUSTOM:07:00-11:00',deliverableTypeId:'photo',
+  })))
+  await waitFor(()=>expect(result.current.f.form.preferredTimeId).toBe('CUSTOM:07:00-11:00'))
+  await waitFor(()=>expect(result.current.items.catalog).not.toBeNull())
+  const before=result.current.f.form
+  const canonicalDraft={...buildOrderPayload({form:before,score:result.current.score,mediaTotals:result.current.items.mediaTotals,
+    deliverableOptions:result.current.meta.deliverables}),
+    checklistItems:[{contentOverride:'Legacy',requestedImageCount:1,requestedVideoCount:0}]}
+  const session:OrderAgentSession={id:'session',revision:9,expiresAt:'2099-01-01',state:{messages:[],confirmedFields:{},pendingChanges:{},readyForReview:true,canonicalDraft}}
+  let outcome:{nextStep:number;needsItems:boolean}|undefined
+  act(()=>{outcome=result.current.applyValidatedAgentDraft(session,before)})
+  expect(outcome).toEqual({nextStep:2,needsItems:true})
+  expect(result.current.f.step).toBe(2)
+  expect(result.current.f.form.monitoringItems??[]).toHaveLength(0)
+  expect(result.current.f.form.coverageArea).toEqual(before.coverageArea)
+  expect(JSON.parse(localStorage.getItem(CREATE_ORDER_DRAFT_STORAGE_KEY)!).step).toBe(2)
 })
 
 describe('item pricing in the customer wizard', () => {

@@ -190,15 +190,15 @@ describe('MiMiFloatingVoiceAgent — Full End-to-End Flow Debug Test', () => {
     await sendCommand('Khoanh 2 hecta')
     await waitFor(() => expect(screen.getByTestId('has-area').textContent).toBe('YES'))
 
-    // 8. Step 2: "Đã rồi." -> verifies address + area valid -> advances cleanly to Step 3!
+    // 8. Step 2: "Đã rồi." -> verifies address + area + items valid -> advances to Step 4 (the retired Step 3 is part of Step 2)
     await sendCommand('Đã rồi.')
-    await waitFor(() => expect(screen.getByTestId('step').textContent).toBe('3'))
+    await waitFor(() => expect(screen.getByTestId('step').textContent).toBe('4'))
 
     // 9. Step 3: Cross-step backtrack "Thôi đổi sang giám sát rừng đi" -> changes service, keeps purpose, resumes Step 3!
     await sendCommand('Thôi đổi sang giám sát rừng đi')
     await waitFor(() => expect(screen.getByTestId('service').textContent).toBe('svc-forest'))
     expect(screen.getByTestId('purpose').textContent).toBe('CONSTRUCTION_MONITORING')
-    expect(screen.getByTestId('step').textContent).toBe('3')
+    expect(screen.getByTestId('step').textContent).toBe('4')
     expect(screen.getByTestId('date').textContent).toBe('2026-12-20')
     // End hands-free mode before the test environment disposes its window.
     fireEvent.click(screen.getByTestId('mimi-stop-btn'))

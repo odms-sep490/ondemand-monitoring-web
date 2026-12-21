@@ -129,11 +129,11 @@ describe('MiMi Step 1 — No default service + Consultation before Selection', (
       services: SERVICES,
       preferredTimes: [],
       stepValidity: { 1: true, 2: true },
-      checklistValid: false,
+      checklistValid: true,
       memory,
     })
     expect(tStep2.intent).not.toBe('INVALID_FLIGHT_PURPOSE')
     expect(tStep2.reply).not.toContain('mục đích nào gần nhất')
-    expect(tStep2.nextStep).toBe(3)
+    expect(tStep2.nextStep).toBe(4)
   })
 })

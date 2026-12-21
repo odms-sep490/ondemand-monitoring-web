@@ -24,8 +24,7 @@
         "preferredDateFrom"
       ],
       "dependencies": [
-        "checklist",
-        "pricingEstimate"
+        "monitoringItems"
       ]
     },
     {
@@ -151,11 +150,11 @@
       ]
     },
     {
-      "field": "checklist",
-      "step": 3,
-      "section": "checklist",
-      "controlType": "checklist_table",
-      "labelVi": "Nội dung giám sát",
+      "field": "monitoringItems",
+      "step": 2,
+      "section": "items",
+      "controlType": "item_list_with_map",
+      "labelVi": "Hạng mục giám sát",
       "required": true,
       "allowedTools": [
         "update_field"

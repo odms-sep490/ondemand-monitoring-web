@@ -691,7 +691,7 @@ describe('MIMI AI V15 — 310 Proactive Conversational Workflow Regression Tests
       expect(rFilled.progressPercent).toBeGreaterThan(rEmpty.progressPercent)
     })
 
-    it('advances from Step 2 to Step 3 on "Xong rồi." after manual map selection and never offers final submit early', () => {
+    it('advances from Step 2 to Step 4 (step 3 was merged into step 2) on "Xong rồi." after manual map selection and never offers final submit early', () => {
       const mem = createProactiveMemory(true)
       const ctx = {
         ...makeCtx(
@@ -710,10 +710,10 @@ describe('MIMI AI V15 — 310 Proactive Conversational Workflow Regression Tests
         checklistValid: true,
       }
       const res = processProactiveTurn('Xong rồi.', ctx)
-      expect(res.nextStep).toBe(3)
-      expect(res.uiActions.some((a) => a.actionType === 'ADVANCE_STEP' && a.newValue === 3)).toBe(true)
+      expect(res.nextStep).toBe(4)
+      expect(res.uiActions.some((a) => a.actionType === 'ADVANCE_STEP' && a.newValue === 4)).toBe(true)
       expect(res.reply).not.toMatch(/mở bảng chốt đơn|xác nhận gửi đơn|tổng hợp lại yêu cầu/i)
-      expect(res.reply).toMatch(/bước 3/i)
+      expect(res.reply).toMatch(/bước 4/i)
     })
   })
 })

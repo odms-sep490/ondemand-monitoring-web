@@ -147,7 +147,7 @@ describe('MiMi AI V19 — 6x6 Cross-Step Backtracking Matrix (36 pairs) & Resume
 })
 
 describe('MiMi AI V19 — Service Unhappy Cases, Flight Purpose Isolation & Multi-Field Updates', () => {
-  it('handles cheapest service, price-based selection, ordinal, and restore initial service', () => {
+  it('never picks a service by price (price follows the items) and keeps restore of the initial service', () => {
     const form = makeSeedForm({ serviceId: 'svc-construction' })
     const undo = new SnapshotUndoEngineV19(form, 2)
 
@@ -159,7 +159,8 @@ describe('MiMi AI V19 — Service Unhappy Cases, Flight Purpose Isolation & Mult
       checklistValid: true,
       undoEngine: undo,
     })
-    expect(cheaper.nextForm.serviceId).toBe('svc-area') // 2.5M < 3.5M
+    expect(cheaper.nextForm.serviceId).toBe('svc-construction') // services carry no price any more
+    expect(cheaper.reply).not.toMatch(/\d{1,3}([.,]\d{3}){1,}/)
 
     const byPrice = runMimiV19Turn('Chọn gói hai triệu rưỡi', {
       form,
@@ -169,7 +170,7 @@ describe('MiMi AI V19 — Service Unhappy Cases, Flight Purpose Isolation & Mult
       checklistValid: true,
       undoEngine: undo,
     })
-    expect(byPrice.nextForm.serviceId).toBe('svc-area')
+    expect(byPrice.nextForm.serviceId).toBe('svc-construction')
 
     const restored = runMimiV19Turn('Quay lại dịch vụ ban đầu', {
       form: cheaper.nextForm,

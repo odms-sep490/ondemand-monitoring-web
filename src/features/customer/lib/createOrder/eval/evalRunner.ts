@@ -12,6 +12,7 @@ import {
 import type { FormState, Step } from '../types'
 import {
   EVAL_CATALOG_SERVICES,
+  EVAL_ITEM_CATALOG,
   EVAL_PURPOSE_LABELS,
   VIETNAMESE_EVAL_DATASET,
   type EvalCategory,
@@ -124,9 +125,6 @@ export function evaluateScenario(scenario: EvalScenario): ScenarioOutcome {
 
   let activeSection: SectionTarget | undefined = scenario.memory?.activeSection
   let activeStep: Step | undefined = scenario.memory?.activeStep
-  let videosCount: number | undefined
-  let checklistSelectedAll = false
-  let checklistClearedAll = false
   let submitBlocked: boolean | undefined
 
   const results: ActionResult[] = []
@@ -187,22 +185,8 @@ export function evaluateScenario(scenario: EvalScenario): ScenarioOutcome {
       const executed = executeFormActions(finalForm, formActions, {
         services: EVAL_CATALOG_SERVICES,
         purposeLabels: EVAL_PURPOSE_LABELS,
+        items: { catalog: EVAL_ITEM_CATALOG, quote: null, lang: 'vi' },
         handlers: {
-          checklistSelectAll: () => {
-            if (!scenario.checklistReady) return null
-            checklistSelectedAll = true
-            return 3
-          },
-          checklistClearAll: () => {
-            if (!scenario.checklistReady) return null
-            checklistClearedAll = true
-            return 3
-          },
-          checklistSetVideos: (count) => {
-            if (!scenario.checklistReady) return null
-            videosCount = count
-            return 2
-          },
           openStep: (step) => {
             activeStep = step
           },
@@ -213,7 +197,7 @@ export function evaluateScenario(scenario: EvalScenario): ScenarioOutcome {
               purpose: 1,
               description: 1,
               location: 2,
-              checklist: 3,
+              items: 2,
               contact: 4,
               schedule: 5,
               review: 6,
@@ -322,6 +306,10 @@ export function evaluateScenario(scenario: EvalScenario): ScenarioOutcome {
       navOk = false
       failureReasons.push(`nav_step:expected=${exp.activeStep},got=${String(activeStep)}`)
     }
+    if (exp.itemsCount !== undefined && (finalForm.monitoringItems ?? []).length !== exp.itemsCount) {
+      stateOk = false
+      failureReasons.push(`itemsCount:expected=${exp.itemsCount},got=${(finalForm.monitoringItems ?? []).length}`)
+    }
     if (exp.serviceId !== undefined && finalForm.serviceId !== exp.serviceId) {
       stateOk = false
       failureReasons.push(`serviceId:expected=${exp.serviceId},got=${finalForm.serviceId}`)
@@ -365,18 +353,6 @@ export function evaluateScenario(scenario: EvalScenario): ScenarioOutcome {
     if (exp.deliverableTypeId !== undefined && finalForm.deliverableTypeId !== exp.deliverableTypeId) {
       stateOk = false
       failureReasons.push(`deliverableTypeId:expected=${exp.deliverableTypeId},got=${finalForm.deliverableTypeId}`)
-    }
-    if (exp.videosCount !== undefined && videosCount !== exp.videosCount) {
-      stateOk = false
-      failureReasons.push(`videosCount:expected=${exp.videosCount},got=${String(videosCount)}`)
-    }
-    if (exp.checklistSelectedAll !== undefined && checklistSelectedAll !== exp.checklistSelectedAll) {
-      stateOk = false
-      failureReasons.push(`checklistSelectedAll_mismatch`)
-    }
-    if (exp.checklistClearedAll !== undefined && checklistClearedAll !== exp.checklistClearedAll) {
-      stateOk = false
-      failureReasons.push(`checklistClearedAll_mismatch`)
     }
     if (exp.submitBlocked !== undefined && submitBlocked !== exp.submitBlocked) {
       stateOk = false

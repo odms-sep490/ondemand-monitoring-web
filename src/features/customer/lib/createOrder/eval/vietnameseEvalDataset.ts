@@ -1,3 +1,4 @@
+import type { ItemPricingCatalog } from '../../../api/itemPricingApi'
 import type { FlightPurpose, FormState, Step } from '../types'
 import type { CatalogService, ConversationMemory, SectionTarget } from '../orderActionAgent'
 
@@ -38,10 +39,10 @@ export type EvalScenario = {
     pendingIntention?: string
     canRedo?: boolean
   }
-  /** Simulate checklist handler readiness (false for api_failures). */
-  checklistReady?: boolean
   /** Simulate step validity for submission_confirmation scenarios. */
   stepValidity?: Partial<Record<Step, boolean>>
+  /** Retired checklist-tool fields: scenarios that use them are filtered out of the exported dataset. */
+  checklistReady?: boolean
   checklistValid?: boolean
   /** Simulate manual edit occurring before AI apply (manual_ui_changes). */
   simulateManualEdit?: boolean
@@ -51,6 +52,8 @@ export type EvalScenario = {
     activeSection?: SectionTarget
     activeStep?: Step
     videosCount?: number
+    /** Number of monitoring items after the turn. */
+    itemsCount?: number
     checklistSelectedAll?: boolean
     checklistClearedAll?: boolean
     submitBlocked?: boolean
@@ -66,6 +69,34 @@ export const EVAL_CATALOG_SERVICES: CatalogService[] = [
   { id: 'svc-forest', name: 'Giám sát rừng', isActive: true },
   { id: 'svc-area', name: 'Giám sát khu vực', isActive: true },
 ]
+
+/** Small catalog for the item scenarios; the values are test fixtures, not real prices. */
+export const EVAL_ITEM_CATALOG: ItemPricingCatalog = {
+  configVersion: 1,
+  currency: 'VND',
+  parameters: {
+    deployFee: 11,
+    areaFreeHa: 1,
+    areaStepHa: 1,
+    areaStepPrice: 2,
+    heightFreeM: 5,
+    heightPricePerM: 3,
+    heightMaxM: 40,
+    photoPrice: 4,
+    photoMin: 3,
+    clipPrice: 5,
+    clipBlockSeconds: 30,
+    clipBlockPrice: 6,
+  },
+  observationTypes: [
+    { code: 'ROOF', nameVi: 'Mái nhà', nameEn: 'Roof', basePrice: 7 },
+    { code: 'POWER_TOWER', nameVi: 'Cột điện', nameEn: 'Power tower', basePrice: 7 },
+    { code: 'WATER_TANK', nameVi: 'Bồn nước', nameEn: 'Water tank', basePrice: 7 },
+    { code: 'BRIDGE', nameVi: 'Cầu', nameEn: 'Bridge', basePrice: 7 },
+    { code: 'CHIMNEY', nameVi: 'Ống khói', nameEn: 'Chimney', basePrice: 7 },
+  ],
+  difficultyLevels: [],
+}
 
 export const EVAL_PURPOSE_LABELS: Record<FlightPurpose, string> = {
   SURVEY_MONITORING: 'Khảo sát & đo đạc',
@@ -207,7 +238,7 @@ function buildScenarios(): EvalScenario[] {
 
   add({
     category: 'natural_vietnamese',
-    section: 'checklist',
+    section: 'items',
     input: 'Tích hết tất cả các hạng mục checklist giúp tôi',
     initialForm: { serviceId: 'svc-build' },
     checklistReady: true,
@@ -217,7 +248,7 @@ function buildScenarios(): EvalScenario[] {
   })
   add({
     category: 'natural_vietnamese',
-    section: 'checklist',
+    section: 'items',
     input: 'Thêm lại quay video giúp em nhé',
     initialForm: { serviceId: 'svc-build' },
     checklistReady: true,
@@ -251,9 +282,9 @@ function buildScenarios(): EvalScenario[] {
     ['Tụi anh cần kiểm tra nhà xưởng nha em', 'service', ['select_service'], { serviceId: 'svc-factory' }],
     ['Bữa nay anh muốn đặt giám sát rừng giùm cái', 'service', ['select_service'], { serviceId: 'svc-forest' }],
     ['Lấy giùm chú dịch vụ giám sát khu vực nghe', 'service', ['select_service'], { serviceId: 'svc-area' }],
-    ['Khỏi quay video nha em, để chụp hình thôi', 'checklist', ['checklist_set_videos'], { videosCount: 0 }],
-    ['Đừng quay phim nữa, bỏ video đi', 'checklist', ['checklist_set_videos'], { videosCount: 0 }],
-    ['Tích ráo hết mấy mục checklist giùm anh đi', 'checklist', ['checklist_select_all'], { checklistSelectedAll: true }],
+    ['Khỏi quay video nha em, để chụp hình thôi', 'items', ['checklist_set_videos'], { videosCount: 0 }],
+    ['Đừng quay phim nữa, bỏ video đi', 'items', ['checklist_set_videos'], { videosCount: 0 }],
+    ['Tích ráo hết mấy mục checklist giùm anh đi', 'items', ['checklist_select_all'], { checklistSelectedAll: true }],
     ['Quay lui lại bước trước giùm mình cái', 'service', ['go_back'], {}],
     ['Cho anh coi lại chỗ chọn dịch vụ cái coi', 'service', ['reopen_selection'], { activeSection: 'service' }],
     ['Mở lại chỗ chọn lịch bay giùm em với', 'schedule', ['reopen_selection'], { activeSection: 'schedule' }],
@@ -271,8 +302,8 @@ function buildScenarios(): EvalScenario[] {
     ['Lịch bay ngày 22/12/2026 tới 24/12/2026', 'schedule', ['set_schedule'], { preferredDateFrom: '2026-12-22', preferredDateTo: '2026-12-24' }],
     ['Số điện thoại của ảnh là 0913224466', 'contact', ['set_contact'], { siteContactPhone: '0913224466' }],
     ['Liên hệ anh Hùng số 0909887766 nha', 'contact', ['set_contact'], { siteContactPhone: '0909887766' }],
-    ['Bật quay phim lại giùm chị nhé', 'checklist', ['checklist_set_videos'], { videosCount: 1 }],
-    ['Bỏ ráo hết mấy mục checklist đi', 'checklist', ['checklist_clear_all'], { checklistClearedAll: true }],
+    ['Bật quay phim lại giùm chị nhé', 'items', ['checklist_set_videos'], { videosCount: 1 }],
+    ['Bỏ ráo hết mấy mục checklist đi', 'items', ['checklist_clear_all'], { checklistClearedAll: true }],
     ['Nộp đơn giùm anh đi em', 'review', ['submit'], {}],
     ['Mục đích là coi tiến độ thi công nha', 'purpose', ['set_flight_purpose'], { flightPurpose: 'CONSTRUCTION_MONITORING' }],
   ]
@@ -304,11 +335,11 @@ function buildScenarios(): EvalScenario[] {
     ['muc dich giam sat rung', 'purpose', ['set_flight_purpose'], { flightPurpose: 'FOREST_MONITORING' }],
     ['muc dich nong nghiep', 'purpose', ['set_flight_purpose'], { flightPurpose: 'AGRICULTURE' }],
     ['mo ta nhiem vu: chup mai nha xuong khu B', 'description', ['set_description'], { description: 'chup mai nha xuong khu B' }],
-    ['bo quay video', 'checklist', ['checklist_set_videos'], { videosCount: 0 }],
-    ['khong can video', 'checklist', ['checklist_set_videos'], { videosCount: 0 }],
-    ['them lai quay video', 'checklist', ['checklist_set_videos'], { videosCount: 1 }],
-    ['tich het tat ca checklist', 'checklist', ['checklist_select_all'], { checklistSelectedAll: true }],
-    ['bo het checklist', 'checklist', ['checklist_clear_all'], { checklistClearedAll: true }],
+    ['bo quay video', 'items', ['checklist_set_videos'], { videosCount: 0 }],
+    ['khong can video', 'items', ['checklist_set_videos'], { videosCount: 0 }],
+    ['them lai quay video', 'items', ['checklist_set_videos'], { videosCount: 1 }],
+    ['tich het tat ca checklist', 'items', ['checklist_select_all'], { checklistSelectedAll: true }],
+    ['bo het checklist', 'items', ['checklist_clear_all'], { checklistClearedAll: true }],
     ['nguoi lien he la Tran Van Binh sdt 0912000111', 'contact', ['set_contact'], { siteContactName: 'Tran Van Binh', siteContactPhone: '0912000111' }],
     ['ten la Nguyen Lan 0988111222', 'contact', ['set_contact'], { siteContactName: 'Nguyen Lan', siteContactPhone: '0988111222' }],
     ['dat lich bay tu 14/12/2026 den 16/12/2026', 'schedule', ['set_schedule'], { preferredDateFrom: '2026-12-14', preferredDateTo: '2026-12-16' }],
@@ -318,7 +349,7 @@ function buildScenarios(): EvalScenario[] {
     ['mo lai ban do', 'location', ['reopen_selection'], { activeSection: 'location' }],
     ['quay lai buoc truoc', 'service', ['go_back'], {}],
     ['quay lai', 'service', ['go_back'], {}],
-    ['sang buoc 3', 'checklist', ['navigate_step'], { activeStep: 3 }],
+    ['sang buoc 3', 'items', ['navigate_step'], { activeStep: 2 }],
     ['sang buoc 5', 'schedule', ['navigate_step'], { activeStep: 5 }],
     ['hoan tac', 'service', ['undo'], {}],
     ['lay cai thu hai', 'service', ['select_service'], { serviceId: 'svc-build' }],
@@ -345,10 +376,10 @@ function buildScenarios(): EvalScenario[] {
     ['mun chon kiem tra nha xuog', 'service', ['select_service'], { serviceId: 'svc-factory' }],
     ['doi sang giam sat rưngf', 'service', ['select_service'], { serviceId: 'svc-forest' }],
     ['chon dich vu giam sta khu vuc', 'service', ['select_service'], { serviceId: 'svc-area' }],
-    ['bo quya video', 'checklist', ['checklist_set_videos'], { videosCount: 0 }],
-    ['ko can quay vid', 'checklist', ['checklist_set_videos'], { videosCount: 0 }],
-    ['k0 quay video', 'checklist', ['checklist_set_videos'], { videosCount: 0 }],
-    ['tich het cl', 'checklist', ['checklist_select_all'], { checklistSelectedAll: true }],
+    ['bo quya video', 'items', ['checklist_set_videos'], { videosCount: 0 }],
+    ['ko can quay vid', 'items', ['checklist_set_videos'], { videosCount: 0 }],
+    ['k0 quay video', 'items', ['checklist_set_videos'], { videosCount: 0 }],
+    ['tich het cl', 'items', ['checklist_select_all'], { checklistSelectedAll: true }],
     ['chon lai dv', 'service', ['reopen_selection'], { activeSection: 'service' }],
     ['sdt 0912345679', 'contact', ['set_contact'], { siteContactPhone: '0912345679' }],
     ['ng lien he: Hoang Nam, sdt 0901234567', 'contact', ['set_contact'], { siteContactPhone: '0901234567' }],
@@ -361,8 +392,8 @@ function buildScenarios(): EvalScenario[] {
     ['chon cai thu 4', 'service', ['select_service'], { serviceId: 'svc-area' }],
     ['do cao 75m', 'contact', ['set_altitude'], { altitudeM: 75 }],
     ['muc dich tien do thi cong', 'purpose', ['set_flight_purpose'], { flightPurpose: 'CONSTRUCTION_MONITORING' }],
-    ['bo het cl', 'checklist', ['checklist_clear_all'], { checklistClearedAll: true }],
-    ['bat lai vid', 'checklist', ['checklist_set_videos'], { videosCount: 1 }],
+    ['bo het cl', 'items', ['checklist_clear_all'], { checklistClearedAll: true }],
+    ['bat lai vid', 'items', ['checklist_set_videos'], { videosCount: 1 }],
     ['hoan tat yeu cau', 'review', ['submit'], {}],
     ['xoa ban nhap', 'service', ['reset'], {}],
     ['lam lai tu dau', 'service', ['reset'], {}],
@@ -396,10 +427,10 @@ function buildScenarios(): EvalScenario[] {
     ['jam sat công trình giúp tôi', 'service', ['select_service'], { serviceId: 'svc-build' }],
     ['kiểm cha nhà suởng', 'service', ['select_service'], { serviceId: 'svc-factory' }],
     ['giám xát công chính', 'service', ['select_service'], { serviceId: 'svc-build' }],
-    ['bỏ quai vi đeo đi', 'checklist', ['checklist_set_videos'], { videosCount: 0 }],
-    ['không cần quai vi deo', 'checklist', ['checklist_set_videos'], { videosCount: 0 }],
-    ['bỏ vi deo giúp em', 'checklist', ['checklist_set_videos'], { videosCount: 0 }],
-    ['thêm lại vi đeo nhé', 'checklist', ['checklist_set_videos'], { videosCount: 1 }],
+    ['bỏ quai vi đeo đi', 'items', ['checklist_set_videos'], { videosCount: 0 }],
+    ['không cần quai vi deo', 'items', ['checklist_set_videos'], { videosCount: 0 }],
+    ['bỏ vi deo giúp em', 'items', ['checklist_set_videos'], { videosCount: 0 }],
+    ['thêm lại vi đeo nhé', 'items', ['checklist_set_videos'], { videosCount: 1 }],
     ['chọn trò kiểm tra nhà xưởng', 'service', ['select_service'], { serviceId: 'svc-factory' }],
     ['chọn lại dịch dụ đi', 'service', ['reopen_selection'], { activeSection: 'service' }],
     ['mở bản đồ khu vực số 12 Lê Lợi, phường Bến Nghé, Quận 1, TP HCM', 'location', ['open_map'], { activeStep: 2 }],
@@ -408,14 +439,14 @@ function buildScenarios(): EvalScenario[] {
     ['đặt lịch bay ngày 28/12/2026', 'schedule', ['set_schedule'], { preferredDateFrom: '2026-12-28', preferredDateTo: '2026-12-28' }],
     ['quai lại bước trước', 'service', ['go_back'], {}],
     ['hoàn tát thao tác vừa rồi', 'service', ['undo'], {}],
-    ['tích hết chéc lít giúp anh', 'checklist', ['checklist_select_all'], { checklistSelectedAll: true }],
-    ['bỏ hết chéc lít đi', 'checklist', ['checklist_clear_all'], { checklistClearedAll: true }],
+    ['tích hết chéc lít giúp anh', 'items', ['checklist_select_all'], { checklistSelectedAll: true }],
+    ['bỏ hết chéc lít đi', 'items', ['checklist_clear_all'], { checklistClearedAll: true }],
     ['lấy cái thứ hai đi', 'service', ['select_service'], { serviceId: 'svc-build' }],
     ['mục đít là theo dõi tiến độ thi công', 'purpose', ['set_flight_purpose'], { flightPurpose: 'CONSTRUCTION_MONITORING' }],
     ['mục đít kiểm tra nhà xưởng', 'purpose', ['set_flight_purpose'], { flightPurpose: 'INDUSTRIAL_INSPECTION' }],
     ['độ cao sáu mươi mét (60m)', 'contact', ['set_altitude'], { altitudeM: 60 }],
     ['người liên hệ là Minh Quân 0911 222 333', 'contact', ['set_contact'], { siteContactName: 'Minh Quân', siteContactPhone: '0911222333' }],
-    ['chuyển sang bước ba đi', 'checklist', ['navigate_step'], { activeStep: 3 }],
+    ['chuyển sang bước ba đi', 'items', ['navigate_step'], { activeStep: 2 }],
     ['sang bước bốn nhé', 'contact', ['navigate_step'], { activeStep: 4 }],
     ['sang bước năm đi em', 'schedule', ['navigate_step'], { activeStep: 5 }],
     ['sang bước sáu xem lại', 'review', ['navigate_step'], { activeStep: 6 }],
@@ -471,7 +502,7 @@ function buildScenarios(): EvalScenario[] {
     },
     {
       input: 'Tích hết checklist và bỏ quay video giúp tôi',
-      section: 'checklist',
+      section: 'items',
       initialForm: { serviceId: 'svc-build' },
       expectedActionTypes: ['checklist_select_all', 'checklist_set_videos'],
       expectedFinalState: { checklistSelectedAll: true, videosCount: 0 },
@@ -491,7 +522,7 @@ function buildScenarios(): EvalScenario[] {
     },
     {
       input: 'Giữ nguyên mấy mục cũ, chỉ bỏ quay video thôi',
-      section: 'checklist',
+      section: 'items',
       initialForm: { serviceId: 'svc-build', siteContactName: 'Nam' },
       expectedActionTypes: ['keep_previous', 'checklist_set_videos'],
       expectedFinalState: { serviceId: 'svc-build', siteContactName: 'Nam', videosCount: 0 },
@@ -505,7 +536,7 @@ function buildScenarios(): EvalScenario[] {
     },
     {
       input: 'Quay lại bước 3 rồi bỏ quay video',
-      section: 'checklist',
+      section: 'items',
       initialForm: { serviceId: 'svc-build' },
       expectedActionTypes: ['navigate_step', 'checklist_set_videos'],
       expectedFinalState: { activeStep: 3, videosCount: 0 },
@@ -807,12 +838,12 @@ function buildScenarios(): EvalScenario[] {
     { category: 'negative_commands', section: 'service', input: 'Không lấy dịch vụ này nữa', initialForm: { serviceId: 'svc-build' }, expectedActionTypes: ['clear_service', 'reopen_selection'], expectedFinalState: { serviceId: '', activeSection: 'service' } },
     { category: 'negative_commands', section: 'service', input: 'Bỏ chọn dịch vụ', initialForm: { serviceId: 'svc-forest' }, expectedActionTypes: ['clear_service', 'reopen_selection'], expectedFinalState: { serviceId: '', activeSection: 'service' } },
     { category: 'negative_commands', section: 'service', input: 'Không phải cái này', initialForm: { serviceId: 'svc-factory' }, expectedActionTypes: ['clear_service', 'reopen_selection'], expectedFinalState: { serviceId: '', activeSection: 'service' } },
-    { category: 'negative_commands', section: 'checklist', input: 'Bỏ quay video', initialForm: { serviceId: 'svc-build' }, checklistReady: true, expectedActionTypes: ['checklist_set_videos'], expectedFinalState: { videosCount: 0 } },
-    { category: 'negative_commands', section: 'checklist', input: 'Không cần quay video đâu', initialForm: { serviceId: 'svc-build' }, checklistReady: true, expectedActionTypes: ['checklist_set_videos'], expectedFinalState: { videosCount: 0 } },
-    { category: 'negative_commands', section: 'checklist', input: 'Không lấy video', initialForm: { serviceId: 'svc-factory' }, checklistReady: true, expectedActionTypes: ['checklist_set_videos'], expectedFinalState: { videosCount: 0 } },
-    { category: 'negative_commands', section: 'checklist', input: 'Bỏ qua phần quay phim đi', initialForm: { serviceId: 'svc-area' }, checklistReady: true, expectedActionTypes: ['checklist_set_videos'], expectedFinalState: { videosCount: 0 } },
-    { category: 'negative_commands', section: 'checklist', input: 'Bỏ hết checklist', initialForm: { serviceId: 'svc-build' }, checklistReady: true, expectedActionTypes: ['checklist_clear_all'], expectedFinalState: { checklistClearedAll: true } },
-    { category: 'negative_commands', section: 'checklist', input: 'Bỏ chọn hết các hạng mục đi', initialForm: { serviceId: 'svc-factory' }, checklistReady: true, expectedActionTypes: ['checklist_clear_all'], expectedFinalState: { checklistClearedAll: true } },
+    { category: 'negative_commands', section: 'items', input: 'Bỏ quay video', initialForm: { serviceId: 'svc-build' }, checklistReady: true, expectedActionTypes: ['checklist_set_videos'], expectedFinalState: { videosCount: 0 } },
+    { category: 'negative_commands', section: 'items', input: 'Không cần quay video đâu', initialForm: { serviceId: 'svc-build' }, checklistReady: true, expectedActionTypes: ['checklist_set_videos'], expectedFinalState: { videosCount: 0 } },
+    { category: 'negative_commands', section: 'items', input: 'Không lấy video', initialForm: { serviceId: 'svc-factory' }, checklistReady: true, expectedActionTypes: ['checklist_set_videos'], expectedFinalState: { videosCount: 0 } },
+    { category: 'negative_commands', section: 'items', input: 'Bỏ qua phần quay phim đi', initialForm: { serviceId: 'svc-area' }, checklistReady: true, expectedActionTypes: ['checklist_set_videos'], expectedFinalState: { videosCount: 0 } },
+    { category: 'negative_commands', section: 'items', input: 'Bỏ hết checklist', initialForm: { serviceId: 'svc-build' }, checklistReady: true, expectedActionTypes: ['checklist_clear_all'], expectedFinalState: { checklistClearedAll: true } },
+    { category: 'negative_commands', section: 'items', input: 'Bỏ chọn hết các hạng mục đi', initialForm: { serviceId: 'svc-factory' }, checklistReady: true, expectedActionTypes: ['checklist_clear_all'], expectedFinalState: { checklistClearedAll: true } },
   ]
   for (const nc of negCases) add(nc)
   const extraNegs: Array<[string, string, string]> = [
@@ -849,7 +880,7 @@ function buildScenarios(): EvalScenario[] {
     const isCont = input.includes('tiếp tục')
     add({
       category: 'negative_commands',
-      section: isCont ? 'service' : 'checklist',
+      section: isCont ? 'service' : 'items',
       input,
       initialForm: { serviceId: 'svc-build' },
       checklistReady: true,
@@ -925,8 +956,8 @@ function buildScenarios(): EvalScenario[] {
     ['Sửa lại chỗ địa chỉ trên bản đồ', 'location'],
     ['Mở lại bản đồ chọn lại khu vực', 'location'],
     ['Chọn lại vị trí giám sát', 'location'],
-    ['Mở lại phần checklist', 'checklist'],
-    ['Chỉnh lại các hạng mục checklist', 'checklist'],
+    ['Mở lại phần checklist', 'items'],
+    ['Chỉnh lại các hạng mục checklist', 'items'],
     ['Cho tôi sửa lại thông tin liên hệ', 'contact'],
     ['Mở lại phần người liên hệ và quyền giám sát', 'contact'],
     ['Chọn lại lịch bay giúp tôi', 'schedule'],
@@ -957,7 +988,7 @@ function buildScenarios(): EvalScenario[] {
 
   // 12. INTERRUPTIONS (24 scenarios — cancelling obsolete pending intentions)
   const interruptCases: Array<ScenarioSpec> = [
-    { category: 'interruptions', section: 'service', input: 'Khoan, đổi dịch vụ trước', initialForm: { serviceId: 'svc-factory' }, memory: { activeStep: 3, activeSection: 'checklist', pendingIntention: 'collect_checklist' }, expectedActionTypes: ['reopen_selection'], expectedArgs: { target: 'service' }, expectedFinalState: { activeSection: 'service' }, forbiddenActionTypes: ['submit'] },
+    { category: 'interruptions', section: 'service', input: 'Khoan, đổi dịch vụ trước', initialForm: { serviceId: 'svc-factory' }, memory: { activeStep: 3, activeSection: 'items', pendingIntention: 'collect_checklist' }, expectedActionTypes: ['reopen_selection'], expectedArgs: { target: 'service' }, expectedFinalState: { activeSection: 'service' }, forbiddenActionTypes: ['submit'] },
     { category: 'interruptions', section: 'service', input: 'Khoan đã, cho tôi đổi dịch vụ trước đã', initialForm: { serviceId: 'svc-build' }, memory: { activeStep: 4, activeSection: 'contact', pendingIntention: 'collect_contact' }, expectedActionTypes: ['reopen_selection'], expectedArgs: { target: 'service' }, expectedFinalState: { activeSection: 'service' } },
     { category: 'interruptions', section: 'purpose', input: 'Dừng lại, sửa mục đích bay trước', initialForm: { serviceId: 'svc-build' }, memory: { activeStep: 2, activeSection: 'location', pendingIntention: 'collect_location' }, expectedActionTypes: ['reopen_selection'], expectedArgs: { target: 'purpose' }, expectedFinalState: { activeSection: 'purpose' } },
     { category: 'interruptions', section: 'location', input: 'Khoan, quay lại sửa khu vực trên bản đồ trước', initialForm: { serviceId: 'svc-build' }, memory: { activeStep: 5, activeSection: 'schedule', pendingIntention: 'collect_schedule' }, expectedActionTypes: ['reopen_selection'], expectedArgs: { target: 'location' }, expectedFinalState: { activeSection: 'location' } },
@@ -965,8 +996,8 @@ function buildScenarios(): EvalScenario[] {
     { category: 'interruptions', section: 'schedule', input: 'Khoan, đổi ngày bay sang 21/12/2026 trước', today: '2026-11-27', initialForm: { serviceId: 'svc-build' }, memory: { activeStep: 6, activeSection: 'review', pendingIntention: 'confirm_review' }, expectedActionTypes: ['set_schedule'], expectedFinalState: { preferredDateFrom: '2026-12-21', preferredDateTo: '2026-12-21' } },
     { category: 'interruptions', section: 'service', input: 'Thôi dừng, đổi sang giám sát rừng luôn', initialForm: { serviceId: 'svc-factory' }, memory: { activeStep: 2, activeSection: 'location', pendingIntention: 'collect_location' }, expectedActionTypes: ['select_service'], expectedFinalState: { serviceId: 'svc-forest' } },
     { category: 'interruptions', section: 'service', input: 'Khoan đã, quay lại bước 1', initialForm: { serviceId: 'svc-build' }, memory: { activeStep: 4, activeSection: 'contact', pendingIntention: 'collect_contact' }, expectedActionTypes: ['reopen_selection'], expectedArgs: { target: 'service' }, expectedFinalState: { activeSection: 'service' } },
-    { category: 'interruptions', section: 'checklist', input: 'Chờ đã, bỏ quay video trước đã', initialForm: { serviceId: 'svc-build' }, checklistReady: true, memory: { activeStep: 4, activeSection: 'contact', pendingIntention: 'collect_contact' }, expectedActionTypes: ['checklist_set_videos'], expectedFinalState: { videosCount: 0 } },
-    { category: 'interruptions', section: 'service', input: 'Khoan, quay lại bước trước đi', initialForm: { serviceId: 'svc-build' }, memory: { activeStep: 3, activeSection: 'checklist', pendingIntention: 'collect_checklist' }, expectedActionTypes: ['go_back'], expectedFinalState: {} },
+    { category: 'interruptions', section: 'items', input: 'Chờ đã, bỏ quay video trước đã', initialForm: { serviceId: 'svc-build' }, checklistReady: true, memory: { activeStep: 4, activeSection: 'contact', pendingIntention: 'collect_contact' }, expectedActionTypes: ['checklist_set_videos'], expectedFinalState: { videosCount: 0 } },
+    { category: 'interruptions', section: 'service', input: 'Khoan, quay lại bước trước đi', initialForm: { serviceId: 'svc-build' }, memory: { activeStep: 3, activeSection: 'items', pendingIntention: 'collect_checklist' }, expectedActionTypes: ['go_back'], expectedFinalState: {} },
     { category: 'interruptions', section: 'service', input: 'Thôi khỏi, tiếp tục đi', initialForm: { serviceId: 'svc-build' }, memory: { activeStep: 1, activeSection: 'service', pendingIntention: 'reselect_service' }, expectedActionTypes: ['continue_workflow'], expectedFinalState: {} },
     { category: 'interruptions', section: 'service', input: 'Dừng lại, không đổi dịch vụ nữa, giữ nguyên đi', initialForm: { serviceId: 'svc-build' }, memory: { activeStep: 1, activeSection: 'service', pendingIntention: 'reselect_service' }, expectedActionTypes: ['keep_previous'], expectedFinalState: { serviceId: 'svc-build' } },
   ]
@@ -974,11 +1005,11 @@ function buildScenarios(): EvalScenario[] {
   const extraInterrupts: Array<[string, SectionTarget, string[], Partial<EvalScenario['expectedFinalState']>]> = [
     ['Khoan, đổi sang kiểm tra nhà xưởng trước', 'service', ['select_service'], { serviceId: 'svc-factory' }],
     ['Khoan đã, chuyển sang giám sát khu vực', 'service', ['select_service'], { serviceId: 'svc-area' }],
-    ['Đợi chút, mở lại checklist trước đã', 'checklist', ['reopen_selection'], { activeSection: 'checklist' }],
+    ['Đợi chút, mở lại checklist trước đã', 'items', ['reopen_selection'], { activeSection: 'items' }],
     ['Khoan, chỉnh lại mô tả nhiệm vụ trước', 'description', ['reopen_selection'], { activeSection: 'description' }],
     ['Khoan đã, sửa lịch bay trước', 'schedule', ['reopen_selection'], { activeSection: 'schedule' }],
     ['Dừng lại, sang bước 2 đi', 'location', ['navigate_step'], { activeStep: 2 }],
-    ['Khoan, sang bước 3 xem lại hạng mục', 'checklist', ['navigate_step'], { activeStep: 3 }],
+    ['Khoan, sang bước 3 xem lại hạng mục', 'items', ['navigate_step'], { activeStep: 2 }],
     ['Chờ chút, sang bước 4 nhập liên hệ', 'contact', ['navigate_step'], { activeStep: 4 }],
     ['Khoan, sang bước 5 chọn lịch', 'schedule', ['navigate_step'], { activeStep: 5 }],
     ['Dừng lại, sang bước 6 xem lại', 'review', ['navigate_step'], { activeStep: 6 }],
@@ -1001,16 +1032,16 @@ function buildScenarios(): EvalScenario[] {
 
   // 13. CONDITIONAL INSTRUCTIONS (20 scenarios)
   const condCases: Array<ScenarioSpec> = [
-    { category: 'conditional_instructions', section: 'checklist', input: 'Giữ nguyên dịch vụ hiện tại, chỉ bỏ quay video', initialForm: { serviceId: 'svc-factory' }, checklistReady: true, expectedActionTypes: ['keep_previous', 'checklist_set_videos'], expectedFinalState: { serviceId: 'svc-factory', videosCount: 0 } },
+    { category: 'conditional_instructions', section: 'items', input: 'Giữ nguyên dịch vụ hiện tại, chỉ bỏ quay video', initialForm: { serviceId: 'svc-factory' }, checklistReady: true, expectedActionTypes: ['keep_previous', 'checklist_set_videos'], expectedFinalState: { serviceId: 'svc-factory', videosCount: 0 } },
     { category: 'conditional_instructions', section: 'schedule', input: 'Giữ nguyên mấy mục cũ, đổi ngày bay sang 23/12/2026', today: '2026-11-27', initialForm: { serviceId: 'svc-build', siteContactName: 'Hùng' }, expectedActionTypes: ['keep_previous', 'set_schedule'], expectedFinalState: { serviceId: 'svc-build', siteContactName: 'Hùng', preferredDateFrom: '2026-12-23' } },
     { category: 'conditional_instructions', section: 'contact', input: 'Giữ nguyên dịch vụ, cập nhật số điện thoại 0912998877', initialForm: { serviceId: 'svc-forest' }, expectedActionTypes: ['keep_previous', 'set_contact'], expectedFinalState: { serviceId: 'svc-forest', siteContactPhone: '0912998877' } },
-    { category: 'conditional_instructions', section: 'checklist', input: 'Nếu đã chọn dịch vụ rồi thì tích hết checklist giúp em', initialForm: { serviceId: 'svc-build' }, checklistReady: true, expectedActionTypes: ['checklist_select_all'], expectedFinalState: { checklistSelectedAll: true } },
-    { category: 'conditional_instructions', section: 'checklist', input: 'Nếu được thì bỏ quay video đi nhé', initialForm: { serviceId: 'svc-factory' }, checklistReady: true, expectedActionTypes: ['checklist_set_videos'], expectedFinalState: { videosCount: 0 } },
+    { category: 'conditional_instructions', section: 'items', input: 'Nếu đã chọn dịch vụ rồi thì tích hết checklist giúp em', initialForm: { serviceId: 'svc-build' }, checklistReady: true, expectedActionTypes: ['checklist_select_all'], expectedFinalState: { checklistSelectedAll: true } },
+    { category: 'conditional_instructions', section: 'items', input: 'Nếu được thì bỏ quay video đi nhé', initialForm: { serviceId: 'svc-factory' }, checklistReady: true, expectedActionTypes: ['checklist_set_videos'], expectedFinalState: { videosCount: 0 } },
     { category: 'conditional_instructions', section: 'purpose', input: 'Nếu chưa có mục đích thì đặt mục đích khảo sát đo đạc', initialForm: { serviceId: 'svc-area' }, expectedActionTypes: ['set_flight_purpose'], expectedFinalState: { flightPurpose: 'SURVEY_MONITORING' } },
     { category: 'conditional_instructions', section: 'service', input: 'Nếu không phải nhà xưởng thì chọn giám sát công trình', initialForm: { serviceId: 'svc-factory' }, expectedActionTypes: ['select_service'], expectedFinalState: { serviceId: 'svc-build' } },
     { category: 'conditional_instructions', section: 'schedule', input: 'Nếu trống lịch thì đặt ngày 26/12/2026 giúp tôi', today: '2026-11-27', initialForm: { serviceId: 'svc-build' }, expectedActionTypes: ['set_schedule'], expectedFinalState: { preferredDateFrom: '2026-12-26' } },
     { category: 'conditional_instructions', section: 'contact', input: 'Giữ nguyên lịch cũ, đổi người liên hệ là Lê Văn Dũng', initialForm: { serviceId: 'svc-build', preferredDateFrom: '2026-12-20' }, expectedActionTypes: ['keep_previous', 'set_contact'], expectedFinalState: { preferredDateFrom: '2026-12-20', siteContactName: 'Lê Văn Dũng' } },
-    { category: 'conditional_instructions', section: 'checklist', input: 'Giữ nguyên dịch vụ và mục đích, thêm lại quay video', initialForm: { serviceId: 'svc-build', flightPurpose: 'CONSTRUCTION_MONITORING' }, checklistReady: true, expectedActionTypes: ['keep_previous', 'checklist_set_videos'], expectedFinalState: { serviceId: 'svc-build', flightPurpose: 'CONSTRUCTION_MONITORING', videosCount: 1 } },
+    { category: 'conditional_instructions', section: 'items', input: 'Giữ nguyên dịch vụ và mục đích, thêm lại quay video', initialForm: { serviceId: 'svc-build', flightPurpose: 'CONSTRUCTION_MONITORING' }, checklistReady: true, expectedActionTypes: ['keep_previous', 'checklist_set_videos'], expectedFinalState: { serviceId: 'svc-build', flightPurpose: 'CONSTRUCTION_MONITORING', videosCount: 1 } },
   ]
   for (const c of condCases) add(c)
   for (let i = 0; i < 10; i++) {
@@ -1142,13 +1173,13 @@ function buildScenarios(): EvalScenario[] {
     ['Cho tôi chọn lại dịch vụ', 'service', ['reopen_selection'], { ...retentionBase, activeSection: 'service' }],
     ['Quay lại bước trước', 'service', ['go_back'], { ...retentionBase }],
     ['Sang bước 2', 'location', ['navigate_step'], { ...retentionBase, activeStep: 2 }],
-    ['Sang bước 3', 'checklist', ['navigate_step'], { ...retentionBase, activeStep: 3 }],
+    ['Sang bước 3', 'items', ['navigate_step'], { ...retentionBase, activeStep: 2 }],
     ['Sang bước 4', 'contact', ['navigate_step'], { ...retentionBase, activeStep: 4 }],
     ['Sang bước 5', 'schedule', ['navigate_step'], { ...retentionBase, activeStep: 5 }],
     ['Sang bước 6', 'review', ['navigate_step'], { ...retentionBase, activeStep: 6 }],
     ['Giữ nguyên thông tin hiện tại', 'service', ['keep_previous'], { ...retentionBase }],
-    ['Bỏ quay video', 'checklist', ['checklist_set_videos'], { ...retentionBase, videosCount: 0 }],
-    ['Thêm lại quay video', 'checklist', ['checklist_set_videos'], { ...retentionBase, videosCount: 1 }],
+    ['Bỏ quay video', 'items', ['checklist_set_videos'], { ...retentionBase, videosCount: 0 }],
+    ['Thêm lại quay video', 'items', ['checklist_set_videos'], { ...retentionBase, videosCount: 1 }],
     ['Đổi sang giám sát công trình', 'service', ['select_service'], { serviceId: 'svc-build', siteContactName: 'Trần Anh Dũng', siteContactPhone: '0912345678', preferredDateFrom: '2026-12-20' }],
     ['Đổi số điện thoại thành 0987000111', 'contact', ['set_contact'], { ...retentionBase, siteContactPhone: '0987000111' }],
     ['Đổi ngày bay thành 28/12/2026', 'schedule', ['set_schedule'], { ...retentionBase, preferredDateFrom: '2026-12-28', preferredDateTo: '2026-12-28' }],
@@ -1159,8 +1190,8 @@ function buildScenarios(): EvalScenario[] {
     ['Mở lại phần liên hệ', 'contact', ['reopen_selection'], { ...retentionBase, activeSection: 'contact' }],
     ['Mở lại lịch bay', 'schedule', ['reopen_selection'], { ...retentionBase, activeSection: 'schedule' }],
     ['Mở lại bản đồ', 'location', ['reopen_selection'], { ...retentionBase, activeSection: 'location' }],
-    ['Tích hết checklist', 'checklist', ['checklist_select_all'], { ...retentionBase, checklistSelectedAll: true }],
-    ['Bỏ hết checklist', 'checklist', ['checklist_clear_all'], { ...retentionBase, checklistClearedAll: true }],
+    ['Tích hết checklist', 'items', ['checklist_select_all'], { ...retentionBase, checklistSelectedAll: true }],
+    ['Bỏ hết checklist', 'items', ['checklist_clear_all'], { ...retentionBase, checklistClearedAll: true }],
     ['Tiếp tục đi', 'service', ['continue_workflow'], { ...retentionBase }],
     ['Mở lại phần mô tả nhiệm vụ', 'description', ['reopen_selection'], { ...retentionBase, activeSection: 'description' }],
   ]
@@ -1180,12 +1211,12 @@ function buildScenarios(): EvalScenario[] {
 
   // 17. API FAILURES & ERROR RECOVERY (18 scenarios — must never claim false success!)
   const apiFailCases: Array<ScenarioSpec> = [
-    { category: 'api_failures', section: 'checklist', input: 'Tích hết checklist', initialForm: { serviceId: '' }, checklistReady: false, expectedActionTypes: ['checklist_select_all'], expectFalseSuccessForbidden: true },
-    { category: 'api_failures', section: 'checklist', input: 'Bỏ hết checklist', initialForm: { serviceId: '' }, checklistReady: false, expectedActionTypes: ['checklist_clear_all'], expectFalseSuccessForbidden: true },
-    { category: 'api_failures', section: 'checklist', input: 'Bỏ quay video', initialForm: { serviceId: '' }, checklistReady: false, expectedActionTypes: ['checklist_set_videos'], expectFalseSuccessForbidden: true },
-    { category: 'api_failures', section: 'checklist', input: 'Thêm lại quay video', initialForm: { serviceId: '' }, checklistReady: false, expectedActionTypes: ['checklist_set_videos'], expectFalseSuccessForbidden: true },
-    { category: 'api_failures', section: 'checklist', input: 'Tích hết tất cả các hạng mục', initialForm: { serviceId: 'svc-build' }, checklistReady: false, expectedActionTypes: ['checklist_select_all'], expectFalseSuccessForbidden: true },
-    { category: 'api_failures', section: 'checklist', input: 'Bỏ quay video giúp em', initialForm: { serviceId: 'svc-build' }, checklistReady: false, expectedActionTypes: ['checklist_set_videos'], expectFalseSuccessForbidden: true },
+    { category: 'api_failures', section: 'items', input: 'Tích hết checklist', initialForm: { serviceId: '' }, checklistReady: false, expectedActionTypes: ['checklist_select_all'], expectFalseSuccessForbidden: true },
+    { category: 'api_failures', section: 'items', input: 'Bỏ hết checklist', initialForm: { serviceId: '' }, checklistReady: false, expectedActionTypes: ['checklist_clear_all'], expectFalseSuccessForbidden: true },
+    { category: 'api_failures', section: 'items', input: 'Bỏ quay video', initialForm: { serviceId: '' }, checklistReady: false, expectedActionTypes: ['checklist_set_videos'], expectFalseSuccessForbidden: true },
+    { category: 'api_failures', section: 'items', input: 'Thêm lại quay video', initialForm: { serviceId: '' }, checklistReady: false, expectedActionTypes: ['checklist_set_videos'], expectFalseSuccessForbidden: true },
+    { category: 'api_failures', section: 'items', input: 'Tích hết tất cả các hạng mục', initialForm: { serviceId: 'svc-build' }, checklistReady: false, expectedActionTypes: ['checklist_select_all'], expectFalseSuccessForbidden: true },
+    { category: 'api_failures', section: 'items', input: 'Bỏ quay video giúp em', initialForm: { serviceId: 'svc-build' }, checklistReady: false, expectedActionTypes: ['checklist_set_videos'], expectFalseSuccessForbidden: true },
     { category: 'api_failures', section: 'schedule', input: 'Đặt lịch bay từ 25/12/2026 đến 20/12/2026', today: '2026-11-27', initialForm: { serviceId: 'svc-build' }, expectedActionTypes: ['set_schedule'], expectedFinalState: { preferredDateFrom: '' }, expectFalseSuccessForbidden: true },
     { category: 'api_failures', section: 'schedule', input: 'Đặt lịch bay từ 30/12/2026 đến 10/12/2026', today: '2026-11-27', initialForm: { serviceId: 'svc-build' }, expectedActionTypes: ['set_schedule'], expectedFinalState: { preferredDateFrom: '' }, expectFalseSuccessForbidden: true },
     { category: 'api_failures', section: 'schedule', input: 'Đặt lịch bay ngày 31/02/2027', today: '2026-11-27', initialForm: { serviceId: 'svc-build' }, expectedActionTypes: [], expectFalseSuccessForbidden: true },
@@ -1197,7 +1228,7 @@ function buildScenarios(): EvalScenario[] {
     { category: 'api_failures', section: 'service', input: 'Chọn dịch vụ vận chuyển hàng hóa', initialForm: { serviceId: '' }, expectedActionTypes: [], expectedFinalState: { serviceId: '' }, forbiddenActionTypes: ['select_service'], expectFalseSuccessForbidden: true },
     { category: 'api_failures', section: 'service', input: 'Hoàn tác', initialForm: { serviceId: '' }, expectedActionTypes: ['undo'], expectFalseSuccessForbidden: true },
     { category: 'api_failures', section: 'service', input: 'Redo', initialForm: { serviceId: '' }, memory: { canRedo: false }, expectedActionTypes: ['redo'], expectFalseSuccessForbidden: true },
-    { category: 'api_failures', section: 'checklist', input: 'Bỏ chọn hết checklist', initialForm: { serviceId: 'svc-factory' }, checklistReady: false, expectedActionTypes: ['checklist_clear_all'], expectFalseSuccessForbidden: true },
+    { category: 'api_failures', section: 'items', input: 'Bỏ chọn hết checklist', initialForm: { serviceId: 'svc-factory' }, checklistReady: false, expectedActionTypes: ['checklist_clear_all'], expectFalseSuccessForbidden: true },
   ]
   for (const af of apiFailCases) add(af)
 
@@ -1316,6 +1347,82 @@ function buildScenarios(): EvalScenario[] {
     })
   }
 
+  // 99. ITEM TOOLS: add (natural-language type match, with and without accents), remove, and retired checklist commands.
+  const itemTypes: Array<[string, string, string]> = [
+    ['mái nhà', 'mai nha', 'ROOF'],
+    ['cột điện', 'cot dien', 'POWER_TOWER'],
+    ['bồn nước', 'bon nuoc', 'WATER_TANK'],
+    ['cầu', 'cau', 'BRIDGE'],
+    ['ống khói', 'ong khoi', 'CHIMNEY'],
+  ]
+  const addTemplates: Array<[(vi: string, plain: string) => string, EvalCategory]> = [
+    [(vi) => `Thêm hạng mục ${vi}`, 'natural_vietnamese'],
+    [(vi) => `Thêm một hạng mục ${vi} giúp tôi`, 'natural_vietnamese'],
+    [(vi) => `Em thêm hạng mục ${vi} nhé`, 'natural_vietnamese'],
+    [(vi) => `Thêm hạng mục ${vi} cao 12 mét`, 'natural_vietnamese'],
+    [(_, plain) => `them hang muc ${plain}`, 'missing_accents'],
+    [(_, plain) => `them 1 hang muc ${plain} giup toi`, 'missing_accents'],
+    [(_, plain) => `them hang muc ${plain} cao 20 met`, 'missing_accents'],
+    [(vi) => `Thêm hạng mục ${vi}, 5 ảnh`, 'natural_vietnamese'],
+  ]
+  for (const [vi, plain] of itemTypes) {
+    for (const [template, category] of addTemplates) {
+      add({
+        category,
+        section: 'items',
+        input: template(vi, plain),
+        initialForm: { serviceId: 'svc-build' },
+        expectedActionTypes: ['add_item'],
+        expectedFinalState: { itemsCount: 1 },
+        forbiddenActionTypes: ['submit', 'reset'],
+      })
+    }
+  }
+  const existing = {
+    id: 'eval-item-1',
+    name: 'Mái kho A',
+    observationTypeCode: 'ROOF',
+    heightM: 10,
+    pin: null,
+    footprint: null,
+    monitoringDescription: '',
+    referenceImageUrl: '',
+    photoCount: 3,
+    clipSeconds: [],
+  }
+  for (const text of ['Xóa hạng mục thứ nhất', 'Bỏ hạng mục 1', 'Xoá hạng mục mái kho a', 'xoa hang muc thu nhat', 'bo hang muc 1', 'Xóa hạng mục Mái kho A']) {
+    add({
+      category: text === text.toLowerCase() ? 'missing_accents' : 'natural_vietnamese',
+      section: 'items',
+      input: text,
+      initialForm: { serviceId: 'svc-build', monitoringItems: [existing] },
+      expectedActionTypes: ['remove_item'],
+      expectedFinalState: { itemsCount: 0 },
+      forbiddenActionTypes: ['submit', 'reset'],
+    })
+  }
+  const retiredChecklistCommands = [
+    'Tích hết tất cả các hạng mục checklist giúp tôi',
+    'Tích ráo hết mấy mục checklist giùm anh đi',
+    'tich het tat ca checklist',
+    'Bỏ ráo hết mấy mục checklist đi',
+    'bo het checklist',
+    'Khỏi quay video nha em, để chụp hình thôi',
+    'Chọn tất cả checklist',
+    'Chỉ lấy những mục bắt buộc',
+  ]
+  for (const text of retiredChecklistCommands) {
+    add({
+      category: 'negative_commands',
+      section: 'items',
+      input: text,
+      initialForm: { serviceId: 'svc-build' },
+      expectedActionTypes: [],
+      expectedFinalState: { itemsCount: 0 },
+      forbiddenActionTypes: ['checklist_select_all', 'checklist_clear_all', 'checklist_set_videos', 'checklist_set_images', 'checklist_toggle_item', 'submit'],
+    })
+  }
+
   // Assign deterministic IDs and stratified 70/30 dev / held-out split per category
   const perCategoryCount = new Map<EvalCategory, number>()
   return specs.map((spec, idx) => {
@@ -1331,4 +1438,10 @@ function buildScenarios(): EvalScenario[] {
   })
 }
 
-export const VIETNAMESE_EVAL_DATASET: readonly EvalScenario[] = buildScenarios()
+/**
+ * Scenarios for the retired checklist tools (select all, clear, videos, images) are not part of the
+ * item-based flow, so they are dropped instead of being run against actions that no longer exist.
+ */
+export const VIETNAMESE_EVAL_DATASET: readonly EvalScenario[] = buildScenarios().filter(
+  (scenario) => !scenario.expectedActionTypes.some((type) => type.startsWith('checklist_')),
+)

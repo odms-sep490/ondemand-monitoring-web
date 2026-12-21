@@ -1,5 +1,9 @@
-import type { ServiceOption, ServicePricingEstimate, PreferredTimeOption } from '../../api/customerApi'
-import type { ChecklistRow } from '../checklist/types'
+import type { ServiceOption, PreferredTimeOption } from '../../api/customerApi'
+import type { ItemPricingCatalog } from '../../api/itemPricingApi'
+import { getLanguage, type Language } from '../../../../shared/i18n'
+import { pricingKnowledgeMessages } from './businessKnowledge.messages'
+import { explanationFigures, formatVnd } from './itemPricing'
+import { summarizeQuote, type MimiQuoteSnapshot } from './mimiItemTools'
 import type { FlightPurpose, FormState } from './types'
 import { ALTITUDE_MAX, ALTITUDE_MIN } from './validators'
 
@@ -46,8 +50,6 @@ export type ConditionalEvaluation = {
   /** Action payload to execute only when `satisfied && canVerify`. */
   recommendedAction?:
     | { type: 'select_service'; serviceId: string }
-    | { type: 'checklist_set_videos'; count: number }
-    | { type: 'checklist_clear_optional' }
     | { type: 'set_schedule'; preferredDateFrom: string; preferredDateTo: string; timeId?: string }
 }
 
@@ -62,10 +64,6 @@ function addDaysIso(iso: string, days: number): string {
   const date = new Date(iso + 'T00:00:00Z')
   date.setUTCDate(date.getUTCDate() + days)
   return date.toISOString().slice(0, 10)
-}
-
-function formatVnd(amount: number): string {
-  return `${Math.round(amount).toLocaleString('vi-VN')} ₫`
 }
 
 function normalizeSimple(text: string): string {
@@ -267,97 +265,78 @@ export function recommendServiceForGoal(
   const descPart = matchedService.description?.trim()
     ? ` (${matchedService.description.trim()})`
     : ''
-  const pricePart =
-    typeof matchedService.defaultPrice === 'number' && matchedService.defaultPrice > 0
-      ? ` Giá tham khảo từ ${formatVnd(matchedService.defaultPrice)}.`
-      : ''
-
   return {
     service: matchedService,
     purpose: rule.purpose,
-    reason: `Với nhu cầu ${rule.goalLabel}, gói phù hợp là "${matchedService.name}"${descPart}.${pricePart}`,
+    reason: `Với nhu cầu ${rule.goalLabel}, gói phù hợp là "${matchedService.name}"${descPart}.`,
     shouldAutoSelect: !isAdvisoryQuestion,
   }
 }
 
 /**
- * Answer pricing questions strictly from real catalog `defaultPrice` and live `ServicePricingEstimate`.
- * Always distinguishes reference price, estimated total, and Manager-confirmed final quotation.
+ * Explains the item-based pricing from the admin-managed catalog passed in at runtime.
+ * No amount is written in this file; every figure is formatted from `catalog`.
+ */
+export function explainItemPricing(
+  catalog: ItemPricingCatalog | null | undefined,
+  lang: Language = getLanguage(),
+): string {
+  const m = pricingKnowledgeMessages[lang]
+  if (!catalog) return m.catalogNotReady
+  const f = explanationFigures(catalog.parameters)
+  const types = catalog.observationTypes
+    .map((type) => `${lang === 'en' ? type.nameEn || type.nameVi : type.nameVi || type.nameEn} ${formatVnd(type.basePrice)}`)
+    .join('; ')
+  const levels = catalog.difficultyLevels
+    .map((level) => (lang === 'en' ? level.nameEn || level.nameVi : level.nameVi || level.nameEn))
+    .join(', ')
+  return [
+    m.title,
+    m.deploy(f),
+    m.area(f),
+    m.base(types),
+    m.height(f),
+    m.photos(f),
+    m.clips(f),
+    m.difficulty(levels),
+    m.vat,
+    m.noHidden,
+  ].join(' ')
+}
+
+/**
+ * Answers pricing questions from the live quotation (the preview result held by the wizard) and the
+ * catalog. Never computes an amount itself and never quotes a per-service price.
  */
 export function answerPricingQuestion(
   raw: string,
   context: {
     services: ServiceOption[]
     selectedService?: ServiceOption
-    pricingEstimate?: ServicePricingEstimate | null
-    checklistRows?: ChecklistRow[]
+    catalog?: ItemPricingCatalog | null
+    quote?: MimiQuoteSnapshot | null
+    form?: FormState
+    lang?: Language
   },
 ): string | null {
   const text = normalizeSimple(raw)
   const isPricingQuestion =
     /\b(gia bao nhieu|bao nhieu tien|chi phi|re hon|tang gia|con bao nhieu|bao gia|gia dich vu|phi quay video)\b/.test(text)
   if (!isPricingQuestion) return null
+  const lang = context.lang ?? getLanguage()
+  const m = pricingKnowledgeMessages[lang]
 
-  const active = context.services.filter((s) => s.isActive !== false)
+  // "Có dịch vụ nào rẻ hơn không?": the service no longer sets the price.
+  if (/\bre hon\b/.test(text) || /\bgia dich vu\b/.test(text)) return m.serviceChoice
 
-  // 1. "Có dịch vụ nào rẻ hơn không?"
-  if (/\bre hon\b/.test(text)) {
-    const priced = active
-      .filter((s): s is ServiceOption & { defaultPrice: number } => typeof s.defaultPrice === 'number' && s.defaultPrice > 0)
-      .sort((a, b) => a.defaultPrice - b.defaultPrice)
-    if (!priced.length) {
-      return 'Hiện danh mục chưa có bảng giá tham khảo công khai cho các gói để so sánh; quản lý sẽ báo giá chính thức sau khi tiếp nhận yêu cầu.'
-    }
-    const currentPrice = context.selectedService?.defaultPrice
-    const cheaper = currentPrice
-      ? priced.filter((s) => s.id !== context.selectedService?.id && s.defaultPrice < currentPrice)
-      : priced.slice(0, 3)
-    if (!cheaper.length) {
-      return `Gói hiện tại (${context.selectedService?.name ?? priced[0].name}) đang có mức giá tham khảo thấp nhất trong danh mục (${formatVnd(currentPrice ?? priced[0].defaultPrice)}).`
-    }
-    const list = cheaper
-      .slice(0, 3)
-      .map((s) => `${s.name} (tham khảo ${formatVnd(s.defaultPrice)})`)
-      .join(', ')
-    return `Các gói có mức giá tham khảo thấp hơn: ${list}. Đây là giá tham khảo, báo giá chính thức sẽ do quản lý xác nhận.`
+  // How the price is built (video, photos, height, area ...).
+  if (/\b(quay video|quay phim|phi quay video|tang gia)\b/.test(text)) return explainItemPricing(context.catalog, lang)
+
+  if (context.form) {
+    const summary = summarizeQuote(context.form, { catalog: context.catalog ?? null, quote: context.quote ?? null, lang })
+    return summary.message
   }
-
-  // 2. "Thêm quay video có tăng giá không?"
-  if (/\b(quay video|quay phim)\b/.test(text) && /\b(tang gia|them tien|bao nhieu|phi)\b/.test(text)) {
-    const rows = context.checklistRows ?? []
-    const extraVideoCharge = context.pricingEstimate?.additionalRequirements.find(
-      (r) => r.type === 'CONTEXT_EXTRA_VIDEO' || /video/i.test(r.description),
-    )
-    if (extraVideoCharge && extraVideoCharge.additionalPrice > 0) {
-      return `Phụ phí quay video bổ sung hiện dự kiến là ${formatVnd(extraVideoCharge.additionalPrice)}. Tổng dự kiến hiện tại là ${formatVnd(context.pricingEstimate!.totalPrice)} (chưa phải báo giá cuối cùng từ quản lý).`
-    }
-    if (rows.length > 0) {
-      const hasIncludedVideo = rows.some((r) => r.selected && r.includedVideoCount > 0)
-      if (hasIncludedVideo) {
-        return 'Các hạng mục đang chọn đã bao gồm định mức video trong gói; chỉ khi tăng vượt định mức mới phát sinh phụ phí theo cấu hình và được quản lý xác nhận báo giá.'
-      }
-      return 'Thêm quay video vượt định mức gói có thể phát sinh chi phí bổ sung; hệ thống sẽ tự tính lại dự kiến khi cập nhật checklist và quản lý sẽ gửi báo giá chính thức.'
-    }
-    return 'Chi phí thêm quay video phụ thuộc vào định mức checklist của dịch vụ đang chọn; hãy chọn dịch vụ để hệ thống tính giá dự kiến chính xác.'
-  }
-
-  // 3. "Giá bao nhiêu?" / "Bỏ mục này thì còn bao nhiêu?"
-  if (context.pricingEstimate && context.pricingEstimate.totalPrice > 0) {
-    const est = context.pricingEstimate
-    const pendingNote = est.quotePending
-      ? ' Một số hạng mục đang chờ quản lý báo giá chi tiết.'
-      : ' Đây là giá dự kiến theo cấu hình hiện tại; báo giá chính thức sẽ do quản lý xác nhận.'
-    return `Chi phí dự kiến hiện tại: ${formatVnd(est.totalPrice)} (gói cơ bản ${formatVnd(est.servicePrice)}).${pendingNote}`
-  }
-
-  if (context.selectedService) {
-    if (typeof context.selectedService.defaultPrice === 'number' && context.selectedService.defaultPrice > 0) {
-      return `Gói "${context.selectedService.name}" có giá tham khảo từ ${formatVnd(context.selectedService.defaultPrice)}. Tổng dự kiến chính xác sẽ cập nhật theo khu vực và checklist, sau đó quản lý xác nhận báo giá cuối cùng.`
-    }
-    return `Gói "${context.selectedService.name}" hiện chưa niêm yết giá cố định; quản lý sẽ xem xét yêu cầu và gửi báo giá chính thức.`
-  }
-
-  return 'Anh/chị chưa chọn dịch vụ nên chưa có giá dự kiến. Hãy chọn một dịch vụ để tôi kiểm tra mức giá tham khảo thực tế.'
+  return `${m.noDefaultPrice} ${explainItemPricing(context.catalog, lang)}`
 }
 
 /**
@@ -370,42 +349,20 @@ export function evaluateConditionalRequest(
     services: ServiceOption[]
     selectedService?: ServiceOption
     preferredTimes?: PreferredTimeOption[]
-    checklistRows?: ChecklistRow[]
     today: string
+    lang?: Language
   },
 ): ConditionalEvaluation | null {
   const text = normalizeSimple(raw)
   if (!/\bneu\b/.test(text)) return null
 
-  // 1. "Nếu dịch vụ này dưới 3 triệu thì chọn"
-  const priceMatch = text.match(/duoi\s+(\d+(?:[.,]\d+)?)\s*(trieu|tr|nghin|k)/)
-  if (priceMatch && /\b(chon|lay|dat)\b/.test(text)) {
-    const amount = Number(priceMatch[1].replace(',', '.'))
-    const multiplier = priceMatch[2] === 'trieu' || priceMatch[2] === 'tr' ? 1_000_000 : 1_000
-    const cap = amount * multiplier
-    const target = context.selectedService ?? context.services.find((s) => s.isActive !== false)
-    if (!target || typeof target.defaultPrice !== 'number' || target.defaultPrice <= 0) {
-      return {
-        handled: true,
-        satisfied: false,
-        canVerify: false,
-        explanation: 'Chưa thể kiểm tra điều kiện giá vì dịch vụ này chưa có mức giá tham khảo niêm yết (chờ quản lý báo giá), nên tôi chưa tự chọn.',
-      }
-    }
-    if (target.defaultPrice < cap) {
-      return {
-        handled: true,
-        satisfied: true,
-        canVerify: true,
-        explanation: `Gói "${target.name}" có giá tham khảo ${formatVnd(target.defaultPrice)} (< ${formatVnd(cap)}), thỏa điều kiện.`,
-        recommendedAction: { type: 'select_service', serviceId: target.id },
-      }
-    }
+  // 1. "Nếu dịch vụ này dưới 3 triệu thì chọn": price comes from the items, not from the service.
+  if (/duoi\s+\d+(?:[.,]\d+)?\s*(?:trieu|tr|nghin|k)/.test(text) && /\b(chon|lay|dat)\b/.test(text)) {
     return {
       handled: true,
       satisfied: false,
-      canVerify: true,
-      explanation: `Gói "${target.name}" có giá tham khảo ${formatVnd(target.defaultPrice)}, không dưới ${formatVnd(cap)}, nên tôi chưa chọn.`,
+      canVerify: false,
+      explanation: pricingKnowledgeMessages[context.lang ?? getLanguage()].serviceChoice,
     }
   }
 
@@ -430,64 +387,6 @@ export function evaluateConditionalRequest(
     }
   }
 
-  // 3. "Nếu có quay video thì thêm vào"
-  if (/\b(quay video|quay phim)\b/.test(text) && /\b(them|chon|bat)\b/.test(text)) {
-    const rows = context.checklistRows
-    if (!rows || rows.length === 0) {
-      return {
-        handled: true,
-        satisfied: false,
-        canVerify: false,
-        explanation: 'Chưa thể kiểm tra tùy chọn quay video vì checklist của dịch vụ chưa sẵn sàng.',
-      }
-    }
-    const supportsVideo = rows.some((r) => r.selected && (r.includedVideoCount > 0 || r.requiredEvidenceType !== 'IMAGE'))
-    if (supportsVideo) {
-      return {
-        handled: true,
-        satisfied: true,
-        canVerify: true,
-        explanation: 'Checklist hiện tại có hỗ trợ quay video, đang thêm quay video.',
-        recommendedAction: { type: 'checklist_set_videos', count: 1 },
-      }
-    }
-    return {
-      handled: true,
-      satisfied: false,
-      canVerify: true,
-      explanation: 'Các hạng mục checklist đang chọn không hỗ trợ quay video nên tôi chưa thêm.',
-    }
-  }
-
-  // 4. "Nếu checklist này không bắt buộc thì bỏ đi"
-  if (/\bchecklist\b/.test(text) && /\bkhong bat buoc\b/.test(text) && /\b(bo|xoa)\b/.test(text)) {
-    const rows = context.checklistRows
-    if (!rows || rows.length === 0) {
-      return {
-        handled: true,
-        satisfied: false,
-        canVerify: false,
-        explanation: 'Chưa thể kiểm tra tính bắt buộc vì checklist chưa tải xong.',
-      }
-    }
-    const optionalSelected = rows.filter((r) => r.selected && r.packageItem === false)
-    if (optionalSelected.length > 0) {
-      return {
-        handled: true,
-        satisfied: true,
-        canVerify: true,
-        explanation: `Có ${optionalSelected.length} mục bổ sung không bắt buộc, đang bỏ chọn.`,
-        recommendedAction: { type: 'checklist_clear_optional' },
-      }
-    }
-    return {
-      handled: true,
-      satisfied: false,
-      canVerify: true,
-      explanation: 'Không có mục checklist bổ sung nào ngoài gói bắt buộc để bỏ.',
-    }
-  }
-
   return null
 }
 
@@ -497,13 +396,13 @@ export function evaluateConditionalRequest(
  */
 export function validateDraftSmart(
   form: FormState,
-  options: { today: string; checklistValid?: boolean },
+  options: { today: string; itemsValid?: boolean },
 ): { issues: DraftIssue[]; proactiveNextHint: string | null } {
   const issues: DraftIssue[] = []
   const minDate = addDaysIso(options.today, BUSINESS_RULES.minScheduleLeadDays)
 
   if (!form.serviceId) {
-    issues.push({ field: 'serviceId', step: 1, severity: 'missing', message: 'chọn dịch vụ' })
+    issues.push({ field: 'serviceId', step: 2, severity: 'missing', message: 'chọn dịch vụ' })
   }
   if (!form.flightPurpose) {
     issues.push({ field: 'flightPurpose', step: 1, severity: 'missing', message: 'mục đích bay' })
@@ -511,8 +410,8 @@ export function validateDraftSmart(
   if (form.locationStatus !== 'confirmed' || !form.coverageArea) {
     issues.push({ field: 'location', step: 2, severity: 'missing', message: 'khu vực giám sát trên bản đồ' })
   }
-  if (options.checklistValid === false) {
-    issues.push({ field: 'checklist', step: 3, severity: 'missing', message: 'hạng mục checklist' })
+  if (options.itemsValid === false) {
+    issues.push({ field: 'monitoringItems', step: 2, severity: 'missing', message: 'hạng mục giám sát trên bản đồ' })
   }
   if (!Number.isFinite(form.altitudeM) || form.altitudeM < ALTITUDE_MIN || form.altitudeM > ALTITUDE_MAX) {
     issues.push({

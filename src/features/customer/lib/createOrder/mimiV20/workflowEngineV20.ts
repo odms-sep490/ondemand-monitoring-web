@@ -4,6 +4,9 @@
  */
 
 import type { FormState, Step } from '../types'
+import { mimiItemMessages } from '../mimiItemTools.messages'
+import { getLanguage } from '../../../../../shared/i18n'
+import { nextStep as nextWizardStep } from '../steps'
 import {
   captureApplicationStateV20,
   getFieldStepIndexV20,
@@ -126,18 +129,32 @@ export function computeNextQuestionV20(snapshot: ApplicationStateSnapshotV20): N
       }
     }
 
-    // Case E: both address and geometry valid -> ready for next step
+    // The items share this screen: the area is ready, so the next thing to fill in is the items.
+    if (!snapshot.completedFields.includes('monitoringItems')) {
+      const def = WORKFLOW_FIELDS_V20.monitoringItems
+      const invalidMsg = snapshot.invalidFields.monitoringItems
+      return {
+        step: 2,
+        nextField: 'monitoringItems',
+        forbiddenFields,
+        question: invalidMsg ? `${invalidMsg} ${def.questionTemplate}` : def.questionTemplate,
+        stepComplete: false,
+        reason: 'STEP2_MISSING_monitoringItems',
+      }
+    }
+
+    // Case E: address, geometry and items valid -> ready for next step
     return {
       step: 2,
       nextField: null,
       forbiddenFields: [],
-      question: `MiMi đã xác minh vị trí và vùng giám sát (${snapshot.mapGeometry.areaHa} ha) hợp lệ rồi nè. Mình sang bước 3 nhé!`,
+      question: `MiMi đã xác minh vị trí, vùng giám sát (${snapshot.mapGeometry.areaHa} ha) và các hạng mục hợp lệ rồi nè. Mình sang bước ${nextWizardStep(2)} nhé!`,
       stepComplete: true,
       reason: 'STEP2_CASE_E_COMPLETE',
     }
   }
 
-  // Generic deterministic rule for Steps 1, 3, 4, 5, 6
+  // Generic deterministic rule for Steps 1, 4, 5, 6
   const nextReq = snapshot.currentStepMissingRequired[0]
   if (nextReq) {
     const def = WORKFLOW_FIELDS_V20[nextReq]
@@ -173,7 +190,7 @@ export function computeNextQuestionV20(snapshot: ApplicationStateSnapshotV20): N
     forbiddenFields: [],
     question:
       step < 6
-        ? `Bước ${step} đã đủ thông tin hợp lệ rồi nè. Mình chuyển sang bước ${step + 1} nha!`
+        ? `Bước ${step} đã đủ thông tin hợp lệ rồi nè. Mình chuyển sang bước ${nextWizardStep(step)} nha!`
         : 'Tất cả thông tin 6 bước đã đầy đủ. Bạn kiểm tra lại và xác nhận để MiMi gửi yêu cầu nhé!',
     stepComplete: true,
     reason: `STEP${step}_COMPLETE`,
@@ -373,15 +390,6 @@ export interface MimiV20TurnResult {
   debugTrace: DebugTraceV20
 }
 
-export interface ChecklistActionsV20 {
-  checklistSelectAll?: () => unknown
-  checklistClearAll?: () => unknown
-  checklistSelectMandatoryOnly?: () => unknown
-  checklistToggleItem?: (index: number | undefined, keyword: string | undefined, selected: boolean) => unknown
-  checklistSetImages?: (count: number) => unknown
-  checklistSetVideos?: (count: number) => unknown
-}
-
 export function runMimiV20Turn(params: {
   utterance: string
   form: FormState
@@ -389,7 +397,6 @@ export function runMimiV20Turn(params: {
   services: Array<{ id: string; name: string; defaultPrice?: number | null }>
   preferredTimes?: Array<{ id: string; name?: string; label?: string }>
   checklistValid: boolean
-  checklistActions?: ChecklistActionsV20
   session: MimiV20SessionState
   navigate?: (step: Step) => boolean | void
   readActualStep?: () => Step
@@ -564,7 +571,7 @@ export function runMimiV20Turn(params: {
 
   // 2. Explicit "Tiếp tục đi" / forward navigation with Handshake (Case 04, Case 06, Case 09)
   if (/^(tiep tuc|qua buoc|buoc tiep theo|sang buoc|next|di tiep)/.test(norm)) {
-    const targetStep = Math.min(6, currentStep + 1) as Step
+    const targetStep = nextWizardStep(currentStep)
     let simulatedStep = currentStep
     const navFn = params.navigate ?? ((s: Step) => { simulatedStep = s; return true })
     const readStep = params.readActualStep ?? (() => simulatedStep)
@@ -762,165 +769,9 @@ export function runMimiV20Turn(params: {
     }
   }
 
-  // 6. Step 3 — Monitoring Content (Checklist) Guidance, Direct UI Actions & Auto-Advance
-  if (currentStep === 3) {
-    const actions = params.checklistActions
-    const wantsNoChange =
-      /(khong muon|khong can|khong chinh sua|khong sua|khong doi|giu nguyen|on roi|duoc roi|du roi|xong roi|chot vay|nhu vay duoc)/.test(norm) ||
-      /^(khong|ko|k|ok|okay|duoc|roi|bo qua|thoi)$/.test(norm)
-
-    if (wantsNoChange) {
-      if (!checklistValid) {
-        return finalize(
-          true,
-          'CHECKLIST_INCOMPLETE',
-          'Bước 3 cần chọn ít nhất một hạng mục giám sát để tiếp tục nha. Bạn nói "chọn tất cả" hoặc chọn hạng mục trên trang giúp MiMi nhé!',
-          'checklist',
-        )
-      }
-      let simulatedStep: Step = 3
-      const navFn = params.navigate ?? ((s: Step) => { simulatedStep = s; return true })
-      const readStep = params.readActualStep ?? (() => simulatedStep)
-      const hs = executeNavigationHandshakeV20({
-        snapshot: beforeSnap,
-        targetStep: 4,
-        navigate: navFn,
-        readActualStep: readStep,
-      })
-      navResultMsg = hs.ok ? `NAV_OK_${hs.actualStep}` : (hs.reason ?? 'NAV_FAILED')
-      if (hs.ok) {
-        currentStep = hs.actualStep
-        mutated = true
-        toolName = 'go_next_step'
-        toolResultMsg = 'KEPT_CHECKLIST_AND_ADVANCED_TO_STEP_4'
-        const nextSnap = captureApplicationStateV20({
-          stateVersion: session.stateVersion + 1,
-          step: currentStep,
-          form: currentForm,
-          services,
-          checklistValid,
-          skippedOptionalFields: session.skippedOptionalFields,
-        })
-        const nq = computeNextQuestionV20(nextSnap)
-        return finalize(
-          true,
-          'CHECKLIST_KEEP_AND_ADVANCE',
-          `Dạ được nha, MiMi giữ nguyên các hạng mục giám sát hiện tại và chuyển sang bước 4 luôn nè! ${nq.question}`,
-          nq.nextField,
-          true,
-        )
-      }
-      return finalize(
-        true,
-        'NAVIGATION_BLOCKED',
-        'Chưa chuyển sang bước 4 được trên giao diện, bạn bấm nút Tiếp tục hoặc nói lại giúp MiMi nha.',
-        'checklist',
-      )
-    }
-
-    if (/(chon tat ca|chon het|lay het)/.test(norm)) {
-      actions?.checklistSelectAll?.()
-      toolName = 'update_checklist'
-      toolResultMsg = 'CHECKLIST_SELECT_ALL'
-      return finalize(
-        true,
-        'CHECKLIST_SELECT_ALL',
-        'MiMi đã chọn tất cả các hạng mục giám sát rồi nè. Bạn còn muốn chỉnh số lượng ảnh, video hay giữ nguyên để qua bước 4 nha?',
-        'checklist',
-      )
-    }
-
-    if (/(bo chon tat ca|bo het|xoa het)/.test(norm)) {
-      actions?.checklistClearAll?.()
-      toolName = 'update_checklist'
-      toolResultMsg = 'CHECKLIST_CLEAR_ALL'
-      return finalize(
-        true,
-        'CHECKLIST_CLEAR_ALL',
-        'MiMi đã bỏ chọn toàn bộ hạng mục rồi nè. Bạn muốn chọn lại hạng mục chụp ảnh hay quay video nào?',
-        'checklist',
-      )
-    }
-
-    if (/(bat buoc|muc bat buoc)/.test(norm)) {
-      actions?.checklistSelectMandatoryOnly?.()
-      toolName = 'update_checklist'
-      toolResultMsg = 'CHECKLIST_MANDATORY_ONLY'
-      return finalize(
-        true,
-        'CHECKLIST_MANDATORY_ONLY',
-        'MiMi đã giữ lại các hạng mục bắt buộc thôi nha. Bạn muốn chỉnh thêm hay sang bước 4 luôn nè?',
-        'checklist',
-      )
-    }
-
-    if (/(bo quay video|khong quay video|khong can video|chi chup anh)/.test(norm)) {
-      actions?.checklistSetVideos?.(0)
-      toolName = 'update_checklist'
-      toolResultMsg = 'CHECKLIST_SET_VIDEOS=0'
-      return finalize(
-        true,
-        'CHECKLIST_UPDATE_VIDEOS',
-        'MiMi đã bỏ phần quay video và giữ phần chụp ảnh rồi nè. Bạn còn muốn chỉnh sửa gì nữa không, hay giữ nguyên để qua bước 4 nha?',
-        'checklist',
-      )
-    }
-
-    if (/(bo chup anh|khong chup anh|khong can anh|chi quay video)/.test(norm)) {
-      actions?.checklistSetImages?.(0)
-      toolName = 'update_checklist'
-      toolResultMsg = 'CHECKLIST_SET_IMAGES=0'
-      return finalize(
-        true,
-        'CHECKLIST_UPDATE_IMAGES',
-        'MiMi đã bỏ phần chụp ảnh và giữ phần quay video rồi nè. Bạn còn muốn chỉnh sửa gì nữa không, hay giữ nguyên để qua bước 4 nha?',
-        'checklist',
-      )
-    }
-
-    const imgMatch = norm.match(/(\d+)\s*(?:anh|tam anh|hinh)/)
-    if (imgMatch) {
-      const count = Math.max(0, Math.min(100, Number(imgMatch[1])))
-      actions?.checklistSetImages?.(count)
-      toolName = 'update_checklist'
-      toolResultMsg = `CHECKLIST_SET_IMAGES=${count}`
-      return finalize(
-        true,
-        'CHECKLIST_UPDATE_IMAGES',
-        `MiMi đã cập nhật yêu cầu thành ${count} ảnh rồi nè. Bạn còn muốn chỉnh sửa gì nữa không, hay nói "giữ nguyên" để qua bước 4 nha?`,
-        'checklist',
-      )
-    }
-
-    const vidMatch = norm.match(/(\d+)\s*(?:video|clip)/)
-    if (vidMatch) {
-      const count = Math.max(0, Math.min(20, Number(vidMatch[1])))
-      actions?.checklistSetVideos?.(count)
-      toolName = 'update_checklist'
-      toolResultMsg = `CHECKLIST_SET_VIDEOS=${count}`
-      return finalize(
-        true,
-        'CHECKLIST_UPDATE_VIDEOS',
-        `MiMi đã cập nhật yêu cầu thành ${count} video rồi nè. Bạn còn muốn chỉnh sửa gì nữa không, hay nói "giữ nguyên" để qua bước 4 nha?`,
-        'checklist',
-      )
-    }
-
-    const itemMatch = norm.match(/(?:muc|hang muc|so)\s*(\d+)/)
-    if (itemMatch && /(bo|chon|tat|bat|toggle)/.test(norm)) {
-      const num = Number(itemMatch[1])
-      if (num >= 1) {
-        actions?.checklistToggleItem?.(num - 1, undefined, !/(bo|tat)/.test(norm))
-        toolName = 'update_checklist'
-        toolResultMsg = `CHECKLIST_TOGGLE_ITEM=${num - 1}`
-        return finalize(
-          true,
-          'CHECKLIST_TOGGLE_ITEM',
-          `MiMi đã cập nhật hạng mục số ${num} rồi nè. Bạn còn muốn chỉnh gì nữa không, hay qua bước 4 luôn nha?`,
-          'checklist',
-        )
-      }
-    }
+  // 6. Step 2 — monitoring items: MiMi explains where the customer places them; it never places pins or outlines.
+  if (currentStep === 2 && /(ghim|khoanh|vi tri|dat).*(item|hang muc)|(item|hang muc).*(ghim|khoanh|vi tri|ban do)/.test(norm)) {
+    return finalize(true, 'ITEMS_MAP_GUIDANCE', mimiItemMessages[getLanguage()].mapInstruction, 'monitoringItems')
   }
 
   // 7. Step 4 — Site Contact, Access Notes, Relationship & Authorization (Direct Slot Filling + Auto-Advance)

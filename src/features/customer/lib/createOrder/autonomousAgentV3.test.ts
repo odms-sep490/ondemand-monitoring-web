@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ServiceOption, ServicePricingEstimate, PreferredTimeOption } from '../../api/customerApi'
-import type { ChecklistRow } from '../checklist/types'
+import type { ServiceOption, PreferredTimeOption } from '../../api/customerApi'
+import type { ItemPricingCatalog } from '../../api/itemPricingApi'
+import { formatVnd } from './itemPricing'
 import { createDefaultForm } from './draftStorage'
 import {
   answerPricingQuestion,
@@ -64,30 +65,26 @@ const purposeLabels = {
   OTHER: 'Mục đích khác',
 }
 
-const sampleChecklistRows = [
-  {
-    key: 'row-1',
-    name: 'Tổng quan công trình',
-    selected: true,
-    packageItem: true,
-    requiredEvidenceType: 'IMAGE',
-    includedImageCount: 5,
-    includedVideoCount: 1,
-    requestedImageCount: 5,
-    requestedVideoCount: 0,
+const catalog: ItemPricingCatalog = {
+  configVersion: 1,
+  currency: 'VND',
+  parameters: {
+    deployFee: 11,
+    areaFreeHa: 1,
+    areaStepHa: 1,
+    areaStepPrice: 2,
+    heightFreeM: 5,
+    heightPricePerM: 3,
+    heightMaxM: 40,
+    photoPrice: 4,
+    photoMin: 3,
+    clipPrice: 5,
+    clipBlockSeconds: 30,
+    clipBlockPrice: 6,
   },
-  {
-    key: 'row-2',
-    name: 'Quét nhiệt mở rộng',
-    selected: true,
-    packageItem: false,
-    requiredEvidenceType: 'IMAGE',
-    includedImageCount: 2,
-    includedVideoCount: 0,
-    requestedImageCount: 2,
-    requestedVideoCount: 0,
-  },
-] as unknown as ChecklistRow[]
+  observationTypes: [{ code: 'ROOF', nameVi: 'Mái nhà', nameEn: 'Roof', basePrice: 7 }],
+  difficultyLevels: [],
+}
 
 describe('V3 Business Knowledge Layer', () => {
   it('phân tích ngày tương đối tiếng Việt và kiểm tra quy tắc đặt trước tối thiểu 7 ngày', () => {
@@ -123,54 +120,36 @@ describe('V3 Business Knowledge Layer', () => {
     expect(recAgri?.shouldAutoSelect).toBe(false)
   })
 
-  it('trả lời câu hỏi giá từ dữ liệu thật, phân biệt giá tham khảo / dự kiến / báo giá quản lý', () => {
-    const estimate: ServicePricingEstimate = {
-      serviceId: 'svc-build',
-      servicePrice: 2_500_000,
-      additionalRequirements: [{ type: 'CONTEXT_EXTRA_VIDEO', description: 'EXTRA_VIDEO', additionalPrice: 300_000 }],
-      totalPrice: 2_800_000,
-      quotePending: false,
-    }
-    const q1 = answerPricingQuestion('Giá bao nhiêu?', { services, selectedService: services[0], pricingEstimate: estimate })
-    expect(q1).toMatch(/2\.800\.000|2,800,000/)
-    expect(q1).toMatch(/dự kiến/i)
-    expect(q1).toMatch(/quản lý/i)
+  it('trả lời câu hỏi giá từ bảng giá cấu hình, không dùng giá cố định của dịch vụ', () => {
+    const q1 = answerPricingQuestion('Giá bao nhiêu?', { services, selectedService: services[0], catalog, lang: 'vi' })
+    expect(q1).toContain(formatVnd(catalog.parameters.deployFee))
+    expect(q1).toMatch(/Manager/)
+    expect(q1).not.toMatch(/2\.500\.000|2,500,000/)
 
-    const q2 = answerPricingQuestion('Có dịch vụ nào rẻ hơn không?', { services, selectedService: services[0] })
-    expect(q2).toContain('Giám sát nông nghiệp')
+    const q2 = answerPricingQuestion('Có dịch vụ nào rẻ hơn không?', { services, selectedService: services[0], catalog, lang: 'vi' })
+    expect(q2).toMatch(/hạng mục/i)
+    expect(q2).not.toContain('Giám sát nông nghiệp')
 
-    const q3 = answerPricingQuestion('Thêm quay video có tăng giá không?', {
-      services,
-      selectedService: services[0],
-      pricingEstimate: estimate,
-      checklistRows: sampleChecklistRows,
-    })
-    expect(q3).toMatch(/300\.000|300,000/)
+    const q3 = answerPricingQuestion('Thêm quay video có tăng giá không?', { services, selectedService: services[0], catalog, lang: 'vi' })
+    expect(q3).toContain(formatVnd(catalog.parameters.clipPrice))
   })
 
-  it('đánh giá yêu cầu có điều kiện bằng dữ liệu thật và không tự giả định khi không xác minh được', () => {
-    const cheapOk = evaluateConditionalRequest('Nếu dịch vụ này dưới 3 triệu thì chọn', {
+  it('không tự trả lời con số khi bảng giá chưa tải', () => {
+    const q = answerPricingQuestion('Giá bao nhiêu?', { services, catalog: null, lang: 'vi' })
+    expect(q).toBeTruthy()
+    expect(q).not.toMatch(/\d{4}/)
+  })
+
+  it('đánh giá yêu cầu có điều kiện: giá theo hạng mục nên không xác minh được giá dịch vụ, vẫn kiểm tra lịch', () => {
+    const cheap = evaluateConditionalRequest('Nếu dịch vụ này dưới 3 triệu thì chọn', {
       services,
       selectedService: services[0],
       today: '2026-06-01',
+      lang: 'vi',
     })
-    expect(cheapOk?.satisfied).toBe(true)
-    expect(cheapOk?.recommendedAction).toEqual({ type: 'select_service', serviceId: 'svc-build' })
-
-    const tooExpensive = evaluateConditionalRequest('Nếu dịch vụ này dưới 3 triệu thì chọn', {
-      services,
-      selectedService: services[1],
-      today: '2026-06-01',
-    })
-    expect(tooExpensive?.satisfied).toBe(false)
-
-    const unpriced = evaluateConditionalRequest('Nếu dịch vụ này dưới 3 triệu thì chọn', {
-      services,
-      selectedService: services[3],
-      today: '2026-06-01',
-    })
-    expect(unpriced?.canVerify).toBe(false)
-    expect(unpriced?.satisfied).toBe(false)
+    expect(cheap?.satisfied).toBe(false)
+    expect(cheap?.canVerify).toBe(false)
+    expect(cheap?.recommendedAction).toBeUndefined()
 
     const tomorrowSlot = evaluateConditionalRequest('Nếu sáng mai còn lịch thì đặt lịch dự kiến lúc 8 giờ', {
       services,
@@ -179,13 +158,10 @@ describe('V3 Business Knowledge Layer', () => {
     expect(tomorrowSlot?.satisfied).toBe(false)
     expect(tomorrowSlot?.explanation).toContain('7 ngày')
 
-    const optionalChecklist = evaluateConditionalRequest('Nếu checklist này không bắt buộc thì bỏ đi', {
-      services,
-      checklistRows: sampleChecklistRows,
-      today: '2026-06-01',
-    })
-    expect(optionalChecklist?.satisfied).toBe(true)
-    expect(optionalChecklist?.recommendedAction).toEqual({ type: 'checklist_clear_optional' })
+    // The old checklist condition is gone.
+    expect(
+      evaluateConditionalRequest('Nếu checklist này không bắt buộc thì bỏ đi', { services, today: '2026-06-01' }),
+    ).toBeNull()
   })
 
   it('phát hiện lỗi dữ liệu thông minh và đưa ra gợi ý mục còn thiếu tiếp theo', () => {
@@ -198,7 +174,7 @@ describe('V3 Business Knowledge Layer', () => {
       preferredDateFrom: '2026-06-02',
       preferredDateTo: '2026-06-02',
     }
-    const check = validateDraftSmart(form, { today: '2026-06-01', checklistValid: true })
+    const check = validateDraftSmart(form, { today: '2026-06-01', itemsValid: true })
     expect(check.issues.some((i) => i.field === 'siteContactPhone')).toBe(true)
     expect(check.issues.some((i) => i.field === 'preferredDateFrom')).toBe(true)
     expect(check.proactiveNextHint).toContain('Lưu ý:')
@@ -206,20 +182,17 @@ describe('V3 Business Knowledge Layer', () => {
 })
 
 describe('V3 Autonomous Action Planning & Execute-Observe-Verify-Recover Loop', () => {
-  it('lập kế hoạch đa ý định: thực thi phần hợp lệ (dịch vụ, ảnh, video, liên hệ tài khoản, tìm vị trí) và chặn lịch vi phạm 7 ngày', () => {
-    const checklistSetImages = vi.fn(() => 1)
-    const checklistSetVideos = vi.fn(() => 1)
+  it('lập kế hoạch đa ý định: thực thi phần hợp lệ (dịch vụ, liên hệ tài khoản, tìm vị trí) và chặn lịch vi phạm 7 ngày', () => {
     const onSearchLocation = vi.fn()
     const openStep = vi.fn()
 
     const ctx = {
       services,
       preferredTimes,
-      checklistRows: sampleChecklistRows,
       accountContact: { fullName: 'Trần Văn B', phone: '0987654321', email: 'b@example.com' },
       purposeLabels,
       today: '2026-06-01',
-      checklistValid: true,
+      itemsValid: true,
     }
 
     const utterance =
@@ -231,15 +204,13 @@ describe('V3 Autonomous Action Planning & Execute-Observe-Verify-Recover Loop', 
     const initial = { ...createDefaultForm(), preferredDateFrom: '', preferredDateTo: '' }
     const res = runVerifiedExecutionLoop(initial, plan, {
       ...ctx,
-      handlers: { checklistSetImages, checklistSetVideos, onSearchLocation, openStep },
+      handlers: { onSearchLocation, openStep },
     })
 
     expect(res.form.serviceId).toBe('svc-build')
     expect(res.form.siteContactName).toBe('Trần Văn B')
     expect(res.form.siteContactPhone).toBe('0987654321')
     expect(res.form.preferredDateFrom).toBe('')
-    expect(checklistSetImages).toHaveBeenCalledWith(1)
-    expect(checklistSetVideos).toHaveBeenCalledWith(1)
     expect(res.reply).toContain('7 ngày')
   })
 

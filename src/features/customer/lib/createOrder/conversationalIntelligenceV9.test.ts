@@ -111,7 +111,7 @@ describe('AI Chatbot V9 — Deep Conversational Intelligence & Screenshot Regres
 
     const r3 = handleConversationalTurnV9('Vậy chọn kiểu đó.', make3Of7Context(topic))
     expect(r3.handled).toBe(true)
-    expect(r3.actions.map((a) => a.type)).toContain('checklist_set_videos')
+    expect(r3.actions.map((a) => a.type)).not.toContain('checklist_set_videos' as never)
     expect(r3.actions.map((a) => a.type)).toContain('append_description')
   })
 
@@ -122,7 +122,7 @@ describe('AI Chatbot V9 — Deep Conversational Intelligence & Screenshot Regres
     )
     expect(res.handled).toBe(true)
     expect(res.analysis.isHybridQuestionAction).toBe(true)
-    expect(res.actions.map((a) => a.type)).toContain('checklist_set_videos')
+    expect(res.actions.some((a) => String(a.type).startsWith('checklist_'))).toBe(false)
     expect(res.reply).toMatch(/toàn cảnh/i)
   })
 

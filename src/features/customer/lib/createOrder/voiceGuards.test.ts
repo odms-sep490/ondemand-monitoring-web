@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createDefaultForm } from './draftStorage'
 import {
   answerVoiceGuard,
@@ -74,13 +74,9 @@ describe('answerVoiceGuard', () => {
     expect(answerVoiceGuard('Tôi không cần giảm giá')).toBeNull()
   })
 
-  it('really selects and clears checklist items and reports the true count', () => {
-    const actions = { checklistSelectAll: vi.fn(() => 3), checklistClearAll: vi.fn(() => 0) }
-    expect(answerVoiceGuard('Chọn tất cả checklist', actions)).toContain('3 hạng mục')
-    expect(answerVoiceGuard('Bỏ chọn tất cả hạng mục', actions)).toContain('không có hạng mục nào')
-    expect(answerVoiceGuard('Chọn tất cả checklist', { checklistSelectAll: () => null })).toContain('chưa sẵn sàng')
-    expect(answerVoiceGuard('Đừng chọn tất cả checklist', actions)).toBeNull()
-    expect(actions.checklistSelectAll).toHaveBeenCalledTimes(1)
+  it('no longer has a checklist select-all / clear-all guard (items are managed per item)', () => {
+    expect(answerVoiceGuard('Chọn tất cả checklist')).toBeNull()
+    expect(answerVoiceGuard('Bỏ chọn tất cả hạng mục')).toBeNull()
   })
 
   it('ignores unrelated sentences', () => {

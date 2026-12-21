@@ -232,7 +232,18 @@ describe('MiMi AI V22 — All 8 Critical Production Failures (Cases 01–08)', (
       stateVersion: 1,
     })
     expect(res2.handled).toBe(true)
-    expect(res2.nextStep).toBe(3) // Verified valid -> advances to Step 3!
+    // Valid map but no items yet: stays on step 2 and explains how to add items on the map.
+    expect(res2.nextStep).toBe(2)
+    expect(res2.reply).toMatch(/Ghim điểm|Khoanh item/)
+
+    const res3 = runMimiV22Turn('Đã rồi.', {
+      form: complete,
+      currentStep: 2,
+      checklistValid: true,
+      memory: createInitialMemoryV22(2),
+      stateVersion: 1,
+    })
+    expect(res3.nextStep).toBe(4) // Map and items valid -> step 3 was merged, so go to step 4
   })
 })
 

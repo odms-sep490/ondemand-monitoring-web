@@ -10,6 +10,7 @@
  */
 import type { FormState, Step } from '../types'
 import { preferredTimeLabel, type PreferredTimeCatalogItem } from '../orderActionAgent'
+import { previousStep as previousWizardStep } from '../steps'
 
 export type FastPathAction =
   | { kind: 'OPEN_MAP'; reply: string; targetStep: Step }
@@ -112,7 +113,7 @@ export function tryHybridFastPath(utterance: string, ctx: FastPathContext): Fast
   // 4. Go back one step (only if step > 1)
   if (/^(quay lai|quay ve|quay lai buoc truoc|quay ve buoc truoc|lui lai buoc truoc)$/.test(core)) {
     if (ctx.step <= 1) return null
-    const prev = (ctx.step - 1) as Step
+    const prev = previousWizardStep(ctx.step)
     return {
       kind: 'GO_BACK',
       targetStep: prev,

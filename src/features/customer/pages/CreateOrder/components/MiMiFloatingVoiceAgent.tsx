@@ -7,7 +7,7 @@
  * `submit.openConfirm`) with real UI scroll/highlight verification and MiMi TTS.
  */
 import { useLanguage } from '../../../../../shared/i18n'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AudioMutedOutlined,
   AudioOutlined,
@@ -39,6 +39,10 @@ import { splitVietnameseSentences } from '../../../../../shared/lib/realtimeVoic
 import { MimiTurnTracer } from '../../../../../shared/lib/mimiPerfTracer'
 import { routeWithMimiLlm } from '../../../lib/createOrder/mimiV27/mimiLlmRouterClient'
 import { tryHybridFastPath } from '../../../lib/createOrder/mimiV27/hybridFastPathRouter'
+import { runMimiItemTurn } from '../../../lib/createOrder/mimiItemUtterance'
+import type { MimiQuoteSnapshot } from '../../../lib/createOrder/mimiItemTools'
+import type { ItemPricingCatalog } from '../../../api/itemPricingApi'
+import { nextStep as nextWizardStep, normalizeStep, previousStep as previousWizardStep } from '../../../lib/createOrder/steps'
 import { AIAnimatedMascot, type AIMascotState } from './AIAnimatedMascot'
 import type { FormState, Step } from '../../../lib/createOrder/types'
 import { ALTITUDE_MAX, ALTITUDE_MIN } from '../../../lib/createOrder/validators'
@@ -47,7 +51,6 @@ import {
   executeFormActions,
   parseUtterance,
   preferredTimeLabel,
-  type AgentChecklistActions,
   type AgentServiceOption,
   type PreferredTimeCatalogItem,
 } from '../../../lib/createOrder/orderActionAgent'
@@ -117,8 +120,12 @@ export interface MiMiFloatingVoiceAgentProps {
   services: AgentServiceOption[]
   preferredTimes: PreferredTimeCatalogItem[]
   stepValidity: Record<number, boolean>
+  /** True when every monitoring item is complete (the live quotation can be trusted). */
   checklistValid: boolean
-  checklistActions?: AgentChecklistActions
+  /** Admin-configured item pricing catalog; MiMi never uses hardcoded prices. */
+  itemCatalog?: ItemPricingCatalog | null
+  /** Live quotation state owned by the wizard; MiMi only reads it. */
+  itemQuote?: MimiQuoteSnapshot
   onRequestFinalConfirm: () => void
 }
 
@@ -141,7 +148,8 @@ export function MiMiFloatingVoiceAgent({
   preferredTimes,
   stepValidity,
   checklistValid,
-  checklistActions,
+  itemCatalog,
+  itemQuote,
   onRequestFinalConfirm,
 }: MiMiFloatingVoiceAgentProps) {
   const { lang } = useLanguage()
@@ -221,8 +229,13 @@ export function MiMiFloatingVoiceAgent({
 
   const listening = voiceState === 'LISTENING' || voiceState === 'TRANSCRIBING'
 
-  const liveRef = useRef({ form, setForm, step, services, preferredTimes, stepValidity, checklistValid, checklistActions })
-  liveRef.current = { form, setForm, step, services, preferredTimes, stepValidity, checklistValid, checklistActions }
+  // Services carry no price any more: the price follows the monitoring items and the admin catalog.
+  const agentServices = useMemo(
+    () => services.map((service) => ({ ...service, defaultPrice: null, basePrice: null })) as AgentServiceOption[],
+    [services],
+  )
+  const liveRef = useRef({ form, setForm, step, services: agentServices, preferredTimes, stepValidity, checklistValid, itemCatalog, itemQuote })
+  liveRef.current = { form, setForm, step, services: agentServices, preferredTimes, stepValidity, checklistValid, itemCatalog, itemQuote }
 
   const activeRef = useRef(active)
   activeRef.current = active
@@ -628,6 +641,7 @@ export function MiMiFloatingVoiceAgent({
       turnTracer.mark('stt_final_transcript')
       let reply = ''
       let guardReply: string | null
+      let itemTurn: ReturnType<typeof runMimiItemTurn>
       let executedActionId: DirectUiActionId | undefined
       let shouldResumeMic = true
       let effectiveForm: FormState = cur.form
@@ -646,15 +660,17 @@ export function MiMiFloatingVoiceAgent({
           window.requestAnimationFrame(() => turnTracer.mark('ui_rendered'))
         }
       }
-      const applyStepUpdate = (next: Step) => {
+      const applyStepUpdate = (requested: Step) => {
         if (bleedRejected) return
+        // Step 3 (checklist) was merged into step 2: forward requests land on step 4, anything else on step 2.
+        const next: Step = requested === 3 ? (effectiveStep < 4 && effectiveStep !== 3 ? (effectiveStep === 2 ? 4 : 2) : 2) : requested
         if (next > effectiveStep) {
-          const requiredStep = (next - 1) as Step
+          const requiredStep = previousWizardStep(next)
           navigationError = getStepError
             ? getStepError(requiredStep, effectiveForm)
             : cur.stepValidity[requiredStep] === false ? 'Bạn điền đủ các mục bắt buộc nha.' : undefined
-          if (!navigationError && requiredStep >= 3 && !cur.checklistValid) {
-            navigationError = 'Bạn hoàn tất nội dung giám sát ở bước 3 nha.'
+          if (!navigationError && requiredStep >= 2 && !cur.checklistValid) {
+            navigationError = 'Bạn thêm đủ và hoàn tất các hạng mục giám sát ở bước 2 nha (nói loại quan sát, hoặc bấm "Ghim điểm"/"Khoanh item" trên bản đồ).'
           }
           if (navigationError) return
         }
@@ -690,7 +706,7 @@ export function MiMiFloatingVoiceAgent({
       )
       const mapDone = /\b(?:da |vua )?(?:chon|ve|khoanh)(?: (?:diem|vi tri|vung|khu vuc))? xong\b|\b(?:xong roi|hoan tat|kiem tra (?:lai |giup )?(?:ban do|vi tri|vung))\b/.test(mapCommand)
       const mapHelp = /\b(?:cach|huong dan|lam sao|the nao)\b.*\b(?:chon|ve|khoanh|ban do)\b/.test(mapCommand)
-      const mapNext = /^(?:(?:cho |giup )?(?:minh |toi |con |em )?)?(?:tiep tuc|tiep theo|(?:sang|qua|chuyen sang) buoc (?:sau|3|ba|noi dung giam sat))(?: (?:di|nhe|nha|a))?[.!?]?$/.test(mapCommand)
+      const mapNext = /^(?:(?:cho |giup )?(?:minh |toi |con |em )?)?(?:tiep tuc|tiep theo|(?:sang|qua|chuyen sang) buoc (?:sau|3|ba|4|bon|noi dung giam sat))(?: (?:di|nhe|nha|a))?[.!?]?$/.test(mapCommand)
       const mapConfirmed = awaitingMapAdvanceRef.current &&
         /^(?:ok(?:ay)?|vang|da(?: vang)?|dong y|duoc(?: roi)?|co|uh|u)(?: (?:nhe|nha|a))?$/.test(mapCommand)
       awaitingMapAdvanceRef.current = false
@@ -750,12 +766,14 @@ export function MiMiFloatingVoiceAgent({
             reply = 'Bạn nhập địa chỉ rồi bấm Tìm vị trí và chọn kết quả, hoặc bấm Chọn trên bản đồ rồi chạm vào điểm cần giám sát. Chọn xong, bạn khoanh vùng giám sát nhé.'
           } else if (!cur.stepValidity[2]) {
             reply = 'Ở mục Khoanh vùng giám sát, chọn Tự vẽ vùng, Đa giác, Chữ nhật hoặc Hình tròn rồi vẽ trực tiếp trên bản đồ. Hãy để điểm đã chọn nằm trong vùng và kiểm tra diện tích hiển thị. Xong rồi bạn nói “đã chọn xong” để MiMi kiểm tra nhé.'
+          } else if (!cur.checklistValid) {
+            reply = 'Vị trí và vùng giám sát đã hợp lệ. Bạn thêm các hạng mục cần giám sát ngay tại Bước 2: nói loại quan sát (ví dụ "thêm hạng mục ..."), hoặc bấm "Ghim điểm"/"Khoanh item" rồi bấm lên bản đồ. Báo giá sẽ cập nhật ngay bên cạnh.'
           } else if (mapNext || mapConfirmed) {
-            applyStepUpdate(3)
-            reply = 'Đã sang bước 3: Nội dung giám sát. Bạn chọn các hạng mục cần giám sát hoặc nói “thêm nội dung” để MiMi mở ô nhập nha.'
+            applyStepUpdate(4)
+            reply = 'Đã sang bước 4: thông tin hiện trường. Bạn điền người liên hệ và điều kiện ra vào nha.'
           } else {
             awaitingMapAdvanceRef.current = true
-            reply = 'MiMi đã kiểm tra vị trí và vùng giám sát hợp lệ. Bạn muốn sang bước 3: Nội dung giám sát không?'
+            reply = 'MiMi đã kiểm tra vị trí, vùng và hạng mục giám sát hợp lệ. Bạn muốn sang bước 4 không?'
           }
         } else if (/^(lam lai thao tac|redo|tien lai thao tac)$/.test(mapCommand) && draftHistoryRef.current.canRedo) {
           // Replay only the still-current draft version restored by the fast undo path.
@@ -777,15 +795,12 @@ export function MiMiFloatingVoiceAgent({
           } else {
             reply = restored.reason
           }
-        } else if (cur.step === 3 && /^(?:(?:mimi|toi muon|minh muon|cho toi|cho minh)\s+)*(?:them|bo sung|mo)\s+(?:(?:mot|1)\s+)?(?:noi dung(?: giam sat)?|hang muc|muc)(?:\s+(?:moi|giup toi|giup minh|nha|a))*[.!?]?$/.test(mapCommand)) {
-          const addButton = document.querySelector<HTMLButtonElement>('.co-content-editor .checklist-add-top')
-          if (addButton && !addButton.disabled) {
-            addButton.click()
-            reply = 'Bạn nhập nội dung giám sát mới, chọn số ảnh hoặc video cần bàn giao, rồi bấm Xong nha.'
-          } else {
-            reply = 'Hiện chưa thể mở mục thêm nội dung. Bạn kiểm tra nút Thêm nội dung ở bước này nha.'
-          }
-        } else if ((guardReply = answerVoiceGuard(spoken, cur.checklistActions)) !== null) {
+        } else if (cur.itemCatalog && (itemTurn = runMimiItemTurn(spoken, effectiveForm, { catalog: cur.itemCatalog, quote: cur.itemQuote ?? { status: 'idle', breakdown: null, itemIds: [] }, lang })) !== null) {
+          // Item tools: add/update/remove items and read the live quotation (no prices computed here).
+          if (itemTurn.nextForm !== effectiveForm) applyFormUpdate(itemTurn.nextForm)
+          if (itemTurn.openItemsStep && effectiveStep !== 2) applyStepUpdate(2)
+          reply = itemTurn.reply
+        } else if ((guardReply = answerVoiceGuard(spoken)) !== null) {
           reply = guardReply
         } else {
           // 0a. Confidence-Aware Hybrid Fast-Path (< 1ms) for simple, unambiguous deterministic commands.
@@ -964,21 +979,10 @@ export function MiMiFloatingVoiceAgent({
             }
 
             let checklistReply: string | undefined
-            if (llmRoute.checklistAction && llmRoute.checklistAction.type !== 'NONE' && cur.checklistActions) {
-              if (llmRoute.checklistAction.type === 'SELECT_ALL') {
-                const count = cur.checklistActions.checklistSelectAll?.()
-                checklistReply = count == null
-                  ? 'Danh sách hạng mục chưa sẵn sàng. Bạn mở bước Nội dung giám sát rồi thử lại nhé.'
-                  : count === 0
-                    ? cur.step === 3
-                      ? 'Các hạng mục trong gói đã được chọn đủ rồi. Bạn nói "tiếp tục" để sang bước Chi tiết hiện trường nhé.'
-                      : 'Các hạng mục trong gói đã được chọn sẵn. Bạn có thể xem lại ở bước Nội dung giám sát.'
-                    : `MiMi đã chọn thêm ${count} hạng mục trong gói. Bạn có thể xem lại ở bước Nội dung giám sát.`
-              } else if (llmRoute.checklistAction.type === 'CLEAR_ALL') {
-                cur.checklistActions.checklistClearAll?.()
-              } else if (llmRoute.checklistAction.type === 'TOGGLE_ITEM' && llmRoute.checklistAction.itemName) {
-                cur.checklistActions.checklistToggleItem?.(undefined, llmRoute.checklistAction.itemName, true)
-              }
+            if (llmRoute.checklistAction && llmRoute.checklistAction.type !== 'NONE') {
+              // The checklist no longer exists: items are added per item in step 2 and priced from the catalog.
+              checklistReply = 'Giá giờ được tính theo từng hạng mục, không còn danh sách checklist. Bạn nói loại quan sát muốn thêm (ví dụ "thêm hạng mục ...") hoặc bấm "Ghim điểm"/"Khoanh item" ở Bước 2, báo giá sẽ cập nhật ngay.'
+              if (effectiveStep > 2) applyStepUpdate(2)
             }
 
             if (mutatedByLlm) {
@@ -997,22 +1001,24 @@ export function MiMiFloatingVoiceAgent({
 
             const movingPastMap = cur.step === 2 && (
               llmRoute.navigation === 'NEXT_STEP' ||
-              (llmRoute.navigation === 'GOTO_STEP' && (llmRoute.targetStep ?? 0) > 2)
+              (llmRoute.navigation === 'GOTO_STEP' && (llmRoute.targetStep ?? 0) > 2 && normalizeStep(llmRoute.targetStep as Step) > 2)
             )
-            const mapNeedsAttention = movingPastMap && !cur.stepValidity[2]
+            const mapNeedsAttention = movingPastMap && (!cur.stepValidity[2] || !cur.checklistValid)
             if (mapNeedsAttention) {
-              mapReply ??= 'Bạn chọn đúng vị trí trên bản đồ và khoanh vùng giám sát xong thì MiMi mới chuyển sang bước Nội dung giám sát nhé.'
+              mapReply ??= !cur.stepValidity[2]
+                ? 'Bạn chọn đúng vị trí trên bản đồ và khoanh vùng giám sát xong thì MiMi mới chuyển bước tiếp được nhé.'
+                : 'Bạn thêm các hạng mục cần giám sát ở Bước 2 (nói loại quan sát, hoặc bấm "Ghim điểm"/"Khoanh item" trên bản đồ) rồi MiMi mới chuyển sang bước 4 được nhé.'
             } else if (llmRoute.navigation === 'NEXT_STEP' && cur.step < 6) {
               // "Qua bước rà soát" from an earlier step: open review if everything before it is done,
               // so the screen matches what MiMi says.
               const toReview = mentionsReviewStep(`${spoken} ${llmRoute.reply}`) &&
-                ([1, 2, 3, 4, 5] as Step[]).every((s) => s === cur.step || cur.stepValidity[s])
-              applyStepUpdate(toReview ? 6 : ((cur.step + 1) as Step))
+                ([1, 2, 4, 5] as Step[]).every((s) => s === cur.step || cur.stepValidity[s])
+              applyStepUpdate(toReview ? 6 : nextWizardStep(cur.step))
             } else if (llmRoute.navigation === 'PREV_STEP' && cur.step > 1) {
-              applyStepUpdate((cur.step - 1) as Step)
+              applyStepUpdate(previousWizardStep(cur.step))
             } else if (llmRoute.navigation === 'GOTO_STEP' && llmRoute.targetStep) {
               applyStepUpdate(llmRoute.targetStep)
-            } else if (cur.step === 3 && cur.checklistValid && SITE_DETAIL_FIELDS.some((key) => key in patch)) {
+            } else if (cur.step === 2 && cur.checklistValid && SITE_DETAIL_FIELDS.some((key) => key in patch)) {
               // Show the step that holds what was just filled in.
               applyStepUpdate(4)
             }
@@ -1124,7 +1130,6 @@ export function MiMiFloatingVoiceAgent({
             services: cur.services as Array<{ id: string; name: string; defaultPrice?: number | null }>,
             preferredTimes: cur.preferredTimes,
             checklistValid: cur.checklistValid,
-            checklistActions: cur.checklistActions,
             session: v20SessionRef.current,
             navigate: (targetStep) => {
               confirmedStep = targetStep
@@ -1261,8 +1266,10 @@ export function MiMiFloatingVoiceAgent({
                   AGRICULTURE: 'Nông nghiệp',
                   OTHER: 'Mục đích khác',
                 },
+                items: cur.itemCatalog
+                  ? { catalog: cur.itemCatalog, quote: cur.itemQuote ?? { status: 'idle', breakdown: null, itemIds: [] }, lang }
+                  : undefined,
                 handlers: {
-                  ...cur.checklistActions,
                   preferredTimes: cur.preferredTimes,
                   openStep: applyStepUpdate,
                 },

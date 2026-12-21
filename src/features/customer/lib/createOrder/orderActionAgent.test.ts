@@ -63,22 +63,19 @@ describe('order action agent', () => {
     expect(results.every((r) => r.ok)).toBe(true)
   })
 
-  it('tích hết checklist qua đúng handler của editor', () => {
-    const selectAll = vi.fn(() => 4)
-    const { results } = run('tích hết các hạng mục checklist', { ...createDefaultForm(), serviceId: 'svc-build' }, { checklistSelectAll: selectAll })
-    expect(selectAll).toHaveBeenCalledOnce()
-    expect(results[0].ok).toBe(true)
+  it('không còn action checklist: "tích hết checklist" / "không cần quay video" không sinh action nào', () => {
+    for (const text of ['tích hết các hạng mục checklist', 'tích hết checklist', 'không cần quay video', 'Bỏ hết', 'Thêm lại quay video']) {
+      const types = parse(text).actions.map((action) => action.type as string)
+      expect(types.filter((type) => type.startsWith('checklist_'))).toEqual([])
+    }
+    expect(parseAgentAction({ type: 'checklist_select_all' })).toBeNull()
+    expect(parseAgentAction({ type: 'checklist_set_videos', count: 2 })).toBeNull()
   })
 
-  it('bỏ quay video', () => {
-    const setVideos = vi.fn(() => 2)
-    run('không cần quay video', { ...createDefaultForm(), serviceId: 'svc-build' }, { checklistSetVideos: setVideos })
-    expect(setVideos).toHaveBeenCalledWith(0)
-  })
-
-  it('checklist chưa sẵn sàng thì không nói "Đã"', () => {
-    const { results } = run('tích hết checklist', { ...createDefaultForm(), serviceId: 'svc-build' }, { checklistSelectAll: () => null })
-    expect(results[0].ok).toBe(false)
+  it('thêm hạng mục khi bảng giá chưa tải thì không nói "Đã"', () => {
+    const { results } = run('thêm hạng mục mái nhà', { ...createDefaultForm(), serviceId: 'svc-build' })
+    const itemResult = results.find((r) => !r.ok)
+    expect(itemResult).toBeDefined()
     expect(replyFromResults(results)).not.toMatch(/^Đã/)
   })
 
@@ -186,17 +183,16 @@ describe('order action agent', () => {
     expect(ambiguous.clarification).toBe('Anh/chị muốn chọn lại dịch vụ hay mục đích bay?')
   })
 
-  it('V2 điều hướng động giữa mọi bước, quay lại, tiếp tục, lấy cái cũ, giữ nguyên, bỏ hết & thêm lại video', () => {
+  it('V2 điều hướng động giữa mọi bước, quay lại, tiếp tục, lấy cái cũ, giữ nguyên', () => {
     expect(parse('Quay lại bước đầu').actions).toEqual([{ type: 'reopen_selection', target: 'service' }])
     expect(parse('Quay lại bước trước').actions).toEqual([{ type: 'go_back' }])
     expect(parse('Chuyển sang bước 4').actions).toEqual([{ type: 'navigate_step', step: 4 }])
+    // Step 3 was merged into step 2: asking for it opens step 2.
+    expect(parse('Chuyển sang bước 3').actions).toEqual([{ type: 'navigate_step', step: 2 }])
     expect(parse('Thôi khỏi, tiếp tục đi').actions).toEqual([{ type: 'continue_workflow' }])
     expect(parse('Không, tôi muốn sửa mục đích bay trước').actions).toEqual([{ type: 'reopen_selection', target: 'purpose' }])
     expect(parse('Sửa lại chỗ địa chỉ').actions).toEqual([{ type: 'reopen_selection', target: 'location' }])
     expect(parse('Thôi, giữ nguyên như cũ').actions).toEqual([{ type: 'keep_previous' }])
-    expect(parse('Bỏ hết').actions).toEqual([{ type: 'checklist_clear_all' }])
-    expect(parse('Thêm lại quay video').actions).toEqual([{ type: 'checklist_set_videos', count: 1 }])
-    expect(parse('Tích thêm cái quay phim').actions).toEqual([{ type: 'checklist_set_videos', count: 1 }])
 
     const restorePrev = parseUtterance('Lấy cái cũ', { services, memory: { previousServiceId: 'svc-factory' } })
     expect(restorePrev.actions).toEqual([{ type: 'select_service', serviceId: 'svc-factory' }])
@@ -251,7 +247,7 @@ describe('TranscriptGuard', () => {
 describe('submit gate', () => {
   it('gửi khi còn thiếu bị chặn', () => {
     expect(submitBlockers({ 1: true, 2: false, 3: true, 4: true, 5: false, 6: true }, true)).toEqual([2, 5])
-    expect(submitBlockers({ 1: true, 2: true, 3: true, 4: true, 5: true, 6: true }, false)).toEqual([3])
+    expect(submitBlockers({ 1: true, 2: true, 3: true, 4: true, 5: true, 6: true }, false)).toEqual([2])
   })
 
   it('gửi hợp lệ đúng một lần', async () => {

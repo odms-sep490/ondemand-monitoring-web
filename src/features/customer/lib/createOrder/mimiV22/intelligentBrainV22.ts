@@ -363,21 +363,32 @@ export function runMimiV22Turn(
             ? 'Bạn đọc tên địa điểm hoặc địa chỉ tại TP.HCM để MiMi tìm trên bản đồ nhé?'
             : 'Bạn muốn khoanh vùng hình chữ nhật, hình tròn hay đa giác với diện tích bao nhiêu hecta?',
         },
-        reply: `MiMi kiểm tra lại trên bản đồ thì Bước 2 vẫn còn thiếu ${missingParts.join(' và ')} nên chưa chuyển sang Bước 3 được ạ. ${
+        reply: `MiMi kiểm tra lại trên bản đồ thì Bước 2 vẫn còn thiếu ${missingParts.join(' và ')} nên chưa chuyển sang Bước 4 được ạ. ${
           !check.hasAddress
             ? 'Bạn cho MiMi biết tên địa điểm hoặc địa chỉ nhé!'
             : 'Bạn muốn khoanh bao nhiêu hecta (ví dụ "khoanh hình chữ nhật 2 hecta")?'
         }`,
       })
     }
+    if (checklistValid) {
+      return buildOut({
+        handled: true,
+        intent: 'NAVIGATE_NEXT',
+        targetStepId: 4,
+        proposedTool: 'go_next_step',
+        nextStep: 4,
+        nextMemory: { pendingField: null },
+        reply: `MiMi đã xác minh vị trí ${form.address}, vùng giám sát ${check.areaHa} ha và các hạng mục hợp lệ. Mình chuyển sang Bước 4 (thông tin hiện trường) luôn nè!`,
+      })
+    }
     return buildOut({
       handled: true,
       intent: 'NAVIGATE_NEXT',
-      targetStepId: 3,
+      targetStepId: 2,
       proposedTool: 'go_next_step',
-      nextStep: 3,
-      nextMemory: { pendingField: 'agentChecklistItems' },
-      reply: `MiMi đã xác minh vị trí ${form.address} và vùng giám sát ${check.areaHa} ha hợp lệ. Mình chuyển sang Bước 3 (Nội dung giám sát) luôn nè!`,
+      nextStep: 2,
+      nextMemory: { pendingField: 'monitoringItems' },
+      reply: `MiMi đã xác minh vị trí ${form.address} và vùng giám sát ${check.areaHa} ha hợp lệ. Bạn thêm các hạng mục cần giám sát ngay ở Bước 2 này nhé (nói loại quan sát hoặc bấm "Ghim điểm"/"Khoanh item" trên bản đồ), báo giá sẽ hiện ngay bên cạnh!`,
     })
   }
 

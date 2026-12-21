@@ -7,12 +7,9 @@
  */
 import { env } from '../../../../config/env'
 import { isInsideOperatingArea } from '../../../../shared/lib/serviceArea'
-import type {
-  PreferredTimeOption,
-  ServiceOption,
-  ServicePricingEstimate,
-} from '../../api/customerApi'
-import type { ChecklistRow } from '../checklist/types'
+import type { PreferredTimeOption, ServiceOption } from '../../api/customerApi'
+import type { ItemPricingCatalog } from '../../api/itemPricingApi'
+import type { MimiQuoteSnapshot } from './mimiItemTools'
 import {
   answerPricingQuestion,
   BUSINESS_RULES,
@@ -38,7 +35,6 @@ export type AutonomousV3Action =
   | { type: 'query_pricing'; question: string }
   | { type: 'recommend_service'; goal: string }
   | { type: 'use_account_contact' }
-  | { type: 'checklist_clear_optional' }
   | { type: 'set_time_slot'; preferredTimeId: string }
   | { type: 'show_draft' }
 
@@ -52,9 +48,11 @@ export type AutonomousPlan = {
 export type AutonomousContext = ParseContext & {
   services: ServiceOption[]
   preferredTimes?: PreferredTimeOption[]
-  pricingEstimate?: ServicePricingEstimate | null
-  checklistRows?: ChecklistRow[]
+  /** Admin-managed item-pricing catalog and the wizard's live quotation (never recomputed here). */
+  itemCatalog?: ItemPricingCatalog | null
+  itemQuote?: MimiQuoteSnapshot | null
   accountContact?: AccountContact
+  /** True when every monitoring item is complete (the old checklist gate moved to the items on step 2). */
   checklistValid?: boolean
   purposeLabels: Record<FlightPurpose, string>
 }
@@ -117,7 +115,6 @@ export function planAutonomousTurn(raw: string, context: AutonomousContext): Aut
       services: context.services,
       selectedService,
       preferredTimes: context.preferredTimes,
-      checklistRows: context.checklistRows,
       today,
     })
     if (cond?.handled) {
@@ -125,12 +122,6 @@ export function planAutonomousTurn(raw: string, context: AutonomousContext): Aut
         const rec = cond.recommendedAction
         if (rec.type === 'select_service') {
           return { actions: [{ type: 'select_service', serviceId: rec.serviceId }], handledLocally: true }
-        }
-        if (rec.type === 'checklist_set_videos') {
-          return { actions: [{ type: 'checklist_set_videos', count: rec.count }], handledLocally: true }
-        }
-        if (rec.type === 'checklist_clear_optional') {
-          return { actions: [{ type: 'checklist_clear_optional' }], handledLocally: true }
         }
       }
       return { actions: [], clarification: cond.explanation, handledLocally: true }
@@ -201,22 +192,6 @@ export function planAutonomousTurn(raw: string, context: AutonomousContext): Aut
     actions.push({ type: 'set_time_slot', preferredTimeId: matchedTime.id })
   }
 
-  // 5c. Natural Vietnamese informal photo/video phrases ("quay phim luôn nha", "thêm cái chụp hình vô", "không cần quay nữa")
-  if (/\bkhong can quay nua\b/.test(text) && !actions.some((a) => a.type === 'checklist_set_videos')) {
-    actions.push({ type: 'checklist_set_videos', count: 0 })
-  } else if (
-    /\b(quay phim luon|quay video luon)\b/.test(text) &&
-    !actions.some((a) => a.type === 'checklist_set_videos')
-  ) {
-    actions.push({ type: 'checklist_set_videos', count: 1 })
-  }
-  if (
-    /\b(them cai chup hinh|chup hinh vo|can chup anh|them chup anh)\b/.test(text) &&
-    !actions.some((a) => a.type === 'checklist_set_images')
-  ) {
-    actions.push({ type: 'checklist_set_images', count: 1 })
-  }
-
   return {
     actions,
     clarification,
@@ -267,7 +242,6 @@ export function runVerifiedExecutionLoop(
   plan: AutonomousPlan,
   context: AutonomousContext & {
     handlers: ExecutionContext['handlers'] & {
-      checklistClearOptional?: () => number | null
       onSearchLocation?: (query: string) => void
     }
     /** Optional state observer (for runtime or test fault injection). */
@@ -287,8 +261,9 @@ export function runVerifiedExecutionLoop(
       const answer = answerPricingQuestion(action.question, {
         services: context.services,
         selectedService,
-        pricingEstimate: context.pricingEstimate,
-        checklistRows: context.checklistRows,
+        catalog: context.itemCatalog,
+        quote: context.itemQuote,
+        form: current,
       })
       outcomes.push({
         action,
@@ -315,7 +290,7 @@ export function runVerifiedExecutionLoop(
     }
 
     if (action.type === 'show_draft') {
-      const { proactiveNextHint } = validateDraftSmart(current, { today, checklistValid: context.checklistValid })
+      const { proactiveNextHint } = validateDraftSmart(current, { today, itemsValid: context.checklistValid })
       const serviceName = context.services.find((s) => s.id === current.serviceId)?.name ?? 'Chưa chọn'
       const purposeName = current.flightPurpose ? context.purposeLabels[current.flightPurpose] : 'Chưa chọn'
       outcomes.push({
@@ -366,20 +341,6 @@ export function runVerifiedExecutionLoop(
       continue
     }
 
-    if (action.type === 'checklist_clear_optional') {
-      const changed = current.serviceId ? context.handlers.checklistClearOptional?.() ?? null : null
-      outcomes.push({
-        action,
-        ok: changed !== null,
-        verified: changed !== null,
-        retried: false,
-        message: changed === null
-          ? 'Checklist chưa sẵn sàng để bỏ các mục bổ sung.'
-          : `Đã bỏ ${changed} mục bổ sung không bắt buộc, giữ nguyên hạng mục trong gói.`,
-      })
-      continue
-    }
-
     if (action.type === 'set_time_slot') {
       current = { ...current, preferredTimeId: action.preferredTimeId }
       const observed = observe(current, action, 0)
@@ -426,6 +387,7 @@ export function runVerifiedExecutionLoop(
         services: context.services,
         purposeLabels: context.purposeLabels,
         handlers: context.handlers,
+        items: { catalog: context.itemCatalog ?? null, quote: context.itemQuote ?? null },
       })
       const stepRes: ActionResult | undefined = results[0]
       const observed = observe(nextForm, action, attempt)
@@ -462,7 +424,7 @@ export function runVerifiedExecutionLoop(
 
   const { proactiveNextHint } = validateDraftSmart(current, {
     today,
-    checklistValid: context.checklistValid,
+    itemsValid: context.checklistValid,
   })
 
   const parts = outcomes.map((o) => o.message)
@@ -476,8 +438,9 @@ export function runVerifiedExecutionLoop(
         'set_contact',
         'use_account_contact',
         'set_schedule',
-        'checklist_set_videos',
-        'checklist_set_images',
+        'add_item',
+        'update_item',
+        'remove_item',
       ].includes(o.action.type),
   )
   if (

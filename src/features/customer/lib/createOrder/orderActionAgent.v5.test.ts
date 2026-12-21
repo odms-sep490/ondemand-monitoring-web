@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { ItemPricingCatalog } from '../../api/itemPricingApi'
 import { createDefaultForm } from './draftStorage'
 import {
+  AGENT_ACTION_TYPES,
   DraftHistory,
   executeFormActions,
   normalizeSpokenEmail,
@@ -22,6 +24,27 @@ const TIMES: PreferredTimeCatalogItem[] = [
   { id: 'time-morning', name: 'Buổi sáng', startTime: '07:00', endTime: '11:30' },
   { id: 'time-afternoon', name: 'Buổi chiều', startTime: '13:00', endTime: '17:30' },
 ]
+
+const CATALOG: ItemPricingCatalog = {
+  configVersion: 1,
+  currency: 'VND',
+  parameters: {
+    deployFee: 11,
+    areaFreeHa: 1,
+    areaStepHa: 1,
+    areaStepPrice: 2,
+    heightFreeM: 5,
+    heightPricePerM: 3,
+    heightMaxM: 40,
+    photoPrice: 4,
+    photoMin: 3,
+    clipPrice: 5,
+    clipBlockSeconds: 30,
+    clipBlockPrice: 6,
+  },
+  observationTypes: [{ code: 'ROOF', nameVi: 'Mái nhà', nameEn: 'Roof', basePrice: 7 }],
+  difficultyLevels: [],
+}
 
 const ctx = (handlers: ExecutionContext['handlers'] = {}): ExecutionContext => ({
   services: SERVICES,
@@ -125,37 +148,30 @@ describe('AI Chatbot V5 — Universal Voice-to-Field Engine', () => {
     expect(res.form.coverageArea).toBeNull()
   })
 
-  it('5. controls checklist items (images+video, mandatory only, ordinal toggle)', () => {
-    const mandatory = vi.fn(() => 2)
-    const toggle = vi.fn(() => 1)
-    const setImages = vi.fn(() => 2)
-    const setVideos = vi.fn(() => 2)
+  it('5. manages monitoring items per item (add by natural-language type, photo clamp, remove) and exposes no checklist action', () => {
+    const items = { catalog: CATALOG, quote: null, lang: 'vi' as const }
     const base = { ...createDefaultForm(), serviceId: 'svc-build' }
 
-    executeFormActions(
-      base,
-      parseUtterance('Chụp ảnh và quay video', { services: SERVICES }).actions,
-      ctx({ checklistSetImages: setImages, checklistSetVideos: setVideos }),
-    )
-    expect(setImages).toHaveBeenCalledWith(3)
-    expect(setVideos).toHaveBeenCalledWith(1)
+    const addPlan = parseUtterance('Thêm hạng mục mái nhà cao 12 mét 1 ảnh', { services: SERVICES })
+    expect(addPlan.actions.map((x) => x.type)).toEqual(['add_item'])
+    const added = executeFormActions(base, addPlan.actions, { ...ctx(), items })
+    expect(added.form.monitoringItems).toHaveLength(1)
+    expect(added.form.monitoringItems?.[0]).toMatchObject({
+      observationTypeCode: 'ROOF',
+      heightM: 12,
+      photoCount: CATALOG.parameters.photoMin,
+    })
 
-    executeFormActions(
-      base,
-      parseUtterance('Chỉ lấy những mục bắt buộc', { services: SERVICES }).actions,
-      ctx({ checklistSelectMandatoryOnly: mandatory }),
-    )
-    expect(mandatory).toHaveBeenCalledOnce()
+    const removePlan = parseUtterance('Xóa hạng mục thứ nhất', { services: SERVICES })
+    expect(removePlan.actions.map((x) => x.type)).toContain('remove_item')
+    const removed = executeFormActions(added.form, removePlan.actions, { ...ctx(), items })
+    expect(removed.form.monitoringItems).toHaveLength(0)
 
-    executeFormActions(
-      base,
-      parseUtterance('Chọn mục thứ hai', {
-        services: SERVICES,
-        memory: { activeSection: 'checklist' },
-      }).actions,
-      ctx({ checklistToggleItem: toggle }),
-    )
-    expect(toggle).toHaveBeenCalledWith(1, undefined, true)
+    for (const text of ['Chọn tất cả checklist', 'Chỉ lấy những mục bắt buộc', 'Chụp ảnh và quay video', 'Bỏ quay video']) {
+      const types = parseUtterance(text, { services: SERVICES }).actions.map((x) => x.type as string)
+      expect(types.filter((t) => t.startsWith('checklist_'))).toEqual([])
+    }
+    expect(AGENT_ACTION_TYPES.filter((t) => String(t).startsWith('checklist_'))).toEqual([])
   })
 
   it('6. normalizes spoken Vietnamese phone numbers, emails, and account contact autofill', () => {
@@ -217,7 +233,7 @@ describe('AI Chatbot V5 — Universal Voice-to-Field Engine', () => {
     expect(types).toContain('set_flight_purpose')
     expect(types).toContain('set_description')
     expect(types).toContain('search_location')
-    expect(types).toContain('checklist_set_videos')
+    expect(types.filter((t) => String(t).startsWith('checklist_'))).toEqual([])
     expect(types).toContain('autofill_account_contact')
     expect(types).toContain('set_schedule')
   })
