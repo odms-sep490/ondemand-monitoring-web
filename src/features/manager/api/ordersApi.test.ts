@@ -174,3 +174,35 @@ it('preserves commercial review decisions through the real Order DTO and Mission
     expect(brief.checklistItems?.[2].duplicateOfItemId).toBe('item-0')
   } finally { resetHttpTransport() }
 })
+
+describe('ordersApi item pricing', () => {
+  afterEach(() => resetHttpTransport())
+
+  it('keeps monitoring items and item pricing on the order detail', async () => {
+    setHttpTransport(async () => new Response(JSON.stringify({ success: true, data: {
+      id: 'o1', customerId: 'c1', customerName: 'A', serviceId: 's', serviceName: 'S', description: 'd',
+      address: 'x', latitude: 10.6, longitude: 106.7, coverageArea: null,
+      preferredDateFrom: '2026-09-24', preferredDateTo: '2026-09-24', orderStatus: 'UNDER_REVIEW',
+      rejectReason: null, reviewById: null, reviewByName: null, reviewAt: null,
+      createdAt: '2026-09-24T08:00:00Z', updatedAt: '2026-09-24T08:00:00Z', deliverables: [],
+      monitoringItems: [{ id: 'i1', index: 1, observationTypeCode: 'ROOF', difficultyCode: 'BASIC', subtotal: 1000, lines: [], photoCount: 3, clipSeconds: [] }],
+      itemPricing: { configVersion: 2, currency: 'VND', total: 1000, breakdown: {} },
+    } }), { status: 200 }))
+    const detail = await ordersApi.getOrder('o1')
+    expect(detail.monitoringItems?.[0].id).toBe('i1')
+    expect(detail.itemPricing?.total).toBe(1000)
+  })
+
+  it('PUTs the difficulty to the manager endpoint', async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = []
+    setHttpTransport(async (url, init) => {
+      calls.push({ url, init })
+      return new Response(JSON.stringify({ success: true, data: { items: [], pricing: { configVersion: 1, currency: 'VND', total: 5, breakdown: {} } } }), { status: 200 })
+    })
+    const result = await ordersApi.setItemDifficulty('o1', 'i1', { difficultyCode: 'HARD', reason: 'mái dốc' })
+    expect(result.pricing.total).toBe(5)
+    expect(calls[0].url).toContain('/api/manager/orders/o1/monitoring-items/i1/difficulty')
+    expect(calls[0].init?.method).toBe('PUT')
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ difficultyCode: 'HARD', reason: 'mái dốc' })
+  })
+})

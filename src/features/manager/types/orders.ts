@@ -1,4 +1,9 @@
 import type { OrderPolicyReceipt } from '../../customer/api/orderPolicyApi'
+import type {
+  ItemPricingInfo,
+  MonitoringAreaInfo,
+  MonitoringItemInfo,
+} from './itemPricing'
 // Types for MNG-02 (order approval queue) and MNG-03 (order review).
 // Field names follow [BE] `OrderCreateResponse` DTO (camelCase) where they
 // overlap; fields only described in [BRIEF]/[TK] are added alongside and
@@ -133,6 +138,10 @@ export type OrderDetail = {
   flightAreaReviewedByName?: string | null
   flightAreaReviewedAt?: string | null
   updatedAt?: string | null
+  /** Item-based pricing; absent on legacy checklist-priced orders. */
+  monitoringArea?: MonitoringAreaInfo | null
+  monitoringItems?: MonitoringItemInfo[] | null
+  itemPricing?: ItemPricingInfo | null
 }
 
 export type LegalReviewStatus =
@@ -271,6 +280,9 @@ export type OrderCreateResponse = {
   deliverables: OrderDeliverableResponse[]
   createdAt: string
   updatedAt: string
+  monitoringArea?: MonitoringAreaInfo | null
+  monitoringItems?: MonitoringItemInfo[] | null
+  itemPricing?: ItemPricingInfo | null
 }
 
 /** Historical OrderChecklistItem DTO; never reconstructed from the catalog. */

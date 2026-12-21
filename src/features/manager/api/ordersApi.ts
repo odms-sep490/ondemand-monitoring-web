@@ -3,6 +3,11 @@ import { coverageRadiusMeters } from '../../../shared/lib/coverageArea'
 import { ApiError, apiRequest } from '../../../shared/api/httpClient'
 import { readOrderChecklistSnapshot } from '../lib/orderChecklistSnapshot'
 import type {
+  DifficultyLevelOption,
+  ItemDifficultyRequest,
+  ItemDifficultyUpdate,
+} from '../types/itemPricing'
+import type {
   ApprovalRequest,
   OrderCreateResponse,
   OrderDetail,
@@ -164,6 +169,9 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
     flightAreaReviewedByName: order.flightAreaReviewedByName ?? null,
     flightAreaReviewedAt: order.flightAreaReviewedAt ?? null,
     updatedAt: order.updatedAt ?? null,
+    monitoringArea: order.monitoringArea ?? null,
+    monitoringItems: order.monitoringItems ?? null,
+    itemPricing: order.itemPricing ?? null,
   }
 }
 
@@ -223,6 +231,32 @@ export const ordersApi = {
       ...('customer' in order ? order : toOrderDetail(order)),
       ...readOrderChecklistSnapshot(order, id),
     }))
+  },
+
+  /**
+   * `PUT /api/manager/orders/{orderId}/monitoring-items/{itemId}/difficulty` [BE]:
+   * re-prices the order. 409 `ORDER_ITEM_PRICING_LOCKED` once the quote is approved.
+   */
+  setItemDifficulty(
+    orderId: string,
+    itemId: string,
+    request: ItemDifficultyRequest,
+  ): Promise<ItemDifficultyUpdate> {
+    return apiRequest<ItemDifficultyUpdate>(
+      `/api/manager/orders/${encodeURIComponent(orderId)}/monitoring-items/${encodeURIComponent(itemId)}/difficulty`,
+      { method: 'PUT', body: request },
+    )
+  },
+
+  /**
+   * `GET /api/item-pricing/catalog` difficulty levels. The BE currently allows only
+   * CUSTOMER/ADMIN, so a manager may get 403; callers must handle the failure.
+   */
+  getDifficultyLevels(signal?: AbortSignal): Promise<DifficultyLevelOption[]> {
+    return apiRequest<{ difficultyLevels?: DifficultyLevelOption[] }>(
+      '/api/item-pricing/catalog',
+      { signal },
+    ).then((catalog) => catalog.difficultyLevels ?? [])
   },
 
   startReview(id: string): Promise<OrderCreateResponse> {
