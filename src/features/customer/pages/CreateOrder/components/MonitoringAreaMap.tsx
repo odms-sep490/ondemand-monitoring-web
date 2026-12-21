@@ -25,7 +25,32 @@ import {
   rectangleCoverageArea,
 } from '../../../lib/createOrder/coverageGeometry'
 
-export type MapInteractionMode = 'location' | 'area'
+export type MapInteractionMode = 'location' | 'area' | 'pin' | 'footprint'
+
+/** One monitoring item as the map draws it: numbered pin and/or footprint outline with its live area label. */
+export type MapItemMarker = {
+  id: string
+  index: number
+  label: string
+  pin: GeoPosition | null
+  footprint: CoverageAreaGeometry | null
+  pinInvalid: boolean
+  footprintInvalid: boolean
+  /** Formatted footprint area (m² below 10,000, else ha). */
+  areaLabel: string
+}
+
+export type MapItemLayer = {
+  items: MapItemMarker[]
+  selectedId: string | null
+  /** Vertices clicked so far while outlining a footprint. */
+  draftVertices: GeoPosition[]
+  draftAreaLabel: string
+  onPickPin: (position: GeoPosition) => void
+  onDraftVertex: (position: GeoPosition) => void
+  onCloseDraft: () => void
+  onSelectItem: (id: string) => void
+}
 
 function isPolygonShape(shape: CoverageAreaShape) {
   return shape === 'POLYGON' || shape === 'FREEHAND'
@@ -64,6 +89,8 @@ type Props = {
   onUndo: () => void
   onRedo: () => void
   onDeleteArea: () => void
+  /** Merged area + items step: pins, footprints and the pin/footprint click modes. */
+  itemLayer?: MapItemLayer
 }
 
 const polygonStyle: L.PathOptions = {
@@ -133,6 +160,7 @@ export function MonitoringAreaMap(props: Props) {
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const overlayGroup = useRef<L.LayerGroup | null>(null)
+  const itemGroup = useRef<L.LayerGroup | null>(null)
   const rectangleStart = useRef<GeoPosition | null>(null)
   const rectanglePointerId = useRef<number | null>(null)
   const rectanglePreview = useRef<L.Rectangle | null>(null)
@@ -155,6 +183,24 @@ export function MonitoringAreaMap(props: Props) {
     const current = propsRef.current
     if (current.interactionMode === 'location') {
       current.onPickLocation(latlng.lat, latlng.lng)
+      return
+    }
+    if (current.interactionMode === 'pin') {
+      current.itemLayer?.onPickPin([latlng.lng, latlng.lat])
+      return
+    }
+    if (current.interactionMode === 'footprint') {
+      const layer = current.itemLayer
+      if (!layer) return
+      const [first] = layer.draftVertices
+      if (first && layer.draftVertices.length >= 3 && map.current) {
+        const start = map.current.latLngToContainerPoint([first[1], first[0]])
+        if (start.distanceTo(map.current.latLngToContainerPoint(latlng)) <= 18) {
+          layer.onCloseDraft()
+          return
+        }
+      }
+      layer.onDraftVertex([latlng.lng, latlng.lat])
       return
     }
 
@@ -191,11 +237,17 @@ export function MonitoringAreaMap(props: Props) {
   }
 
   function handleMapClick(event: ReactMouseEvent<HTMLDivElement>) {
+    const target = event.target as HTMLElement
     if (
-      (event.target as HTMLElement).closest(
+      target.closest(
         '.leaflet-control, .leaflet-marker-icon, .co-area-map-edit-tools, .co-area-map-attribution-toggle',
       )
     ) {
+      return
+    }
+    // Selecting an existing outline must not move the location or add an area vertex.
+    const mode = propsRef.current.interactionMode
+    if ((mode === 'location' || mode === 'area') && target.closest('.ms-footprint')) {
       return
     }
     const instance = map.current
@@ -283,6 +335,7 @@ export function MonitoringAreaMap(props: Props) {
 
     const overlays = L.layerGroup().addTo(instance)
     overlayGroup.current = overlays
+    itemGroup.current = L.layerGroup().addTo(instance)
 
     const onPointerDown = (event: PointerEvent) => {
       const current = propsRef.current
@@ -394,6 +447,7 @@ export function MonitoringAreaMap(props: Props) {
       rectanglePreview.current?.remove()
       instance.remove()
       overlayGroup.current = null
+      itemGroup.current = null
       map.current = null
       setMapReady(false)
       baseLayers.current = null
@@ -639,6 +693,104 @@ export function MonitoringAreaMap(props: Props) {
     props.selectedVertex,
   ])
 
+  const itemLayer = props.itemLayer
+  const itemLayerKey = itemLayer
+    ? JSON.stringify([
+        itemLayer.items.map((item) => [
+          item.id,
+          item.index,
+          item.pin,
+          item.footprint?.coordinates,
+          item.pinInvalid,
+          item.footprintInvalid,
+          item.areaLabel,
+        ]),
+        itemLayer.selectedId,
+        itemLayer.draftVertices,
+        itemLayer.draftAreaLabel,
+      ])
+    : ''
+
+  useEffect(() => {
+    const group = itemGroup.current
+    const layer = propsRef.current.itemLayer
+    if (!mapReady || !group) return
+    group.clearLayers()
+    if (!layer) return
+    for (const item of layer.items) {
+      const selected = item.id === layer.selectedId
+      const color = item.footprintInvalid ? '#d92d20' : selected ? '#1565e8' : '#f97316'
+      if (item.footprint) {
+        const outline = L.polygon(toLatLngs(item.footprint.coordinates[0]), {
+          color,
+          weight: selected ? 4 : 3,
+          fillColor: color,
+          fillOpacity: selected ? 0.3 : 0.2,
+          className: 'ms-footprint',
+        }).addTo(group)
+        outline.bindTooltip(`${item.index}. ${item.areaLabel}`, {
+          permanent: true,
+          direction: 'center',
+          className: 'ms-area-label',
+        })
+        outline.on('click', (event) => {
+          if (propsRef.current.interactionMode === 'footprint' || propsRef.current.interactionMode === 'pin') return
+          stopMapEvent(event)
+          propsRef.current.itemLayer?.onSelectItem(item.id)
+        })
+      }
+      if (item.pin) {
+        const marker = L.marker([item.pin[1], item.pin[0]], {
+          icon: L.divIcon({
+            className: `iq-pin${selected ? ' is-selected' : ''}${item.pinInvalid ? ' is-invalid' : ''}`,
+            html: `<span><b>${item.index}</b></span>`,
+            iconSize: [30, 38],
+            iconAnchor: [15, 38],
+          }),
+          title: item.label,
+          keyboard: true,
+          zIndexOffset: selected ? 1200 : 800,
+        }).addTo(group)
+        marker.on('click', (event) => {
+          stopMapEvent(event)
+          propsRef.current.itemLayer?.onSelectItem(item.id)
+        })
+      }
+    }
+    const draft = layer.draftVertices
+    if (draft.length > 0) {
+      const latLngs = toLatLngs(draft)
+      if (draft.length >= 3) {
+        L.polygon(latLngs, {
+          color: '#1565e8',
+          weight: 3,
+          dashArray: '6 5',
+          fillColor: '#1565e8',
+          fillOpacity: 0.12,
+          interactive: false,
+        })
+          .bindTooltip(layer.draftAreaLabel, {
+            permanent: true,
+            direction: 'center',
+            className: 'ms-area-label is-draft',
+          })
+          .addTo(group)
+      } else {
+        L.polyline(latLngs, { color: '#1565e8', weight: 3, dashArray: '6 5', interactive: false }).addTo(group)
+      }
+      draft.forEach(([lng, lat], index) =>
+        L.circleMarker([lat, lng], {
+          radius: index === 0 && draft.length >= 3 ? 9 : 5,
+          color: '#fff',
+          weight: 2,
+          fillColor: index === 0 ? '#16a34a' : '#1565e8',
+          fillOpacity: 1,
+          interactive: false,
+        }).addTo(group),
+      )
+    }
+  }, [mapReady, itemLayerKey])
+
   // Bridge for MiMi GeoAI autonomous map commands (layer switch, zoom, pan, fitBounds)
   // Operates directly on the existing Leaflet map instance without creating any second map UI.
   useEffect(() => {
@@ -713,7 +865,11 @@ export function MonitoringAreaMap(props: Props) {
         ref={container}
         className={[
           'co-area-map',
-          props.interactionMode === 'area' ? 'is-drawing' : '',
+          props.interactionMode === 'area' ||
+          props.interactionMode === 'pin' ||
+          props.interactionMode === 'footprint'
+            ? 'is-drawing'
+            : '',
           props.interactionMode === 'area' && props.areaShape === 'RECTANGLE'
             ? 'is-rectangle-drawing'
             : '',
