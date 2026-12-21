@@ -69,8 +69,10 @@ export type MonitoringItemDraft = {
   observationTypeCode: string
   /** Estimated object height in metres; null until the customer enters it. */
   heightM: number | null
-  /** WGS84 [longitude, latitude] of the pin; null until placed on the map. */
+  /** WGS84 [longitude, latitude] of the pin; null when the item is marked by a footprint only. */
   pin: GeoPosition | null
+  /** Optional outline drawn inside the monitoring area; its area is informational and never priced. */
+  footprint: CoverageAreaGeometry | null
   monitoringDescription: string
   referenceImageUrl: string
   photoCount: number

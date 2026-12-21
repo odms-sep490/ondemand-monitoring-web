@@ -6,6 +6,11 @@ import type {
   PreviewRequest,
 } from '../../api/itemPricingApi'
 import { coverageAreaMetrics } from './coverageGeometry'
+import {
+  footprintToGeoJson,
+  isFootprintInsideArea,
+  isValidFootprint,
+} from './footprint'
 import type {
   CoverageAreaGeometry,
   GeoPosition,
@@ -93,6 +98,12 @@ export function buildPreviewPlan(
         heightM: item.heightM as number,
         photoCount: item.photoCount,
         clipSeconds: [...item.clipSeconds],
+        // Only a well-formed footprint inside the area is sent; an invalid one is shown as an error instead.
+        ...(item.footprint &&
+        isValidFootprint(item.footprint) &&
+        isFootprintInsideArea(item.footprint, area)
+          ? { footprint: footprintToGeoJson(item.footprint) }
+          : {}),
       })),
     },
     itemIds: priceable.map((item) => item.id),
@@ -104,8 +115,10 @@ export type ItemIssue =
   | 'type'
   | 'height'
   | 'heightMax'
-  | 'pin'
+  | 'geometry'
   | 'pinOutside'
+  | 'footprintInvalid'
+  | 'footprintOutside'
   | 'photoMin'
   | 'clip'
   | 'description'
@@ -128,8 +141,13 @@ export function validateItem(
     issues.push('height')
   else if (catalog && item.heightM > catalog.parameters.heightMaxM)
     issues.push('heightMax')
-  if (!item.pin) issues.push('pin')
-  else if (!isPinInsideArea(item.pin, area)) issues.push('pinOutside')
+  if (!item.pin && !item.footprint) issues.push('geometry')
+  if (item.pin && !isPinInsideArea(item.pin, area)) issues.push('pinOutside')
+  if (item.footprint) {
+    if (!isValidFootprint(item.footprint)) issues.push('footprintInvalid')
+    else if (!isFootprintInsideArea(item.footprint, area))
+      issues.push('footprintOutside')
+  }
   if (catalog && item.photoCount < catalog.parameters.photoMin)
     issues.push('photoMin')
   if (item.clipSeconds.some((s) => !Number.isInteger(s) || s < 1))
@@ -173,6 +191,7 @@ export function createItemDraft(
     observationTypeCode: '',
     heightM: null,
     pin: null,
+    footprint: null,
     monitoringDescription: '',
     referenceImageUrl: '',
     photoCount: catalog?.parameters.photoMin ?? 0,
@@ -180,7 +199,7 @@ export function createItemDraft(
   }
 }
 
-/** `POST /api/orders` monitoringItems; quantities only. */
+/** `POST /api/orders` monitoringItems; quantities, geometry and notes only (the server prices). */
 export function toOrderItems(items: MonitoringItemDraft[]) {
   return items.map((item) => ({
     name: item.name.trim(),
@@ -188,6 +207,7 @@ export function toOrderItems(items: MonitoringItemDraft[]) {
     heightM: item.heightM as number,
     pinLatitude: item.pin ? item.pin[1] : undefined,
     pinLongitude: item.pin ? item.pin[0] : undefined,
+    footprint: footprintToGeoJson(item.footprint),
     monitoringDescription: item.monitoringDescription.trim() || undefined,
     referenceImageUrl: item.referenceImageUrl.trim() || undefined,
     photoCount: item.photoCount,

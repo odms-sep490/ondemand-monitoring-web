@@ -23,6 +23,8 @@ export type MonitoringItemPayload = {
   heightM: number
   pinLatitude?: number
   pinLongitude?: number
+  /** Optional outline inside the area (GeoJSON Polygon [lon, lat]); informational only. */
+  footprint?: GeoJsonPolygon
   monitoringDescription?: string
   referenceImageUrl?: string
   photoCount: number

@@ -40,11 +40,15 @@ export type ItemPricingCatalog = {
   defaultDifficultyCode?: string | null
 }
 
+export type FootprintPolygon = { type: 'Polygon'; coordinates: number[][][] }
+
 export type PreviewItem = {
   observationTypeCode: string
   heightM: number
   photoCount: number
   clipSeconds: number[]
+  /** Optional outline inside the area; informational, never changes the price. */
+  footprint?: FootprintPolygon
 }
 
 export type PreviewRequest = { areaHa: number; items: PreviewItem[] }
@@ -82,9 +86,16 @@ export type ItemPricingBreakdown = {
   vatNoteEn?: string | null
 }
 
+export type ItemFootprintArea = {
+  /** 1-based, same order as the request items. */
+  itemIndex: number
+  footprintAreaM2: number | null
+}
+
 export type PreviewResponse = {
   configVersion: number
   breakdown: ItemPricingBreakdown
+  itemFootprints?: ItemFootprintArea[]
 }
 
 export const itemPricingApi = {

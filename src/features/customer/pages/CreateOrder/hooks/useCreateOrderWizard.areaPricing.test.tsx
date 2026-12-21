@@ -35,6 +35,7 @@ function item(patch: Partial<MonitoringItemDraft> = {}): MonitoringItemDraft {
     observationTypeCode: 'TOWER',
     heightM: 10,
     pin: [106.6912, 10.6402],
+    footprint: null,
     monitoringDescription: 'Kiểm tra',
     referenceImageUrl: '',
     photoCount: 2,

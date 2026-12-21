@@ -360,7 +360,7 @@ export function ItemEditor(p: Props) {
                           {t.pinSet(item.pin[1].toFixed(6), item.pin[0].toFixed(6))}
                         </span>
                       )}
-                      <FieldError show={visible.includes('pin')} text={t.issues.pin} />
+                      <FieldError show={visible.includes('geometry')} text={t.issues.geometry} />
                       <FieldError show={visible.includes('pinOutside')} text={t.issues.pinOutside} />
                     </div>
                   </div>

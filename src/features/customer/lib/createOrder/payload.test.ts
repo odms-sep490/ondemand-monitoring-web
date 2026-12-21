@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createDefaultForm } from './draftStorage'
 import { rectangleCoverageArea } from './coverageGeometry'
+import { footprintFromVertices } from './footprint'
 import { buildCoverageArea, buildOrderPayload, calcArea } from './payload'
 import { truncateText } from './format'
 
@@ -173,6 +174,7 @@ describe('buildOrderPayload item pricing', () => {
             observationTypeCode: 'TOWER',
             heightM: 12,
             pin: [106.005, 10.005],
+            footprint: null,
             monitoringDescription: 'Chụp sứ',
             referenceImageUrl: '',
             photoCount: 3,
@@ -199,6 +201,42 @@ describe('buildOrderPayload item pricing', () => {
     ])
     expect(payload).not.toHaveProperty('checklistItems')
     expect(JSON.stringify(payload)).not.toMatch(/subtotal|unitPrice|totalPrice/i)
+  })
+
+  it('sends the footprint polygon with the item and still no checklistItems', () => {
+    const footprint = footprintFromVertices([
+      [106.002, 10.002],
+      [106.004, 10.002],
+      [106.004, 10.004],
+      [106.002, 10.004],
+    ])
+    const payload = buildOrderPayload({
+      form: {
+        ...base,
+        monitoringItems: [
+          {
+            id: 'a',
+            name: 'Mái nhà',
+            observationTypeCode: 'ROOF',
+            heightM: 8,
+            pin: null,
+            footprint,
+            monitoringDescription: 'Toàn cảnh',
+            referenceImageUrl: '',
+            photoCount: 2,
+            clipSeconds: [],
+          },
+        ],
+      },
+      score,
+      mediaTotals: { images: 2, videos: 0 },
+    })
+    const [sent] = payload.monitoringItems ?? []
+    expect(sent.footprint).toEqual(footprint)
+    expect(sent.pinLatitude).toBeUndefined()
+    expect(sent.pinLongitude).toBeUndefined()
+    expect(payload).not.toHaveProperty('checklistItems')
+    expect(JSON.stringify(payload)).not.toMatch(/checklistItems/)
   })
 
   it('omits monitoring fields when there are no items', () => {

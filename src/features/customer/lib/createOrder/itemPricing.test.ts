@@ -14,6 +14,7 @@ import {
   toOrderItems,
   validateItem,
 } from './itemPricing'
+import { footprintFromVertices } from './footprint'
 import type { CoverageAreaGeometry, MonitoringItemDraft } from './types'
 
 const square: CoverageAreaGeometry = {
@@ -71,6 +72,7 @@ function item(patch: Partial<MonitoringItemDraft> = {}): MonitoringItemDraft {
     observationTypeCode: 'TOWER',
     heightM: 10,
     pin: [106.005, 10.005],
+    footprint: null,
     monitoringDescription: 'Kiểm tra',
     referenceImageUrl: '',
     photoCount: 2,
@@ -159,8 +161,50 @@ describe('validateItem', () => {
       ['clip', 'description', 'heightMax', 'name', 'photoMin', 'pinOutside', 'type'].sort(),
     )
     expect(validateItem(item({ pin: null, heightM: null }), square, catalog)).toEqual(
-      expect.arrayContaining(['pin', 'height']),
+      expect.arrayContaining(['geometry', 'height']),
     )
+  })
+})
+
+describe('footprint in preview plan and validation', () => {
+  const inside = footprintFromVertices([
+    [106.002, 10.002],
+    [106.004, 10.002],
+    [106.004, 10.004],
+    [106.002, 10.004],
+  ])
+  const outside = footprintFromVertices([
+    [106.02, 10.002],
+    [106.03, 10.002],
+    [106.03, 10.004],
+  ])
+
+  it('sends a valid footprint inside the area with the preview item', () => {
+    const plan = buildPreviewPlan(square, [item({ footprint: inside })])
+    expect(plan?.request.items[0].footprint).toEqual(inside)
+  })
+
+  it('does not send a footprint outside the area', () => {
+    const plan = buildPreviewPlan(square, [item({ footprint: outside })])
+    expect(plan?.request.items[0]).not.toHaveProperty('footprint')
+  })
+
+  it('accepts a footprint-only item and flags a footprint outside the area', () => {
+    expect(validateItem(item({ pin: null, footprint: inside }), square, catalog)).toEqual([])
+    expect(validateItem(item({ pin: null, footprint: outside }), square, catalog)).toEqual([
+      'footprintOutside',
+    ])
+    expect(validateItem(item({ pin: null, footprint: null }), square, catalog)).toEqual([
+      'geometry',
+    ])
+  })
+
+  it('flags a degenerate footprint', () => {
+    const line: CoverageAreaGeometry = {
+      type: 'Polygon',
+      coordinates: [[[106.002, 10.002], [106.004, 10.004], [106.006, 10.006], [106.002, 10.002]]],
+    }
+    expect(validateItem(item({ footprint: line }), square, catalog)).toContain('footprintInvalid')
   })
 })
 
@@ -174,6 +218,17 @@ describe('order payload helpers', () => {
       referenceImageUrl: undefined,
       clipSeconds: [30],
     })
+  })
+
+  it('maps the footprint to a GeoJSON polygon and omits it when absent', () => {
+    const footprint = footprintFromVertices([
+      [106.002, 10.002],
+      [106.004, 10.002],
+      [106.004, 10.004],
+    ])
+    const [withFootprint, without] = toOrderItems([item({ footprint }), item()])
+    expect(withFootprint.footprint).toEqual(footprint)
+    expect(without.footprint).toBeUndefined()
   })
 
   it('totals photos and clips', () => {

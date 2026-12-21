@@ -19,6 +19,8 @@ export type ItemQuoteState = {
   breakdown: ItemPricingBreakdown | null
   /** Item id per server `itemIndex - 1`. */
   itemIds: string[]
+  /** Server-measured footprint area (m²) per item id; informational, never priced. */
+  footprintAreaM2ById: Record<string, number | null>
   error: unknown
   retry: () => void
 }
@@ -45,13 +47,20 @@ export function useItemQuote(
     status: 'idle',
     breakdown: null,
     itemIds: [],
+    footprintAreaM2ById: {},
     error: undefined,
   })
 
   useEffect(() => {
     const current = planRef.current
     if (!current) {
-      setState({ status: 'idle', breakdown: null, itemIds: [], error: undefined })
+      setState({
+        status: 'idle',
+        breakdown: null,
+        itemIds: [],
+        footprintAreaM2ById: {},
+        error: undefined,
+      })
       return
     }
     const controller = new AbortController()
@@ -65,6 +74,12 @@ export function useItemQuote(
             status: 'ready',
             breakdown: response.breakdown,
             itemIds: current.itemIds,
+            footprintAreaM2ById: Object.fromEntries(
+              (response.itemFootprints ?? []).flatMap((entry): Array<[string, number | null]> => {
+                const id = current.itemIds[entry.itemIndex - 1]
+                return id ? [[id, entry.footprintAreaM2 ?? null]] : []
+              }),
+            ),
             error: undefined,
           })
         })
