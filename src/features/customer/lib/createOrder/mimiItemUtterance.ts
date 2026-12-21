@@ -173,6 +173,21 @@ export function isPricingExplanationQuestion(plainText: string): boolean {
   )
 }
 
+const CONTINUE_TAIL =
+  /[\s,;.]*(?:rồi|xong|sau đó|then|and)?\s*(?:tiếp tục|sang bước (?:sau|tiếp theo|4)|qua bước (?:sau|tiếp theo|4)|chuyển (?:sang )?bước (?:sau|tiếp theo|4)|continue|next step)(?:\s+(?:đi|nhé|nha|ạ|giúp (?:tôi|mình)))*\s*[.!?]?\s*$/iu
+
+/**
+ * Splits a trailing "…, rồi tiếp tục" off an item command so the command is parsed on its own and the
+ * caller can move on to the next step once the change is in the form.
+ */
+export function splitContinuation(raw: string): { text: string; continues: boolean } {
+  const match = raw.match(CONTINUE_TAIL)
+  if (!match || match.index === undefined) return { text: raw, continues: false }
+  const text = raw.slice(0, match.index).trim()
+  // A bare "tiếp tục" is plain navigation, not an item command with a tail.
+  return text ? { text, continues: true } : { text: raw, continues: false }
+}
+
 export type ItemTurn = {
   nextForm: FormState
   reply: string

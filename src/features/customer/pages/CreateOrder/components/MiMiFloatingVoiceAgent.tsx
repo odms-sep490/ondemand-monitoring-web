@@ -39,10 +39,11 @@ import { splitVietnameseSentences } from '../../../../../shared/lib/realtimeVoic
 import { MimiTurnTracer } from '../../../../../shared/lib/mimiPerfTracer'
 import { routeWithMimiLlm } from '../../../lib/createOrder/mimiV27/mimiLlmRouterClient'
 import { tryHybridFastPath } from '../../../lib/createOrder/mimiV27/hybridFastPathRouter'
-import { runMimiItemTurn } from '../../../lib/createOrder/mimiItemUtterance'
+import { runMimiItemTurn, splitContinuation } from '../../../lib/createOrder/mimiItemUtterance'
 import type { MimiQuoteSnapshot } from '../../../lib/createOrder/mimiItemTools'
 import type { ItemPricingCatalog } from '../../../api/itemPricingApi'
-import { nextStep as nextWizardStep, normalizeStep, previousStep as previousWizardStep } from '../../../lib/createOrder/steps'
+import { nextStep as nextWizardStep, normalizeStep, previousStep as previousWizardStep, resolveRequestedStep } from '../../../lib/createOrder/steps'
+import { areItemsValid } from '../../../lib/createOrder/itemPricing'
 import { AIAnimatedMascot, type AIMascotState } from './AIAnimatedMascot'
 import type { FormState, Step } from '../../../lib/createOrder/types'
 import { ALTITUDE_MAX, ALTITUDE_MIN } from '../../../lib/createOrder/validators'
@@ -647,6 +648,7 @@ export function MiMiFloatingVoiceAgent({
       let effectiveForm: FormState = cur.form
       let effectiveStep: Step = cur.step
       let navigationError: string | undefined
+      let navigationPreface = ''
       let bleedRejected = false
       const applyFormUpdate = (proposed: FormState) => {
         const next = rejectFreeTextBleed(spoken, effectiveForm, proposed)
@@ -660,16 +662,28 @@ export function MiMiFloatingVoiceAgent({
           window.requestAnimationFrame(() => turnTracer.mark('ui_rendered'))
         }
       }
+      // Validity is always judged on the form as this turn leaves it (an item added or fixed earlier in the same
+      // turn counts), never on the render that started the turn.
+      const itemsValidFor = (draft: FormState) =>
+        cur.itemCatalog
+          ? areItemsValid(draft.monitoringItems ?? [], draft.coverageArea, cur.itemCatalog)
+          : cur.checklistValid
+      // Step 2's validity prop covers the items too; this is the location/area part on its own.
+      const step2FormValidFor = (draft: FormState) =>
+        getStepError ? getStepError(2, draft) === undefined : cur.stepValidity[2] || !cur.checklistValid
       const applyStepUpdate = (requested: Step) => {
         if (bleedRejected) return
         // Step 3 (checklist) was merged into step 2: forward requests land on step 4, anything else on step 2.
-        const next: Step = requested === 3 ? (effectiveStep < 4 && effectiveStep !== 3 ? (effectiveStep === 2 ? 4 : 2) : 2) : requested
+        const next: Step = resolveRequestedStep(requested, effectiveStep)
         if (next > effectiveStep) {
           const requiredStep = previousWizardStep(next)
+          // The prop's step-2 flag also reflects the items as rendered before this turn; those are re-checked below.
+          const staleInvalid =
+            cur.stepValidity[requiredStep] === false && (requiredStep !== 2 || cur.checklistValid)
           navigationError = getStepError
             ? getStepError(requiredStep, effectiveForm)
-            : cur.stepValidity[requiredStep] === false ? 'Bạn điền đủ các mục bắt buộc nha.' : undefined
-          if (!navigationError && requiredStep >= 2 && !cur.checklistValid) {
+            : staleInvalid ? 'Bạn điền đủ các mục bắt buộc nha.' : undefined
+          if (!navigationError && requiredStep >= 2 && !itemsValidFor(effectiveForm)) {
             navigationError = 'Bạn thêm đủ và hoàn tất các hạng mục giám sát ở bước 2 nha (nói loại quan sát, hoặc bấm "Ghim điểm"/"Khoanh item" trên bản đồ).'
           }
           if (navigationError) return
@@ -680,6 +694,7 @@ export function MiMiFloatingVoiceAgent({
         }
       }
 
+      const itemSentence = splitContinuation(spoken)
       const currentQuestion = computeNextQuestionV20(captureApplicationStateV20({
         stateVersion: v20SessionRef.current.stateVersion,
         step: cur.step,
@@ -764,7 +779,7 @@ export function MiMiFloatingVoiceAgent({
           const locationConfirmed = cur.form.locationStatus === 'confirmed' && Boolean(cur.form.locationConfirmedAt)
           if (!locationConfirmed) {
             reply = 'Bạn nhập địa chỉ rồi bấm Tìm vị trí và chọn kết quả, hoặc bấm Chọn trên bản đồ rồi chạm vào điểm cần giám sát. Chọn xong, bạn khoanh vùng giám sát nhé.'
-          } else if (!cur.stepValidity[2]) {
+          } else if (!step2FormValidFor(cur.form)) {
             reply = 'Ở mục Khoanh vùng giám sát, chọn Tự vẽ vùng, Đa giác, Chữ nhật hoặc Hình tròn rồi vẽ trực tiếp trên bản đồ. Hãy để điểm đã chọn nằm trong vùng và kiểm tra diện tích hiển thị. Xong rồi bạn nói “đã chọn xong” để MiMi kiểm tra nhé.'
           } else if (!cur.checklistValid) {
             reply = 'Vị trí và vùng giám sát đã hợp lệ. Bạn thêm các hạng mục cần giám sát ngay tại Bước 2: nói loại quan sát (ví dụ "thêm hạng mục ..."), hoặc bấm "Ghim điểm"/"Khoanh item" rồi bấm lên bản đồ. Báo giá sẽ cập nhật ngay bên cạnh.'
@@ -795,10 +810,14 @@ export function MiMiFloatingVoiceAgent({
           } else {
             reply = restored.reason
           }
-        } else if (cur.itemCatalog && (itemTurn = runMimiItemTurn(spoken, effectiveForm, { catalog: cur.itemCatalog, quote: cur.itemQuote ?? { status: 'idle', breakdown: null, itemIds: [] }, lang })) !== null) {
+        } else if (cur.itemCatalog && (itemTurn = runMimiItemTurn(itemSentence.text, effectiveForm, { catalog: cur.itemCatalog, quote: cur.itemQuote ?? { status: 'idle', breakdown: null, itemIds: [] }, lang })) !== null) {
           // Item tools: add/update/remove items and read the live quotation (no prices computed here).
           if (itemTurn.nextForm !== effectiveForm) applyFormUpdate(itemTurn.nextForm)
-          if (itemTurn.openItemsStep && effectiveStep !== 2) applyStepUpdate(2)
+          if (itemSentence.continues && itemTurn.ok && effectiveStep === 2) {
+            // "…rồi tiếp tục": the move is judged on the form after this very change.
+            navigationPreface = `${itemTurn.reply} `
+            applyStepUpdate(nextWizardStep(effectiveStep))
+          } else if (itemTurn.openItemsStep && effectiveStep !== 2) applyStepUpdate(2)
           reply = itemTurn.reply
         } else if ((guardReply = answerVoiceGuard(spoken)) !== null) {
           reply = guardReply
@@ -1003,9 +1022,9 @@ export function MiMiFloatingVoiceAgent({
               llmRoute.navigation === 'NEXT_STEP' ||
               (llmRoute.navigation === 'GOTO_STEP' && (llmRoute.targetStep ?? 0) > 2 && normalizeStep(llmRoute.targetStep as Step) > 2)
             )
-            const mapNeedsAttention = movingPastMap && (!cur.stepValidity[2] || !cur.checklistValid)
+            const mapNeedsAttention = movingPastMap && (!step2FormValidFor(effectiveForm) || !itemsValidFor(effectiveForm))
             if (mapNeedsAttention) {
-              mapReply ??= !cur.stepValidity[2]
+              mapReply ??= !step2FormValidFor(effectiveForm)
                 ? 'Bạn chọn đúng vị trí trên bản đồ và khoanh vùng giám sát xong thì MiMi mới chuyển bước tiếp được nhé.'
                 : 'Bạn thêm các hạng mục cần giám sát ở Bước 2 (nói loại quan sát, hoặc bấm "Ghim điểm"/"Khoanh item" trên bản đồ) rồi MiMi mới chuyển sang bước 4 được nhé.'
             } else if (llmRoute.navigation === 'NEXT_STEP' && cur.step < 6) {
@@ -1018,7 +1037,7 @@ export function MiMiFloatingVoiceAgent({
               applyStepUpdate(previousWizardStep(cur.step))
             } else if (llmRoute.navigation === 'GOTO_STEP' && llmRoute.targetStep) {
               applyStepUpdate(llmRoute.targetStep)
-            } else if (cur.step === 2 && cur.checklistValid && SITE_DETAIL_FIELDS.some((key) => key in patch)) {
+            } else if (cur.step === 2 && itemsValidFor(effectiveForm) && SITE_DETAIL_FIELDS.some((key) => key in patch)) {
               // Show the step that holds what was just filled in.
               applyStepUpdate(4)
             }
@@ -1344,7 +1363,7 @@ export function MiMiFloatingVoiceAgent({
       const currentStepError = effectiveStep === 4 || effectiveStep === 5
         ? getStepError?.(effectiveStep, effectiveForm) : undefined
       if (navigationError || currentStepError) {
-        reply = `Mình vẫn đang ở bước ${effectiveStep}. ${navigationError ?? currentStepError}`
+        reply = `${navigationPreface}Mình vẫn đang ở bước ${effectiveStep}. ${navigationError ?? currentStepError}`
       }
       setSubtitle(reply)
       if (/mục đích (?:chuyến )?bay/i.test(reply) && !liveRef.current.form.flightPurpose) {

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { ItemPricingBreakdown, ItemPricingCatalog } from '../../api/itemPricingApi'
 import { createDefaultForm } from './draftStorage'
 import { formatVnd } from './itemPricing'
-import { isQuoteQuestion, parseItemUtterance, runMimiItemTurn } from './mimiItemUtterance'
+import { isQuoteQuestion, parseItemUtterance, runMimiItemTurn, splitContinuation } from './mimiItemUtterance'
 import type { MimiItemContext } from './mimiItemTools'
 import type { FormState, MonitoringItemDraft } from './types'
 
@@ -133,5 +133,28 @@ describe('runMimiItemTurn', () => {
 
   it('returns null for sentences that are not item commands', () => {
     expect(runMimiItemTurn('Đặt lịch bay sáng mai', formWith(), idleCtx)).toBeNull()
+  })
+})
+
+describe('splitContinuation', () => {
+  it('splits a trailing "rồi tiếp tục" off an item command', () => {
+    expect(splitContinuation('Đặt mô tả hạng mục 1 là kiểm tra mái rồi tiếp tục')).toEqual({
+      text: 'Đặt mô tả hạng mục 1 là kiểm tra mái',
+      continues: true,
+    })
+    expect(splitContinuation('thêm hạng mục mái nhà cao 12 mét, sang bước sau nhé.')).toEqual({
+      text: 'thêm hạng mục mái nhà cao 12 mét',
+      continues: true,
+    })
+  })
+
+  it('leaves plain sentences and a bare "tiếp tục" alone', () => {
+    expect(splitContinuation('thêm hạng mục mái nhà')).toEqual({ text: 'thêm hạng mục mái nhà', continues: false })
+    expect(splitContinuation('tiếp tục')).toEqual({ text: 'tiếp tục', continues: false })
+  })
+
+  it('then parses the command without the tail leaking into the description', () => {
+    const { text } = splitContinuation('Đặt mô tả hạng mục 1 là kiểm tra mái rồi tiếp tục')
+    expect(parseItemUtterance(text)).toMatchObject({ type: 'update_item', itemIndex: 1, description: 'kiểm tra mái' })
   })
 })

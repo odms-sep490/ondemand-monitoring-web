@@ -15,6 +15,7 @@ import { ServiceStep } from './components/ServiceStep'
 import { MiMiFloatingVoiceAgent } from './components/MiMiFloatingVoiceAgent'
 import { validateStep } from '../../lib/createOrder/validators'
 import { nextStep } from '../../lib/createOrder/steps'
+import { buildStepValidity } from '../../lib/createOrder/stepValidity'
 import { SiteDetailsStep } from './components/SiteDetailsStep'
 import { WizardFooter } from './components/WizardFooter'
 import { createOrderPageMessages } from './CreateOrderPage.messages'
@@ -259,9 +260,7 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
         }}
         services={meta.services}
         preferredTimes={meta.preferredTimes}
-        stepValidity={Object.fromEntries(([1, 2, 3, 4, 5, 6] as Step[]).map((target) => [target,
-          Object.keys(validateStep(target, form, { monitoringValid: form.locationStatus === 'confirmed' }, t.validation)).length === 0 && (target < 3 || items.valid),
-        ]))}
+        stepValidity={buildStepValidity(form, items.valid, t.validation)}
         checklistValid={items.valid}
         itemCatalog={items.catalog}
         itemQuote={{

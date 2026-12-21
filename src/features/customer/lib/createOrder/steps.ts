@@ -23,3 +23,12 @@ export function previousStep(step: Step): Step {
 export function stepPosition(step: Step): number {
   return STEPS.indexOf(normalizeStep(step)) + 1
 }
+
+/**
+ * Where a request for `requested` should land from `current`. Retired step 3 (items only) is part of step 2:
+ * moving forward from step 2 means the next screen, anything else means step 2 itself.
+ */
+export function resolveRequestedStep(requested: Step, current: Step): Step {
+  if (requested !== 3) return requested
+  return current === 2 ? nextStep(2) : 2
+}
