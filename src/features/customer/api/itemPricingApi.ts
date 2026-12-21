@@ -1,0 +1,99 @@
+import { apiRequest } from '../../../shared/api/httpClient'
+
+/** Customer item-based pricing contract (BE `ItemPricingCatalogDto`). Amounts are whole VND. */
+export type ItemPricingParameters = {
+  deployFee: number
+  areaFreeHa: number
+  areaStepHa: number
+  areaStepPrice: number
+  heightFreeM: number
+  heightPricePerM: number
+  heightMaxM: number
+  photoPrice: number
+  photoMin: number
+  clipPrice: number
+  clipBlockSeconds: number
+  clipBlockPrice: number
+}
+
+export type ObservationTypeInfo = {
+  code: string
+  nameVi: string
+  nameEn: string
+  description?: string | null
+  basePrice: number
+}
+
+export type DifficultyInfo = {
+  code: string
+  nameVi: string
+  nameEn: string
+  coefficient: number
+}
+
+export type ItemPricingCatalog = {
+  configVersion: number
+  currency: string
+  parameters: ItemPricingParameters
+  observationTypes: ObservationTypeInfo[]
+  difficultyLevels: DifficultyInfo[]
+  defaultDifficultyCode?: string | null
+}
+
+export type PreviewItem = {
+  observationTypeCode: string
+  heightM: number
+  photoCount: number
+  clipSeconds: number[]
+}
+
+export type PreviewRequest = { areaHa: number; items: PreviewItem[] }
+
+export type BreakdownLine = {
+  code: string
+  labelVi: string
+  labelEn: string
+  spec?: string | null
+  quantity: number
+  unit?: string | null
+  unitPrice: number
+  amount: number
+  level: 'ORDER' | 'ITEM'
+  /** 1-based for ITEM lines; null for ORDER lines. */
+  itemIndex?: number | null
+}
+
+export type ItemSubtotal = {
+  itemIndex: number
+  observationTypeCode?: string
+  subtotal: number
+}
+
+export type ItemPricingBreakdown = {
+  configVersion: number
+  currency: string
+  areaHa?: number
+  lines: BreakdownLine[]
+  orderLevelSubtotal: number
+  itemSubtotals: ItemSubtotal[]
+  subtotalBeforeVat: number
+  vatConfirmed: boolean
+  vatNoteVi?: string | null
+  vatNoteEn?: string | null
+}
+
+export type PreviewResponse = {
+  configVersion: number
+  breakdown: ItemPricingBreakdown
+}
+
+export const itemPricingApi = {
+  catalog: (signal?: AbortSignal) =>
+    apiRequest<ItemPricingCatalog>('/api/item-pricing/catalog', { signal }),
+  preview: (body: PreviewRequest, signal?: AbortSignal) =>
+    apiRequest<PreviewResponse>('/api/item-pricing/preview', {
+      method: 'POST',
+      body,
+      signal,
+    }),
+}

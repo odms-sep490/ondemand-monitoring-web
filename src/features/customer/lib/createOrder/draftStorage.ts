@@ -40,6 +40,7 @@ export function createDefaultForm(): FormState {
     permitDocuments: [],
     areaFiles: [],
     serviceId: '',
+    monitoringItems: [],
     preferredDateFrom: todayPlus(7),
     preferredDateTo: todayPlus(7),
     minimumNoticeDays: 7,
@@ -86,6 +87,9 @@ export function readStoredDraft(): StoredCreateOrderDraft | null {
             ? 'SURVEY_MONITORING'
             : (draft.form.flightPurpose ?? 'SURVEY_MONITORING'),
         otherFlightPurpose: draft.form.otherFlightPurpose ?? '',
+        monitoringItems: Array.isArray(draft.form.monitoringItems)
+          ? draft.form.monitoringItems
+          : [],
         permitExpiresOn: draft.form.permitExpiresOn ?? '',
         permitDocuments: draft.form.permitDocuments ?? [],
         monitoringRelationship: draft.form.monitoringRelationship ?? '',

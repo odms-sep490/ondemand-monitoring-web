@@ -62,6 +62,22 @@ export type MonitoringAuthorizationDocument = CustomerOrderAttachment & {
 export const RETENTION_DAYS = [30] as const
 export type RetentionDays = (typeof RETENTION_DAYS)[number]
 
+/** One item the customer pins on the monitoring area; quantities only, prices come from the server. */
+export type MonitoringItemDraft = {
+  id: string
+  name: string
+  observationTypeCode: string
+  /** Estimated object height in metres; null until the customer enters it. */
+  heightM: number | null
+  /** WGS84 [longitude, latitude] of the pin; null until placed on the map. */
+  pin: GeoPosition | null
+  monitoringDescription: string
+  referenceImageUrl: string
+  photoCount: number
+  /** One entry per requested clip, in seconds. */
+  clipSeconds: number[]
+}
+
 export type FormState = {
   /** Printed as the flight purpose on the flight-permit application. */
   flightPurpose: FlightPurpose | ''
@@ -99,7 +115,10 @@ export type FormState = {
   permitDocuments: CustomerOrderAttachment[]
   /** KML / GeoJSON / drawings describing the area. */
   areaFiles: CustomerOrderAttachment[]
+  /** Chosen automatically from the catalog; the customer no longer picks a service. */
   serviceId: string
+  /** Items pinned on the monitoring area; they drive the live quotation. */
+  monitoringItems?: MonitoringItemDraft[]
   preferredDateFrom: string
   minimumNoticeDays?: number
   preferredDateTo: string
