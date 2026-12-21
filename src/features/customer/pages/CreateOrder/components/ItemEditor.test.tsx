@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { setLanguage } from '../../../../../shared/i18n'
@@ -93,17 +93,58 @@ describe('ItemEditor limits', () => {
     expect(screen.queryByText('Mỗi item tối đa 20 clip.')).not.toBeInTheDocument()
   })
 
-  it('flags 21 clips and disables adding items at 100', () => {
-    const many = Array.from({ length: 100 }, (_, i) => item({ id: `i${i}` }))
+  it('flags 21 clips', () => {
     renderEditor([item({ clipSeconds: Array(21).fill(10) })])
     expect(screen.getByText('Mỗi item tối đa 20 clip.')).toBeInTheDocument()
+  })
+
+  it('disables adding items at 100 and says why', () => {
+    // Collapsed-free cards are heavy for role queries, so look the button up by its text.
+    const many = Array.from({ length: 100 }, (_, i) => item({ id: `i${i}` }))
     renderEditor(many, { selectedId: null })
-    expect(screen.getAllByRole('button', { name: /Thêm item/ }).at(-1)).toBeDisabled()
+    expect(screen.getByText('Thêm item').closest('button')).toBeDisabled()
     expect(screen.getByText('Một đơn có tối đa 100 item.')).toBeInTheDocument()
   }, 30000)
 
   it('keeps the description required', () => {
     renderEditor([item({ monitoringDescription: '' })], { showIssues: true })
     expect(screen.getByText('Mô tả cần giám sát như thế nào.', { selector: '.iq-error' })).toBeInTheDocument()
+  })
+})
+
+describe('ItemEditor keyboard access', () => {
+  it('moves and selects the observation type with the arrow keys, with a single tab stop', () => {
+    const { onPatch } = renderEditor([item({ observationTypeCode: 'TOWER' })])
+    const [tower, roof] = screen.getAllByRole('radio')
+    expect(tower).toHaveAttribute('tabindex', '0')
+    expect(roof).toHaveAttribute('tabindex', '-1')
+    tower.focus()
+    fireEvent.keyDown(tower, { key: 'ArrowRight' })
+    expect(onPatch).toHaveBeenLastCalledWith('a', { observationTypeCode: 'ROOF' })
+    expect(roof).toHaveFocus()
+    fireEvent.keyDown(roof, { key: 'ArrowLeft' })
+    expect(onPatch).toHaveBeenLastCalledWith('a', { observationTypeCode: 'TOWER' })
+    fireEvent.keyDown(tower, { key: 'ArrowLeft' })
+    expect(onPatch).toHaveBeenLastCalledWith('a', { observationTypeCode: 'ROOF' }) // wraps
+  })
+
+  it('sets the pin from typed coordinates when they are inside the area', () => {
+    const { onPatch } = renderEditor([item({ pin: null })])
+    fireEvent.change(screen.getByLabelText('Vĩ độ'), { target: { value: '10.005' } })
+    fireEvent.change(screen.getByLabelText('Kinh độ'), { target: { value: '106.005' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt ghim tại tọa độ' }))
+    expect(onPatch).toHaveBeenCalledWith('a', { pin: [106.005, 10.005] })
+  })
+
+  it('refuses coordinates outside the area or out of range, with a message', () => {
+    const { onPatch } = renderEditor([item({ pin: null })])
+    fireEvent.change(screen.getByLabelText('Vĩ độ'), { target: { value: '11' } })
+    fireEvent.change(screen.getByLabelText('Kinh độ'), { target: { value: '106.005' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt ghim tại tọa độ' }))
+    expect(screen.getByText('Ghim nằm ngoài khu vực giám sát. Hãy đặt lại bên trong vùng.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Vĩ độ'), { target: { value: '95' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt ghim tại tọa độ' }))
+    expect(screen.getByText('Nhập vĩ độ (-90 đến 90) và kinh độ (-180 đến 180) hợp lệ.')).toBeInTheDocument()
+    expect(onPatch).not.toHaveBeenCalled()
   })
 })

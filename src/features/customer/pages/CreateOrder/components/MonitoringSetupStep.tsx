@@ -13,7 +13,7 @@ import {
   UndoOutlined,
 } from '@ant-design/icons'
 import { Button } from 'antd'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { CoverageMetricInfo } from '../../../../../shared/components/coverage/CoverageMetricInfo'
 import { useI18n } from '../../../../../shared/i18n'
@@ -98,6 +98,8 @@ export function MonitoringSetupStep(p: Props) {
   const [targetFootprintId, setTargetFootprintId] = useState<string | null>(null)
   const [draft, setDraft] = useState<GeoPosition[]>([])
   const [notice, setNotice] = useState<Notice>(null)
+  const modeRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const [toolbarFocus, setToolbarFocus] = useState<number | null>(null)
 
   const itemName = (id: string | null) =>
     p.items.find((item) => item.id === id)?.name.trim() ||
@@ -267,6 +269,22 @@ export function MonitoringSetupStep(p: Props) {
     { id: 'footprint', label: t.modeFootprint, needsArea: true, icon: <BorderOutlined aria-hidden="true" /> },
   ]
 
+  // Roving tabindex: one tab stop for the whole toolbar, arrow keys / Home / End move between the tools.
+  const activeModeIndex = Math.max(0, modes.findIndex((entry) => entry.id === mode))
+  const toolbarStop = toolbarFocus ?? activeModeIndex
+  function onToolbarKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const last = modes.length - 1
+    let target: number | null = null
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') target = toolbarStop >= last ? 0 : toolbarStop + 1
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') target = toolbarStop <= 0 ? last : toolbarStop - 1
+    else if (event.key === 'Home') target = 0
+    else if (event.key === 'End') target = last
+    if (target === null) return
+    event.preventDefault()
+    setToolbarFocus(target)
+    modeRefs.current[target]?.focus()
+  }
+
   return (
     <div className="ms-step" aria-label={t.stepLabel}>
       <section className="ms-card ms-top">
@@ -304,17 +322,23 @@ export function MonitoringSetupStep(p: Props) {
       <div className="ms-layout">
         <div className="ms-main">
           <section className="ms-card ms-mapcard" aria-label={t.toolbarLabel}>
-            <div className="ms-toolbar" role="toolbar" aria-label={t.toolbarLabel}>
-              {modes.map((entry) => {
+            <div className="ms-toolbar" role="toolbar" aria-label={t.toolbarLabel} onKeyDown={onToolbarKeyDown}>
+              {modes.map((entry, index) => {
                 const disabled = entry.needsArea && !areaReady
                 return (
                   <button
                     key={entry.id}
+                    ref={(node) => {
+                      modeRefs.current[index] = node
+                    }}
                     type="button"
-                    className={`ms-mode${mode === entry.id ? ' is-active' : ''}`}
+                    className={`ms-mode${mode === entry.id ? ' is-active' : ''}${disabled ? ' is-disabled' : ''}`}
                     aria-pressed={mode === entry.id}
-                    disabled={disabled}
-                    title={disabled ? t.modeNeedArea : undefined}
+                    // Stays focusable so keyboard and screen-reader users reach it and hear why it is unavailable.
+                    aria-disabled={disabled || undefined}
+                    aria-describedby={disabled ? 'ms-mode-help' : undefined}
+                    tabIndex={index === toolbarStop ? 0 : -1}
+                    onFocus={() => setToolbarFocus(index)}
                     onClick={() => chooseMode(entry.id)}
                   >
                     {entry.icon}
@@ -330,8 +354,14 @@ export function MonitoringSetupStep(p: Props) {
               </span>
             </div>
 
-            {(mode === 'pin' || mode === 'footprint') && !areaReady && (
-              <p className="ms-banner is-error" role="alert">{t.modeNeedArea}</p>
+            {!areaReady && (
+              <p
+                id="ms-mode-help"
+                className={`ms-hint${mode === 'pin' || mode === 'footprint' ? ' is-error' : ''}`}
+                role={mode === 'pin' || mode === 'footprint' ? 'alert' : undefined}
+              >
+                {t.modeNeedArea}
+              </p>
             )}
             {hint && areaReady && mode !== 'area' && (
               <p className={`ms-banner${notice?.kind === 'error' ? ' is-error' : ''}`} role={notice ? 'alert' : 'status'}>

@@ -10,13 +10,14 @@ import {
   WarningFilled,
 } from '@ant-design/icons'
 import { Button } from 'antd'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
 import { useI18n } from '../../../../../shared/i18n'
 import type { ItemPricingCatalog } from '../../../api/itemPricingApi'
 import {
   formatQuantity,
   formatVnd,
+  isPinInsideArea,
   ITEM_LIMITS,
   validateItem,
   type ItemIssue,
@@ -152,27 +153,14 @@ export function ItemEditor(p: Props) {
                     <fieldset className="iq-field">
                       <legend>{t.fieldType}</legend>
                       <p className="iq-hint">{t.fieldTypeHint}</p>
-                      <div className="iq-types" role="radiogroup" aria-label={t.fieldType}>
-                        {catalog.observationTypes.map((type) => {
-                          const selected = type.code === item.observationTypeCode
-                          return (
-                            <button
-                              key={type.code}
-                              type="button"
-                              role="radio"
-                              aria-checked={selected}
-                              className={`iq-type${selected ? ' is-selected' : ''}`}
-                              onClick={() => p.onPatch(item.id, { observationTypeCode: type.code })}
-                            >
-                              <span className="iq-type__name">{lang === 'vi' ? type.nameVi : type.nameEn}</span>
-                              {type.description && <span className="iq-type__desc">{type.description}</span>}
-                              <span className="iq-type__price">
-                                {t.basePrice}: <strong>{formatVnd(type.basePrice)}</strong>
-                              </span>
-                            </button>
-                          )
-                        })}
-                      </div>
+                      <ObservationTypeRadios
+                        label={t.fieldType}
+                        types={catalog.observationTypes}
+                        value={item.observationTypeCode}
+                        lang={lang}
+                        basePriceLabel={t.basePrice}
+                        onChange={(code) => p.onPatch(item.id, { observationTypeCode: code })}
+                      />
                       <FieldError show={visible.includes('type')} text={t.issues.type} />
                     </fieldset>
 
@@ -308,6 +296,11 @@ export function ItemEditor(p: Props) {
                           {t.removeFootprint}
                         </Button>
                       )}
+                      <PinCoordinatesForm
+                        area={p.area}
+                        disabled={!p.area || Boolean(p.disabled)}
+                        onApply={(position) => p.onPatch(item.id, { pin: position })}
+                      />
                       {item.pin && (
                         <span className="iq-hint">{t.pinAt(item.pin[1].toFixed(6), item.pin[0].toFixed(6))}</span>
                       )}
@@ -322,6 +315,147 @@ export function ItemEditor(p: Props) {
           )
         })}
     </section>
+  )
+}
+
+type TypeOption = ItemPricingCatalog['observationTypes'][number]
+
+/** Single-select card group with the radio keyboard model: one tab stop, arrows move and select. */
+function ObservationTypeRadios({
+  label,
+  types,
+  value,
+  lang,
+  basePriceLabel,
+  onChange,
+}: {
+  label: string
+  types: TypeOption[]
+  value: string
+  lang: 'vi' | 'en'
+  basePriceLabel: string
+  onChange: (code: string) => void
+}) {
+  const refs = useRef<Array<HTMLButtonElement | null>>([])
+  const selectedIndex = types.findIndex((type) => type.code === value)
+  const stop = selectedIndex >= 0 ? selectedIndex : 0
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (types.length === 0) return
+    const current = refs.current.findIndex((node) => node === document.activeElement)
+    const from = current >= 0 ? current : stop
+    let target: number | null = null
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') target = (from + 1) % types.length
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') target = (from - 1 + types.length) % types.length
+    else if (event.key === 'Home') target = 0
+    else if (event.key === 'End') target = types.length - 1
+    if (target === null) return
+    event.preventDefault()
+    onChange(types[target].code)
+    refs.current[target]?.focus()
+  }
+
+  return (
+    <div className="iq-types" role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>
+      {types.map((type, index) => {
+        const selected = type.code === value
+        return (
+          <button
+            key={type.code}
+            ref={(node) => {
+              refs.current[index] = node
+            }}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            tabIndex={index === stop ? 0 : -1}
+            className={`iq-type${selected ? ' is-selected' : ''}`}
+            onClick={() => onChange(type.code)}
+          >
+            <span className="iq-type__name">{lang === 'vi' ? type.nameVi : type.nameEn}</span>
+            {type.description && <span className="iq-type__desc">{type.description}</span>}
+            <span className="iq-type__price">
+              {basePriceLabel}: <strong>{formatVnd(type.basePrice)}</strong>
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Keyboard alternative to clicking the map: type latitude and longitude to set the pin (must be inside the area). */
+function PinCoordinatesForm({
+  area,
+  disabled,
+  onApply,
+}: {
+  area: CoverageAreaGeometry | null
+  disabled: boolean
+  onApply: (position: [number, number]) => void
+}) {
+  const { t } = useI18n(itemQuoteStepMessages)
+  const [lat, setLat] = useState('')
+  const [lng, setLng] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const id = useRef(`pin-coords-${Math.random().toString(36).slice(2, 8)}`).current
+
+  function apply() {
+    const latitude = lat.trim() === '' ? NaN : Number(lat.replace(',', '.'))
+    const longitude = lng.trim() === '' ? NaN : Number(lng.replace(',', '.'))
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+      setError(t.coordinatesInvalid)
+      return
+    }
+    const position: [number, number] = [longitude, latitude]
+    if (!isPinInsideArea(position, area)) {
+      setError(t.issues.pinOutside)
+      return
+    }
+    setError(null)
+    onApply(position)
+  }
+
+  return (
+    <details className="iq-coords">
+      <summary>{t.coordinatesTitle}</summary>
+      <div className="iq-coords__fields" role="group" aria-label={t.coordinatesTitle}>
+        <label htmlFor={`${id}-lat`}>
+          <span>{t.latitude}</span>
+          <input
+            id={`${id}-lat`}
+            className="co-input"
+            inputMode="decimal"
+            value={lat}
+            disabled={disabled}
+            aria-invalid={Boolean(error) || undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
+            onChange={(event) => setLat(event.target.value)}
+          />
+        </label>
+        <label htmlFor={`${id}-lng`}>
+          <span>{t.longitude}</span>
+          <input
+            id={`${id}-lng`}
+            className="co-input"
+            inputMode="decimal"
+            value={lng}
+            disabled={disabled}
+            aria-invalid={Boolean(error) || undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
+            onChange={(event) => setLng(event.target.value)}
+          />
+        </label>
+        <Button size="small" disabled={disabled} onClick={apply}>
+          {t.applyCoordinates}
+        </Button>
+      </div>
+      {error && (
+        <span id={`${id}-error`} className="iq-error" role="alert">
+          {error}
+        </span>
+      )}
+    </details>
   )
 }
 

@@ -85,3 +85,8 @@
   .iq-grid { grid-template-columns: minmax(0, 1fr); }
   .iq-items__head { flex-direction: column; }
 }
+
+.iq-coords { width: 100%; font-size: 13px; }
+.iq-coords > summary { cursor: pointer; color: #1565e8; }
+.iq-coords__fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 6px; }
+.iq-coords__fields label { display: grid; gap: 2px; }

@@ -257,8 +257,14 @@ describe('CreateOrderPage wizard', () => {
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     }
     // Pins and outlines need an area first.
-    expect(screen.getByRole('button', { name: 'Ghim điểm' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Khoanh item' })).toBeDisabled()
+    // They stay focusable (aria-disabled) and point at the visible reason.
+    for (const name of ['Ghim điểm', 'Khoanh item']) {
+      const tool = screen.getByRole('button', { name })
+      expect(tool).toHaveAttribute('aria-disabled', 'true')
+      expect(document.getElementById(tool.getAttribute('aria-describedby') ?? '')).toHaveTextContent(
+        'Vẽ vùng giám sát trước, sau đó mới ghim hoặc khoanh item.',
+      )
+    }
     expect(screen.getByRole('region', { name: 'Báo giá tạm tính' })).toBeInTheDocument()
   })
 

@@ -21,7 +21,9 @@
 .ms-mode:hover:not(:disabled) { border-color: #93b8f7; }
 .ms-mode:focus-visible { outline: 2px solid #1565e8; outline-offset: 2px; }
 .ms-mode.is-active { background: #1565e8; border-color: #1565e8; color: #fff; }
-.ms-mode:disabled { cursor: not-allowed; opacity: 0.5; }
+.ms-mode:disabled, .ms-mode.is-disabled { cursor: not-allowed; opacity: 0.5; }
+.ms-mode.is-disabled:hover { border-color: inherit; }
+.ms-hint.is-error { color: #b42318; }
 .ms-area-live { margin-left: auto; font-size: 13px; color: var(--ui-muted, #64748b); }
 .ms-area-live strong { color: var(--ui-text, #0f1b3d); }
 .ms-banner { margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 13px; background: #e6f0ff; color: #0f3d91; border: 1px solid #c7dcff; }
