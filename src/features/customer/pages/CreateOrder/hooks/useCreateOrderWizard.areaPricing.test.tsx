@@ -1,11 +1,10 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { customerApi } from '../../../api/customerApi'
-import { ApiError } from '../../../../../shared/api/httpClient'
 import {
-  checklistPricingApi,
-  type ServicePricePreview,
-} from '../../../../../shared/api/checklistPricingApi'
+  itemPricingApi,
+  type ItemPricingCatalog,
+} from '../../../api/itemPricingApi'
 import {
   CREATE_ORDER_DRAFT_STORAGE_KEY,
   createDefaultForm,
@@ -15,26 +14,32 @@ import { circleCoverageArea } from '../../../lib/createOrder/coverageGeometry'
 import { useCreateOrderWizard } from './useCreateOrderWizard'
 import { buildOrderPayload } from '../../../lib/createOrder/payload'
 import type { OrderAgentSession } from '../../../lib/createOrder/orderAgent'
+import type { MonitoringItemDraft } from '../../../lib/createOrder/types'
 
-function quote(areaHa?: number): ServicePricePreview {
-  const total =
-    3_500_000 + (areaHa ? Math.ceil((areaHa - 10) / 10) * 100_000 : 0)
+// Fixture numbers only; production code never embeds prices.
+const catalog: ItemPricingCatalog = {
+  configVersion: 1,
+  currency: 'VND',
+  parameters: {
+    deployFee: 10, areaFreeHa: 1, areaStepHa: 1, areaStepPrice: 1, heightFreeM: 1, heightPricePerM: 1,
+    heightMaxM: 50, photoPrice: 1, photoMin: 2, clipPrice: 1, clipBlockSeconds: 30, clipBlockPrice: 1,
+  },
+  observationTypes: [{ code: 'TOWER', nameVi: 'Cột', nameEn: 'Tower', description: '', basePrice: 1 }],
+  difficultyLevels: [],
+}
+
+function item(patch: Partial<MonitoringItemDraft> = {}): MonitoringItemDraft {
   return {
-    serviceId: 'construction',
-    serviceName: 'Giám sát công trình',
-    currency: 'VND',
-    policyId: 'policy',
-    policyVersion: 1,
-    draftPolicy: false,
-    priceSource: 'CHECKLISTS',
-    packageFee: 0,
-    checklists: [],
-    checklistSubtotal: total,
-    total,
-    complete: true,
-    warnings: [],
-    quotePending: false,
-    addOns: [],
+    id: 'item-1',
+    name: 'Cột 1',
+    observationTypeCode: 'TOWER',
+    heightM: 10,
+    pin: [106.6912, 10.6402],
+    monitoringDescription: 'Kiểm tra',
+    referenceImageUrl: '',
+    photoCount: 2,
+    clipSeconds: [],
+    ...patch,
   }
 }
 
@@ -52,33 +57,25 @@ function circleArea(areaHa: number) {
 beforeEach(() => {
   localStorage.removeItem(CREATE_ORDER_DRAFT_STORAGE_KEY)
   vi.spyOn(customerApi, 'listServices').mockResolvedValue([
-    { id: 'construction', name: 'Giám sát công trình', defaultPrice: 3_500_000 },
-    { id: 'other-service', name: 'Other service', defaultPrice: 3_500_000 },
+    { id: 'construction', name: 'Giám sát công trình', defaultPrice: 0 },
+    { id: 'other-service', name: 'Other service', defaultPrice: 0 },
   ])
   vi.spyOn(customerApi, 'listPreferredTimes').mockResolvedValue([])
   vi.spyOn(customerApi, 'listServiceDeliverables').mockResolvedValue([])
-  vi.spyOn(customerApi, 'getChecklistCatalog').mockResolvedValue([])
-  vi.spyOn(customerApi, 'getServiceChecklist').mockImplementation(
-    async (serviceId) => [
-      {
-        id: 'link',
-        serviceId,
-        checklistId: 'checklist',
-        checklistVersion: 1,
-        content: 'Monitoring',
-        displayOrder: 1,
-        serviceActive: true,
-        checklistActive: true,
-        includedImageCount: 10,
-        includedVideoCount: 1,
-      },
-    ],
-  )
-  vi.spyOn(checklistPricingApi, 'customerQuote').mockImplementation(
-    async (_serviceId, _items, _signal, context) => quote(context?.areaHa),
-  )
+  vi.spyOn(itemPricingApi, 'catalog').mockResolvedValue(catalog)
+  vi.spyOn(itemPricingApi, 'preview').mockImplementation(async (request) => ({
+    configVersion: 1,
+    breakdown: {
+      configVersion: 1,
+      currency: 'VND',
+      lines: [],
+      orderLevelSubtotal: 0,
+      itemSubtotals: request.items.map((_, i) => ({ itemIndex: i + 1, subtotal: 0 })),
+      subtotalBeforeVat: request.items.length,
+      vatConfirmed: false,
+    },
+  }))
 })
-
 afterEach(() => {
   vi.restoreAllMocks()
   localStorage.removeItem(CREATE_ORDER_DRAFT_STORAGE_KEY)
@@ -89,8 +86,8 @@ it('applies all validated data once and opens the existing Review without callin
   vi.mocked(customerApi.listServiceDeliverables).mockResolvedValue([{id:'link',serviceId:'construction',deliverableTypeId:'photo',deliverableTypeName:'Photo'}])
   const create=vi.spyOn(customerApi,'createOrder')
   const {result}=renderHook(useCreateOrderWizard)
-  act(() => result.current.f.setForm(current => ({ ...current, serviceId: 'construction' })))
-  await waitFor(()=>expect(result.current.checklist.status).toBe('ready'))
+  await waitFor(()=>expect(result.current.f.form.serviceId).toBe('construction'))
+  await waitFor(()=>expect(result.current.meta.deliverables).toHaveLength(1))
   act(()=>result.current.f.setForm(current=>({...current,
     ...circleArea(1),latitude:'10.6402',longitude:'106.6912',locationStatus:'confirmed',locationConfirmedAt:'confirmed',
     address:'Test site',normalizedAddress:'Test site',flightPurpose:'CONSTRUCTION_MONITORING',description:'Theo dõi mái',
@@ -99,12 +96,13 @@ it('applies all validated data once and opens the existing Review without callin
   })))
   await waitFor(()=>expect(result.current.f.form.preferredTimeId).toBe('CUSTOM:07:00-11:00'))
   const before=result.current.f.form
-  const canonicalDraft={...buildOrderPayload({form:before,score:result.current.score,mediaTotals:result.current.checklist.mediaTotals,
-    deliverableOptions:result.current.meta.deliverables}),checklistItems:result.current.checklist.serialize()}
+  const canonicalDraft={...buildOrderPayload({form:before,score:result.current.score,mediaTotals:result.current.items.mediaTotals,
+    deliverableOptions:result.current.meta.deliverables}),
+    // The assistant's server draft still carries legacy checklist rows; they are ignored by item pricing.
+    checklistItems:[{contentOverride:'Legacy',requestedImageCount:1,requestedVideoCount:0}]}
   const session:OrderAgentSession={id:'session',revision:9,expiresAt:'2099-01-01',state:{messages:[],confirmedFields:{},pendingChanges:{},readyForReview:true,canonicalDraft}}
   act(()=>result.current.applyValidatedAgentDraft(session,before))
   expect(result.current.f.step).toBe(6)
-  expect(result.current.f.form.agentChecklistItems).toEqual(canonicalDraft.checklistItems)
   expect(result.current.f.form.coverageArea).toEqual(before.coverageArea)
   expect(JSON.parse(localStorage.getItem(CREATE_ORDER_DRAFT_STORAGE_KEY)!).step).toBe(6)
   expect(create).not.toHaveBeenCalled()
@@ -119,122 +117,63 @@ it('applies all validated data once and opens the existing Review without callin
   expect(create).not.toHaveBeenCalled()
 })
 
-describe('area availability in the customer wizard', () => {
-  it('reloads a removed service and returns to service selection while preserving the draft', async () => {
-    localStorage.setItem(CREATE_ORDER_DRAFT_STORAGE_KEY, JSON.stringify({
-      step: 3,
-      form: {
-        ...createDefaultForm(),
-        serviceId: 'construction',
-        address: 'Địa điểm đang nhập',
-        ...circleArea(5),
-      },
-    }))
-    vi.mocked(customerApi.listServices)
-      .mockResolvedValueOnce([{ id: 'construction', name: 'Giám sát công trình', defaultPrice: 0 }])
-      .mockResolvedValue([{ id: 'replacement-service', name: 'Giám sát công trình', defaultPrice: 0 }])
-    vi.mocked(checklistPricingApi.customerQuote).mockRejectedValueOnce(
-      new ApiError('Service not found', { code: 'SERVICE_NOT_FOUND', status: 404, method: 'POST', path: '/api/pricing/checklist-quote' }),
-    )
-
+describe('item pricing in the customer wizard', () => {
+  it('picks the first active service silently instead of asking the customer', async () => {
     const { result } = renderHook(useCreateOrderWizard)
-
-    await waitFor(() => expect(result.current.f.step).toBe(1))
-    await waitFor(() => expect(customerApi.listServices).toHaveBeenCalledTimes(2))
-    expect(result.current.f.form.serviceId).toBe('')
-    expect(result.current.f.form.address).toBe('Địa điểm đang nhập')
-    expect(result.current.f.form.coverageArea).toEqual(circleArea(5).coverageArea)
-    expect(customerApi.listServices).toHaveBeenCalledTimes(2)
-    await waitFor(() => expect(result.current.checklist.quote.error).toBeNull())
+    await waitFor(() => expect(result.current.f.form.serviceId).toBe('construction'))
   })
 
-  it('omits the default area, applies confirmed area only at content, and invalidates changed or cleared quotes', async () => {
-    const requests = vi.mocked(checklistPricingApi.customerQuote)
-    const { result } = renderHook(useCreateOrderWizard)
-    act(() => result.current.f.setForm(current => ({ ...current, serviceId: 'construction' })))
-    await waitFor(() =>
-      expect(result.current.checklist.quote.preview?.total).toBe(3_500_000),
-    )
-    expect(requests.mock.lastCall?.[3]).not.toHaveProperty('areaHa')
-
-    act(() => {
-      result.current.f.setStep(2)
-      result.current.f.setForm((current) => ({
-        ...current,
-        locationStatus: 'confirmed',
-        locationConfirmedAt: '2026-10-24T00:00:00Z',
-        normalizedAddress: 'Confirmed site',
-        ...circleArea(30),
-      }))
-    })
-    expect(result.current.checklist.quote.preview?.total).toBe(3_500_000)
-    expect(requests.mock.lastCall?.[3]).not.toHaveProperty('areaHa')
-
-    act(() => result.current.f.setStep(3))
-    expect(result.current.checklist.quote.preview).toBeNull()
-    await waitFor(() =>
-      expect(result.current.checklist.quote.preview?.total).toBe(3_700_000),
-    )
-    expect(requests.mock.lastCall?.[3]?.areaHa).toBeCloseTo(30, 0)
-
-    act(() => result.current.f.setStep(2))
-    expect(result.current.checklist.quote.preview).toBeNull()
-    await waitFor(() =>
-      expect(result.current.checklist.quote.preview?.total).toBe(3_500_000),
-    )
-    act(() =>
-      result.current.f.setForm((current) => ({
-        ...current,
-        ...circleArea(50),
-      })),
-    )
-    expect(requests.mock.lastCall?.[3]).not.toHaveProperty('areaHa')
-    act(() => result.current.f.setStep(3))
-    expect(result.current.checklist.quote.preview).toBeNull()
-    await waitFor(() =>
-      expect(result.current.checklist.quote.preview?.total).toBe(3_900_000),
-    )
-    expect(requests.mock.lastCall?.[3]?.areaHa).toBeCloseTo(50, 0)
-
-    act(() => result.current.f.update('locationStatus', 'unconfirmed'))
-    expect(result.current.checklist.quote.preview).toBeNull()
-    await waitFor(() =>
-      expect(result.current.checklist.quote.preview?.total).toBe(3_500_000),
-    )
-    expect(requests.mock.lastCall?.[3]).not.toHaveProperty('areaHa')
-
-    act(() => {
-      result.current.f.setStep(1)
-      result.current.f.update('serviceId', 'other-service')
-    })
-    await waitFor(() =>
-      expect(requests.mock.lastCall?.[0]).toBe('other-service'),
-    )
-    expect(requests.mock.lastCall?.[3]).not.toHaveProperty('areaHa')
-  })
-
-  it('does not send a previously confirmed draft area from the Service step', async () => {
+  it('keeps a saved service that is still active', async () => {
     localStorage.setItem(
       CREATE_ORDER_DRAFT_STORAGE_KEY,
-      JSON.stringify({
-        step: 1,
-        form: {
-          ...createDefaultForm(),
-          serviceId: 'construction',
-          locationStatus: 'confirmed',
-          normalizedAddress: 'Previous site',
-          locationConfirmedAt: '2026-10-24T00:00:00Z',
-          radiusM: Math.sqrt((30 * 10000) / Math.PI),
-        },
-      }),
+      JSON.stringify({ step: 1, form: { ...createDefaultForm(), serviceId: 'other-service' } }),
     )
     const { result } = renderHook(useCreateOrderWizard)
-    await waitFor(() =>
-      expect(result.current.checklist.quote.preview?.total).toBe(3_500_000),
-    )
-    expect(
-      vi.mocked(checklistPricingApi.customerQuote).mock.lastCall?.[3],
-    ).not.toHaveProperty('areaHa')
+    await waitFor(() => expect(customerApi.listServices).toHaveBeenCalled())
+    await waitFor(() => expect(result.current.meta.services).toHaveLength(2))
+    expect(result.current.f.form.serviceId).toBe('other-service')
+  })
+
+  it('previews the confirmed area and priceable items, and clears when they are removed', async () => {
+    const { result } = renderHook(useCreateOrderWizard)
+    await waitFor(() => expect(result.current.items.catalog).not.toBeNull())
+    expect(result.current.items.quote.status).toBe('idle')
+    expect(itemPricingApi.preview).not.toHaveBeenCalled()
+
+    act(() => result.current.f.setForm((current) => ({ ...current, ...circleArea(30) })))
+    expect(result.current.items.quote.status).toBe('idle') // area alone is not enough
+
+    act(() => result.current.items.setItems([item()]))
+    await waitFor(() => expect(result.current.items.quote.status).toBe('ready'))
+    const request = vi.mocked(itemPricingApi.preview).mock.lastCall![0]
+    expect(request.areaHa).toBeCloseTo(30, 0)
+    expect(request.items).toEqual([{ observationTypeCode: 'TOWER', heightM: 10, photoCount: 2, clipSeconds: [] }])
+  })
+
+  it('debounces rapid edits into a single preview request', async () => {
+    const { result } = renderHook(useCreateOrderWizard)
+    act(() => result.current.f.setForm((current) => ({ ...current, ...circleArea(30) })))
+    act(() => result.current.items.setItems([item({ heightM: 5 })]))
+    act(() => result.current.items.setItems([item({ heightM: 6 })]))
+    act(() => result.current.items.setItems([item({ heightM: 7 })]))
+    await waitFor(() => expect(result.current.items.quote.status).toBe('ready'))
+    expect(itemPricingApi.preview).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(itemPricingApi.preview).mock.lastCall![0].items[0].heightM).toBe(7)
+    act(() => result.current.items.setItems([]))
+    await waitFor(() => expect(result.current.items.quote.status).toBe('idle'))
+    expect(result.current.items.quote.breakdown).toBeNull()
+  })
+
+  it('is valid only when every item has a pin inside the area and complete fields', async () => {
+    const { result } = renderHook(useCreateOrderWizard)
+    await waitFor(() => expect(result.current.items.catalog).not.toBeNull())
+    act(() => result.current.f.setForm((current) => ({ ...current, ...circleArea(30) })))
+    act(() => result.current.items.setItems([item()]))
+    expect(result.current.items.valid).toBe(true)
+    act(() => result.current.items.setItems([item({ pin: [107, 11] })]))
+    expect(result.current.items.valid).toBe(false)
+    act(() => result.current.items.setItems([]))
+    expect(result.current.items.valid).toBe(false)
   })
 
   it.each(['unconfirmed', 'resolving', 'stale', 'error'] as const)(

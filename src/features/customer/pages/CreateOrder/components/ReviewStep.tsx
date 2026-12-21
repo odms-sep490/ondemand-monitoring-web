@@ -1,37 +1,34 @@
 import type {
   PreferredTimeOption,
   ServiceDeliverableOption,
-  ServiceOption,
-  ServicePricingEstimate,
 } from '../../../api/customerApi'
+import type { ItemPricingCatalog } from '../../../api/itemPricingApi'
 import type {
   FormErrors,
   FormState,
+  MonitoringItemDraft,
   Step,
   UpdateField,
 } from '../../../lib/createOrder/types'
-import type { ChecklistRow } from '../../../lib/checklist/types'
+import type { ItemQuoteState } from '../hooks/useItemQuote'
 import './ReviewStep.css'
 import { AgreementSection } from './AgreementSection'
-import { PricingEstimateCard } from './PricingEstimateCard'
+import { QuotationPanel } from './QuotationPanel'
 import { RequestSummaryCard } from './RequestSummaryCard'
 
 type Props = {
   form: FormState
   errors: FormErrors
   update: UpdateField
-  service?: ServiceOption
   time?: PreferredTimeOption
   deliverables: ServiceDeliverableOption[]
   deliverablesLoading: boolean
   deliverablesError?: unknown
   reloadDeliverables: () => void
   mediaTotals: { images: number; videos: number }
-  pricingEstimate: ServicePricingEstimate | null
-  pricingLoading: boolean
-  additionalChecklists: ChecklistRow[]
-  packageSelectedCount: number
-  packageCount: number
+  items: MonitoringItemDraft[]
+  catalog: ItemPricingCatalog | null
+  quote: ItemQuoteState
   /** Jump back to an earlier step from the summary. */
   onEdit: (step: Step) => void
 }
@@ -41,36 +38,32 @@ export function ReviewStep(p: Props) {
   return (
     <div className="co-confirm-layout">
       <section className="co-confirm-details">
-      <RequestSummaryCard
-        variant="review"
-        mediaTotals={p.mediaTotals}
-        form={p.form}
-        service={p.service}
-        time={p.time}
-        checklistCounts={{
-          total: p.packageSelectedCount + p.additionalChecklists.length,
-          packageSelected: p.packageSelectedCount,
-          packageTotal: p.packageCount,
-          additional: p.additionalChecklists.length,
-        }}
-        onEdit={p.onEdit}
-      />
+        <RequestSummaryCard
+          variant="review"
+          mediaTotals={p.mediaTotals}
+          form={p.form}
+          time={p.time}
+          itemSummary={{
+            count: p.items.length,
+            names: p.items.map((item) => item.name.trim()),
+          }}
+          onEdit={p.onEdit}
+        />
       </section>
       <aside className="co-confirm-sidebar">
-      <PricingEstimateCard
-        variant="review"
-        estimate={p.pricingEstimate}
-        loading={p.pricingLoading}
-        hasService={Boolean(p.service)}
-        additionalChecklists={p.additionalChecklists}
-      />
-      <AgreementSection
-        variant="review"
-        form={p.form}
-        errors={p.errors}
-        update={p.update}
-      />
-
+        <QuotationPanel
+          variant="compact"
+          quote={p.quote}
+          items={p.items}
+          catalog={p.catalog}
+          hasArea={Boolean(p.form.coverageArea)}
+        />
+        <AgreementSection
+          variant="review"
+          form={p.form}
+          errors={p.errors}
+          update={p.update}
+        />
       </aside>
     </div>
   )

@@ -37,7 +37,7 @@ const areaStyle: L.PathOptions = {
 function pinIcon(index: number, selected: boolean, invalid: boolean) {
   return L.divIcon({
     className: `iq-pin${selected ? ' is-selected' : ''}${invalid ? ' is-invalid' : ''}`,
-    html: `<span>${index}</span>`,
+    html: `<span><b>${index}</b></span>`,
     iconSize: [30, 38],
     iconAnchor: [15, 38],
   })

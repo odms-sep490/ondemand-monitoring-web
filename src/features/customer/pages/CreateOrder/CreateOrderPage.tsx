@@ -8,7 +8,7 @@ import { useI18n } from '../../../../shared/i18n'
 import { clearStoredDraft } from '../../lib/createOrder/draftStorage'
 import { ConfirmSubmitModal } from './components/ConfirmSubmitModal'
 import { CreatedSuccess } from './components/CreatedSuccess'
-import { ContentStep } from './components/ContentStep'
+import { ItemQuoteStep } from './components/ItemQuoteStep'
 import { LocationStep } from './components/LocationStep'
 import { ReviewStep } from './components/ReviewStep'
 import { ScheduleStep } from './components/ScheduleStep'
@@ -21,8 +21,6 @@ import { createOrderPageMessages } from './CreateOrderPage.messages'
 import './CreateOrder.css'
 import './CreateOrder.refinement.css'
 import { useCreateOrderWizard } from './hooks/useCreateOrderWizard'
-import { ChecklistEditor } from '../../components/checklist/ChecklistEditor'
-import { selectionEstimate } from '../../lib/checklist/selectionEstimate'
 import {
   coverageAreaMetrics,
   formatAreaM2,
@@ -30,7 +28,7 @@ import {
 } from '../../lib/createOrder/coverageGeometry'
 import type { Step } from '../../lib/createOrder/types'
 
-/** Customer wizard: service, location, content, site details, schedule, then confirmation. */
+/** Customer wizard: purpose, area, items with live quotation, site details, schedule, then confirmation. */
 export function CreateOrderPage() {
   const [draftVersion, setDraftVersion] = useState(0)
 
@@ -48,22 +46,8 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
   const restartTriggerRef = useRef<HTMLButtonElement | null>(null)
   const [restartConfirmOpen, setRestartConfirmOpen] = useState(false)
   const { t } = useI18n(createOrderPageMessages)
-  const { f, meta, wizard, submit, service, time, checklist } =
-    useCreateOrderWizard()
+  const { f, meta, wizard, submit, service, time, items } = useCreateOrderWizard()
   const { form, step } = f
-  const estimate = selectionEstimate(
-    meta.pricingEstimate,
-    checklist.quote.preview,
-  )
-  const additionalChecklists = checklist.rows.filter(
-    (row) => row.selected && row.packageItem === false,
-  )
-  const packageChecklists = checklist.rows.filter(
-    (row) => row.packageItem === true,
-  )
-  const packageSelectedCount = packageChecklists.filter(
-    (row) => row.selected,
-  ).length
   const areaMetrics = isValidCoverageArea(form.coverageArea)
     ? coverageAreaMetrics(form.coverageArea)
     : null
@@ -90,6 +74,14 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
       )}
     </div>
   )
+
+  function goNext() {
+    if (step === 3 && !items.valid) {
+      f.setErrors((current) => ({ ...current, monitoringItems: t.blockedItems }))
+      return
+    }
+    wizard.next()
+  }
 
   function openSubmitConfirmation() {
     const activeElement = document.activeElement
@@ -146,12 +138,12 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
       <WizardFooter
         step={step}
         nextLabel={t.stepLabels[Math.min(6, step + 1) as Step]}
-        submitDisabled={meta.loading || submit.submitting || !checklist.valid}
+        submitDisabled={meta.loading || submit.submitting || !items.valid}
         submitting={submit.submitting}
-        nextDisabled={step === 3 && !checklist.valid}
+        nextDisabled={false}
         blockedReason={
-          (step === 3 || step === 6) && !checklist.valid
-            ? t.blockedChecklist
+          (step === 3 || step === 6) && !items.valid
+            ? t.blockedItems
             : step === 6 && meta.loading
               ? t.blockedLoading
               : null
@@ -161,7 +153,7 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
         cancelDisabled={submit.submitting}
         onCancel={openRestartConfirmation}
         onBack={wizard.back}
-        onNext={wizard.next}
+        onNext={goNext}
         onSubmit={openSubmitConfirmation}
       />
     </nav>
@@ -169,42 +161,24 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
 
   function renderOrderStep(step: Step) { return <>
       {step === 1 && (
-        <ServiceStep
-          selection={checklist.quoteSelection}
-          form={form}
-          errors={f.errors}
-          update={f.update}
-          services={meta.services}
-          servicesLoading={meta.loading}
-          pricingEstimate={estimate}
-          pricingLoading={checklist.quote.loading}
-          additionalChecklists={additionalChecklists}
-        />
+        <ServiceStep form={form} errors={f.errors} update={f.update} />
       )}
       {step === 2 && (
         <LocationStep form={form} errors={f.errors} update={f.update} />
       )}
       {step === 3 && (
-        <ContentStep
-          selected={meta.services.find((s) => s.id === form.serviceId)}
-          selectedCount={checklist.selectedCount}
-          packageSelectedCount={packageSelectedCount}
-          packageCount={packageChecklists.length}
-          mediaTotals={checklist.mediaTotals}
-          additionalChecklists={additionalChecklists}
-          valid={checklist.valid}
-          pricingEstimate={estimate}
-          pricingLoading={checklist.quote.loading}
-          checklist={
-            <ChecklistEditor
-              variant="compact"
-              expandableRows
-              quote
-              checklist={checklist}
-              disabled={submit.submitting}
-              onReload={() => f.setSubmitError(null)}
-            />
-          }
+        <ItemQuoteStep
+          area={form.coverageArea}
+          items={items.list}
+          onChange={items.setItems}
+          catalog={items.catalog}
+          catalogLoading={items.catalogLoading}
+          catalogError={items.catalogError}
+          onReloadCatalog={items.reloadCatalog}
+          quote={items.quote}
+          showIssues={Boolean(f.errors.monitoringItems)}
+          disabled={submit.submitting}
+          onEditArea={() => wizard.goTo(2)}
         />
       )}
       {step === 4 && (
@@ -229,18 +203,15 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
           form={form}
           errors={f.errors}
           update={f.update}
-          service={service}
           time={time}
           deliverables={meta.deliverables}
           deliverablesLoading={meta.deliverablesLoading}
           deliverablesError={meta.deliverablesError}
           reloadDeliverables={meta.reloadDeliverables}
-          mediaTotals={checklist.mediaTotals}
-          pricingEstimate={estimate}
-          pricingLoading={checklist.quote.loading}
-          additionalChecklists={additionalChecklists}
-          packageSelectedCount={packageSelectedCount}
-          packageCount={packageChecklists.length}
+          mediaTotals={items.mediaTotals}
+          items={items.list}
+          catalog={items.catalog}
+          quote={items.quote}
           onEdit={wizard.goTo}
         />
       )}
@@ -277,80 +248,10 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
         services={meta.services}
         preferredTimes={meta.preferredTimes}
         stepValidity={Object.fromEntries(([1, 2, 3, 4, 5, 6] as Step[]).map((target) => [target,
-          Object.keys(validateStep(target, form, { monitoringValid: form.locationStatus === 'confirmed' }, t.validation)).length === 0 && (target < 3 || checklist.valid),
+          Object.keys(validateStep(target, form, { monitoringValid: form.locationStatus === 'confirmed' }, t.validation)).length === 0 && (target < 3 || items.valid),
         ]))}
-        checklistValid={checklist.valid}
+        checklistValid={items.valid}
         onRequestFinalConfirm={openSubmitConfirmation}
-        checklistActions={{
-          checklistSelectAll: () => {
-            if (checklist.status !== 'ready') return null
-            const rows = checklist.rows.filter((row) => !row.selected && row.packageItem !== false)
-            rows.forEach((row) => checklist.change(row.key, { selected: true }))
-            return rows.length
-          },
-          checklistClearAll: () => {
-            if (checklist.status !== 'ready') return null
-            const rows = checklist.rows.filter((row) => row.selected && !row.mandatory)
-            rows.forEach((row) => checklist.change(row.key, { selected: false }))
-            return rows.length
-          },
-          checklistSelectMandatoryOnly: () => {
-            if (checklist.status !== 'ready') return null
-            let changed = 0
-            checklist.rows.forEach((row) => {
-              const shouldSelect = row.mandatory === true || row.packageItem === true
-              if (row.selected !== shouldSelect) {
-                checklist.change(row.key, { selected: shouldSelect })
-                changed += 1
-              }
-            })
-            return changed
-          },
-          checklistToggleItem: (index: number | undefined, keyword: string | undefined, selected: boolean) => {
-            if (checklist.status !== 'ready') return null
-            const rows = checklist.rows
-            if (index !== undefined) {
-              const row = rows[index]
-              if (!row) return null
-              if (row.mandatory && !selected) return 0
-              checklist.change(row.key, { selected })
-              return 1
-            }
-            if (keyword) {
-              const q = keyword.toLowerCase()
-              const matched = rows.filter((r) => r.content.toLowerCase().includes(q))
-              if (!matched.length) return null
-              matched.forEach((r) => {
-                if (!(r.mandatory && !selected)) checklist.change(r.key, { selected })
-              })
-              return matched.length
-            }
-            return null
-          },
-          checklistSetImages: (count: number) => {
-            if (checklist.status !== 'ready') return null
-            const rows = checklist.rows.filter(
-              (row) => row.selected && row.requestedImageCount !== count,
-            )
-            rows.forEach((row) =>
-              checklist.change(row.key, {
-                requestedImageCount: count,
-              }),
-            )
-            return rows.length
-          },
-          checklistSetVideos: (count: number) => {
-            if (checklist.status !== 'ready') return null
-            const rows = checklist.rows.filter((row) => row.selected && row.requiredEvidenceType !== 'IMAGE_AND_VIDEO' && row.requestedVideoCount !== count)
-            rows.forEach((row) => checklist.change(row.key, {
-              requestedVideoCount: count,
-              ...(count === 0 && row.requestedImageCount < 1 && row.includedImageCount + row.includedVideoCount > 0
-                ? { requestedImageCount: Math.max(1, row.includedImageCount) }
-                : {}),
-            }))
-            return rows.length
-          },
-        }}
       />
       {renderOrderStep(step)}
       {f.submitError && !submit.confirmOpen && (
@@ -364,10 +265,11 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
       {submit.confirmOpen && (
         <ConfirmSubmitModal
           form={form}
-          service={service}
-          pricingEstimate={estimate}
-          checklistCount={checklist.selectedCount}
-          mediaTotals={checklist.mediaTotals}
+          itemSummary={{
+            count: items.list.length,
+            subtotalBeforeVat: items.quote.breakdown?.subtotalBeforeVat ?? null,
+          }}
+          mediaTotals={items.mediaTotals}
           time={time}
           submitting={submit.submitting}
           error={f.submitError}

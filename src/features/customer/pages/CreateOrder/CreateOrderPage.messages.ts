@@ -5,7 +5,7 @@ export const createOrderPageMessages = defineMessages({
   vi: {
     pageTitle: 'Tạo yêu cầu giám sát',
     pageSubtitle:
-      'Chọn dịch vụ, xác định vùng giám sát, chốt nội dung giám sát, chọn thời gian rồi xác nhận kết quả bàn giao.',
+      'Nêu mục đích, xác định vùng giám sát, thêm hạng mục và xem báo giá, chọn thời gian rồi xác nhận kết quả bàn giao.',
     reviewTitle: 'Rà soát & gửi yêu cầu',
     reviewSubtitle: 'Kiểm tra thông tin trước khi gửi.',
     cancel: 'Tạo lại',
@@ -16,19 +16,19 @@ export const createOrderPageMessages = defineMessages({
     restartRequest: 'Xóa và tạo lại',
     navigationLabel: 'Điều hướng tạo yêu cầu',
     blockedChecklist: 'Hãy sửa nội dung giám sát chưa hợp lệ để tiếp tục.',
+    blockedItems: 'Thêm ít nhất một item hợp lệ (đủ loại, chiều cao, mô tả và ghim trong khu vực) để tiếp tục.',
     blockedLoading: 'Đang tải dữ liệu…',
     areaSummaryLabel: 'Tóm tắt vị trí và vùng giám sát',
     areaSummaryValue: 'Khu vực:',
     stepLabels: {
-      1: 'Dịch vụ & mục tiêu',
+      1: 'Mục đích & mô tả',
       2: 'Vị trí & vùng giám sát',
-      3: 'Nội dung giám sát',
+      3: 'Hạng mục & báo giá',
       4: 'Chi tiết & quyền giám sát',
       5: 'Thời gian',
       6: 'Kết quả bàn giao & xác nhận',
     } as Record<1 | 2 | 3 | 4 | 5 | 6, string>,
     metaErrorTitle: 'Không tải được dữ liệu tạo yêu cầu',
-    serviceChanged: 'Danh mục dịch vụ đã thay đổi. Vui lòng chọn lại dịch vụ để cập nhật nội dung và chi phí.',
     validation: {
       address: 'Nhập địa chỉ/khu vực cần giám sát.',
       coverageArea: 'INVALID_COVERAGE_AREA',
@@ -82,7 +82,7 @@ export const createOrderPageMessages = defineMessages({
   en: {
     pageTitle: 'Create Monitoring Request',
     pageSubtitle:
-      'Choose a service, define the monitoring area, confirm the monitoring content, pick a schedule, then confirm deliverables.',
+      'State the purpose, define the monitoring area, add items and see the quotation, pick a schedule, then confirm deliverables.',
     reviewTitle: 'Review & submit request',
     reviewSubtitle: 'Check your information before submitting.',
     cancel: 'Start over',
@@ -93,19 +93,19 @@ export const createOrderPageMessages = defineMessages({
     restartRequest: 'Clear and start over',
     navigationLabel: 'Request navigation',
     blockedChecklist: 'Fix the invalid monitoring content to continue.',
+    blockedItems: 'Add at least one valid item (type, height, description and a pin inside the area) to continue.',
     blockedLoading: 'Loading data…',
     areaSummaryLabel: 'Location and monitoring area summary',
     areaSummaryValue: 'Area:',
     stepLabels: {
       1: 'Service & target',
       2: 'Location & monitoring area',
-      3: 'Monitoring content',
+      3: 'Items & quotation',
       4: 'Site details & authorization',
       5: 'Schedule',
       6: 'Deliverables & confirmation',
     } as Record<1 | 2 | 3 | 4 | 5 | 6, string>,
     metaErrorTitle: 'Unable to load data for creating this request',
-    serviceChanged: 'The service catalog has changed. Please select a service again to update the checklist and cost.',
     validation: {
       address: 'Enter the address/area to monitor.',
       coverageArea: 'INVALID_COVERAGE_AREA',

@@ -74,7 +74,7 @@ describe('StepTabs', () => {
 describe('CreateOrderPage header', () => {
   it('keeps one shared navigation bar available outside the step cards', async () => {
     render(<CreateOrderPage />)
-    await screen.findByRole('button', { name: /Giám sát công trình/ })
+    await screen.findByLabelText(/Mục đích chuyến bay/)
     const nav = screen.getByRole('navigation', {
       name: 'Điều hướng tạo yêu cầu',
     })

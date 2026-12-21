@@ -1,11 +1,8 @@
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import { useI18n } from '../../../../../shared/i18n'
 import { readStoredDraft } from '../../../lib/createOrder/draftStorage'
-import {
-  buildOrderPayload,
-  pricingAreaHa,
-} from '../../../lib/createOrder/payload'
+import { buildOrderPayload } from '../../../lib/createOrder/payload'
 import { scoreRequest } from '../../../lib/createOrder/scoring'
 import { createOrderPageMessages } from '../CreateOrderPage.messages'
 import { useCreateOrderForm } from './useCreateOrderForm'
@@ -13,7 +10,12 @@ import { useCreateOrderMeta } from './useCreateOrderMeta'
 import { useDraftPersistence } from './useDraftPersistence'
 import { useSubmitOrder } from './useSubmitOrder'
 import { useWizard } from './useWizard'
-import { useOrderChecklist } from '../../../lib/checklist/useOrderChecklist'
+import { useItemPricingCatalog, useItemQuote } from './useItemQuote'
+import {
+  areItemsValid,
+  itemMediaTotals,
+} from '../../../lib/createOrder/itemPricing'
+import type { MonitoringItemDraft } from '../../../lib/createOrder/types'
 import { ApiError } from '../../../../../shared/api/httpClient'
 import type { FormErrors, FormState } from '../../../lib/createOrder/types'
 import { canonicalDraftToFormState, type OrderAgentSession } from '../../../lib/createOrder/orderAgent'
@@ -43,34 +45,46 @@ const formFields = new Set<keyof FormState>([
 ])
 
 /** Wires every wizard hook together; the page only renders the result. */
-export function useCreateOrderWizard(assistantStep?: number) {
+export function useCreateOrderWizard() {
   const { t } = useI18n(createOrderPageMessages)
   const stored = useMemo(readStoredDraft, [])
   const f = useCreateOrderForm(stored)
   const { form, step } = f
-  const checklistPricingReady = step >= 3 || (assistantStep !== undefined && assistantStep >= 3)
-  const checklist = useOrderChecklist(form.serviceId, {
-    areaHa: checklistPricingReady ? pricingAreaHa(form) : undefined,
-    altitudeM: Number.isFinite(form.altitudeM) ? form.altitudeM : 0,
-    permitStatus: form.permitStatus,
-  }, form.agentChecklistItems)
-  const meta = useCreateOrderMeta(form.serviceId, f.setForm)
+  const meta = useCreateOrderMeta(form.serviceId, f.setForm, {
+    autoSelectService: true,
+  })
   const service = meta.services.find((s) => s.id === form.serviceId)
-  const quoteErrorCode = checklist.quote.error?.code
-  const { setForm, setStep, setSubmitError } = f
-  const reloadCatalog = meta.reload
-
-  const refreshServiceCatalog = useCallback(() => {
-    // A running page may retain service IDs from before a catalog/database refresh.
-    setForm(current => ({ ...current, serviceId: '', deliverableTypeId: '' }))
-    setStep(1)
-    setSubmitError(t.serviceChanged)
-    reloadCatalog()
-  }, [reloadCatalog, setForm, setStep, setSubmitError, t.serviceChanged])
-
-  useEffect(() => {
-    if (quoteErrorCode === 'SERVICE_NOT_FOUND' || quoteErrorCode === 'SERVICE_INACTIVE') refreshServiceCatalog()
-  }, [quoteErrorCode, refreshServiceCatalog])
+  const catalogQuery = useItemPricingCatalog()
+  const catalog = catalogQuery.data ?? null
+  const monitoringItems = useMemo(
+    () => form.monitoringItems ?? [],
+    [form.monitoringItems],
+  )
+  const quote = useItemQuote(form.coverageArea, monitoringItems)
+  const itemsValid = areItemsValid(monitoringItems, form.coverageArea, catalog)
+  const mediaTotals = useMemo(
+    () => itemMediaTotals(monitoringItems),
+    [monitoringItems],
+  )
+  const { setForm, setErrors } = f
+  const setItems = useCallback(
+    (items: MonitoringItemDraft[]) => {
+      setForm((current) => ({ ...current, monitoringItems: items }))
+      setErrors((current) => ({ ...current, monitoringItems: undefined }))
+    },
+    [setForm, setErrors],
+  )
+  const items = {
+    list: monitoringItems,
+    setItems,
+    catalog,
+    catalogLoading: catalogQuery.loading,
+    catalogError: Boolean(catalogQuery.error) && !catalog,
+    reloadCatalog: catalogQuery.reload,
+    quote,
+    valid: itemsValid,
+    mediaTotals,
+  }
 
   const wizard = useWizard({
     step,
@@ -81,7 +95,7 @@ export function useCreateOrderWizard(assistantStep?: number) {
       monitoringValid: form.locationStatus === 'confirmed',
     },
     messages: t.validation,
-    canAdvance: (current) => current !== 3 || checklist.valid,
+    canAdvance: (current) => current !== 3 || itemsValid,
   })
 
   const score = useMemo(
@@ -91,14 +105,17 @@ export function useCreateOrderWizard(assistantStep?: number) {
 
   const submit = useSubmitOrder({
     validate: () => {
-      const valid = wizard.validate(6) && checklist.valid
+      if (!itemsValid) {
+        wizard.showErrors({ monitoringItems: t.blockedItems })
+        return false
+      }
+      const valid = wizard.validate(6)
       if (form.termsAccepted && !form.policyConsent) {
         wizard.showErrors({ termsAccepted: t.validation.termsAccepted })
         return false
       }
       return valid
     },
-    onTemplateChanged: checklist.markStale,
     onError: f.setSubmitError,
     onValidationError: (error) => {
       if (error instanceof ApiError && error.code === 'ORDER_POLICY_CHANGED') {
@@ -135,15 +152,13 @@ export function useCreateOrderWizard(assistantStep?: number) {
       wizard.showErrors(fieldErrors)
       return true
     },
-    buildPayload: () => ({
-      ...buildOrderPayload({
-        mediaTotals: checklist.mediaTotals,
+    buildPayload: () =>
+      buildOrderPayload({
+        mediaTotals,
         deliverableOptions: meta.deliverables,
         form,
         score,
       }),
-      checklistItems: checklist.serialize(),
-    }),
   })
 
   useDraftPersistence(
@@ -159,9 +174,6 @@ export function useCreateOrderWizard(assistantStep?: number) {
     applyValidatedAgentDraft: (session:OrderAgentSession, expectedForm:FormState) => {
       if(JSON.stringify(form)!==JSON.stringify(expectedForm)) throw new Error('Biểu mẫu đã thay đổi. Hãy kiểm tra lại bản nháp mới nhất.')
       const next=canonicalDraftToFormState(form,session)
-      if(checklist.status!=='ready' || next.agentChecklistItems?.some(item=>item.sourceChecklistId &&
-        checklist.rows.find(row=>row.sourceChecklistId===item.sourceChecklistId)?.version!==item.expectedChecklistVersion))
-        throw new Error('Nội dung giám sát đã thay đổi. Hãy tải lại và kiểm tra bản nháp trước khi xem lại.')
       const errors=validateStep(6,next,{monitoringValid:next.locationStatus==='confirmed'},t.validation)
       if(Object.keys(errors).length) {
         f.setErrors(errors)
@@ -174,8 +186,7 @@ export function useCreateOrderWizard(assistantStep?: number) {
       f.setErrors({})
       f.setStep(6)
     },
-    checklist,
-    refreshServiceCatalog,
+    items,
     f,
     meta,
     wizard,

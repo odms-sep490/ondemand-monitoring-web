@@ -52,4 +52,19 @@ describe('ConfirmSubmitModal', () => {
     )
     expect(screen.getByText(/chưa gồm các nội dung bạn tự thêm/)).toBeInTheDocument()
   })
+
+  it('shows the item count and the server subtotal before VAT in item pricing mode', () => {
+    render(
+      <ConfirmSubmitModal
+        {...base()}
+        itemSummary={{ count: 2, subtotalBeforeVat: 793500 }}
+        mediaTotals={{ images: 6, videos: 1 }}
+      />,
+    )
+    expect(screen.getByText('Hạng mục')).toBeInTheDocument()
+    expect(screen.getByText(/2 nội dung · 6 ảnh · 1 video/)).toBeInTheDocument()
+    expect(screen.getByText('Tạm tính trước VAT')).toBeInTheDocument()
+    expect(screen.getByText(/793\.500/)).toBeInTheDocument()
+    expect(screen.queryByText('Dịch vụ')).toBeNull()
+  })
 })

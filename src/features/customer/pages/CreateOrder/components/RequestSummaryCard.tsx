@@ -37,6 +37,8 @@ type Props = {
     packageTotal: number
     additional: number
   }
+  /** Item-based pricing: replaces the service and checklist summary with the pinned items. */
+  itemSummary?: { count: number; names: string[] }
   onEdit?: (step: Step) => void
 }
 
@@ -307,12 +309,14 @@ export function RequestSummaryCard(p: Props) {
   const reviewRows: ReviewRow[] = [
     {
       step: 1,
-      label: t.groupService,
+      label: p.itemSummary ? t.groupPurpose : t.groupService,
       icon: 'clipboard',
-      primary: p.service
-        ? localizeServiceName(p.service.id, lang, p.service.name)
-        : t.noValue,
-      secondary: flightPurpose,
+      primary: p.itemSummary
+        ? flightPurpose || t.noValue
+        : p.service
+          ? localizeServiceName(p.service.id, lang, p.service.name)
+          : t.noValue,
+      secondary: p.itemSummary ? undefined : flightPurpose,
       detail: form.attachments.length
         ? [t.attachmentCount(form.attachments.length)]
         : undefined,
@@ -326,12 +330,16 @@ export function RequestSummaryCard(p: Props) {
     },
     {
       step: 3,
-      label: t.groupContent,
+      label: p.itemSummary ? t.groupItems : t.groupContent,
       icon: 'check',
-      primary: p.checklistCounts
-        ? t.totalContent(p.checklistCounts.total)
-        : t.noValue,
-      secondary: p.checklistCounts
+      primary: p.itemSummary
+        ? t.totalContent(p.itemSummary.count)
+        : p.checklistCounts
+          ? t.totalContent(p.checklistCounts.total)
+          : t.noValue,
+      secondary: p.itemSummary
+        ? p.itemSummary.names.filter(Boolean).join(' · ')
+        : p.checklistCounts
         ? [
             t.packageContent(
               p.checklistCounts.packageSelected,

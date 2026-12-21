@@ -22,6 +22,11 @@ export const confirmSubmitModalMessages = defineMessages({
     priceNote:
       'Đây là chi phí dự kiến. Quản lý sẽ xem xét và gửi báo giá cuối cùng để bạn xác nhận trước khi thanh toán.',
     service: 'Dịch vụ',
+    items: 'Hạng mục',
+    totalBeforeVat: 'Tạm tính trước VAT',
+    vatNote: 'VAT chưa xác nhận.',
+    itemPriceNote:
+      'Đây là báo giá tạm tính theo từng hạng mục. Quản lý sẽ xem xét, có thể điều chỉnh độ khó (kèm lý do) và gửi báo giá chính thức để bạn xác nhận trước khi thanh toán.',
     location: 'Địa điểm',
     dates: 'Ngày bay mong muốn',
     altitude: 'Độ cao giám sát mong muốn',
@@ -57,6 +62,11 @@ export const confirmSubmitModalMessages = defineMessages({
     priceNote:
       'This is an estimate. A Manager reviews the request and sends the final quote for you to confirm before payment.',
     service: 'Service',
+    items: 'Items',
+    totalBeforeVat: 'Subtotal before VAT',
+    vatNote: 'VAT is not confirmed.',
+    itemPriceNote:
+      'This is an estimate per item. A Manager reviews it, may adjust the difficulty (with a reason) and sends the official quotation for you to confirm before payment.',
     location: 'Location',
     dates: 'Preferred flight dates',
     altitude: 'Flight altitude',

@@ -85,6 +85,7 @@ function firstInvalidStep(errors: FormErrors): Step {
   )
     return 1
   if (stepTwoErrors.some((key) => Boolean(errors[key]))) return 2
+  if (errors.monitoringItems) return 3
   if (stepFourErrors.some((key) => Boolean(errors[key]))) return 4
   if (
     errors.preferredDateFrom ||

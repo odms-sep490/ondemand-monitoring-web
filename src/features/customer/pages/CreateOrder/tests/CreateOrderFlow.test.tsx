@@ -2,37 +2,95 @@ import { orderPolicyApi } from '../../../api/orderPolicyApi'
 import { orderPolicyFixture } from '../testFixtures/orderPolicyFixture'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 import { resetMockDb } from '../../../../../mocks/db'
 import '../../../../../mocks/index'
 import { setLanguage } from '../../../../../shared/i18n'
 import { CreateOrderPage } from '../CreateOrderPage'
 import { customerApi } from '../../../api/customerApi'
+import {
+  itemPricingApi,
+  type ItemPricingCatalog,
+  type PreviewRequest,
+} from '../../../api/itemPricingApi'
 import { CREATE_ORDER_DRAFT_STORAGE_KEY } from '../../../lib/createOrder/draftStorage'
 import { ApiError } from '../../../../../shared/api/httpClient'
-import { mockServiceChecklist } from '../../../../../mocks/handlers/customerCreateOrderBe'
-import {
-  checklistPricingApi,
-  type ServicePricePreview,
-} from '../../../../../shared/api/checklistPricingApi'
+import type { GeoPosition } from '../../../lib/createOrder/types'
 
-function priceFixture(serviceId: string): ServicePricePreview {
+// Leaflet cannot map real pixels in jsdom: the pin map is replaced by a stub that "clicks" a chosen position.
+let pinTarget: 'inside' | 'outside' = 'inside'
+vi.mock('../components/ItemPinMap', () => ({
+  ItemPinMap: (props: {
+    area: { coordinates: GeoPosition[][] } | null
+    placing: boolean
+    onPick: (position: GeoPosition) => void
+  }) => {
+    const ring = props.area?.coordinates[0] ?? []
+    const vertices = ring.slice(0, -1)
+    const center: GeoPosition = vertices.length
+      ? [
+          vertices.reduce((sum, p) => sum + p[0], 0) / vertices.length,
+          vertices.reduce((sum, p) => sum + p[1], 0) / vertices.length,
+        ]
+      : [0, 0]
+    const position = (): GeoPosition =>
+      pinTarget === 'inside' ? center : [center[0] + 5, center[1] + 5]
+    return (
+      <button type="button" disabled={!props.placing} onClick={() => props.onPick(position())}>
+        stub-map-click
+      </button>
+    )
+  },
+}))
+
+// Numbers below are test fixtures only; the app reads every price from the catalog / preview responses.
+const catalogFixture: ItemPricingCatalog = {
+  configVersion: 7,
+  currency: 'VND',
+  parameters: {
+    deployFee: 111000,
+    areaFreeHa: 2,
+    areaStepHa: 3,
+    areaStepPrice: 222000,
+    heightFreeM: 4,
+    heightPricePerM: 5000,
+    heightMaxM: 60,
+    photoPrice: 7000,
+    photoMin: 3,
+    clipPrice: 9000,
+    clipBlockSeconds: 30,
+    clipBlockPrice: 4000,
+  },
+  observationTypes: [
+    { code: 'TOWER', nameVi: 'Cột điện', nameEn: 'Power pole', description: 'Quan sát cột', basePrice: 333000 },
+    { code: 'ROOF', nameVi: 'Mái nhà', nameEn: 'Roof', description: 'Quan sát mái', basePrice: 444000 },
+  ],
+  difficultyLevels: [],
+  defaultDifficultyCode: 'BASIC',
+}
+const TOTAL = 987654
+
+function previewFor(request: PreviewRequest) {
+  const lines = [
+    { code: 'DEPLOY', labelVi: 'Phí triển khai', labelEn: 'Deployment fee', spec: '', quantity: 1, unit: 'lần', unitPrice: 111000, amount: 111000, level: 'ORDER' as const, itemIndex: null },
+    ...request.items.flatMap((item, i) => [
+      { code: 'ITEM_BASE', labelVi: 'Giá cơ bản', labelEn: 'Base price', spec: item.observationTypeCode, quantity: 1, unit: 'hạng mục', unitPrice: 333000, amount: 333000, level: 'ITEM' as const, itemIndex: i + 1 },
+    ]),
+  ]
   return {
-    serviceId,
-    serviceName: 'Giám sát công trình',
-    currency: 'VND',
-    policyId: null,
-    policyVersion: 1,
-    draftPolicy: false,
-    priceSource: 'CHECKLISTS',
-    packageFee: 0,
-    checklists: [],
-    checklistSubtotal: 3500000,
-    total: 3500000,
-    complete: true,
-    warnings: [],
-    quotePending: false,
+    configVersion: 7,
+    breakdown: {
+      configVersion: 7,
+      currency: 'VND',
+      lines,
+      orderLevelSubtotal: 111000,
+      itemSubtotals: request.items.map((item, i) => ({ itemIndex: i + 1, observationTypeCode: item.observationTypeCode, subtotal: 333000 })),
+      subtotalBeforeVat: TOTAL,
+      vatConfirmed: false,
+      vatNoteVi: 'Giá chưa bao gồm VAT; VAT chưa được xác nhận.',
+      vatNoteEn: 'Price excludes VAT; VAT is not confirmed.',
+    },
   }
 }
 
@@ -42,40 +100,12 @@ const originalScrollIntoView = Object.getOwnPropertyDescriptor(
 )
 
 beforeEach(() => {
+  pinTarget = 'inside'
   vi.spyOn(orderPolicyApi, 'current').mockResolvedValue(orderPolicyFixture)
   resetMockDb()
   localStorage.removeItem(CREATE_ORDER_DRAFT_STORAGE_KEY)
-  vi.spyOn(customerApi, 'getServiceChecklist').mockImplementation(
-    async (serviceId) =>
-      mockServiceChecklist(serviceId).map((item) => ({
-        ...item,
-        includedImageCount: 4,
-        includedVideoCount: 0,
-      })),
-  )
-  vi.spyOn(checklistPricingApi, 'defaultPrice').mockImplementation(
-    async (serviceId) => priceFixture(serviceId),
-  )
-  vi.spyOn(checklistPricingApi, 'customerQuote').mockImplementation(
-    async (serviceId, items) => ({
-      ...priceFixture(serviceId),
-      checklists: items.map((item) => ({
-        checklistId: item.sourceChecklistId ?? null,
-        content: item.content ?? 'Catalog item',
-        custom: !item.sourceChecklistId,
-        includedImageCount: 4,
-        includedVideoCount: 0,
-        requestedImageCount: item.requestedImageCount ?? 4,
-        requestedVideoCount: item.requestedVideoCount ?? 0,
-        extraImageCount: 0,
-        extraVideoCount: 0,
-        standardVideoDurationSeconds: null,
-        lines: [],
-        subtotal: 100,
-        quotePending: false,
-      })),
-    }),
-  )
+  vi.spyOn(itemPricingApi, 'catalog').mockResolvedValue(catalogFixture)
+  vi.spyOn(itemPricingApi, 'preview').mockImplementation(async (request) => previewFor(request))
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
     configurable: true,
     value: vi.fn(),
@@ -98,26 +128,33 @@ const next = (label: string) =>
 
 async function renderWizard() {
   const view = render(<CreateOrderPage />)
-  await screen.findByRole('button', { name: /Giám sát công trình/ })
+  await screen.findByLabelText(/Mục đích chuyến bay/)
   return view
 }
 
-/** Step 1 -> step 2 (location). */
+/** Step 1 -> step 2 (location). There is no service to pick any more. */
 async function fillService() {
-  fireEvent.click(
-    await screen.findByRole('button', { name: /Giám sát công trình/ }),
-  )
-  fireEvent.change(screen.getByLabelText(/Mục đích chuyến bay/), {
+  fireEvent.change(await screen.findByLabelText(/Mục đích chuyến bay/), {
     target: { value: 'CONSTRUCTION_MONITORING' },
   })
   next('Vị trí & vùng giám sát')
 }
 
-async function fillLocation(
-  onContent?: () => Promise<void> | void,
-  allowBlockedChecklist = false,
-  shape: 'Tự vẽ vùng' | 'Đa giác' = 'Tự vẽ vùng',
-) {
+/** Step 3: add one item, drop its pin and fill the required fields. */
+async function fillItem() {
+  fireEvent.click(await screen.findByRole('button', { name: /Thêm item/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'stub-map-click' }))
+  fireEvent.click(await screen.findByRole('radio', { name: /Cột điện/ }))
+  fireEvent.change(screen.getByLabelText(/Chiều cao ước tính/), {
+    target: { value: '12' },
+  })
+  fireEvent.change(screen.getByLabelText('Cần giám sát như thế nào?'), {
+    target: { value: 'Chụp cận cảnh sứ cách điện' },
+  })
+}
+
+/** Step 2: confirm the coordinate and draw a four-vertex area. */
+async function drawArea(shape: 'Tự vẽ vùng' | 'Đa giác' = 'Tự vẽ vùng') {
   fireEvent.click(screen.getByText('Tọa độ nâng cao'))
   fireEvent.click(
     await screen.findByRole('button', { name: 'Xác nhận tọa độ' }),
@@ -156,16 +193,16 @@ async function fillLocation(
   await waitFor(() =>
     expect(screen.getByText('Số đỉnh').parentElement).toHaveTextContent('4'),
   )
-  next('Nội dung giám sát')
-  await onContent?.()
+}
+
+async function fillLocation(shape: 'Tự vẽ vùng' | 'Đa giác' = 'Tự vẽ vùng') {
+  await drawArea(shape)
+  next('Hạng mục & báo giá')
+  await fillItem()
   const forward = await screen.findByRole('button', {
     name: 'Tiếp tục: Chi tiết & quyền giám sát',
   })
-  if (allowBlockedChecklist) {
-    expect(forward).toBeDisabled()
-    return
-  }
-  await waitFor(() => expect(forward).toBeEnabled())
+  await waitFor(() => expect(itemPricingApi.preview).toHaveBeenCalled())
   fireEvent.click(forward)
   fireEvent.change(screen.getByLabelText(/Người liên hệ/), {
     target: { value: 'An' },
@@ -189,101 +226,14 @@ async function fillLocation(
 }
 
 describe('CreateOrderPage wizard', () => {
-  const mockThreeItemChecklist = () =>
-    vi.spyOn(customerApi, 'getServiceChecklist').mockResolvedValue(
-      ['Keep', 'Edit', 'Remove'].map((content, index) => ({
-        id: `link-${index}`,
-        serviceId: 'svc-construction',
-        checklistId: `catalog-${index}`,
-        checklistVersion: index + 10,
-        displayOrder: index,
-        content,
-        serviceActive: true,
-        checklistActive: true,
-        includedImageCount: 4,
-        includedVideoCount: 0,
-      })),
-    )
-
-  it.each(['mixed', 'empty'] as const)(
-    'handles the %s checklist according to validation',
-    async (selection) => {
-      mockThreeItemChecklist()
-      const create = vi.spyOn(customerApi, 'createOrder')
-      await renderWizard()
-      await fillService()
-      await fillLocation(async () => {
-        await screen.findByLabelText('Chọn Keep')
-        if (selection === 'empty') {
-          for (const content of ['Keep', 'Edit', 'Remove']) {
-            fireEvent.click(screen.getByLabelText(`Chọn ${content}`))
-          }
-          return
-        }
-        fireEvent.click(screen.getByLabelText('Sửa: Edit'))
-        expect(screen.getByLabelText('Nội dung giám sát 2')).toHaveAttribute(
-          'aria-readonly',
-          'true',
-        )
-        fireEvent.click(screen.getByLabelText('Chọn Remove'))
-        fireEvent.click(screen.getByRole('button', { name: '+ Thêm nội dung' }))
-        fireEvent.change(screen.getByLabelText('Nội dung giám sát 4'), {
-          target: { value: 'Custom requirement' },
-        })
-        fireEvent.change(screen.getByLabelText('Số ảnh yêu cầu 4'), { target: { value: '1' } })
-      }, selection === 'empty')
-      if (selection === 'empty') {
-        expect(
-          screen.getByText(
-            'Vui lòng chọn ít nhất một hạng mục giám sát hoặc thêm yêu cầu bổ sung.',
-          ),
-        ).toBeInTheDocument()
-        expect(create).not.toHaveBeenCalled()
-        return
-      }
-      next('Kết quả bàn giao & xác nhận')
-      await waitFor(() =>
-        expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
-      )
-      await waitFor(() => expect(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/)).not.toBeDisabled())
-    fireEvent.click(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/))
-      fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }))
-      await screen.findByRole('dialog')
-      fireEvent.click(screen.getByRole('button', { name: 'Xác nhận gửi' }))
-      await screen.findByText('Đã tạo yêu cầu')
-      expect(create).toHaveBeenCalledTimes(1)
-      expect(create.mock.calls[0][0].checklistItems).toEqual([
-        {
-          sourceChecklistId: 'catalog-0',
-          expectedChecklistVersion: 10,
-          requestedImageCount: 4,
-          requestedVideoCount: 0,
-        },
-        {
-          sourceChecklistId: 'catalog-1',
-          expectedChecklistVersion: 11,
-          requestedImageCount: 4,
-          requestedVideoCount: 0,
-        },
-        {
-          contentOverride: 'Custom requirement',
-          requestedImageCount: 1,
-          requestedVideoCount: 0,
-        },
-      ])
-    },
-    20_000,
-  )
-
-  it('shows services and request purpose on step 1', async () => {
+  it('shows only the request purpose on step 1: no service picker', async () => {
     await renderWizard()
-    expect(
-      await screen.findByRole('button', { name: /Giám sát công trình/ }),
-    ).toBeInTheDocument()
     expect(screen.getByLabelText(/Mục đích chuyến bay/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Giám sát công trình/ })).toBeNull()
+    expect(screen.queryByText('Chọn dịch vụ giám sát.')).toBeNull()
   })
 
-  it('continues with the selected service without requiring a removed title field', async () => {
+  it('continues to the map step with the first active service picked silently', async () => {
     await renderWizard()
     await fillService()
     expect(
@@ -295,20 +245,6 @@ describe('CreateOrderPage wizard', () => {
     expect(screen.getByLabelText(/Địa chỉ hoặc khu vực/)).toBeInTheDocument()
   })
 
-  it('requires a service when the active catalog is empty', async () => {
-    vi.spyOn(customerApi, 'listServices').mockResolvedValue([])
-    render(<CreateOrderPage />)
-    await screen.findByText('Chưa có dịch vụ nào đang hoạt động')
-    next('Vị trí & vùng giám sát')
-    expect(
-      await screen.findByText('Chọn dịch vụ giám sát.'),
-    ).toBeInTheDocument()
-    expect(screen.queryByText('Nhập tiêu đề yêu cầu.')).not.toBeInTheDocument()
-    expect(
-      screen.queryByLabelText(/Địa chỉ hoặc khu vực/),
-    ).not.toBeInTheDocument()
-  })
-
   it('shows the shared map and requires a confirmed location and coverage area', async () => {
     await renderWizard()
     await fillService()
@@ -317,8 +253,7 @@ describe('CreateOrderPage wizard', () => {
         name: 'Bản đồ chọn vị trí và khu vực giám sát',
       }),
     ).toBeInTheDocument()
-    next('Nội dung giám sát')
-    // The address can be omitted, but the location must be confirmed.
+    next('Hạng mục & báo giá')
     expect(
       await screen.findByText(
         'Xác nhận lại vị trí để đồng bộ địa chỉ, tọa độ và điểm trên bản đồ.',
@@ -327,7 +262,70 @@ describe('CreateOrderPage wizard', () => {
     expect(screen.getByLabelText(/Địa chỉ hoặc khu vực/)).toBeInTheDocument()
   })
 
-  it('continues from location to schedule after a valid coordinate and custom area', async () => {
+  it('blocks continuing from the items step until an item is valid', async () => {
+    await renderWizard()
+    await fillService()
+    await drawArea()
+    next('Hạng mục & báo giá')
+    await screen.findByRole('button', { name: /Thêm item/ })
+    expect(screen.getByText(/Chưa có item nào/)).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Tiếp tục: Chi tiết & quyền giám sát' }),
+    )
+    expect((await screen.findAllByText(/Thêm ít nhất một item hợp lệ/)).length).toBeGreaterThan(0)
+    expect(screen.queryByLabelText(/Người liên hệ/)).toBeNull()
+  })
+
+  it('rejects a pin placed outside the monitoring area and keeps placing', async () => {
+    pinTarget = 'outside'
+    await renderWizard()
+    await fillService()
+    await drawArea()
+    next('Hạng mục & báo giá')
+    fireEvent.click(await screen.findByRole('button', { name: /Thêm item/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'stub-map-click' }))
+    expect(await screen.findByText('Vị trí bấm nằm ngoài khu vực giám sát.')).toBeInTheDocument()
+    expect(screen.queryByText(/^Ghim:/)).toBeNull()
+    pinTarget = 'inside'
+    fireEvent.click(screen.getByRole('button', { name: 'stub-map-click' }))
+    expect(await screen.findByText(/^Ghim:/)).toBeInTheDocument()
+  })
+
+  it('prices live through the preview API and explains every cost from the catalog', async () => {
+    await renderWizard()
+    await fillService()
+    await drawArea()
+    next('Hạng mục & báo giá')
+    await fillItem()
+    const quote = await screen.findByRole('region', { name: 'Báo giá tạm tính' })
+    await within(quote).findByText(/987\.654/)
+    expect(within(quote).getByText('Tính 1 lần / đơn')).toBeInTheDocument()
+    expect(within(quote).getByText('Tạm tính trước VAT')).toBeInTheDocument()
+    expect(within(quote).getByText('Chưa xác nhận')).toBeInTheDocument()
+    expect(within(quote).getByText('Sản phẩm bàn giao')).toBeInTheDocument()
+    expect(within(quote).getByText('Cách tính chi phí')).toBeInTheDocument()
+    // Explanation figures come from the catalog fixture, not from literals in the app.
+    expect(within(quote).getByText(/Phí triển khai 111\.000/)).toBeInTheDocument()
+    expect(within(quote).getByText('Không có chi phí ẩn')).toBeInTheDocument()
+    const request = vi.mocked(itemPricingApi.preview).mock.calls.at(-1)![0]
+    expect(request.items).toEqual([
+      { observationTypeCode: 'TOWER', heightM: 12, photoCount: 3, clipSeconds: [] },
+    ])
+    expect(request.areaHa).toBeGreaterThan(0)
+  })
+
+  it('shows an error with retry when the quotation cannot be calculated', async () => {
+    vi.mocked(itemPricingApi.preview).mockRejectedValue(new Error('boom'))
+    await renderWizard()
+    await fillService()
+    await drawArea()
+    next('Hạng mục & báo giá')
+    await fillItem()
+    expect(await screen.findByText('Không tính được báo giá lúc này.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Thử lại/ })).toBeInTheDocument()
+  })
+
+  it('continues from the items step to schedule with a valid item', async () => {
     await renderWizard()
     await fillService()
     await fillLocation()
@@ -337,29 +335,12 @@ describe('CreateOrderPage wizard', () => {
   it('draws a suggested polygon by tapping points and closing the first point', async () => {
     await renderWizard()
     await fillService()
-    await fillLocation(undefined, false, 'Đa giác')
+    await fillLocation('Đa giác')
     expect(await screen.findByLabelText(/Ngày sớm nhất/)).toBeInTheDocument()
   })
 
-  it('shows the chosen service catalog price without a failed-price warning', async () => {
-    await renderWizard()
-    fireEvent.click(
-      await screen.findByRole('button', { name: /Giám sát công trình/ }),
-    )
-    // The service price comes from the picker; the estimate card is priced
-    // from the checklist quote (step 3 onwards), so step 1 shows its fallback.
-    await waitFor(() =>
-      expect(screen.getAllByText(/3\.500\.000/).length).toBeGreaterThanOrEqual(
-        1,
-      ),
-    )
-    expect(screen.getByText('Chi phí dự kiến')).toBeInTheDocument()
-    expect(
-      screen.queryByText(/Chưa lấy được báo giá cho dịch vụ này/),
-    ).not.toBeInTheDocument()
-  })
-
-  it('walks through all steps and submits via the confirm dialog', async () => {
+  it('walks through all steps and submits monitoringArea and monitoringItems without totals', async () => {
+    const create = vi.spyOn(customerApi, 'createOrder')
     await renderWizard()
     await fillService()
     await fillLocation()
@@ -378,10 +359,26 @@ describe('CreateOrderPage wizard', () => {
 
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Gửi yêu cầu giám sát?')
-    expect(dialog).toHaveTextContent('Giám sát công trình')
+    expect(dialog).toHaveTextContent('987.654')
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận gửi' }))
 
     expect(await screen.findByText('Đã tạo yêu cầu')).toBeInTheDocument()
+    const payload = create.mock.calls[0][0] as unknown as Record<string, unknown>
+    expect(payload.monitoringArea).toMatchObject({ polygon: { type: 'Polygon' } })
+    expect(payload.monitoringItems).toEqual([
+      expect.objectContaining({
+        observationTypeCode: 'TOWER',
+        heightM: 12,
+        photoCount: 3,
+        clipSeconds: [],
+        monitoringDescription: 'Chụp cận cảnh sứ cách điện',
+        pinLatitude: expect.any(Number),
+        pinLongitude: expect.any(Number),
+      }),
+    ])
+    expect(payload).not.toHaveProperty('checklistItems')
+    const serialized = JSON.stringify(payload)
+    expect(serialized).not.toMatch(/total|subtotal|unitPrice|amount/i)
     expect(
       window.localStorage.getItem('odm.customer.createOrderDraft.v2'),
     ).toBeNull()
@@ -540,7 +537,6 @@ describe('CreateOrderPage wizard', () => {
 
   it('switches step labels to English', async () => {
     await renderWizard()
-    await screen.findByRole('button', { name: /Giám sát công trình/ })
     act(() => setLanguage('en'))
     expect(
       await screen.findByRole('button', {

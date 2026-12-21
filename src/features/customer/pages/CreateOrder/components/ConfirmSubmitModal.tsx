@@ -9,6 +9,7 @@ import type {
 } from '../../../api/customerApi'
 import { formatIsoDate } from '../../../lib/createOrder/dateFormat'
 import { formatMoney } from '../../../lib/createOrder/format'
+import { formatVnd } from '../../../lib/createOrder/itemPricing'
 import { coverageAreaMetrics, formatAreaM2, formatLengthM } from '../../../lib/createOrder/coverageGeometry'
 import { localizeTimeslot } from '../../../lib/i18n/timeslots'
 import { localizeServiceName } from '../../../lib/i18n/serviceNames'
@@ -18,7 +19,9 @@ import { confirmSubmitModalMessages } from './ConfirmSubmitModal.messages'
 type Props = {
   form: FormState
   service?: ServiceOption
-  pricingEstimate: ServicePricingEstimate | null
+  pricingEstimate?: ServicePricingEstimate | null
+  /** Item-based pricing: pinned items and the server subtotal before VAT; replaces service/estimate rows. */
+  itemSummary?: { count: number; subtotalBeforeVat: number | null }
   /** Number of checklists selected and the photos/videos they ask for. */
   checklistCount?: number
   mediaTotals?: { images: number; videos: number }
@@ -82,9 +85,21 @@ export function ConfirmSubmitModal(p: Props) {
         tabIndex={0}
       >
         <dl className="co-confirm-primary">
-          <dt>{t.service}</dt>
-          <dd>{p.service ? localizeServiceName(p.service.id, lang, p.service.name) : '—'}</dd>
-          {p.checklistCount !== undefined && (
+          {p.itemSummary ? (
+            <>
+              <dt>{t.items}</dt>
+              <dd>
+                {t.checklistCount(p.itemSummary.count)}
+                {media ? ` · ${t.mediaValue(media.images, media.videos)}` : ''}
+              </dd>
+            </>
+          ) : (
+            <>
+              <dt>{t.service}</dt>
+              <dd>{p.service ? localizeServiceName(p.service.id, lang, p.service.name) : '—'}</dd>
+            </>
+          )}
+          {!p.itemSummary && p.checklistCount !== undefined && (
             <>
               <dt>{t.checklists}</dt>
               <dd>
@@ -136,13 +151,23 @@ export function ConfirmSubmitModal(p: Props) {
           </dl>
         </details>
         <div className="co-confirm-total co-row-between">
-          <span>{t.total}</span>
+          <span>{p.itemSummary ? t.totalBeforeVat : t.total}</span>
           <span>
-            {p.pricingEstimate ? formatMoney(p.pricingEstimate.totalPrice, locale) : t.totalUnknown}
+            {p.itemSummary
+              ? p.itemSummary.subtotalBeforeVat !== null
+                ? formatVnd(p.itemSummary.subtotalBeforeVat)
+                : t.totalUnknown
+              : p.pricingEstimate
+                ? formatMoney(p.pricingEstimate.totalPrice, locale)
+                : t.totalUnknown}
           </span>
         </div>
         <p className="co-hint co-mt">
-          {p.pricingEstimate?.quotePending ? t.priceNotePending : t.priceNote}
+          {p.itemSummary
+            ? `${t.vatNote} ${t.itemPriceNote}`
+            : p.pricingEstimate?.quotePending
+              ? t.priceNotePending
+              : t.priceNote}
         </p>
 
         {p.error && <div className="co-notice is-danger co-mt" role="alert">{p.error}</div>}

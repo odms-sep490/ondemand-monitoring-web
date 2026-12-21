@@ -13,6 +13,7 @@ import '../../../mocks/index'
 import { setLanguage } from '../../../shared/i18n'
 import customerSeed from '../../../mocks/data/customer-orders.json'
 import { customerApi } from '../api/customerApi'
+import { itemPricingApi } from '../api/itemPricingApi'
 import { orderPolicyApi } from '../api/orderPolicyApi'
 import { orderPolicyFixture } from '../pages/CreateOrder/testFixtures/orderPolicyFixture'
 import {
@@ -28,6 +29,55 @@ import { CustomerCreateRequestPage } from '../pages/CustomerCreateRequest'
 
 // The app router pulls in ManagerLayout -> lottie-react -> lottie-web, which
 // needs a real canvas at import time and crashes under jsdom.
+// Leaflet cannot map real pixels in jsdom: the item pin map is a stub that drops a pin at the area centre.
+vi.mock('../pages/CreateOrder/components/ItemPinMap', () => ({
+  ItemPinMap: (props: {
+    area: { coordinates: [number, number][][] } | null
+    placing: boolean
+    onPick: (position: [number, number]) => void
+  }) => {
+    const vertices = (props.area?.coordinates[0] ?? []).slice(0, -1)
+    const lng = vertices.reduce((sum, p) => sum + p[0], 0) / (vertices.length || 1)
+    const lat = vertices.reduce((sum, p) => sum + p[1], 0) / (vertices.length || 1)
+    return (
+      <button type="button" disabled={!props.placing} onClick={() => props.onPick([lng, lat])}>
+        stub-map-click
+      </button>
+    )
+  },
+}))
+
+// Fixture numbers only; the app reads every price from the API.
+const itemCatalogFixture = {
+  configVersion: 1,
+  currency: 'VND',
+  parameters: {
+    deployFee: 1000, areaFreeHa: 2, areaStepHa: 3, areaStepPrice: 4000, heightFreeM: 5, heightPricePerM: 6000,
+    heightMaxM: 70, photoPrice: 8000, photoMin: 2, clipPrice: 9000, clipBlockSeconds: 30, clipBlockPrice: 1100,
+  },
+  observationTypes: [
+    { code: 'TOWER', nameVi: 'Cột điện', nameEn: 'Power pole', description: 'Observe poles', basePrice: 5000 },
+  ],
+  difficultyLevels: [],
+}
+const itemPreviewFixture = (count: number) => ({
+  configVersion: 1,
+  breakdown: {
+    configVersion: 1,
+    currency: 'VND',
+    lines: [
+      { code: 'DEPLOY', labelVi: 'Phí triển khai', labelEn: 'Deployment fee', spec: 'Once per order', quantity: 1, unit: 'time', unitPrice: 1000, amount: 1000, level: 'ORDER' as const, itemIndex: null },
+      { code: 'ITEM_BASE', labelVi: 'Giá cơ bản', labelEn: 'Base price', spec: 'Power pole', quantity: 1, unit: 'item', unitPrice: 5000, amount: 5000, level: 'ITEM' as const, itemIndex: 1 },
+    ],
+    orderLevelSubtotal: 1000,
+    itemSubtotals: Array.from({ length: count }, (_, i) => ({ itemIndex: i + 1, subtotal: 5000 })),
+    subtotalBeforeVat: 987654,
+    vatConfirmed: false,
+    vatNoteVi: 'Giá chưa bao gồm VAT; VAT chưa được xác nhận.',
+    vatNoteEn: 'Price excludes VAT; VAT is not confirmed.',
+  },
+})
+
 vi.mock('lottie-react', () => ({
   Lottie: () => null,
 }))
@@ -214,8 +264,8 @@ const ROUTES: Route[] = [
   {
     name: 'CreateOrder',
     hash: '#portal/customer/orders/new',
-    vi: 'Chọn dịch vụ giám sát',
-    en: 'Choose a monitoring service',
+    vi: 'Thông tin yêu cầu',
+    en: 'Request information',
   },
   {
     name: 'Live',
@@ -340,15 +390,14 @@ describe('Customer portal i18n (vi -> en)', () => {
 
   it('CreateOrder wizard: every step is English', async () => {
     vi.spyOn(orderPolicyApi, 'current').mockResolvedValue(orderPolicyFixture)
+    vi.spyOn(itemPricingApi, 'catalog').mockResolvedValue(itemCatalogFixture)
+    vi.spyOn(itemPricingApi, 'preview').mockImplementation(async (request) => itemPreviewFixture(request.items.length))
     window.location.hash = '#portal/customer/orders/new'
     render(<CustomerApp />)
     act(() => setLanguage('en'))
 
-    // Step 1: select a service and provide a description.
-    fireEvent.click(
-      await screen.findByRole('button', { name: /Construction monitoring/ }),
-    )
-    fireEvent.change(screen.getByLabelText(/General notes/), {
+    // Step 1: provide the purpose and a description; there is no service to pick.
+    fireEvent.change(await screen.findByLabelText(/General notes/), {
       target: { value: 'Đơn kiểm thử' },
     })
     fireEvent.change(screen.getByLabelText(/Purpose of the flight/), {
@@ -406,10 +455,20 @@ describe('Customer portal i18n (vi -> en)', () => {
     await settled()
     expect(viLines()).toEqual([])
     fireEvent.click(
-      screen.getByRole('button', { name: /Continue: Monitoring content/ }),
+      screen.getByRole('button', { name: /Continue: Items & quotation/ }),
     )
 
-    // Step 3: the current service checklist must be ready before moving on.
+    // Step 3: add an item, drop its pin and read the live quotation in English.
+    fireEvent.click(await screen.findByRole('button', { name: /Add item/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'stub-map-click' }))
+    fireEvent.click(await screen.findByRole('radio', { name: /Power pole/ }))
+    fireEvent.change(screen.getByLabelText(/Estimated object height/), {
+      target: { value: '12' },
+    })
+    fireEvent.change(screen.getByLabelText('How should it be monitored?'), {
+      target: { value: 'Close-up of insulators' },
+    })
+    await screen.findByText(/987\.654/)
     const siteNext = await screen.findByRole('button', {
       name: /Continue: Site details & authorization/,
     })
