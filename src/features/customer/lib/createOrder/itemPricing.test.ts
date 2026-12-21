@@ -6,7 +6,10 @@ import type {
 } from '../../api/itemPricingApi'
 import {
   areaToHectares,
+  areItemsValid,
   buildPreviewPlan,
+  getItemsBlocker,
+  ITEM_LIMITS,
   formatVnd,
   isPinInsideArea,
   itemMediaTotals,
@@ -288,5 +291,59 @@ describe('formatVnd', () => {
     const out = formatVnd(1500000)
     expect(out).toContain('1.500.000')
     expect(out).toMatch(/₫/)
+  })
+})
+
+describe('limits mirrored from the server', () => {
+  it('flags a name over 200 and a description over 2000 characters, keeping the description required', () => {
+    expect(validateItem(item({ name: 'x'.repeat(200) }), square, catalog)).toEqual([])
+    expect(validateItem(item({ name: 'x'.repeat(201) }), square, catalog)).toContain('nameTooLong')
+    expect(validateItem(item({ monitoringDescription: 'y'.repeat(2000) }), square, catalog)).toEqual([])
+    expect(validateItem(item({ monitoringDescription: 'y'.repeat(2001) }), square, catalog)).toContain('descriptionTooLong')
+    expect(validateItem(item({ monitoringDescription: '   ' }), square, catalog)).toContain('description')
+  })
+
+  it('flags more than 1000 photos', () => {
+    expect(validateItem(item({ photoCount: 1000 }), square, catalog)).toEqual([])
+    expect(validateItem(item({ photoCount: 1001 }), square, catalog)).toContain('photoMax')
+  })
+
+  it('flags more than 20 clips and clips outside 1..3600 seconds', () => {
+    expect(validateItem(item({ clipSeconds: Array(20).fill(10) }), square, catalog)).toEqual([])
+    expect(validateItem(item({ clipSeconds: Array(21).fill(10) }), square, catalog)).toContain('clipCount')
+    expect(validateItem(item({ clipSeconds: [3600] }), square, catalog)).toEqual([])
+    expect(validateItem(item({ clipSeconds: [3601] }), square, catalog)).toContain('clipMax')
+    expect(validateItem(item({ clipSeconds: [0] }), square, catalog)).toContain('clip')
+  })
+
+  it('accepts at most 100 items and never prices an out-of-range item', () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => item({ id: `i${i}` }))
+    expect(areItemsValid(many(ITEM_LIMITS.maxItems), square, catalog)).toBe(true)
+    expect(areItemsValid(many(ITEM_LIMITS.maxItems + 1), square, catalog)).toBe(false)
+    expect(buildPreviewPlan(square, many(ITEM_LIMITS.maxItems + 1))).toBeNull()
+    expect(buildPreviewPlan(square, [item({ clipSeconds: [3601] })])).toBeNull()
+    expect(buildPreviewPlan(square, [item({ photoCount: 1001 })])).toBeNull()
+  })
+})
+
+describe('getItemsBlocker', () => {
+  const base = { area: square, catalog, catalogLoading: false, catalogError: false, quoteStatus: 'ready' as const }
+
+  it('reports the price list state before anything else, with loading and failed told apart', () => {
+    expect(getItemsBlocker({ ...base, items: [item()], catalog: null, catalogLoading: true })).toEqual({ kind: 'catalogLoading' })
+    expect(getItemsBlocker({ ...base, items: [item()], catalog: null, catalogError: true })).toEqual({ kind: 'catalogError' })
+  })
+
+  it('reports empty lists and the first invalid item with its position and issue', () => {
+    expect(getItemsBlocker({ ...base, items: [] })).toEqual({ kind: 'empty' })
+    expect(
+      getItemsBlocker({ ...base, items: [item(), item({ id: 'b', monitoringDescription: '' }), item({ id: 'c', heightM: null })] }),
+    ).toEqual({ kind: 'invalid', itemId: 'b', itemIndex: 2, issue: 'description' })
+  })
+
+  it('falls through to the quotation only when every item is valid', () => {
+    expect(getItemsBlocker({ ...base, items: [item()], quoteStatus: 'loading' })).toEqual({ kind: 'quotePending' })
+    expect(getItemsBlocker({ ...base, items: [item()], quoteStatus: 'error' })).toEqual({ kind: 'quoteError' })
+    expect(getItemsBlocker({ ...base, items: [item()] })).toBeNull()
   })
 })

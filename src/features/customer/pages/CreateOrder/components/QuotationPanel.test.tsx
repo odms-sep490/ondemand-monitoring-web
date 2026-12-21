@@ -148,6 +148,14 @@ describe('QuotationPanel', () => {
     expect(screen.getByText(/lỗi thuộc về công ty.*thời tiết xấu.*chụp thêm/)).toBeInTheDocument()
   })
 
+  it('adds the final-amount note on the review (compact) variant only', () => {
+    const { unmount } = renderPanel(quote(), { variant: 'compact' })
+    expect(screen.getByText(/Số tiền cuối cùng do hệ thống xác nhận khi gửi/)).toBeInTheDocument()
+    unmount()
+    renderPanel(quote())
+    expect(screen.queryByText(/Số tiền cuối cùng do hệ thống xác nhận khi gửi/)).toBeNull()
+  })
+
   it('omits the explanation in the compact variant', () => {
     renderPanel(quote(), { variant: 'compact' })
     expect(screen.queryByText('Cách tính chi phí')).toBeNull()
@@ -171,6 +179,19 @@ describe('QuotationPanel', () => {
     renderPanel(quote({ status: 'loading' }))
     expect(screen.getByText('Đang cập nhật...')).toBeInTheDocument()
     expect(screen.getByText('Tạm tính trước VAT')).toBeInTheDocument()
+  })
+
+  it('never presents an old total as current: error and loading show the stale badge and a blank subtotal', () => {
+    const { rerender } = renderPanel(quote({ status: 'error', error: new Error('boom') }))
+    expect(screen.getByText('Báo giá chưa cập nhật')).toBeInTheDocument()
+    expect(document.querySelector('.iq-quote__body')).toHaveClass('is-stale')
+    expect(screen.getByText('Tạm tính trước VAT').closest('tr')).not.toHaveTextContent('793.500')
+    rerender(<QuotationPanel quote={quote({ status: 'loading' })} items={items} catalog={catalog} hasArea />)
+    expect(screen.getByText('Báo giá chưa cập nhật')).toBeInTheDocument()
+    expect(screen.getByText('Tạm tính trước VAT').closest('tr')).not.toHaveTextContent('793.500')
+    rerender(<QuotationPanel quote={quote()} items={items} catalog={catalog} hasArea />)
+    expect(screen.queryByText('Báo giá chưa cập nhật')).not.toBeInTheDocument()
+    expect(screen.getByText('Tạm tính trước VAT').closest('tr')).toHaveTextContent('793.500')
   })
 
   it('switches labels to English but keeps vi-VN money formatting', () => {

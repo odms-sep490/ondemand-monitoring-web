@@ -22,6 +22,16 @@ export const QUOTE_DEBOUNCE_MS = 300
 
 const BOUNDARY_TOLERANCE = 1e-9
 
+/** Limits the server enforces on an order's items; the form mirrors them so problems show before submitting. */
+export const ITEM_LIMITS = {
+  maxItems: 100,
+  nameMax: 200,
+  descriptionMax: 2000,
+  photoMax: 1000,
+  clipsMax: 20,
+  clipSecondsMax: 3600,
+} as const
+
 function onSegment(point: GeoPosition, a: GeoPosition, b: GeoPosition) {
   const cross =
     (point[1] - a[1]) * (b[0] - a[0]) - (point[0] - a[0]) * (b[1] - a[1])
@@ -72,7 +82,11 @@ export function isItemPriceable(item: MonitoringItemDraft): boolean {
     item.heightM > 0 &&
     Number.isInteger(item.photoCount) &&
     item.photoCount >= 0 &&
-    item.clipSeconds.every((s) => Number.isInteger(s) && s >= 1)
+    item.photoCount <= ITEM_LIMITS.photoMax &&
+    item.clipSeconds.length <= ITEM_LIMITS.clipsMax &&
+    item.clipSeconds.every(
+      (s) => Number.isInteger(s) && s >= 1 && s <= ITEM_LIMITS.clipSecondsMax,
+    )
   )
 }
 
@@ -89,7 +103,8 @@ export function buildPreviewPlan(
 ): PreviewPlan | null {
   const areaHa = areaToHectares(area)
   const priceable = items.filter(isItemPriceable)
-  if (areaHa === null || priceable.length === 0) return null
+  if (areaHa === null || priceable.length === 0 || items.length > ITEM_LIMITS.maxItems)
+    return null
   return {
     request: {
       areaHa,
@@ -112,6 +127,7 @@ export function buildPreviewPlan(
 
 export type ItemIssue =
   | 'name'
+  | 'nameTooLong'
   | 'type'
   | 'height'
   | 'heightMax'
@@ -120,8 +136,12 @@ export type ItemIssue =
   | 'footprintInvalid'
   | 'footprintOutside'
   | 'photoMin'
+  | 'photoMax'
   | 'clip'
+  | 'clipMax'
+  | 'clipCount'
   | 'description'
+  | 'descriptionTooLong'
 
 /** Per-item validation against the area and the catalog parameters (no numbers hardcoded). */
 export function validateItem(
@@ -131,6 +151,7 @@ export function validateItem(
 ): ItemIssue[] {
   const issues: ItemIssue[] = []
   if (!item.name.trim()) issues.push('name')
+  else if (item.name.trim().length > ITEM_LIMITS.nameMax) issues.push('nameTooLong')
   if (
     !item.observationTypeCode ||
     (catalog &&
@@ -150,10 +171,62 @@ export function validateItem(
   }
   if (catalog && item.photoCount < catalog.parameters.photoMin)
     issues.push('photoMin')
+  if (item.photoCount > ITEM_LIMITS.photoMax) issues.push('photoMax')
+  if (item.clipSeconds.length > ITEM_LIMITS.clipsMax) issues.push('clipCount')
   if (item.clipSeconds.some((s) => !Number.isInteger(s) || s < 1))
     issues.push('clip')
+  if (item.clipSeconds.some((s) => Number.isInteger(s) && s > ITEM_LIMITS.clipSecondsMax))
+    issues.push('clipMax')
   if (!item.monitoringDescription.trim()) issues.push('description')
+  else if (item.monitoringDescription.trim().length > ITEM_LIMITS.descriptionMax)
+    issues.push('descriptionTooLong')
   return issues
+}
+
+export type QuoteBlocker = { kind: 'quotePending' } | { kind: 'quoteError' }
+
+/**
+ * Why the customer cannot leave the quotation step yet: the items are valid and the area is priceable, but
+ * the server quotation is not the fresh result for the current items (still calculating, or failed).
+ */
+export function getQuoteBlocker(
+  itemsValid: boolean,
+  area: CoverageAreaGeometry | null | undefined,
+  status: 'idle' | 'loading' | 'ready' | 'error',
+): QuoteBlocker | null {
+  if (!itemsValid || areaToHectares(area) === null || status === 'ready') return null
+  return status === 'error' ? { kind: 'quoteError' } : { kind: 'quotePending' }
+}
+
+export type ItemsBlocker =
+  | { kind: 'catalogLoading' }
+  | { kind: 'catalogError' }
+  | { kind: 'empty' }
+  | { kind: 'tooMany' }
+  | { kind: 'invalid'; itemId: string; itemIndex: number; issue: ItemIssue }
+  | QuoteBlocker
+
+/**
+ * The first reason the customer cannot leave the items step, or null when they can: the price list is not
+ * available, there is no item, an item is invalid (which one, and why), or the quotation is not fresh.
+ */
+export function getItemsBlocker(input: {
+  items: MonitoringItemDraft[]
+  area: CoverageAreaGeometry | null | undefined
+  catalog: Pick<ItemPricingCatalog, 'parameters' | 'observationTypes'> | null
+  catalogLoading: boolean
+  catalogError: boolean
+  quoteStatus: 'idle' | 'loading' | 'ready' | 'error'
+}): ItemsBlocker | null {
+  const { items, area, catalog } = input
+  if (!catalog) return input.catalogError ? { kind: 'catalogError' } : { kind: 'catalogLoading' }
+  if (items.length === 0) return { kind: 'empty' }
+  if (items.length > ITEM_LIMITS.maxItems) return { kind: 'tooMany' }
+  for (const [index, item] of items.entries()) {
+    const issue = validateItem(item, area, catalog)[0]
+    if (issue) return { kind: 'invalid', itemId: item.id, itemIndex: index + 1, issue }
+  }
+  return getQuoteBlocker(true, area, input.quoteStatus)
 }
 
 export function areItemsValid(
@@ -163,6 +236,7 @@ export function areItemsValid(
 ): boolean {
   return (
     items.length > 0 &&
+    items.length <= ITEM_LIMITS.maxItems &&
     catalog !== null &&
     items.every((item) => validateItem(item, area, catalog).length === 0)
   )

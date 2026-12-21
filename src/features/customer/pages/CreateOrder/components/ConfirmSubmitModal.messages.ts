@@ -36,6 +36,8 @@ export const confirmSubmitModalMessages = defineMessages({
     permitSupport: 'Cần hỗ trợ xin phép',
     total: 'Chi phí dự kiến',
     totalUnknown: 'Sẽ được xác nhận khi duyệt',
+    finalAmountNote:
+      'Số tiền cuối cùng do hệ thống xác nhận khi gửi; Manager có thể điều chỉnh độ khó kèm lý do trước khi báo giá chính thức.',
     note: 'Sau khi gửi, bạn có thể theo dõi trạng thái ở mục Đơn của tôi.',
     back: 'Xem lại',
     confirm: 'Xác nhận gửi',
@@ -76,6 +78,8 @@ export const confirmSubmitModalMessages = defineMessages({
     permitSupport: 'Needs help getting a permit',
     total: 'Estimated cost',
     totalUnknown: 'Confirmed on approval',
+    finalAmountNote:
+      'The final amount is confirmed by the system when you submit; the Manager may adjust the difficulty, with a stated reason, before the official quotation.',
     note: 'After submitting you can track its status under My orders.',
     back: 'Review again',
     confirm: 'Confirm and submit',

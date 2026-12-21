@@ -13,7 +13,7 @@ import type {
   ObservationTypeInfo,
 } from '../../api/itemPricingApi'
 import { getLanguage, type Language } from '../../../../shared/i18n'
-import { createItemDraft, formatQuantity, formatVnd, validateItem } from './itemPricing'
+import { createItemDraft, formatQuantity, formatVnd, ITEM_LIMITS, validateItem } from './itemPricing'
 import { mimiItemMessages } from './mimiItemTools.messages'
 import type { FormState, MonitoringItemDraft } from './types'
 
@@ -80,14 +80,14 @@ function parseFields(value: Record<string, unknown>): ItemFields | null {
     fields.heightM = value.heightM
   }
   if (value.photoCount !== undefined) {
-    if (typeof value.photoCount !== 'number' || !Number.isInteger(value.photoCount) || value.photoCount < 0) return null
+    if (typeof value.photoCount !== 'number' || !Number.isInteger(value.photoCount) || value.photoCount < 0 || value.photoCount > ITEM_LIMITS.photoMax) return null
     fields.photoCount = value.photoCount
   }
   if (value.clipSeconds !== undefined) {
     if (
       !Array.isArray(value.clipSeconds) ||
-      value.clipSeconds.length > 50 ||
-      !value.clipSeconds.every((s) => typeof s === 'number' && Number.isInteger(s) && s >= 1)
+      value.clipSeconds.length > ITEM_LIMITS.clipsMax ||
+      !value.clipSeconds.every((s) => typeof s === 'number' && Number.isInteger(s) && s >= 1 && s <= ITEM_LIMITS.clipSecondsMax)
     )
       return null
     fields.clipSeconds = [...(value.clipSeconds as number[])]
@@ -317,7 +317,7 @@ function applyFields(
     )
   }
   if (fields.clipSeconds !== undefined) {
-    if (!fields.clipSeconds.every((s) => Number.isInteger(s) && s >= 1)) return { ok: false, message: m.clipInvalid }
+    if (fields.clipSeconds.length > ITEM_LIMITS.clipsMax || !fields.clipSeconds.every((s) => Number.isInteger(s) && s >= 1 && s <= ITEM_LIMITS.clipSecondsMax)) return { ok: false, message: m.clipInvalid }
     patch.clipSeconds = [...fields.clipSeconds]
     changes.push(m.changeLabels.clips(fields.clipSeconds.map((s) => `${s}s`).join(', ')))
   }

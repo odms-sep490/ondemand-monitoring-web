@@ -17,6 +17,7 @@ import type { ItemPricingCatalog } from '../../../api/itemPricingApi'
 import {
   formatQuantity,
   formatVnd,
+  ITEM_LIMITS,
   validateItem,
   type ItemIssue,
 } from '../../../lib/createOrder/itemPricing'
@@ -74,11 +75,12 @@ export function ItemEditor(p: Props) {
           type="primary"
           icon={<PlusOutlined />}
           onClick={p.onAddItem}
-          disabled={p.disabled || !p.area || !p.catalog}
+          disabled={p.disabled || !p.area || !p.catalog || p.items.length >= ITEM_LIMITS.maxItems}
         >
           {t.addItem}
         </Button>
       </div>
+      {p.items.length >= ITEM_LIMITS.maxItems && <p className="iq-hint" role="status">{t.maxItemsReached}</p>}
 
       {p.catalogLoading && !p.catalog && <p className="iq-state" role="status">{t.catalogLoading}</p>}
       {p.catalogError && (
@@ -97,7 +99,7 @@ export function ItemEditor(p: Props) {
           const open = !collapsed[item.id]
           const visible = p.showIssues
             ? issues
-            : issues.filter((i) => i === 'pinOutside' || i === 'footprintOutside' || i === 'footprintInvalid')
+            : issues.filter((i) => ALWAYS_VISIBLE.includes(i))
           const areaM2 = p.footprintAreaM2ById[item.id] ?? footprintAreaM2(item.footprint)
           const geometry = item.pin && item.footprint ? t.geometryBoth : item.footprint ? t.geometryArea : item.pin ? t.geometryPoint : t.geometryNone
           return (
@@ -114,7 +116,7 @@ export function ItemEditor(p: Props) {
                   className="co-input iq-item__name"
                   aria-label={`${t.fieldName} ${index + 1}`}
                   value={item.name}
-                  maxLength={200}
+                  aria-invalid={issues.includes('nameTooLong') || undefined}
                   onChange={(e) => p.onPatch(item.id, { name: e.target.value })}
                 />
                 <span className={`iq-geometry${item.pin || item.footprint ? '' : ' is-empty'}`}>
@@ -146,6 +148,7 @@ export function ItemEditor(p: Props) {
                 {open && (
                   <div className="iq-item__body">
                     <FieldError show={visible.includes('name')} text={t.issues.name} />
+                    <FieldError show={visible.includes('nameTooLong')} text={t.issues.nameTooLong} />
                     <fieldset className="iq-field">
                       <legend>{t.fieldType}</legend>
                       <p className="iq-hint">{t.fieldTypeHint}</p>
@@ -198,12 +201,14 @@ export function ItemEditor(p: Props) {
                           type="number"
                           inputMode="numeric"
                           min={catalog.parameters.photoMin}
+                          max={ITEM_LIMITS.photoMax}
                           step={1}
                           value={item.photoCount}
                           onChange={(e) => p.onPatch(item.id, { photoCount: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
                         />
                         <small className="iq-hint">{t.fieldPhotosHint(formatQuantity(catalog.parameters.photoMin))}</small>
                         <FieldError show={visible.includes('photoMin')} text={t.issues.photoMin} />
+                        <FieldError show={visible.includes('photoMax')} text={t.issues.photoMax} />
                       </label>
                     </div>
 
@@ -212,12 +217,13 @@ export function ItemEditor(p: Props) {
                       <textarea
                         className="co-input"
                         rows={3}
-                        maxLength={2000}
+                        aria-invalid={issues.includes('descriptionTooLong') || undefined}
                         placeholder={t.fieldDescriptionPlaceholder}
                         value={item.monitoringDescription}
                         onChange={(e) => p.onPatch(item.id, { monitoringDescription: e.target.value })}
                       />
                       <FieldError show={visible.includes('description')} text={t.issues.description} />
+                      <FieldError show={visible.includes('descriptionTooLong')} text={t.issues.descriptionTooLong} />
                     </label>
 
                     <label className="iq-field">
@@ -244,6 +250,7 @@ export function ItemEditor(p: Props) {
                               type="number"
                               inputMode="numeric"
                               min={1}
+                              max={ITEM_LIMITS.clipSecondsMax}
                               step={1}
                               value={Number.isFinite(seconds) ? seconds : ''}
                               onChange={(e) =>
@@ -268,9 +275,12 @@ export function ItemEditor(p: Props) {
                         </div>
                       ))}
                       <FieldError show={visible.includes('clip')} text={t.issues.clip} />
+                      <FieldError show={visible.includes('clipMax')} text={t.issues.clipMax} />
+                      <FieldError show={visible.includes('clipCount')} text={t.issues.clipCount} />
                       <Button
                         size="small"
                         icon={<PlusOutlined />}
+                        disabled={item.clipSeconds.length >= ITEM_LIMITS.clipsMax}
                         onClick={() =>
                           p.onPatch(item.id, {
                             clipSeconds: [...item.clipSeconds, catalog.parameters.clipBlockSeconds],
@@ -314,6 +324,18 @@ export function ItemEditor(p: Props) {
     </section>
   )
 }
+
+/** Problems that are shown as soon as they occur, not only after a blocked "continue". */
+const ALWAYS_VISIBLE: ItemIssue[] = [
+  'pinOutside',
+  'footprintOutside',
+  'footprintInvalid',
+  'nameTooLong',
+  'photoMax',
+  'clipMax',
+  'clipCount',
+  'descriptionTooLong',
+]
 
 function FieldError({ show, text }: { show: boolean; text: string }) {
   if (!show) return null

@@ -88,6 +88,7 @@ export const itemQuoteStepMessages = defineMessages({
     noClips: 'Không quay video.',
     issues: {
       name: 'Nhập tên item.',
+      nameTooLong: 'Tên item tối đa 200 ký tự.',
       type: 'Chọn loại quan sát.',
       height: 'Nhập chiều cao lớn hơn 0.',
       heightMax: 'Chiều cao vượt mức tối đa cho phép.',
@@ -96,10 +97,15 @@ export const itemQuoteStepMessages = defineMessages({
       footprintInvalid: 'Vùng khoanh không hợp lệ. Hãy khoanh lại.',
       footprintOutside: 'Vùng khoanh nằm ngoài vùng giám sát. Hãy khoanh lại bên trong vùng.',
       photoMin: 'Số ảnh thấp hơn mức tối thiểu.',
+      photoMax: 'Mỗi item tối đa 1.000 ảnh.',
       clip: 'Mỗi clip phải dài ít nhất 1 giây.',
+      clipMax: 'Mỗi clip dài tối đa 3.600 giây.',
+      clipCount: 'Mỗi item tối đa 20 clip.',
       description: 'Mô tả cần giám sát như thế nào.',
+      descriptionTooLong: 'Mô tả tối đa 2.000 ký tự.',
     },
     needItems: 'Cần ít nhất một item hợp lệ trước khi tiếp tục.',
+    maxItemsReached: 'Một đơn có tối đa 100 item.',
     // Quotation
     quoteTitle: 'Báo giá tạm tính',
     quoteLive: 'Cập nhật ngay khi bạn thay đổi khu vực hoặc item.',
@@ -121,6 +127,9 @@ export const itemQuoteStepMessages = defineMessages({
     quoteLoading: 'Đang tính giá...',
     quoteUpdating: 'Đang cập nhật...',
     quoteError: 'Không tính được báo giá lúc này.',
+    quoteStale: 'Báo giá chưa cập nhật',
+    finalAmountNote:
+      'Số tiền cuối cùng do hệ thống xác nhận khi gửi; Manager có thể điều chỉnh độ khó kèm lý do trước khi báo giá chính thức.',
     quoteNotice:
       'Đây là báo giá tạm tính. Diện tích vùng khoanh chỉ để tham khảo, không tính giá. Quản lý duyệt đơn và xác nhận báo giá chính thức trước khi bạn thanh toán.',
     deliverablesTitle: 'Sản phẩm bàn giao',
@@ -234,6 +243,7 @@ export const itemQuoteStepMessages = defineMessages({
     noClips: 'No video.',
     issues: {
       name: 'Enter an item name.',
+      nameTooLong: 'The item name can be at most 200 characters.',
       type: 'Choose an observation type.',
       height: 'Enter a height greater than 0.',
       heightMax: 'Height exceeds the allowed maximum.',
@@ -242,10 +252,15 @@ export const itemQuoteStepMessages = defineMessages({
       footprintInvalid: 'The outline is not valid. Outline it again.',
       footprintOutside: 'The outline is outside the monitoring area. Outline it again inside the zone.',
       photoMin: 'Photo count is below the minimum.',
+      photoMax: 'At most 1,000 photos per item.',
       clip: 'Each clip must be at least 1 second.',
+      clipMax: 'Each clip can be at most 3,600 seconds.',
+      clipCount: 'At most 20 clips per item.',
       description: 'Describe how it should be monitored.',
+      descriptionTooLong: 'The description can be at most 2,000 characters.',
     },
     needItems: 'Add at least one valid item before continuing.',
+    maxItemsReached: 'An order can have at most 100 items.',
     quoteTitle: 'Estimated quotation',
     quoteLive: 'Updates instantly when you change the area or an item.',
     colItem: 'Item',
@@ -266,6 +281,9 @@ export const itemQuoteStepMessages = defineMessages({
     quoteLoading: 'Calculating...',
     quoteUpdating: 'Updating...',
     quoteError: 'The quotation could not be calculated right now.',
+    quoteStale: 'Quotation not up to date',
+    finalAmountNote:
+      'The final amount is confirmed by the system when you submit; the Manager may adjust the difficulty, with a stated reason, before the official quotation.',
     quoteNotice:
       'This is an estimate. The outlined area is for reference and is not priced. A manager reviews the order and confirms the official quotation before you pay.',
     deliverablesTitle: 'Deliverables',

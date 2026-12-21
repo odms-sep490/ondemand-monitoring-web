@@ -70,6 +70,9 @@ type Props = {
   quote: ItemQuoteState
   /** Show every item problem (after a blocked "continue"). */
   showIssues: boolean
+  /** Live reason the customer cannot continue (item invalid, price list failed, quotation recalculating). */
+  blockedMessage?: string | null
+  blockedAction?: { label: string; onClick: () => void } | null
   disabled?: boolean
 }
 
@@ -415,6 +418,17 @@ export function MonitoringSetupStep(p: Props) {
               itemLayer={itemLayer}
             />
           </section>
+
+          {p.showIssues && p.blockedMessage && (
+            <div className="ms-banner is-error" role="alert" id="co-items-blocked">
+              <span>{p.blockedMessage}</span>
+              {p.blockedAction && (
+                <Button size="small" onClick={p.blockedAction.onClick}>
+                  {p.blockedAction.label}
+                </Button>
+              )}
+            </div>
+          )}
 
           <ItemEditor
             area={area}

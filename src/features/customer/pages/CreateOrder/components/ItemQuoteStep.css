@@ -59,7 +59,8 @@
 .iq-quote__busy { font-size: 12px; color: #1565e8; white-space: nowrap; }
 .iq-quote__state { margin: 0; padding: 14px; border-radius: 12px; background: var(--ui-surface-muted, #f6f8fd); color: var(--ui-muted, #64748b); font-size: 13px; }
 .iq-quote__state.is-error { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fef3f2; color: #b42318; }
-.iq-quote__body.is-stale { opacity: 0.6; transition: opacity 0.15s; }
+.iq-quote__body.is-stale .iq-table-wrap { opacity: 0.55; transition: opacity 0.15s; }
+.iq-quote__stale { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 4px 10px; border-radius: 999px; background: #fffaeb; color: #93370d; border: 1px solid #fedf89; font-size: 12px; font-weight: 600; }
 .iq-table-wrap { overflow-x: auto; }
 .iq-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .iq-table th, .iq-table td { padding: 7px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ui-border, #e6ecf5); }

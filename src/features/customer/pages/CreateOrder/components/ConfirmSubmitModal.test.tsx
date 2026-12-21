@@ -67,4 +67,22 @@ describe('ConfirmSubmitModal', () => {
     expect(screen.getByText(/793\.500/)).toBeInTheDocument()
     expect(screen.queryByText('Dịch vụ')).toBeNull()
   })
+
+  it('shows no total while the quotation is not fresh and always explains who confirms the final amount', () => {
+    render(<ConfirmSubmitModal {...base()} itemSummary={{ count: 1, subtotalBeforeVat: null }} />)
+    expect(screen.queryByText(/793\.500/)).toBeNull()
+    expect(screen.getByText('Sẽ được xác nhận khi duyệt')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Số tiền cuối cùng do hệ thống xác nhận khi gửi; Manager có thể điều chỉnh độ khó kèm lý do trước khi báo giá chính thức.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('has the final-amount note in English too', () => {
+    setLanguage('en')
+    render(<ConfirmSubmitModal {...base()} itemSummary={{ count: 1, subtotalBeforeVat: 5 }} />)
+    expect(screen.getByText(/The final amount is confirmed by the system when you submit/)).toBeInTheDocument()
+    setLanguage('vi')
+  })
 })

@@ -1,0 +1,109 @@
+import { act, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { setLanguage } from '../../../../../shared/i18n'
+import type { ItemPricingCatalog } from '../../../api/itemPricingApi'
+import type {
+  CoverageAreaGeometry,
+  MonitoringItemDraft,
+} from '../../../lib/createOrder/types'
+import { ItemEditor } from './ItemEditor'
+
+beforeEach(() => setLanguage('vi'))
+afterEach(() => act(() => setLanguage('vi')))
+
+const area: CoverageAreaGeometry = {
+  type: 'Polygon',
+  coordinates: [
+    [
+      [106.0, 10.0],
+      [106.01, 10.0],
+      [106.01, 10.01],
+      [106.0, 10.01],
+      [106.0, 10.0],
+    ],
+  ],
+}
+
+const catalog: ItemPricingCatalog = {
+  configVersion: 1,
+  currency: 'VND',
+  parameters: {
+    deployFee: 1, areaFreeHa: 1, areaStepHa: 1, areaStepPrice: 1, heightFreeM: 1, heightPricePerM: 1,
+    heightMaxM: 50, photoPrice: 1, photoMin: 2, clipPrice: 1, clipBlockSeconds: 30, clipBlockPrice: 1,
+  },
+  observationTypes: [
+    { code: 'TOWER', nameVi: 'Cột', nameEn: 'Tower', basePrice: 1, description: '' },
+    { code: 'ROOF', nameVi: 'Mái', nameEn: 'Roof', basePrice: 2, description: '' },
+  ],
+  difficultyLevels: [],
+}
+
+function item(patch: Partial<MonitoringItemDraft> = {}): MonitoringItemDraft {
+  return {
+    id: 'a', name: 'Cột 1', observationTypeCode: 'TOWER', heightM: 10, pin: [106.005, 10.005], footprint: null,
+    monitoringDescription: 'Kiểm tra', referenceImageUrl: '', photoCount: 2, clipSeconds: [30], ...patch,
+  }
+}
+
+function renderEditor(items: MonitoringItemDraft[], extra: Partial<React.ComponentProps<typeof ItemEditor>> = {}) {
+  const onPatch = vi.fn()
+  render(
+    <ItemEditor
+      area={area}
+      items={items}
+      catalog={catalog}
+      catalogLoading={false}
+      catalogError={false}
+      onReloadCatalog={vi.fn()}
+      showIssues={false}
+      selectedId="a"
+      onSelect={vi.fn()}
+      onPatch={onPatch}
+      onRemove={vi.fn()}
+      onAddItem={vi.fn()}
+      onStartPin={vi.fn()}
+      onStartFootprint={vi.fn()}
+      footprintAreaM2ById={{}}
+      {...extra}
+    />,
+  )
+  return { onPatch }
+}
+
+describe('ItemEditor limits', () => {
+  it('shows inline messages for name, description, photo and clip limits without a blocked continue', () => {
+    renderEditor([
+      item({
+        name: 'x'.repeat(201),
+        monitoringDescription: 'y'.repeat(2001),
+        photoCount: 1001,
+        clipSeconds: [3601],
+      }),
+    ])
+    expect(screen.getByText('Tên item tối đa 200 ký tự.')).toBeInTheDocument()
+    expect(screen.getByText('Mô tả tối đa 2.000 ký tự.')).toBeInTheDocument()
+    expect(screen.getByText('Mỗi item tối đa 1.000 ảnh.')).toBeInTheDocument()
+    expect(screen.getByText('Mỗi clip dài tối đa 3.600 giây.')).toBeInTheDocument()
+  })
+
+  it('shows the clip-count message and stops adding clips at 20', () => {
+    renderEditor([item({ clipSeconds: Array(20).fill(10) })])
+    expect(screen.getByRole('button', { name: /Thêm clip/ })).toBeDisabled()
+    expect(screen.queryByText('Mỗi item tối đa 20 clip.')).not.toBeInTheDocument()
+  })
+
+  it('flags 21 clips and disables adding items at 100', () => {
+    const many = Array.from({ length: 100 }, (_, i) => item({ id: `i${i}` }))
+    renderEditor([item({ clipSeconds: Array(21).fill(10) })])
+    expect(screen.getByText('Mỗi item tối đa 20 clip.')).toBeInTheDocument()
+    renderEditor(many, { selectedId: null })
+    expect(screen.getAllByRole('button', { name: /Thêm item/ }).at(-1)).toBeDisabled()
+    expect(screen.getByText('Một đơn có tối đa 100 item.')).toBeInTheDocument()
+  }, 30000)
+
+  it('keeps the description required', () => {
+    renderEditor([item({ monitoringDescription: '' })], { showIssues: true })
+    expect(screen.getByText('Mô tả cần giám sát như thế nào.', { selector: '.iq-error' })).toBeInTheDocument()
+  })
+})

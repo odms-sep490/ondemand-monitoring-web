@@ -43,12 +43,13 @@ export function useItemQuote(
   const planRef = useRef(plan)
   planRef.current = plan
   const [retryToken, setRetryToken] = useState(0)
-  const [state, setState] = useState<Omit<ItemQuoteState, 'retry'>>({
+  const [state, setState] = useState<Omit<ItemQuoteState, 'retry'> & { forKey: string }>({
     status: 'idle',
     breakdown: null,
     itemIds: [],
     footprintAreaM2ById: {},
     error: undefined,
+    forKey: '',
   })
 
   useEffect(() => {
@@ -60,11 +61,12 @@ export function useItemQuote(
         itemIds: [],
         footprintAreaM2ById: {},
         error: undefined,
+        forKey: '',
       })
       return
     }
     const controller = new AbortController()
-    setState((previous) => ({ ...previous, status: 'loading', error: undefined }))
+    setState((previous) => ({ ...previous, status: 'loading', error: undefined, forKey: requestKey }))
     const timer = window.setTimeout(() => {
       itemPricingApi
         .preview(current.request, controller.signal)
@@ -81,12 +83,13 @@ export function useItemQuote(
               }),
             ),
             error: undefined,
+            forKey: requestKey,
           })
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return
           if (error instanceof DOMException && error.name === 'AbortError') return
-          setState((previous) => ({ ...previous, status: 'error', error }))
+          setState((previous) => ({ ...previous, status: 'error', error, forKey: requestKey }))
         })
     }, QUOTE_DEBOUNCE_MS)
     return () => {
@@ -95,5 +98,13 @@ export function useItemQuote(
     }
   }, [requestKey, retryToken])
 
-  return { ...state, retry: () => setRetryToken((token) => token + 1) }
+  const retry = () => setRetryToken((token) => token + 1)
+  if (!plan) {
+    return { status: 'idle', breakdown: null, itemIds: [], footprintAreaM2ById: {}, error: undefined, retry }
+  }
+  // A result only counts as current for the request it answered; between an edit and the next effect run the
+  // previous breakdown stays visible as "stale" but is never reported as ready.
+  const { forKey, ...rest } = state
+  const status = forKey === requestKey ? state.status : 'loading'
+  return { ...rest, status, retry }
 }

@@ -272,3 +272,14 @@ describe('summarizeQuote', () => {
     expect(result.form).toBe(form)
   })
 })
+
+describe('item tool payloads respect the server limits', () => {
+  it('rejects more than 20 clips, a clip over 3600 seconds and more than 1000 photos', () => {
+    expect(parseItemToolAction({ type: 'add_item', clipSeconds: Array(20).fill(5) })).not.toBeNull()
+    expect(parseItemToolAction({ type: 'add_item', clipSeconds: Array(21).fill(5) })).toBeNull()
+    expect(parseItemToolAction({ type: 'add_item', clipSeconds: [3600] })).not.toBeNull()
+    expect(parseItemToolAction({ type: 'add_item', clipSeconds: [3601] })).toBeNull()
+    expect(parseItemToolAction({ type: 'add_item', photoCount: 1000 })).not.toBeNull()
+    expect(parseItemToolAction({ type: 'add_item', photoCount: 1001 })).toBeNull()
+  })
+})

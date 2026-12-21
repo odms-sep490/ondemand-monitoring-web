@@ -40,6 +40,7 @@ export const mimiItemMessages = defineMessages({
     stillNeeded: (list: string) => `Hạng mục này còn thiếu: ${list}.`,
     missing: {
       name: 'tên',
+      nameTooLong: 'tên ngắn hơn (tối đa 200 ký tự)',
       type: 'loại quan sát',
       height: 'chiều cao',
       heightMax: 'chiều cao hợp lệ',
@@ -48,8 +49,12 @@ export const mimiItemMessages = defineMessages({
       footprintInvalid: 'vùng khoanh hợp lệ',
       footprintOutside: 'vùng khoanh nằm trong khu vực',
       photoMin: 'số ảnh tối thiểu',
+      photoMax: 'số ảnh tối đa 1.000',
       clip: 'thời lượng clip',
+      clipMax: 'clip dài tối đa 3.600 giây',
+      clipCount: 'tối đa 20 clip',
       description: 'mô tả giám sát',
+      descriptionTooLong: 'mô tả ngắn hơn (tối đa 2.000 ký tự)',
     },
     mapInstruction:
       'Vị trí do bạn đặt trên bản đồ: bấm "Ghim điểm" hoặc "Khoanh item" rồi bấm lên bản đồ trong khu vực giám sát. MiMi không tự đặt ghim hay vùng khoanh.',
@@ -104,6 +109,7 @@ export const mimiItemMessages = defineMessages({
     stillNeeded: (list: string) => `This item still needs: ${list}.`,
     missing: {
       name: 'a name',
+      nameTooLong: 'a shorter name (at most 200 characters)',
       type: 'an observation type',
       height: 'a height',
       heightMax: 'a valid height',
@@ -112,8 +118,12 @@ export const mimiItemMessages = defineMessages({
       footprintInvalid: 'a valid outline',
       footprintOutside: 'an outline inside the area',
       photoMin: 'the minimum photo count',
+      photoMax: 'at most 1,000 photos',
       clip: 'clip durations',
+      clipMax: 'clips of at most 3,600 seconds',
+      clipCount: 'at most 20 clips',
       description: 'a monitoring description',
+      descriptionTooLong: 'a shorter description (at most 2,000 characters)',
     },
     mapInstruction:
       'You place the location on the map: press "Pin a point" or "Outline item", then click the map inside the monitoring area. MiMi never places pins or outlines itself.',

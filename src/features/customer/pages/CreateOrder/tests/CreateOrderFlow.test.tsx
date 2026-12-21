@@ -303,6 +303,19 @@ describe('CreateOrderPage wizard', () => {
     expect(screen.queryByLabelText(/Người liên hệ/)).toBeNull()
   })
 
+  it('names the invalid item and the reason when continue is blocked, instead of doing nothing', async () => {
+    await renderWizard()
+    await fillService()
+    await drawArea()
+    toolbar('Ghim điểm')
+    clickMap(0, 0)
+    fireEvent.click(await screen.findByRole('radio', { name: /Cột điện/ }))
+    fireEvent.change(screen.getByLabelText(/Chiều cao ước tính/), { target: { value: '12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục: Chi tiết & quyền giám sát' }))
+    expect((await screen.findAllByText(/1\. Hạng mục 1: Mô tả cần giám sát như thế nào\./)).length).toBeGreaterThan(0)
+    expect(screen.queryByLabelText(/Người liên hệ/)).toBeNull()
+  })
+
   it('rejects a pin clicked outside the monitoring area, then accepts one inside', async () => {
     await renderWizard()
     await fillService()
@@ -378,7 +391,10 @@ describe('CreateOrderPage wizard', () => {
     await drawArea()
     await fillItem()
     expect(await screen.findByText('Không tính được báo giá lúc này.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Thử lại/ })).toBeInTheDocument()
+    // Panel and footer both offer a retry; the footer also names why "Tiếp tục" is disabled.
+    expect(screen.getAllByRole('button', { name: /Thử lại/ })).toHaveLength(2)
+    expect(screen.getByText(/Chưa tính được báo giá nên chưa thể tiếp tục/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Tiếp tục/ })).toBeDisabled()
   })
 
   it('continues from the items step to schedule with a valid item', async () => {

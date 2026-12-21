@@ -21,6 +21,8 @@ type Options = {
   messages: ValidationMessages
   /** Extra gate on leaving a step (e.g. the monitoring-content list must be valid). */
   canAdvance?: (step: Step) => boolean
+  /** Called when `canAdvance` refuses to leave a step, so the reason is shown instead of a silent no-op. */
+  onBlocked?: (step: Step) => void
 }
 
 const errorFieldIds: Partial<Record<keyof FormErrors, string>> = {
@@ -124,8 +126,9 @@ export function useWizard(o: Options) {
     validate,
     showErrors,
     next: () => {
-      if (validate(o.step) && (o.canAdvance?.(o.step) ?? true))
-        o.setStep((c) => nextStep(c))
+      if (!validate(o.step)) return
+      if (!(o.canAdvance?.(o.step) ?? true)) return o.onBlocked?.(o.step)
+      o.setStep((c) => nextStep(c))
     },
     back: () => o.setStep((c) => previousStep(c)),
     reached,
@@ -136,7 +139,7 @@ export function useWizard(o: Options) {
       if (target > reached) return
       for (let current = o.step; current < target; current++) {
         if (!validate(current as Step)) return
-        if (!(o.canAdvance?.(current as Step) ?? true)) return
+        if (!(o.canAdvance?.(current as Step) ?? true)) return o.onBlocked?.(current as Step)
       }
       o.setStep(target)
     },

@@ -5,6 +5,8 @@ import { readStoredDraft } from '../../../lib/createOrder/draftStorage'
 import { buildOrderPayload } from '../../../lib/createOrder/payload'
 import { scoreRequest } from '../../../lib/createOrder/scoring'
 import { createOrderPageMessages } from '../CreateOrderPage.messages'
+import { itemQuoteStepMessages } from '../components/ItemQuoteStep.messages'
+import { itemsBlockerMessage } from './itemsBlockerMessage'
 import { useCreateOrderForm } from './useCreateOrderForm'
 import { useCreateOrderMeta } from './useCreateOrderMeta'
 import { useDraftPersistence } from './useDraftPersistence'
@@ -13,6 +15,8 @@ import { useWizard } from './useWizard'
 import { useItemPricingCatalog, useItemQuote } from './useItemQuote'
 import {
   areItemsValid,
+  getItemsBlocker,
+  getQuoteBlocker,
   itemMediaTotals,
 } from '../../../lib/createOrder/itemPricing'
 import type { MonitoringItemDraft } from '../../../lib/createOrder/types'
@@ -47,6 +51,7 @@ const formFields = new Set<keyof FormState>([
 /** Wires every wizard hook together; the page only renders the result. */
 export function useCreateOrderWizard() {
   const { t } = useI18n(createOrderPageMessages)
+  const { t: tq } = useI18n(itemQuoteStepMessages)
   const stored = useMemo(readStoredDraft, [])
   const f = useCreateOrderForm(stored)
   const { form, step } = f
@@ -60,6 +65,23 @@ export function useCreateOrderWizard() {
   )
   const quote = useItemQuote(form.coverageArea, monitoringItems)
   const itemsValid = areItemsValid(monitoringItems, form.coverageArea, catalog)
+  const quoteBlocker = getQuoteBlocker(itemsValid, form.coverageArea, quote.status)
+  const catalogFailed = Boolean(catalogQuery.error) && !catalog
+  const blocker = getItemsBlocker({
+    items: monitoringItems,
+    area: form.coverageArea,
+    catalog,
+    catalogLoading: catalogQuery.loading,
+    catalogError: catalogFailed,
+    quoteStatus: quote.status,
+  })
+  const blockedMessage = itemsBlockerMessage(blocker, monitoringItems, t, tq.issues, tq.itemFallback)
+  const blockedAction =
+    blocker?.kind === 'catalogError'
+      ? { label: t.retryQuote, onClick: catalogQuery.reload }
+      : blocker?.kind === 'quoteError'
+        ? { label: t.retryQuote, onClick: quote.retry }
+        : null
   const mediaTotals = useMemo(
     () => itemMediaTotals(monitoringItems),
     [monitoringItems],
@@ -77,10 +99,17 @@ export function useCreateOrderWizard() {
     setItems,
     catalog,
     catalogLoading: catalogQuery.loading,
-    catalogError: Boolean(catalogQuery.error) && !catalog,
+    catalogError: catalogFailed,
     reloadCatalog: catalogQuery.reload,
     quote,
     valid: itemsValid,
+    /** Set while the quotation is recalculating or failed: the customer must not move on with an unconfirmed total. */
+    quoteBlocker,
+    /** Why the customer cannot leave the items step right now (null when they can). */
+    blocker,
+    blockedMessage,
+    blockedAction,
+    quoteReady: quote.status === 'ready',
     mediaTotals,
   }
 
@@ -94,7 +123,11 @@ export function useCreateOrderWizard() {
     },
     messages: t.validation,
     // Items live on the merged area step (id 3 is retired); leaving it needs a valid item list.
-    canAdvance: (current) => (current !== 2 && current !== 3) || itemsValid,
+    canAdvance: (current) => (current !== 2 && current !== 3) || (itemsValid && !quoteBlocker),
+    onBlocked: (current) => {
+      // Flag the step so it shows the live reason (which item, why) instead of silently staying put.
+      if (current === 2 || current === 3) setErrors((existing) => ({ ...existing, monitoringItems: t.blockedItems }))
+    },
   })
 
   const score = useMemo(
@@ -106,6 +139,10 @@ export function useCreateOrderWizard() {
     validate: () => {
       if (!itemsValid) {
         wizard.showErrors({ monitoringItems: t.blockedItems })
+        return false
+      }
+      if (quoteBlocker) {
+        f.setSubmitError(quoteBlocker.kind === 'quoteError' ? t.blockedQuoteError : t.blockedQuotePending)
         return false
       }
       const valid = wizard.validate(6)

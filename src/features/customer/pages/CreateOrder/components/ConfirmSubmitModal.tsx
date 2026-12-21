@@ -170,6 +170,8 @@ export function ConfirmSubmitModal(p: Props) {
               : t.priceNote}
         </p>
 
+        {p.itemSummary && <p className="co-hint">{t.finalAmountNote}</p>}
+
         {p.error && <div className="co-notice is-danger co-mt" role="alert">{p.error}</div>}
       </div>
     </Modal>

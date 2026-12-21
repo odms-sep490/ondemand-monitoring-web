@@ -1,4 +1,4 @@
-import { LoadingOutlined, ReloadOutlined } from '@ant-design/icons'
+import { LoadingOutlined, ReloadOutlined, WarningFilled } from '@ant-design/icons'
 import { Button } from 'antd'
 import { useMemo } from 'react'
 
@@ -47,6 +47,8 @@ export function QuotationPanel({ quote, items, catalog, hasArea, variant = 'full
     ? ((lang === 'vi' ? breakdown.vatNoteVi : breakdown.vatNoteEn) ?? '')
     : ''
   const busy = quote.status === 'loading'
+  // Anything but a fresh result: the figures on screen belong to an older request and must not read as current.
+  const stale = quote.status !== 'ready'
 
   return (
     <section className="iq-quote" aria-label={t.quoteTitle} aria-busy={busy}>
@@ -79,7 +81,12 @@ export function QuotationPanel({ quote, items, catalog, hasArea, variant = 'full
       )}
 
       {breakdown && quote.status !== 'idle' && (
-        <div className={`iq-quote__body${busy ? ' is-stale' : ''}`}>
+        <div className={`iq-quote__body${stale ? ' is-stale' : ''}`} data-quote-status={quote.status}>
+          {stale && (
+            <p className="iq-quote__stale" role="status">
+              <WarningFilled aria-hidden="true" /> {t.quoteStale}
+            </p>
+          )}
           <div className="iq-table-wrap">
             <table className="iq-table">
               <thead>
@@ -124,7 +131,13 @@ export function QuotationPanel({ quote, items, catalog, hasArea, variant = 'full
               <tfoot>
                 <tr className="iq-total">
                   <td colSpan={5}>{t.subtotal}</td>
-                  <td className="is-num">{formatVnd(breakdown.subtotalBeforeVat)}</td>
+                  <td className="is-num">
+                    {stale ? (
+                      <span aria-label={t.quoteStale}>—</span>
+                    ) : (
+                      formatVnd(breakdown.subtotalBeforeVat)
+                    )}
+                  </td>
                 </tr>
                 <tr className="iq-vat">
                   <td colSpan={5}>{t.vat}</td>
@@ -137,6 +150,7 @@ export function QuotationPanel({ quote, items, catalog, hasArea, variant = 'full
           </div>
           {vatNote && <p className="iq-note">{vatNote}</p>}
           <p className="iq-note">{t.quoteNotice}</p>
+          {variant === 'compact' && <p className="iq-note">{t.finalAmountNote}</p>}
         </div>
       )}
 

@@ -75,11 +75,12 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
     </div>
   )
 
+  const quoteBlocker = items.quoteBlocker
   function goNext() {
     if (step === 2) {
       // Service, location and area first; then the items on that area.
       const stepValid = wizard.validate(2)
-      if (!items.valid) {
+      if (items.blocker) {
         f.setErrors((current) => ({ ...current, monitoringItems: t.blockedItems }))
         return
       }
@@ -89,6 +90,8 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
   }
 
   function openSubmitConfirmation() {
+    // Never confirm against a total that is still being recalculated or failed to load.
+    if (quoteBlocker) return
     const activeElement = document.activeElement
     confirmTriggerRef.current =
       activeElement instanceof HTMLElement ? activeElement : null
@@ -143,16 +146,17 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
       <WizardFooter
         step={step}
         nextLabel={t.stepLabels[nextStep(step)]}
-        submitDisabled={meta.loading || submit.submitting || !items.valid}
+        submitDisabled={meta.loading || submit.submitting || !items.valid || Boolean(quoteBlocker)}
         submitting={submit.submitting}
-        nextDisabled={false}
+        nextDisabled={step === 2 && Boolean(quoteBlocker)}
         blockedReason={
-          (step === 2 || step === 6) && !items.valid
-            ? t.blockedItems
+          (step === 2 || step === 6) && items.blockedMessage
+            ? items.blockedMessage
             : step === 6 && meta.loading
               ? t.blockedLoading
               : null
         }
+        blockedAction={(step === 2 || step === 6) && items.blockedMessage ? items.blockedAction : null}
         summary={stepTwoSummary}
         cancelLabel={t.cancel}
         cancelDisabled={submit.submitting}
@@ -183,6 +187,8 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
           onReloadCatalog={items.reloadCatalog}
           quote={items.quote}
           showIssues={Boolean(f.errors.monitoringItems)}
+          blockedMessage={items.blockedMessage}
+          blockedAction={items.blockedAction}
           disabled={submit.submitting}
         />
       )}
@@ -258,7 +264,12 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
         ]))}
         checklistValid={items.valid}
         itemCatalog={items.catalog}
-        itemQuote={{ status: items.quote.status, breakdown: items.quote.breakdown, itemIds: items.quote.itemIds }}
+        itemQuote={{
+          status: items.quote.status,
+          // MiMi may only read out a total that is the fresh result for the current items.
+          breakdown: items.quoteReady ? items.quote.breakdown : null,
+          itemIds: items.quote.itemIds,
+        }}
         onRequestFinalConfirm={openSubmitConfirmation}
       />
       {renderOrderStep(step)}
@@ -275,7 +286,9 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
           form={form}
           itemSummary={{
             count: items.list.length,
-            subtotalBeforeVat: items.quote.breakdown?.subtotalBeforeVat ?? null,
+            subtotalBeforeVat: items.quoteReady
+              ? (items.quote.breakdown?.subtotalBeforeVat ?? null)
+              : null,
           }}
           mediaTotals={items.mediaTotals}
           time={time}

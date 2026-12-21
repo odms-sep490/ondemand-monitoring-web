@@ -13,6 +13,8 @@ type Props = {
   nextDisabled?: boolean
   /** Why the primary button is disabled; shown right next to it. */
   blockedReason?: string | null
+  /** Optional recovery action next to the blocked reason (e.g. retry the quotation). */
+  blockedAction?: { label: string; onClick: () => void } | null
   summary?: ReactNode
   cancelLabel?: string
   cancelDisabled?: boolean
@@ -29,6 +31,7 @@ export function WizardFooter({
   submitting = false,
   nextDisabled = false,
   blockedReason = null,
+  blockedAction = null,
   summary,
   cancelLabel,
   cancelDisabled = false,
@@ -53,8 +56,16 @@ export function WizardFooter({
         {summary}
         <span className="co-draft-note">{t.draftNote}</span>
         {blockedReason && (
-          <span className="co-footer-blocked" role="status">
+          <span className="co-footer-blocked" role="status" id="co-footer-blocked">
             {blockedReason}
+            {blockedAction && (
+              <>
+                {' '}
+                <Button size="small" onClick={blockedAction.onClick}>
+                  {blockedAction.label}
+                </Button>
+              </>
+            )}
           </span>
         )}
       </div>
@@ -65,6 +76,7 @@ export function WizardFooter({
             type="primary"
             onClick={onNext}
             disabled={nextDisabled}
+            aria-describedby={blockedReason ? 'co-footer-blocked' : undefined}
             aria-label={`${t.continueTo} ${nextLabel}`}
           >
             {t.continue}
@@ -75,6 +87,7 @@ export function WizardFooter({
             type="primary"
             onClick={onSubmit}
             disabled={submitDisabled}
+            aria-describedby={blockedReason ? 'co-footer-blocked' : undefined}
             loading={submitting}
             aria-busy={submitting}
           >
