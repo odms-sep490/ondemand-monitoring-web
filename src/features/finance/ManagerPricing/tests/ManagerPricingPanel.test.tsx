@@ -914,4 +914,12 @@ describe('checklist manager note autosave', () => {
       }),
     )
   })
+  it('hides the legacy checklist review for item-priced orders but keeps the quote summary', async () => {
+    vi.spyOn(financeApi, 'getPricingReview').mockResolvedValue(reviewWith(400_000))
+    const { rerender } = render(<ManagerPricingPanel orderId="order-1" itemBased />)
+    await screen.findByRole('button', { name: /Cập nhật|Lưu|Chuẩn bị|báo giá/i })
+    expect(document.getElementById('manager-pricing-title')).toBeNull()
+    rerender(<ManagerPricingPanel orderId="order-1" />)
+    await waitFor(() => expect(document.getElementById('manager-pricing-title')).not.toBeNull())
+  })
 })

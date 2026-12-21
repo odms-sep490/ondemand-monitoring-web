@@ -44,6 +44,8 @@ export function ManagerPricingPanel({
   onPreparationChange,
   editRequest = 0,
   approveBlockedReason,
+  itemBased = false,
+  reloadSignal = 0,
 }: {
   orderId: string
   orderStatus?: string
@@ -54,6 +56,10 @@ export function ManagerPricingPanel({
   editRequest?: number
   /** Why approving is not allowed yet (approval criteria not met); null/undefined = allowed. */
   approveBlockedReason?: string | null
+  /** Item-priced order: the checklist pricing UI is hidden; the item section is rendered by the caller. */
+  itemBased?: boolean
+  /** Bump to reload the quote after the item prices changed elsewhere. */
+  reloadSignal?: number
 }) {
   const query = useApiQuery(
     (signal) => financeApi.getPricingReview(orderId, signal),
@@ -86,6 +92,13 @@ export function ManagerPricingPanel({
       setPreparedQuote(null)
     }
   }, [editRequest])
+  useEffect(() => {
+    if (reloadSignal > 0) {
+      setApprovalSucceeded(false)
+      setPreparedQuote(null)
+      query.reload()
+    }
+  }, [reloadSignal, query.reload])
   const isClosedOrder = orderStatus === 'CANCELLED' || orderStatus === 'REJECTED'
   const isReadOnly = readOnly || isClosedOrder
   const activeQuote = preparedQuote ?? query.data?.currentQuote
@@ -441,7 +454,9 @@ export function ManagerPricingPanel({
   )
 
   return (
-    <div className="finance-workspace">
+    <div
+      className={`finance-workspace${itemBased ? ' finance-workspace--single' : ''}`}
+    >
       {guidanceItem ? (
         <ChecklistGuidanceEditor
           key={`${orderId}:${guidanceItem.id}`}
@@ -470,6 +485,7 @@ export function ManagerPricingPanel({
           }}
         />
       ) : null}
+      {itemBased ? null : (
       <ChecklistReview
         onEditGuidance={setGuidanceItem}
         reviewComplete={reviewComplete}
@@ -490,6 +506,7 @@ export function ManagerPricingPanel({
         setOpenNote={setOpenNote}
         data={query.data}
       />
+      )}
       <div className="finance-sidebar">
         {rejectedItems.length > 0 && !accepted ? (
           <div className="odm-or-card finance-rejected-actions" role="status">

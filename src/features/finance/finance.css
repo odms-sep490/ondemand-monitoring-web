@@ -4343,3 +4343,7 @@
   line-height: 18px;
   white-space: nowrap;
 }
+
+.finance-workspace--single {
+  grid-template-columns: minmax(0, 1fr);
+}
