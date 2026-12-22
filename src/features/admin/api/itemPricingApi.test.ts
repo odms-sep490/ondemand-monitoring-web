@@ -57,6 +57,7 @@ describe('itemPricingApi', () => {
       clipBlockSeconds: 11,
       clipBlockPrice: 12,
       changeNote: 'note',
+      lineTemplates: {},
     }
     await itemPricingApi.createConfigVersion(body)
     expect(call(fetch)).toEqual({

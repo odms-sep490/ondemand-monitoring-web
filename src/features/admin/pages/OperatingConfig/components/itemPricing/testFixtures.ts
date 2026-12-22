@@ -2,6 +2,7 @@ import type {
   DifficultyLevelView,
   ItemPricingConfigView,
   ItemPricingParams,
+  LineCodeInfo,
   LineTemplates,
   ObservationTypeView,
 } from '../../../../api/itemPricingApi'
@@ -36,6 +37,19 @@ export const LINE_TEMPLATES: LineTemplates = Object.fromEntries(
     },
   ]),
 )
+
+export const LINE_CODE_INFOS: LineCodeInfo[] = LINE_CODES.map((code) => ({
+  code,
+  lineCode: code.replace('_EXTRA', ''),
+  description: `Mô tả ${code}`,
+  placeholders: [
+    ...(code.startsWith('CLIP') ? ['clipDescriptions', 'totalSeconds'] : []),
+    ...(code === 'ITEM_BASE' ? ['typeName'] : []),
+    'quantity',
+    'unitPrice',
+    'amount',
+  ].map((name) => ({ name, description: `Biến ${name}` })),
+}))
 
 export const CONFIG_V1: ItemPricingConfigView = {
   ...PARAMS,

@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 
 import { itemPricingApi } from '../../../../api/itemPricingApi'
 import { ItemPricingTab } from './ItemPricingTab'
-import { CONFIG_V1, LEVEL_BASIC, LEVEL_HARD, LINE_TEMPLATES, PARAMS, TYPE_ROOF } from './testFixtures'
+import { CONFIG_V1, LEVEL_BASIC, LEVEL_HARD, LINE_CODE_INFOS, LINE_TEMPLATES, PARAMS, TYPE_ROOF } from './testFixtures'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -12,6 +12,7 @@ function mockApi() {
     current: CONFIG_V1,
     versions: [CONFIG_V1],
   })
+  vi.spyOn(itemPricingApi, 'getLineCodes').mockResolvedValue(LINE_CODE_INFOS)
   vi.spyOn(itemPricingApi, 'listObservationTypes').mockResolvedValue([TYPE_ROOF])
   vi.spyOn(itemPricingApi, 'listDifficultyLevels').mockResolvedValue([LEVEL_BASIC, LEVEL_HARD])
 }
@@ -70,6 +71,39 @@ describe('ItemPricingTab', () => {
         lineTemplates: LINE_TEMPLATES,
       }),
     )
+  })
+
+  it('inserts a placeholder chip at the cursor and renders the example', async () => {
+    mockApi()
+    render(<ItemPricingTab />)
+    const card = await screen.findByTestId('ip-template-CLIPS')
+    const spec = within(card).getByLabelText('Quy cách (VI)') as HTMLTextAreaElement
+    fireEvent.change(spec, { target: { value: 'Quay:  hết' } })
+    spec.focus()
+    spec.setSelectionRange(6, 6)
+    fireEvent.click(await within(card).findByRole('button', { name: '{clipDescriptions}' }))
+    expect(spec).toHaveValue('Quay: {clipDescriptions} hết')
+    expect(spec.selectionStart).toBe('Quay: {clipDescriptions}'.length)
+    expect(screen.getByTestId('ip-preview-CLIPS')).toHaveTextContent(
+      'Quay: 1) Toàn cảnh mái nhà; 2) Bay dọc tường phía Đông hết',
+    )
+  })
+
+  it('blocks saving while a template has an unknown placeholder or a stray brace', async () => {
+    mockApi()
+    const create = vi.spyOn(itemPricingApi, 'createConfigVersion')
+    render(<ItemPricingTab />)
+    const card = await screen.findByTestId('ip-template-DEPLOY')
+    await within(card).findByRole('button', { name: '{amount}' })
+    const spec = within(card).getByLabelText('Quy cách (VI)')
+    fireEvent.change(spec, { target: { value: '{typeName}' } })
+    expect(within(card).getByText('Biến không hợp lệ: {typeName}')).toBeInTheDocument()
+    fireEvent.change(spec, { target: { value: 'còn {' } })
+    expect(within(card).getByText('Dấu ngoặc nhọn không đúng cú pháp.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/Ghi chú thay đổi/), { target: { value: 'x' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu phiên bản mới' }))
+    expect(create).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('ip-diff')).not.toBeInTheDocument()
   })
 
   it('shows an error state with retry when the config fails to load', async () => {

@@ -216,3 +216,113 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.adm-ip-templates {
+  display: grid;
+  gap: 8px;
+}
+
+.adm-ip-templates h4 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.adm-ip-template-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: var(--ui-space-4, 16px);
+}
+
+.adm-ip-template {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: var(--ui-space-3, 12px);
+  border: 1px solid var(--ui-border, #e6ecf5);
+  border-radius: 10px;
+}
+
+.adm-ip-template legend {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.adm-ip-template legend span {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ui-text-3, #64748b);
+}
+
+.adm-ip-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.adm-ip-chip {
+  padding: 1px 8px;
+  border: 1px solid var(--ui-border, #e6ecf5);
+  border-radius: 999px;
+  background: var(--ui-surface-muted, #f6f8fd);
+  color: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.adm-ip-template-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.adm-ip-template-fields label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.adm-ip-template-fields input,
+.adm-ip-template-fields textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--ui-border, #e6ecf5);
+  border-radius: 8px;
+  background: var(--ui-surface, #fff);
+  color: inherit;
+  font: inherit;
+}
+
+.adm-ip-template-fields [aria-invalid='true'] {
+  border-color: var(--ui-danger, #dc2626);
+}
+
+.adm-ip-preview {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ui-surface-muted, #f6f8fd);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.adm-ip-preview p {
+  display: grid;
+  margin: 0;
+}
+
+.adm-ip-preview small {
+  color: var(--ui-text-3, #64748b);
+}
+
+@media (max-width: 640px) {
+  .adm-ip-template-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

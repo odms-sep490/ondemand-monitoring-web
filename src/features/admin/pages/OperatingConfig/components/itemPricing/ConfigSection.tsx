@@ -30,8 +30,14 @@ import {
   diffTemplates,
   templatesToForm,
   templatesToRequest,
+  validateTemplates,
+  type LineCode,
+  type TemplateError,
+  type TemplateField,
   type TemplatesForm,
 } from './lineTemplates'
+import { LineTemplatesSection } from './LineTemplatesSection'
+import { lineTemplateMessages } from './LineTemplatesSection.messages'
 import { PriceExample } from './PriceExample'
 
 const STEP: Record<'money' | 'decimal' | 'integer', string> = {
@@ -83,7 +89,12 @@ function paramsOf(view: ItemPricingConfigView): ItemPricingParams {
 
 export function ConfigSection({ types, levels }: Props) {
   const { t, locale } = useI18n(itemPricingMessages)
+  const { t: tt } = useI18n(lineTemplateMessages)
   const toast = useToast()
+  const lineCodes = useApiQuery(
+    (signal) => itemPricingApi.getLineCodes(signal),
+    [],
+  )
   const query = useApiQuery((signal) => itemPricingApi.getConfig(signal), [])
   const current = query.data?.current ?? null
   const versions = query.data?.versions ?? []
@@ -113,8 +124,22 @@ export function ConfigSection({ types, levels }: Props) {
     () => (form ? validateConfigForm(form) : {}),
     [form],
   )
+  const templateErrors = useMemo(
+    () =>
+      validateTemplates(
+        templates,
+        Object.fromEntries(
+          (lineCodes.data ?? []).map((item) => [
+            item.code,
+            item.placeholders.map((p) => p.name),
+          ]),
+        ),
+      ),
+    [templates, lineCodes.data],
+  )
+  const templateErrorCount = Object.keys(templateErrors).length
   const paramsRequest = form ? formToConfigRequest(form) : null
-  const request = paramsRequest
+  const request = paramsRequest && templateErrorCount === 0
     ? { ...paramsRequest, lineTemplates: templatesToRequest(templates) }
     : null
   const templateChanges = diffTemplates(current?.lineTemplates, templates)
@@ -127,7 +152,10 @@ export function ConfigSection({ types, levels }: Props) {
     : []
   const dirty =
     form !== null &&
-    (paramErrors || changes.length > 0 || templateChanges.length > 0)
+    (paramErrors ||
+      templateErrorCount > 0 ||
+      changes.length > 0 ||
+      templateChanges.length > 0)
   const showError = (key: ParamKey | 'changeNote') =>
     form !== null && (touched || form[key] !== '')
       ? errorMessage(errors[key], t.errors)
@@ -135,6 +163,25 @@ export function ConfigSection({ types, levels }: Props) {
 
   function update(key: keyof ConfigFormState, value: string) {
     setForm((previous) => (previous ? { ...previous, [key]: value } : previous))
+  }
+
+  function updateTemplate(
+    code: LineCode,
+    field: TemplateField,
+    value: string,
+  ) {
+    setTemplates((previous) => ({
+      ...previous,
+      [code]: { ...previous[code], [field]: value },
+    }))
+  }
+
+  function templateError(code: LineCode, field: TemplateField) {
+    const error = templateErrors[`${code}.${field}`]
+    const value = templates[code][field]
+    const edited = value !== (current?.lineTemplates?.[code]?.[field] ?? '')
+    if (!error || !(touched || edited || value !== '')) return undefined
+    return templateErrorText(error, tt.errors)
   }
 
   function reset() {
@@ -209,15 +256,16 @@ export function ConfigSection({ types, levels }: Props) {
       </header>
 
       {form ? (
-        <div className="adm-ip-config-layout">
-          <form
-            className="adm-ip-form"
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault()
-              requestSave()
-            }}
-          >
+        <form
+          className="adm-ip-form"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault()
+            requestSave()
+          }}
+        >
+          <div className="adm-ip-config-layout">
+            <div className="adm-ip-form">
             {PARAM_GROUPS.map(({ group, keys }) => (
               <fieldset key={group} className="adm-ip-fieldset">
                 <legend>
@@ -253,6 +301,22 @@ export function ConfigSection({ types, levels }: Props) {
                 </div>
               </fieldset>
             ))}
+            </div>
+
+            <PriceExample params={paramsNow} types={types} levels={levels} />
+          </div>
+
+          <LineTemplatesSection
+            templates={templates}
+            onChange={updateTemplate}
+            errorOf={templateError}
+            lineCodes={lineCodes.data}
+            lineCodesFailed={Boolean(lineCodes.error)}
+            reloadLineCodes={lineCodes.reload}
+            params={paramsNow}
+            types={types}
+            levels={levels}
+          />
 
             <FormField
               id="ip-changeNote"
@@ -273,6 +337,12 @@ export function ConfigSection({ types, levels }: Props) {
               </small>
             </FormField>
 
+            {touched && templateErrorCount > 0 ? (
+              <p className="adm-ip-error" role="alert">
+                {tt.errors.summary(templateErrorCount)}
+              </p>
+            ) : null}
+
             <div className="adm-ip-actions">
               <Button type="submit" variant="primary" disabled={!dirty}>
                 {t.params.save}
@@ -292,10 +362,7 @@ export function ConfigSection({ types, levels }: Props) {
                 </span>
               ) : null}
             </div>
-          </form>
-
-          <PriceExample params={paramsNow} types={types} levels={levels} />
-        </div>
+        </form>
       ) : null}
 
       <div className="adm-ip-history">
@@ -392,6 +459,20 @@ function errorMessage(
   texts: Record<FieldErrorCode, string>,
 ): string | undefined {
   return code ? texts[code] : undefined
+}
+
+function templateErrorText(
+  error: TemplateError,
+  texts: (typeof lineTemplateMessages)['vi']['errors'],
+): string {
+  switch (error.kind) {
+    case 'tooLong':
+      return texts.tooLong(error.max)
+    case 'unknownPlaceholder':
+      return texts.unknownPlaceholder(error.names.join(', '))
+    default:
+      return texts[error.kind]
+  }
 }
 
 /** Parses the numeric fields of the form without the note rules. */
