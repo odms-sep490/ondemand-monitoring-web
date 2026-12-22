@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Input, List, Space, Switch, Tag } from 'antd'
+import { Alert, Button, Card, Input, InputNumber, List, Space, Switch, Tag } from 'antd'
 import L from 'leaflet'
 import { useEffect, useRef, useState } from 'react'
 import { apiRequest } from '../../../../../shared/api/httpClient'
@@ -12,6 +12,8 @@ type Area = {
   id: string
   name: string
   active: boolean
+  minMonitoringAreaM2: number
+  maxMonitoringAreaM2: number
   geometry: { type: 'Polygon'; coordinates: Vertex[][] }
 }
 const endpoint = '/api/admin/config/operating-areas'
@@ -93,7 +95,7 @@ export function OperatingAreasTab() {
   const { lang } = useLanguage()
   const vi = lang === 'vi'
   const query = useApiQuery((signal) => apiRequest<Area[]>(endpoint, { signal }), [])
-  const [editor, setEditor] = useState<{ id?: string; name: string; active: boolean } | null>(null)
+  const [editor, setEditor] = useState<{ id?: string; name: string; active: boolean; min: number | null; max: number | null } | null>(null)
   const [vertices, setVertices] = useState<Vertex[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -101,11 +103,16 @@ export function OperatingAreasTab() {
   function edit(area?: Area) {
     setError('')
     setVertices(area ? area.geometry.coordinates[0].slice(0, -1) : [])
-    setEditor(area ? { id: area.id, name: area.name, active: area.active } : { name: '', active: true })
+    setEditor(area ? { id: area.id, name: area.name, active: area.active,
+      min: area.minMonitoringAreaM2, max: area.maxMonitoringAreaM2 } : { name: '', active: true, min: 25, max: 1000000 })
   }
 
   async function save() {
     if (!editor || busy || !editor.name.trim() || vertices.length < 3) return
+    if (!editor.min || !editor.max || editor.min <= 0 || editor.min >= editor.max) {
+      setError(vi ? 'Diện tích tối thiểu phải dương và nhỏ hơn tối đa.' : 'Minimum area must be positive and below maximum.')
+      return
+    }
     setBusy(true)
     setError('')
     try {
@@ -114,6 +121,8 @@ export function OperatingAreasTab() {
         body: {
           name: editor.name.trim(),
           active: editor.active,
+          minMonitoringAreaM2: editor.min,
+          maxMonitoringAreaM2: editor.max,
           geometry: { type: 'Polygon', coordinates: [[...vertices, vertices[0]]] },
         },
       })
@@ -135,6 +144,7 @@ export function OperatingAreasTab() {
       <List.Item actions={[<Button key="edit" disabled={busy} onClick={() => edit(area)}>{vi ? 'Chỉnh sửa' : 'Edit'}</Button>]}>
         <Space wrap>
           <strong>{area.name}</strong>
+          <span>{area.minMonitoringAreaM2?.toLocaleString(vi ? 'vi-VN' : 'en-US')} – {area.maxMonitoringAreaM2?.toLocaleString(vi ? 'vi-VN' : 'en-US')} m²</span>
           <Tag color={area.active ? 'green' : undefined}>{area.active ? (vi ? 'Đang hoạt động' : 'Active') : (vi ? 'Đã tắt' : 'Inactive')}</Tag>
         </Space>
       </List.Item>
@@ -144,6 +154,14 @@ export function OperatingAreasTab() {
         <Input aria-label={vi ? 'Tên vùng' : 'Area name'} placeholder={vi ? 'Tên vùng' : 'Area name'}
           value={editor.name} disabled={busy} maxLength={160}
           onChange={(event) => setEditor({ ...editor, name: event.target.value })} />
+        <Space wrap size="large">
+          {(['min', 'max'] as const).map(key => <label key={key} style={{ display: 'grid', gap: 6 }}>
+            {key === 'min' ? (vi ? 'Diện tích tối thiểu (m²)' : 'Minimum area (m²)') :
+              (vi ? 'Diện tích tối đa (m²)' : 'Maximum area (m²)')}
+            <InputNumber min={1} precision={0} disabled={busy} style={{ width: 190 }}
+              value={editor[key]} onChange={value => setEditor({ ...editor, [key]: value })} />
+          </label>)}
+        </Space>
         <Space><Switch checked={editor.active} disabled={busy} onChange={(active) => setEditor({ ...editor, active })} />
           {vi ? 'Đang hoạt động' : 'Active'}
         </Space>

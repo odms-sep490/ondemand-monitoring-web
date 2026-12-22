@@ -13,6 +13,7 @@ import { mapService } from '../../../lib/catalogMappers'
 import type { AdminService } from '../../../types/catalog'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { ServiceModal } from './ServiceModal'
+import { ServiceConfigEntry } from '../../ServiceConfig/Entry'
 import { ServicesTable } from './ServicesTable'
 import { servicesTabMessages } from './ServicesTab.messages'
 import { Toolbar } from './Toolbar'
@@ -44,6 +45,7 @@ export function ServicesTab() {
 
   return (
     <div className="catalog-tab-content">
+      <ServiceConfigEntry />
       <Toolbar
         createLabel={t.add}
         onCreate={() => setDialog({ type: 'form' })}

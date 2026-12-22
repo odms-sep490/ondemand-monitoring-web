@@ -23,6 +23,8 @@ import {
 import { adminHref } from '../../../routes'
 import { ServicePriceSummary } from '../../Checklists/ServicePriceSummary'
 import './serviceModal.css'
+import { ConfigDialog, useServiceAdmin } from '../../ServiceConfig/Entry'
+import { useLanguage } from '../../../../../shared/i18n'
 
 type Props = {
   /** Existing service (edit) or undefined (create). */
@@ -32,6 +34,9 @@ type Props = {
 }
 
 function ServiceForm({ service, onClose, onSaved }: Props) {
+  const canConfigure = useServiceAdmin()
+  const { lang } = useLanguage()
+  const [configuring, setConfiguring] = useState(false)
   const { t } = useI18n(serviceModalMessages)
   const [values, setValues] = useState(
     service ? serviceToForm(service) : emptyServiceForm(),
@@ -100,6 +105,8 @@ function ServiceForm({ service, onClose, onSaved }: Props) {
     }
   }
 
+  if (configuring && service)
+    return <ConfigDialog source={service.id} onClose={() => setConfiguring(false)} />
   return (
     <div className="catalog-service-dialog">
       <Modal
@@ -112,6 +119,11 @@ function ServiceForm({ service, onClose, onSaved }: Props) {
           <FormFooter formId="adm-service-form" busy={busy} onClose={onClose} />
         }
       >
+        {canConfigure && service && (
+          <button type="button" className="adm-btn" disabled={busy} onClick={() => setConfiguring(true)}>
+            {lang === 'vi' ? 'Cấu hình đối tượng giám sát' : 'Configure monitoring objects'}
+          </button>
+        )}
         <form
           id="adm-service-form"
           className="catalog-service-form"

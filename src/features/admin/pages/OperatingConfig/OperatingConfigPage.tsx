@@ -1,7 +1,8 @@
 import { OrderCriteriaTab } from './components/OrderCriteriaTab'
 import { FlightScheduleTab } from './components/FlightScheduleTab'
 import { OperatingAreasTab } from './components/OperatingAreasTab'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
+import { env } from '../../../../config/env'
 
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import { useI18n } from '../../../../shared/i18n'
@@ -15,7 +16,8 @@ import { operatingConfigPageMessages } from './OperatingConfigPage.messages'
 
 import { ContractTemplateTab } from './components/ContractTemplateTab'
 
-type Tab = 'templates' | 'policy' | 'pricing' | 'customPricing' | 'criteria' | 'schedule' | 'operatingAreas'
+const ObjectCatalogTab = lazy(() => import('./objects/ObjectCatalogTab').then(m => ({ default: m.ObjectCatalogTab })))
+type Tab = 'templates' | 'policy' | 'pricing' | 'customPricing' | 'criteria' | 'schedule' | 'operatingAreas' | 'objects'
 
 export function OperatingConfigPage() {
   const { t, lang } = useI18n(operatingConfigPageMessages)
@@ -35,6 +37,7 @@ export function OperatingConfigPage() {
     { key: 'customPricing', label: t.customPricingTab },
     { key: 'templates', label: lang === 'vi' ? 'Mẫu hợp đồng' : 'Contract templates' },
   ]
+  if (env.objectsAdminEnabled) tabs.push({ key: 'objects', label: lang === 'vi' ? 'Đối tượng giám sát' : 'Monitoring objects' })
 
   return (
     <div>
@@ -63,6 +66,7 @@ export function OperatingConfigPage() {
         ))}
       </div>
       {tab === 'templates' && <ContractTemplateTab />}
+      {env.objectsAdminEnabled && tab === 'objects' && <Suspense fallback={<span>…</span>}><ObjectCatalogTab /></Suspense>}
       {tab === 'criteria' && <OrderCriteriaTab />}
       {tab === 'policy' && <PolicyTab />}
       {tab === 'schedule' && <FlightScheduleTab />}

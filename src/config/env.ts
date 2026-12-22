@@ -51,6 +51,8 @@ const busyScheduleApiRoutes = parseRealApiRoutes(
   ].join(','),
 )
 const realApiRoutes = [
+  ...parseRealApiRoutes('GET /api/order-drafts*,POST /api/order-drafts*,DELETE /api/order-drafts*'),
+  ...parseRealApiRoutes('GET /api/admin/monitoring-objects*,POST /api/admin/monitoring-objects*,PUT /api/admin/monitoring-objects*,DELETE /api/admin/monitoring-objects*,GET /api/monitoring-objects/catalog'),
   ...parseRealApiRoutes(import.meta.env.VITE_REAL_API_ROUTES),
   ...parseRealApiRoutes('GET /api/manager/missions/*/financial-summary'),
   ...parseRealApiRoutes('GET /api/missions/*/workspace-version'),
@@ -59,6 +61,11 @@ const realApiRoutes = [
     'POST /api/admin/contract-templates*',
     'PATCH /api/admin/contract-templates/*',
     'GET /api/orders/*/contract-template',
+    'GET /api/orders/*/scope-revisions*',
+    'POST /api/orders/*/scope-revisions/*/checklist-review',
+    'POST /api/orders/*/scope-revisions/*/checklist-review/readiness',
+    'POST /api/orders/*/scope-revisions/*/checklist-review/suggestions',
+    'GET /api/orders/*/checklist-history*',
     'POST /api/orders/*/contract-template/download',
   ].join(',')),
   ...depositRefundApiRoutes,
@@ -71,6 +78,10 @@ const realApiRoutes = [
 ]
 
 export const env = {
+  objectsAdminEnabled: import.meta.env.VITE_ODMS_OBJECTS_ADMIN_ENABLED === 'true',
+  objectServicesAdminEnabled: import.meta.env.VITE_ODMS_OBJECT_SERVICES_ADMIN_ENABLED === 'true',
+  objectsWizardEnabled: import.meta.env.VITE_ODMS_OBJECTS_WIZARD_ENABLED === 'true',
+  objectServicesReadEnabled: import.meta.env.VITE_ODMS_OBJECT_SERVICES_READ_ENABLED === 'true',
   apiBaseUrl: apiBaseUrl ?? 'http://localhost:8080',
   cognitoDomain,
   cognitoClientId,

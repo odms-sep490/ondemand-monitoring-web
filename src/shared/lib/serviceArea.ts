@@ -113,7 +113,20 @@ function isCoverageInsideBoundary(area: { coordinates: number[][][] } | null, bo
 
 let operatingBoundaries: GpsPoint[][] = [HCMC_SERVICE_POLYGON]
 
-export function setOperatingBoundaries(areas: { geometry: { coordinates: number[][][] } }[]) {
+export type OperatingBoundary = {
+  geometry: { coordinates: number[][][] }
+  minMonitoringAreaM2?: number
+  maxMonitoringAreaM2?: number
+}
+let policies: OperatingBoundary[] = []
+
+export function coverageLimits(area: { coordinates: number[][][] }) {
+  const index = operatingBoundaries.findIndex(boundary => isCoverageInsideBoundary(area, boundary))
+  return policies[index]
+}
+
+export function setOperatingBoundaries(areas: OperatingBoundary[]) {
+  policies = areas
   operatingBoundaries = areas.map(({ geometry }) =>
     geometry.coordinates[0].map(([longitude, latitude]) => ({ longitude, latitude })),
   )
