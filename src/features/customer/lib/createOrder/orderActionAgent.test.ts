@@ -141,6 +141,16 @@ describe('order action agent', () => {
     expect(results[0].ok).toBe(true)
   })
 
+  it('mở lại bước chọn dịch vụ (bước 1) khi nơi gọi chỉ biết chuyển bước, như MiMi', () => {
+    const openStep = vi.fn()
+    executeFormActions(
+      { ...createDefaultForm(), serviceId: 'svc-factory' },
+      [{ type: 'reopen_selection', target: 'service' }],
+      ctx({ openStep }),
+    )
+    expect(openStep).toHaveBeenCalledWith(1)
+  })
+
   it('V2 Case B & phủ định: "Khoan, không phải nhà xưởng, công trình" đổi thẳng sang Giám sát công trình và giữ dữ liệu tương thích', () => {
     const start = {
       ...createDefaultForm(),

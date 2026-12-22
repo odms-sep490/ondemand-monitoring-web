@@ -48,9 +48,9 @@ export const DIRECT_UI_ACTION_REGISTRY: Record<DirectUiActionId, RegisteredUiAct
   SELECT_SERVICE: {
     id: 'SELECT_SERVICE',
     route: '/customer/orders/create',
-    step: 2,
+    step: 1,
     targetField: 'serviceId',
-    targetSelector: '#co-service, .ms-service',
+    targetSelector: '.co-service-grid, .co-service-card, [data-step="1"]',
     reversible: true,
     requiresConfirmation: false,
     descriptionVi: 'Chọn dịch vụ giám sát trên trang tạo đơn',

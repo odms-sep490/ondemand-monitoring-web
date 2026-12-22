@@ -3,7 +3,7 @@
  *
  * Grounded 100% in the real 6-step CreateOrderPage implementation:
  *   Step 1: Chọn dịch vụ & Thông tin yêu cầu
- *   Step 2: Khu vực, dịch vụ & hạng mục giám sát (bản đồ, báo giá trực tiếp); bước 3 cũ đã bỏ
+ *   Step 2: Khu vực & hạng mục giám sát (bản đồ, báo giá trực tiếp); bước 3 cũ đã bỏ
  *   Step 4: Thông tin hiện trường & Quyền giám sát
  *   Step 5: Lịch bay mong muốn
  *   Step 6: Kết quả bàn giao & Xác nhận

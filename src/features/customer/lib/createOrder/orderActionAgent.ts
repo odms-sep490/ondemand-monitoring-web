@@ -1548,6 +1548,8 @@ export function executeFormActions(
         }
         context.handlers.reopenSection?.(action.target)
         if (action.target === 'items') context.handlers.openStep?.(2)
+        // Callers without their own section handler (the voice agent) still land on the service step.
+        if (action.target === 'service' && !context.handlers.reopenSection) context.handlers.openStep?.(1)
         results.push({ action, ok: true, message: `Đã mở lại ${labelsMap[action.target]}` })
         break
       }

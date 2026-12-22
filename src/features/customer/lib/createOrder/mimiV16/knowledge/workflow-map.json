@@ -31,10 +31,9 @@
         {
           "step": 2,
           "id": "location_area_items",
-          "titleVi": "Khu vực, dịch vụ & Hạng mục giám sát",
+          "titleVi": "Khu vực & Hạng mục giám sát",
           "sections": [
             "location",
-            "service",
             "items"
           ],
           "requiredFields": [
