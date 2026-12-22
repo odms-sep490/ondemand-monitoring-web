@@ -253,6 +253,7 @@ export const authSession = {
     )
   },
   clear() {
+    write('sessionStorage', 'odms.order.creation.v1')
     generation += 1
     eraseCredentials()
     emit('logout')
@@ -272,6 +273,7 @@ export const authSession = {
       seenEpoch = signal.id
       generation += 1
       eraseCredentials()
+      write('sessionStorage', 'odms.order.creation.v1')
       status = signal.type === 'logout' ? 'guest' : 'loading'
       notify()
       if (signal.type === 'login') onLogin()

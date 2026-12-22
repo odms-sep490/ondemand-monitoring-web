@@ -1,0 +1,458 @@
+import { ConfirmProvider } from '../../../../../shared/components/ui/ConfirmDialog'
+import { afterEach, expect, it, vi } from 'vitest'
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  cleanup,
+} from '@testing-library/react'
+import {
+  ApiError,
+  setHttpTransport,
+  resetHttpTransport,
+} from '../../../../../shared/api/httpClient'
+import { setLanguage } from '../../../../../shared/i18n'
+import Wizard, { Editor } from './ObjectDraftWizard'
+import { env } from '../../../../../config/env'
+import { api, type Draft, type Selection, type Area } from './draft'
+
+vi.mock('../components/MonitoringAreaMap', () => ({
+  MonitoringAreaMap: ({
+    onAreaChange,
+  }: {
+    onAreaChange: (g: Area['coverageArea']) => void
+  }) => <button onClick={() => onAreaChange(area.coverageArea)}>draw</button>,
+}))
+const area: Area = {
+  coverageArea: {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [106, 10],
+        [106.001, 10],
+        [106.001, 10.001],
+        [106, 10],
+      ],
+    ],
+  },
+  coverageAreaShape: 'POLYGON',
+  coverageAreaCenter: null,
+  radiusM: 10,
+  address: 'FPT',
+}
+const draft: Draft = {
+  id: 'draft',
+  version: 3,
+  updatedAt: '2026-01-01',
+  expiresAt: '2026-01-31',
+  body: { area, objects: [], step: 'OBJECTS', catalogVersion: 1 },
+}
+const catalog = {
+  version: 1,
+  settings: { objectLimit: 20, warnAt: 15 },
+  types: [
+    { code: 'WHOLE_AREA', allowManual: false, fields: [] },
+    {
+      code: 'BUILDING',
+      allowManual: true,
+      nameVi: 'Nhà',
+      nameEn: 'House',
+      fields: [{ fieldCode: 'HEIGHT', required: true }],
+    },
+  ],
+  fields: [
+    {
+      code: 'HEIGHT',
+      nameVi: 'Cao',
+      nameEn: 'Height',
+      kind: 'INTEGER',
+      options: [],
+    },
+  ],
+} as unknown as Selection
+afterEach(() => {
+  resetHttpTransport()
+  cleanup()
+  vi.restoreAllMocks()
+})
+it('previews a V1 draft, saves V2 only on confirmation without a legacy submission', async () => {
+  const previous = env.objectServicesReadEnabled
+  Object.assign(env, { objectServicesReadEnabled: true })
+  try {
+    setLanguage('vi')
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const proceed = vi.fn()
+    let current: Draft = {
+      ...draft,
+      body: {
+        ...draft.body,
+        step: 'READY',
+        objects: [
+          {
+            id: 'a',
+            name: 'Alpha',
+            description: '',
+            typeCode: 'WHOLE_AREA',
+            shape: 'WHOLE_AREA',
+            geometry: null,
+            answers: {},
+            referenceIds: ['image'],
+          },
+        ],
+      },
+    }
+    const writes: Draft[] = []
+    const delta = { kept: 1, changed: 0, removed: 0, added: 0 }
+    const applies: string[] = []
+    setHttpTransport(async (input, init) => {
+      const { pathname, searchParams } = new URL(input, 'http://localhost')
+      const ok = (data: unknown) => Response.json({ success: true, data })
+      if (pathname === '/api/monitoring-objects/service-features')
+        return ok({ read: true, draft: true })
+      if (pathname === '/api/monitoring-objects/catalog') return ok(catalog)
+      if (pathname === '/api/order-drafts/draft') return ok(current)
+      if (
+        pathname.endsWith('/changes/preview') ||
+        pathname.endsWith('/recovery')
+      ) {
+        const restore = pathname.endsWith('/recovery')
+        if (restore && applies.at(-1) !== 'CHANGE') return ok(null)
+        return ok({
+          version: current.version,
+          operationType: restore ? 'RESTORE' : 'REMOVE_SERVICE',
+          canApply: true,
+          confirmation: 'review-' + current.version,
+          editedSince: restore,
+          objects: delta,
+          requests: delta,
+          points: delta,
+          photos: delta,
+          applications: {
+            ...delta,
+            kept: 0,
+            removed: restore ? 0 : 1,
+            added: restore ? 1 : 0,
+          },
+          targets: ['Alpha'],
+          totalApplications: restore ? 1 : 0,
+          totalPhotos: 1,
+          validation: { blockingIssues: [], warnings: [] },
+        })
+      }
+      if (pathname.endsWith('/changes/apply')) {
+        const payload = JSON.parse(String(init?.body))
+        expect(payload.confirmation).toBe('review-' + current.version)
+        expect(payload.operationId).toBeTruthy()
+        applies.push(payload.operation)
+        current = {
+          ...current,
+          version: current.version + 1,
+          body: payload.body ?? writes[2].body,
+        }
+        return ok(current)
+      }
+      if (pathname === '/api/order-drafts/draft/service-options') {
+        expect(searchParams.get('version')).toBe(String(current.version))
+        return ok({
+          draftVersion: current.version,
+          catalogVersion: 1,
+          serviceConfigVersion: 8,
+          writable: true,
+          validation: {
+            completedObjectCount: 0,
+            objectCount: 1,
+            blockingIssues: [],
+            warnings: [],
+          },
+          limits: { perObject: 5, perOrder: 50, warningPercent: 80 },
+          rules: [],
+          checklistAdvice: true,
+          outputAdvice: true,
+          byType: {
+            WHOLE_AREA: [
+              {
+                serviceId: 'survey',
+                compatibility: 'RECOMMENDED',
+                guidanceVi: '',
+                guidanceEn: '',
+              },
+            ],
+          },
+          services: [
+            {
+              id: 'survey',
+              code: 'AREA',
+              nameVi: 'Khảo sát',
+              nameEn: 'Survey',
+              descriptionVi: 'Toàn khu',
+              descriptionEn: 'Entire area',
+              outputs: [],
+              checklists: [],
+            },
+          ],
+        })
+      }
+      if (pathname === '/api/order-drafts/draft/services/validate') {
+        expect(searchParams.get('version')).toBe(String(current.version))
+        expect(JSON.parse(String(init?.body))).toMatchObject({
+          step: 'SERVICES_READY',
+          serviceApplications: [{ serviceId: 'survey', objectId: 'a' }],
+        })
+        return ok({ valid: true })
+      }
+      if (pathname === '/api/order-drafts') {
+        if (init?.method === 'POST') {
+          const payload = JSON.parse(String(init.body))
+          expect(payload.version).toBe(current.version)
+          current = {
+            ...current,
+            body: payload.body,
+            version: current.version + 1,
+          }
+          writes.push(current)
+          return ok(current)
+        }
+        return ok([{ ...current, count: 1, address: 'FPT' }])
+      }
+      throw new Error(pathname)
+    })
+    render(
+      <Editor
+        sessionId={current.id}
+        draft={current}
+        catalog={catalog}
+        tr={(vi) => vi}
+        features={{
+          draft: true,
+          read: true,
+          admin: false,
+          review: true,
+          submit: false,
+        }}
+        onStep={() => {}}
+        upgrade={() => {}}
+        proceed={proceed}
+      />,
+    )
+    const upgrade = await screen.findByText('Chọn dịch vụ')
+    expect(writes).toHaveLength(0)
+    fireEvent.click(upgrade)
+    await screen.findByText(
+      'Chọn một dịch vụ chính cho mỗi đối tượng. Bạn có thể thêm yêu cầu ở bước checklist.',
+    )
+    expect(writes[0].body).toMatchObject({
+      schemaVersion: 2,
+      step: 'SERVICES',
+      serviceConfigVersion: 8,
+      objects: [{ id: 'a', referenceIds: ['image'] }],
+    })
+    await screen.findByText('Dịch vụ theo đối tượng')
+    expect(screen.queryByText('Chọn dịch vụ')).toBeNull()
+    expect(proceed).not.toHaveBeenCalled()
+    expect(writes).toHaveLength(1)
+    fireEvent.click(await screen.findByRole('button', { name: 'Chọn' }))
+    await waitFor(() =>
+      expect(screen.getByText('Tiếp tục').closest('button')).toBeEnabled(),
+    )
+    fireEvent.click(screen.getByText('Tiếp tục'))
+    await screen.findByText('Đã xác nhận dịch vụ.')
+    expect(writes).toHaveLength(3)
+    expect(writes[2].body).toMatchObject({
+      step: 'SERVICES_READY',
+      objects: [{ id: 'a', referenceIds: ['image'] }],
+      serviceApplications: [{ objectId: 'a', serviceId: 'survey' }],
+    })
+    await screen.findByText('Đã xác nhận dịch vụ.')
+    expect(screen.queryByRole('button', { name: 'Gỡ' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Bỏ chọn/ })).toBeNull()
+    expect(
+      screen.getByText('Chỉnh sửa dịch vụ').closest('button'),
+    ).toBeEnabled()
+    expect(proceed).not.toHaveBeenCalled()
+    expect(writes).toHaveLength(3)
+    fireEvent.click(screen.getByText('Chỉnh sửa dịch vụ'))
+    await waitFor(() => expect(writes).toHaveLength(4))
+    fireEvent.click(screen.getByText('Gỡ'))
+    fireEvent.click(await screen.findByText('Hủy'))
+    await waitFor(() =>
+      expect(screen.queryByText('Gỡ dịch vụ đã chọn?')).toBeNull(),
+    )
+    expect(applies).toEqual([])
+    expect(screen.queryByText('Hoàn tác thay đổi')).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Gỡ' }))
+    const removal = await screen.findByRole('dialog')
+    expect(removal).toHaveTextContent('Dịch vụ sẽ gỡ')
+    expect(removal).toHaveTextContent('Khảo sát')
+    fireEvent.click(await screen.findByText('Gỡ dịch vụ'))
+    await waitFor(() => expect(applies).toEqual(['CHANGE']))
+    fireEvent.click(await screen.findByText('Hoàn tác thay đổi'))
+    await screen.findByText(/Bạn đã sửa tiếp/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Khôi phục' }))
+    await screen.findByText('Đã xác nhận dịch vụ.')
+    expect(applies).toEqual(['CHANGE', 'RESTORE'])
+    expect(screen.queryByText('Hoàn tác thay đổi')).toBeNull()
+    expect(writes).toHaveLength(4)
+    fireEvent.click(screen.getByText('Chỉnh sửa đối tượng'))
+    await waitFor(() => expect(writes).toHaveLength(5))
+    expect(writes[4].body).toMatchObject({
+      step: 'OBJECTS',
+      schemaVersion: 2,
+      objects: [{ id: 'a', referenceIds: ['image'] }],
+      serviceApplications: [{ objectId: 'a', serviceId: 'survey' }],
+    })
+  } finally {
+    Object.assign(env, { objectServicesReadEnabled: previous })
+  }
+})
+it('starts with the map without listing or reopening drafts', async () => {
+  setLanguage('vi')
+  const list = vi.spyOn(api, 'list')
+  vi.spyOn(api, 'catalog').mockResolvedValue(catalog)
+  render(
+    <ConfirmProvider>
+      <Wizard legacy={() => {}} />
+    </ConfirmProvider>,
+  )
+  await screen.findByText('draw')
+  expect(list).not.toHaveBeenCalled()
+  expect(screen.queryByText('Mở lại')).toBeNull()
+  fireEvent.click(screen.getByText('Hủy tạo đơn'))
+  expect(await screen.findByText('Hủy tạo đơn?')).toBeTruthy()
+  fireEvent.click(screen.getByText('Tiếp tục chỉnh sửa'))
+  expect(screen.queryByText('Hủy tạo đơn?')).toBeNull()
+  expect(screen.getByText('draw')).toBeTruthy()
+})
+async function setup(proceed?: (draft: Draft) => void) {
+  setLanguage('vi')
+  vi.spyOn(api, 'list').mockResolvedValue([
+    { ...draft, count: 0, address: 'FPT' },
+  ])
+  vi.spyOn(api, 'catalog').mockResolvedValue(catalog)
+  vi.spyOn(api, 'get').mockResolvedValue(draft)
+  vi.spyOn(api, 'inspect').mockResolvedValue({
+    zones: [],
+    pairs: [],
+    split: [],
+  })
+  const save = vi
+    .spyOn(api, 'save')
+    .mockImplementation(async (id, version, body) => ({
+      ...draft,
+      id,
+      version: version + 1,
+      body,
+    }))
+  render(
+    <Editor
+      sessionId={draft.id}
+      draft={draft}
+      catalog={catalog}
+      tr={(vi) => vi}
+      onStep={() => {}}
+      upgrade={() => {}}
+      proceed={proceed}
+    />,
+  )
+  await screen.findByText('Tự vẽ')
+  return save
+}
+it('saves one whole area and confirms it without submitting an order', async () => {
+  const save = await setup()
+  fireEvent.click(screen.getByText('Toàn khu vực'))
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+  expect(save.mock.calls[0][2].objects).toMatchObject([
+    { shape: 'WHOLE_AREA', geometry: null },
+  ])
+  fireEvent.click(screen.getByText('Xác nhận đối tượng'))
+  await screen.findByText('Đã xác nhận đối tượng')
+  expect(save.mock.calls[1][1]).toBe(4)
+  expect(save).toHaveBeenCalledTimes(2)
+})
+it('hands the confirmed version to the service step without sending an order', async () => {
+  const proceed = vi.fn()
+  const save = await setup(proceed)
+  fireEvent.click(screen.getByText('Toàn khu vực'))
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+  expect(screen.queryByText('Chọn dịch vụ')).toBeNull()
+  fireEvent.click(screen.getByText('Xác nhận đối tượng'))
+  fireEvent.click(await screen.findByText('Chọn dịch vụ'))
+  expect(proceed).toHaveBeenCalledWith(
+    expect.objectContaining({
+      id: draft.id,
+      version: 5,
+      body: save.mock.calls[1][2],
+    }),
+  )
+})
+it('draws without Overpass and coalesces edits with an explicit unknown value', async () => {
+  const save = await setup()
+  fireEvent.click(screen.getByText('Tự vẽ'))
+  fireEvent.click(screen.getByText('draw'))
+  fireEvent.click(screen.getByText('Thêm đối tượng'))
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+  const name = screen.getByDisplayValue('Nhà')
+  fireEvent.change(name, { target: { value: 'abc' } })
+  fireEvent.change(name, { target: { value: 'New' } })
+  fireEvent.click(screen.getByText('Không rõ'))
+  expect(save).toHaveBeenCalledTimes(1)
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(2), { timeout: 4000 })
+  expect(save.mock.calls[1][2].objects).toMatchObject([
+    { name: 'New', answers: { HEIGHT: { unknown: true, value: null } } },
+  ])
+}, 10000)
+it('retains unsaved edits after a conflict', async () => {
+  const save = await setup()
+  save.mockRejectedValue(
+    new ApiError('conflict', {
+      method: 'POST',
+      path: '/api/order-drafts',
+      status: 409,
+    }),
+  )
+  fireEvent.click(screen.getByText('Toàn khu vực'))
+  await screen.findByText('Đối chiếu')
+  expect(screen.getByDisplayValue('Toàn khu vực')).toBeTruthy()
+  expect(save).toHaveBeenCalledTimes(1)
+})
+
+it('creates a server draft from the checked area without using object search', async () => {
+  setLanguage('vi')
+  const routes: string[] = []
+  setHttpTransport(async (input, init) => {
+    const { pathname } = new URL(input, 'http://localhost')
+    const route = (init?.method ?? 'GET') + ' ' + pathname
+    routes.push(route)
+    function ok(data: unknown) {
+      return Response.json({ success: true, data })
+    }
+    if (route === 'GET /api/order-drafts') return ok([])
+    if (route === 'GET /api/monitoring-objects/catalog') return ok(catalog)
+    if (route === 'POST /api/orders/area-validation')
+      return ok({
+        status: 'VALID',
+        warnings: [],
+        errors: [],
+        outside: [],
+        areaM2: 6000,
+        operatingAreaName: 'Demo',
+        representativePoint: { latitude: 10.0002, longitude: 106.0007 },
+      })
+    if (pathname === '/api/geocoding/reverse') return ok({ displayName: 'FPT' })
+    if (route === 'POST /api/order-drafts/sessions') {
+      const payload = JSON.parse(String(init?.body))
+      expect(payload.version).toBe(0)
+      expect(payload.body.area.address).toBe('FPT')
+      return ok({ ...payload, version: 1 })
+    }
+    throw new Error(route)
+  })
+  render(<Wizard legacy={() => {}} />)
+  fireEvent.click(await screen.findByText('draw'))
+  fireEvent.click(screen.getByText('Xác nhận khu vực'))
+  fireEvent.click(await screen.findByText('Chọn đối tượng'))
+  await waitFor(() =>
+    expect(routes).toContain('POST /api/order-drafts/sessions'),
+  )
+  expect(routes).not.toContain('GET /api/order-drafts')
+}, 10000)

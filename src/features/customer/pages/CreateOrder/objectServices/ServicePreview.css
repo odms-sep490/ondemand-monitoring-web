@@ -1,0 +1,238 @@
+.oc-heading,
+.oc-actions,
+.oc-line,
+.oc-service > summary,
+.oc-object {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.od-wizard .oc-confirmed.od-panel,
+.oc-preview {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.oc-heading h3 {
+  font-size: 18px;
+  color: #142f56;
+  line-height: 1.35;
+}
+.oc-heading > .anticon {
+  background: #e3f8ee;
+  color: #10805a;
+  font-size: 16px;
+  border-radius: 50%;
+  padding: 7px;
+}
+.oc-heading > span:not(.anticon) {
+  color: #155ee9;
+  background: #edf4ff;
+  padding: 3px 9px;
+  border-radius: 9px;
+  font-weight: 600;
+}
+.oc-heading .ant-btn {
+  margin-left: auto;
+}
+.oc-list {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.oc-row,
+.oc-list > .oc-object {
+  border: 1px solid #dce6f3;
+  border-radius: 13px;
+  min-width: 0;
+}
+.oc-line,
+.oc-list > .oc-object {
+  padding: 14px 16px;
+}
+.oc-service > summary {
+  cursor: pointer;
+  list-style: none;
+  border-radius: 12px;
+  color: #193759;
+}
+.oc-row summary::-webkit-details-marker {
+  display: none;
+}
+.oc-row summary:focus-visible {
+  outline: 2px solid #1764ea;
+}
+.oc-service > summary:hover {
+  background: #f4f8ff;
+}
+.oc-object {
+  flex: 1;
+  color: #17375e;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.oc-object > .anticon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: #eaf3ff;
+  color: #1764ea;
+  border-radius: 11px;
+  width: 40px;
+  height: 40px;
+  font-size: 21px;
+}
+.oc-object small {
+  display: block;
+  font-size: 13px;
+  color: #526582;
+  margin-top: 4px;
+}
+.oc-row summary > .anticon {
+  color: #557195;
+  font-size: 14px;
+}
+.oc-service[open] > summary > .anticon {
+  transform: rotate(180deg);
+}
+.oc-tags {
+  max-width: 72%;
+  justify-content: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.oc-tags span {
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 5px 9px;
+  color: #476182;
+  background: #f0f4f9;
+}
+.oc-tags [data-kind='RECOMMENDED'] {
+  color: #086545;
+  background: #e3f8ee;
+}
+.oc-tags [data-kind='REVIEW_REQUIRED'] {
+  color: #865000;
+  background: #fff4dc;
+}
+.oc-tags .oc-chosen {
+  color: #114faf;
+  background: #eaf2ff;
+}
+.oc-services {
+  padding: 8px 14px;
+  overflow-wrap: anywhere;
+}
+.oc-services > p {
+  font-size: 14px;
+  color: #77501e;
+  padding: 8px 0;
+}
+.oc-service + .oc-service {
+  border-top: 1px solid #e1e9f5;
+}
+.oc-service > summary {
+  padding: 10px;
+  line-height: 1.45;
+}
+.oc-service > summary > strong:first-of-type {
+  flex: 1;
+}
+.oc-service > summary > span:not(.anticon, .osp-symbol) {
+  font-size: 13px;
+  color: #526582;
+}
+.oc-service .osp-scene {
+  width: 56px;
+  border-radius: 8px;
+}
+.oc-service > div {
+  color: #425c7e;
+  font-size: 14px;
+  line-height: 1.6;
+  padding: 4px 12px 12px;
+}
+.oc-service ul {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+.oc-actions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-top: 1px solid #e1e9f5;
+  padding-top: 16px;
+  color: #526582;
+  font-size: 14px;
+}
+.oc-actions > span {
+  flex: 1 1 380px;
+  line-height: 1.55;
+  max-width: 80ch;
+}
+.oc-tags b {
+  font-variant-numeric: tabular-nums;
+}
+.oc-actions .ant-btn {
+  height: 42px;
+  padding-inline: 20px;
+}
+@media (max-width: 900px) {
+  .oc-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+  .oc-tags {
+    max-width: 100%;
+    justify-content: flex-start;
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .oc-tags:empty {
+    display: none;
+  }
+  .oc-service > summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 5px 10px;
+    padding-inline: 0;
+  }
+  .oc-service > summary > .anticon {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .oc-service > summary > span:not(.anticon, .osp-symbol),
+  .oc-service > summary > strong + span + strong {
+    grid-column: 2;
+  }
+}
+@media (max-width: 600px) {
+  .oc-heading {
+    gap: 7px;
+  }
+  .oc-heading h3 {
+    font-size: 16px;
+  }
+  .oc-heading > .anticon {
+    display: none;
+  }
+  .oc-heading .ant-btn {
+    padding-inline: 10px;
+  }
+  .oc-actions .ant-btn {
+    width: 100%;
+  }
+  .oc-tags span {
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+  .oc-object {
+    gap: 9px;
+  }
+}

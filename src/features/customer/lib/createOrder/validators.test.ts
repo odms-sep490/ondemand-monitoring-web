@@ -276,7 +276,7 @@ describe('validateStep', () => {
     ).toEqual({})
   })
 
-  it('step 4 validates altitude and contact phone', () => {
+  it('step 4 ignores legacy altitude and validates contact phone', () => {
     const form = {
       ...withService,
       address: 'A',
@@ -284,94 +284,14 @@ describe('validateStep', () => {
       siteContactPhone: 'abc',
     }
     expect(validateStep(4, form, okLocation, msg)).toEqual({
-      altitudeM: 'altitude',
       siteContactPhone: 'phone',
     })
   })
 
-  it('step 4 validates a permit only when the customer declares one', () => {
-    const near = {
-      ...withService,
-      address: 'A',
-      latitude: '10.8150',
-      longitude: '106.6600',
-      coverageArea: {
-        type: 'Polygon' as const,
-        coordinates: [[[106.659, 10.814], [106.661, 10.814], [106.661, 10.816],
-          [106.659, 10.816], [106.659, 10.814]]] as [number, number][][],
-      },
-    }
-    expect(validateStep(4, near, okLocation, msg)).toEqual({})
-    expect(
-      validateStep(
-        4,
-        { ...near, permitStatus: 'NEED_SUPPORT' },
-        okLocation,
-        msg,
-      ),
-    ).toEqual({})
-    expect(
-      validateStep(4, { ...near, permitStatus: 'HAVE_PERMIT' }, okLocation, msg)
-        .permitNumber,
-    ).toBe('permitNumber')
-    // A number alone is not enough: the file and a validity date are required too.
-    expect(
-      validateStep(
-        4,
-        { ...near, permitStatus: 'HAVE_PERMIT', permitNumber: 'GP-1' },
-        okLocation,
-        msg,
-      ),
-    ).toEqual({
-      permitDocuments: 'permitDocuments',
-      permitExpiresOn: 'permitExpiresOn',
-    })
-    const file = {
-      id: 'f',
-      fileName: 'p.pdf',
-      contentType: 'application/pdf',
-      sizeBytes: 10,
-      dataUrl: 'data:',
-    }
-    const complete = {
-      ...near,
-      permitStatus: 'HAVE_PERMIT' as const,
-      permitNumber: 'GP-1',
-      permitDocuments: [file],
-      preferredDateTo: '2026-10-12',
-    }
-    expect(
-      validateStep(
-        4,
-        { ...complete, permitExpiresOn: '2026-12-31' },
-        okLocation,
-        msg,
-      ),
-    ).toEqual({})
-  })
-
-  it('rejects a permit that expires before the flight date', () => {
-    const file = {
-      id: 'f',
-      fileName: 'p.pdf',
-      contentType: 'application/pdf',
-      sizeBytes: 10,
-      dataUrl: 'data:',
-    }
-    const form = {
-      ...withService,
-      address: 'A',
-      latitude: '10.8150',
-      longitude: '106.6600',
-      permitStatus: 'HAVE_PERMIT' as const,
-      permitNumber: 'GP-1',
-      permitDocuments: [file],
-      preferredDateTo: '2026-10-12',
-      permitExpiresOn: '2026-10-11',
-    }
-    expect(validateStep(4, form, okLocation, msg).permitExpiresOn).toBe(
-      'permitExpired',
-    )
+  it('does not require permit details from customers with legacy form values', () => {
+    const errors = validateStep(4, { ...withService, permitStatus: 'HAVE_PERMIT',
+      permitNumber: '', permitDocuments: [], permitExpiresOn: '2000-01-01' }, okLocation, msg)
+    expect(Object.keys(errors).filter(key => key.startsWith('permit'))).toEqual([])
   })
 
   it('step 5 ignores removed advanced schedule choices', () => {
