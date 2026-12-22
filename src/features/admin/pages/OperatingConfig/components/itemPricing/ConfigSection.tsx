@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { Button, FormField, Modal, useToast } from '../../../../../../shared/components/ui'
 import { useApiQuery } from '../../../../../../shared/hooks/useApiQuery'
@@ -11,7 +11,7 @@ import {
   type ItemPricingParams,
   type ObservationTypeView,
 } from '../../../../api/itemPricingApi'
-import { errorText } from './errorText'
+import { errorText, fieldErrorsOf, fieldInputId } from './errorText'
 import {
   diffParams,
   emptyConfigForm,
@@ -107,6 +107,9 @@ export function ConfigSection({ types, levels }: Props) {
   const [confirming, setConfirming] = useState(false)
   const [saving, setSaving] = useState(false)
   const [touched, setTouched] = useState(false)
+  /** Field errors of the last rejected save, keyed by backend field name. */
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
+  const focusField = useRef<string | null>(null)
 
   const currentId = current?.id ?? null
   useEffect(() => {
@@ -118,6 +121,7 @@ export function ConfigSection({ types, levels }: Props) {
     )
     setTemplates(templatesToForm(query.data.current?.lineTemplates))
     setTouched(false)
+    setServerErrors({})
     // Re-seed only when the active version changes.
   }, [currentId, query.data !== undefined])
 
@@ -158,11 +162,33 @@ export function ConfigSection({ types, levels }: Props) {
       changes.length > 0 ||
       templateChanges.length > 0)
   const showError = (key: ParamKey | 'changeNote') =>
-    form !== null && (touched || form[key] !== '')
+    serverErrors[key] ??
+    (form !== null && (touched || form[key] !== '')
       ? errorMessage(errors[key], t.errors)
-      : undefined
+      : undefined)
+
+  // Runs after the confirm dialog has closed and returned the focus.
+  useEffect(() => {
+    const field = focusField.current
+    if (!field || saving) return
+    focusField.current = null
+    const timer = setTimeout(() =>
+      document.getElementById(fieldInputId(field))?.focus(),
+    )
+    return () => clearTimeout(timer)
+  }, [saving])
+
+  function clearServerError(field: string) {
+    setServerErrors((previous) => {
+      if (!(field in previous)) return previous
+      const { [field]: _removed, ...rest } = previous
+      void _removed
+      return rest
+    })
+  }
 
   function update(key: keyof ConfigFormState, value: string) {
+    clearServerError(key)
     setForm((previous) => (previous ? { ...previous, [key]: value } : previous))
   }
 
@@ -171,6 +197,7 @@ export function ConfigSection({ types, levels }: Props) {
     field: TemplateField,
     value: string,
   ) {
+    clearServerError(`lineTemplates.${code}.${field}`)
     setTemplates((previous) => ({
       ...previous,
       [code]: { ...previous[code], [field]: value },
@@ -178,6 +205,8 @@ export function ConfigSection({ types, levels }: Props) {
   }
 
   function templateError(code: LineCode, field: TemplateField) {
+    const rejected = serverErrors[`lineTemplates.${code}.${field}`]
+    if (rejected) return rejected
     const error = templateErrors[`${code}.${field}`]
     const value = templates[code][field]
     const edited = value !== (current?.lineTemplates?.[code]?.[field] ?? '')
@@ -190,6 +219,7 @@ export function ConfigSection({ types, levels }: Props) {
     setForm(paramsToForm(paramsOf(current)))
     setTemplates(templatesToForm(current.lineTemplates))
     setTouched(false)
+    setServerErrors({})
   }
 
   function requestSave() {
@@ -202,6 +232,7 @@ export function ConfigSection({ types, levels }: Props) {
   async function confirmSave() {
     if (!request) return
     setSaving(true)
+    setServerErrors({})
     try {
       const created = await itemPricingApi.createConfigVersion(request)
       toast.success(t.params.saved(created.configVersion))
@@ -209,6 +240,9 @@ export function ConfigSection({ types, levels }: Props) {
       query.reload()
     } catch (cause) {
       toast.error(errorText(cause, t.params.saveError))
+      const rejected = fieldErrorsOf(cause)
+      focusField.current = Object.keys(rejected)[0] ?? null
+      setServerErrors(rejected)
       setConfirming(false)
     } finally {
       setSaving(false)

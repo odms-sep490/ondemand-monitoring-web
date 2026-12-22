@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
+import { ApiError } from '../../../../../../shared/api/httpClient'
 import { itemPricingApi } from '../../../../api/itemPricingApi'
 import { ItemPricingTab } from './ItemPricingTab'
 import { CONFIG_V1, LEVEL_BASIC, LEVEL_HARD, LINE_CODE_INFOS, LINE_TEMPLATES, PARAMS, TYPE_ROOF } from './testFixtures'
@@ -144,6 +145,38 @@ describe('ItemPricingTab', () => {
     render(<ItemPricingTab />)
     expect(await screen.findByText('Đã đổi 1 dòng')).toBeInTheDocument()
     expect(screen.getByText('Có mẫu lần đầu')).toBeInTheDocument()
+  })
+
+  it('shows the server field errors on their inputs until they are edited', async () => {
+    mockApi()
+    vi.spyOn(itemPricingApi, 'createConfigVersion').mockRejectedValue(
+      new ApiError('Dữ liệu không hợp lệ', {
+        status: 400,
+        method: 'POST',
+        path: '/api/admin/item-pricing/config',
+        errors: {
+          'lineTemplates.PHOTOS.unitVi': 'Đơn vị bị từ chối',
+          deployFee: 'Phí bị từ chối',
+        },
+      }),
+    )
+    render(<ItemPricingTab />)
+    const deploy = await screen.findByLabelText(/Phí triển khai/)
+    fireEvent.change(deploy, { target: { value: '150' } })
+    fireEvent.change(screen.getByLabelText(/Ghi chú thay đổi/), { target: { value: 'x' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu phiên bản mới' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận lưu' }))
+
+    const card = screen.getByTestId('ip-template-PHOTOS')
+    const unit = within(card).getByLabelText('Đơn vị (VI)')
+    await waitFor(() => expect(unit).toHaveAttribute('aria-invalid', 'true'))
+    expect(within(card).getByText('Đơn vị bị từ chối')).toBeInTheDocument()
+    expect(screen.getByText('Phí bị từ chối')).toBeInTheDocument()
+    await waitFor(() => expect(unit).toHaveFocus())
+
+    fireEvent.change(unit, { target: { value: 'tấm' } })
+    expect(within(card).queryByText('Đơn vị bị từ chối')).not.toBeInTheDocument()
+    expect(screen.getByText('Phí bị từ chối')).toBeInTheDocument()
   })
 
   it('shows an error state with retry when the config fails to load', async () => {
