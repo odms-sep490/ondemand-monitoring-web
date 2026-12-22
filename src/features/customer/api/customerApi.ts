@@ -31,6 +31,12 @@ export type MonitoringItemPayload = {
   clipSeconds: number[]
 }
 
+/** `PUT /api/orders/{id}/monitoring`: the full list; omitted items are deleted, kept items carry their `id`. */
+export type UpdateMonitoringPayload = {
+  monitoringArea: MonitoringAreaPayload
+  monitoringItems: Array<MonitoringItemPayload & { id?: string }>
+}
+
 export type CreateOrderPayload = {
   checklistItems?: ChecklistInput[] | null
   monitoringArea?: MonitoringAreaPayload
@@ -292,6 +298,11 @@ export const customerApi = {
     }),
 
   /** `GET /api/orders/{id}` [BE] `OrderCreateResponse`. */
+  updateOrderMonitoring: (orderId: string, body: UpdateMonitoringPayload) =>
+    apiRequest<OrderCreateResponse>(
+      `/api/orders/${encodeURIComponent(orderId)}/monitoring`,
+      { method: 'PUT', body },
+    ),
   getOrderById: (orderId: string, signal?: AbortSignal) =>
     apiRequest<OrderCreateResponse>(
       `/api/orders/${encodeURIComponent(orderId)}`,

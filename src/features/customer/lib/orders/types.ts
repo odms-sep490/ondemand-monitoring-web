@@ -111,6 +111,10 @@ export type OrderDetailView = OrderRow & {
   reviewAt: string | null
   updatedAt: string | null
   deliverables: DeliverableView[]
+  monitoringArea?: import('../../../manager/types/itemPricing').MonitoringAreaInfo | null
+  monitoringItems?: import('../../../manager/types/itemPricing').MonitoringItemInfo[]
+  /** Present only for item-based orders. */
+  itemPricing?: import('../../api/orderApi').OrderItemPricing | null
   attachmentNames?: string[]
   areaFileNames?: string[]
   timeline: OrderTimelineEvent[]

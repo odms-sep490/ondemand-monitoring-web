@@ -77,6 +77,14 @@ export type OrderDeliverableResponse = {
   requirement?: Record<string, unknown>
 }
 
+/** Frozen price of an item-based order. */
+export type OrderItemPricing = {
+  configVersion: number
+  currency: string
+  total: number
+  breakdown: import('./itemPricingApi').ItemPricingBreakdown
+}
+
 /** Backend `OrderCreateResponse` (POST /api/orders, GET /api/orders/pending). */
 export type OrderCreateResponse = {
   cancellationNote?: string | null
@@ -131,6 +139,10 @@ export type OrderCreateResponse = {
   reviewByName?: string
   reviewAt?: string
   deliverables?: OrderDeliverableResponse[]
+  /** Item-based orders only. */
+  monitoringArea?: import('../../manager/types/itemPricing').MonitoringAreaInfo | null
+  monitoringItems?: import('../../manager/types/itemPricing').MonitoringItemInfo[] | null
+  itemPricing?: OrderItemPricing | null
   createdAt?: string
   updatedAt?: string
 }

@@ -223,6 +223,9 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
       if (!Array.isArray(files)) return []
       return files.flatMap((file) => typeof file?.fileName === 'string' ? [file.fileName] : [])
     }))],
+    monitoringArea: orNull(order.monitoringArea),
+    monitoringItems: order.monitoringItems ?? [],
+    itemPricing: orNull(order.itemPricing),
     timeline: buildTimeline(order),
   }
 }
