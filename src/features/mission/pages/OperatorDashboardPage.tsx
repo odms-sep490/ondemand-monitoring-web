@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { expandedAreaText, isExpandedAreaError } from '../../../shared/lib/expandedArea'
 import type {
   Mission,
   PreflightCheck,
@@ -361,7 +362,7 @@ export function OperatorDashboardPage() {
         await missionApi.getPermissions(updated.id).catch(() => null),
       )
     } catch (err) {
-      alert(`${t.apiStartMissionError} ${(err as Error).message}`)
+      alert(`${t.apiStartMissionError} ${isExpandedAreaError(err) ? expandedAreaText() : (err as Error).message}`)
     }
   }
 

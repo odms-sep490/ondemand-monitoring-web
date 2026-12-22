@@ -18,6 +18,7 @@ import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
 import { ordersApi, toOrderMissionBrief } from '../../../api/ordersApi'
 import { planningApi } from '../../../api/planningApi'
 import { reworkFlightStartAllowed } from '../../../lib/reworkFlightSchedule'
+import { ExpandedAreaReviewLink } from '../../../components/common/ExpandedAreaReviewLink'
 import { planningError, finalizeError } from '../../../lib/planningErrors'
 import { MasterChecklistSidebar } from '../../../components/common/MasterChecklistSidebar'
 import { MissionGridCard } from '../../../components/common/MissionGridCard'
@@ -672,13 +673,13 @@ function OrderPlanningWorkspace({
       {query.error ? <p role="alert">{planningError(query.error)}</p> : null}
       {message && (
         <p role="status" className="odm-planning-notice">
-          {message}
+          {message} <ExpandedAreaReviewLink message={message} orderId={orderId} />
         </p>
       )}
       {permitLeadBlocked && <p role="alert" className="odm-planning-notice">{reworkT.permitLeadTimeRequired}</p>}
       {coverageWarning && (
         <p role="alert" className="odm-planning-notice">
-          {coverageWarning}
+          {coverageWarning} <ExpandedAreaReviewLink message={coverageWarning} orderId={orderId} />
         </p>
       )}
 

@@ -20,6 +20,7 @@ import { planningSchedule } from './planningSchedule'
 import { planningApi } from '../../api/planningApi'
 import { missionsApi } from '../../api/missionsApi'
 import { planningError } from '../../lib/planningErrors'
+import { ExpandedAreaReviewLink } from './ExpandedAreaReviewLink'
 import { getVisibleMissionStaffAssignments } from '../../lib/missionStaffAssignments'
 import { droneApi, type AvailableDrone } from '../../../staff/api/droneApi'
 import { MissionAiEstimatePanel } from './MissionAiEstimatePanel'
@@ -588,7 +589,8 @@ export function MissionGridCard({
 
       {errorMsg && (
         <div className="odm-mcard-error" role="alert">
-          {planningError(new Error(errorMsg))}
+          {planningError(new Error(errorMsg))}{' '}
+          <ExpandedAreaReviewLink message={errorMsg} orderId={mission.orderId} />
         </div>
       )}
 

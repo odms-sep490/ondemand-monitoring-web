@@ -26,6 +26,7 @@ import { useCreateMissionSubmit } from '../useCreateMissionSubmit'
 import { deriveCreateMissionSummary } from '../deriveCreateMissionSummary'
 import { PageHeader } from '../../../components/common/PageHeader'
 import '../missionCreate.scss'
+import { ExpandedAreaReviewLink } from '../../../components/common/ExpandedAreaReviewLink'
 import { PlanFailedState } from './PlanFailedState'
 import { PlanningContextCard } from './PlanningContextCard'
 import { CustomerTimeWindowCard } from './CustomerTimeWindowCard'
@@ -273,6 +274,9 @@ export function CreateMissionForm({
     <div
       className={`odm-or odm-plan-page${onCreated ? ' is-embedded' : ' mgr-view mgr-mc'}`}
     >
+      {submit.kind === 'validationFailed' && (
+        <ExpandedAreaReviewLink message={submit.message} orderId={orderId} />
+      )}
       {!onCreated && (
         <PageHeader
           title={reworkCase ? t.reworkTitle : t.title}

@@ -1,5 +1,6 @@
 import { ApiError } from '../../../shared/api/httpClient'
 import { getLanguage } from '../../../shared/i18n'
+import { expandedAreaText, isExpandedAreaError } from '../../../shared/lib/expandedArea'
 import { managerLibMessages } from './lib.messages'
 
 export function planningBlocker(code: string): string {
@@ -116,6 +117,7 @@ function translateRawPlanningMessage(raw: string): string | null {
 }
 
 export function translateBackendError(error: unknown): string {
+  if (isExpandedAreaError(error)) return expandedAreaText()
   if (resourceAssignmentConflict(error))
     return planningBlocker(
       error instanceof ApiError && error.code === 'STAFF_BUSY_IN_SLOT'
@@ -178,6 +180,7 @@ function localizeFinalizeDetail(raw: string, error: ApiError): string {
 }
 
 export function finalizeError(error: unknown): string {
+  if (isExpandedAreaError(error)) return expandedAreaText()
   if (error instanceof ApiError) {
     const raw = error.message?.trim()
     const genericMessages = new Set([

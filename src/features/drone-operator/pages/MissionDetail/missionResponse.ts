@@ -1,6 +1,7 @@
 import type { OperatorMission } from '../../types/mission'
 import { ApiError } from '../../../../shared/api/httpClient'
 import { monitoringErrorMessage } from '../../../mission/components/MonitoringChecklistSection'
+import { expandedAreaText, isExpandedAreaError } from '../../../../shared/lib/expandedArea'
 
 /** Pilot has not answered yet: the screen's job is to support Accept/Reject. */
 export function isAwaitingResponse(mission: OperatorMission) {
@@ -17,6 +18,7 @@ export function actionErrorMessage(
   flightPermitNotApprovedMessage = 'Giấy phép bay chưa được phê duyệt. Vui lòng phê duyệt giấy phép bay trước khi bắt đầu nhiệm vụ.',
   weatherAfterPermitRequiredMessage = 'Giấy phép bay đã được duyệt. Vui lòng kiểm tra lại thời tiết trước khi bắt đầu nhiệm vụ.',
 ) {
+  if (isExpandedAreaError(error)) return expandedAreaText()
   if (error instanceof ApiError) {
     const normalizedMessage = error.message
       .trim()

@@ -1,4 +1,5 @@
 import { subscribeNotificationRefresh as onScreenRefresh } from '../../notifications/notificationRealtime'
+import { expandedAreaText, isExpandedAreaError } from '../../../shared/lib/expandedArea'
 import { useEffect, useRef, useState } from 'react'
 import { authSession } from '../../auth/api/authApi'
 import { getLanguage, useI18n } from '../../../shared/i18n'
@@ -573,7 +574,9 @@ export default function OperatorWorkspace() {
       setNavId('my-missions')
     } catch (cause) {
       setMissionsError(
-        cause instanceof Error ? cause.message : t.errors.missionStartFailed,
+        isExpandedAreaError(cause)
+          ? expandedAreaText()
+          : cause instanceof Error ? cause.message : t.errors.missionStartFailed,
       )
     }
   }
