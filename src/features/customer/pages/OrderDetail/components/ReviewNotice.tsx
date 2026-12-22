@@ -37,10 +37,12 @@ export function ReviewNotice({
   order,
   onInformationSubmitted,
   onReviewChecklist,
+  onEditMonitoring,
 }: {
   order: OrderDetailView
   onInformationSubmitted?: () => void
   onReviewChecklist?: () => void
+  onEditMonitoring?: () => void
 }) {
   const { t, locale, lang } = useI18n(reviewNoticeMessages)
   const [information, setInformation] = useState('')
@@ -176,7 +178,14 @@ export function ReviewNotice({
           {t.reason}: {order.rejectReason || t.noReason}
         </p>
       )}
-      {needsLocation && !sent ? (
+      {needsLocation && order.itemPricing ? (
+        <div className="od-additional-info-form">
+          <p>{t.itemLocationHint}</p>
+          <Button type="primary" onClick={onEditMonitoring}>
+            {t.editMonitoring}
+          </Button>
+        </div>
+      ) : needsLocation && !sent ? (
         <LocationCorrectionForm
           order={order}
           onSaved={() => {

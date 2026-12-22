@@ -7,6 +7,7 @@ import { customerApi } from '../../../api/customerApi'
 import { itemPricingApi, type ItemPricingCatalog } from '../../../api/itemPricingApi'
 import type { OrderDetailView } from '../../../lib/orders/types'
 import { MonitoringPricingSection } from '../components/MonitoringPricingSection'
+import { ReviewNotice } from '../components/ReviewNotice'
 
 // The map needs a real canvas; the editor flow only needs the item form around it.
 vi.mock('../../CreateOrder/components/MonitoringAreaMap', () => ({ MonitoringAreaMap: () => null }))
@@ -99,5 +100,22 @@ describe('MonitoringPricingSection', () => {
     render(<MonitoringPricingSection order={order} locked onUpdated={vi.fn()} />)
     expect(screen.queryByRole('button', { name: 'Chỉnh sửa khu vực & hạng mục' })).not.toBeInTheDocument()
     expect(screen.getByText(/báo giá bổ sung/)).toBeInTheDocument()
+  })
+})
+
+describe('old location correction on item-based orders', () => {
+  const flagged = {
+    ...order,
+    status: 'NEEDS_INFO',
+    requestedUpdateScope: 'LOCATION',
+    rejectReason: 'Sai khu vực',
+  } as OrderDetailView
+
+  it('points to the item editor instead of the location form', () => {
+    const open = vi.fn()
+    render(<ReviewNotice order={flagged} onEditMonitoring={open} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Mở hạng mục & báo giá' }))
+    expect(open).toHaveBeenCalled()
+    expect(screen.getByText(/Đơn tính giá theo hạng mục/)).toBeInTheDocument()
   })
 })

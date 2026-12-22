@@ -374,6 +374,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         order={order}
         onInformationSubmitted={detail.reload}
         onReviewChecklist={() => handleTabChange('monitoring')}
+        onEditMonitoring={() => handleTabChange('monitoring')}
       />
 
       <div className="od-detail-layout">

@@ -4,6 +4,8 @@ import { monitoringAuthorizationMessages } from '../../CreateOrder/components/Mo
 export const reviewNoticeMessages = defineMessages({
   vi: {
     editChecklist: 'Sửa nội dung giám sát',
+    itemLocationHint: 'Đơn tính giá theo hạng mục: hãy sửa khu vực trong mục “Hạng mục & báo giá” để hệ thống tính lại giá.',
+    editMonitoring: 'Mở hạng mục & báo giá',
     checklistCorrectionHint:
       'Vui lòng sửa hoặc bỏ các hạng mục bị từ chối rồi lưu để gửi duyệt lại. Nếu không đồng ý thay đổi, bạn có thể chọn hủy đơn hàng.',
     readError: 'Không thể đọc tài liệu.',
@@ -40,6 +42,8 @@ export const reviewNoticeMessages = defineMessages({
   },
   en: {
     editChecklist: 'Edit monitoring checklist',
+    itemLocationHint: 'This order is priced per item: edit the area under “Items & quotation” so it can be re-priced.',
+    editMonitoring: 'Open items & quotation',
     checklistCorrectionHint:
       'Revise or remove the rejected items, then save to submit for review again. If you do not agree to the changes, you can cancel the order.',
     readError: 'Could not read the document.',

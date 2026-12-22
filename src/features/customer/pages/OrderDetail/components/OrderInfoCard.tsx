@@ -138,7 +138,11 @@ export function OrderInfoCard({
                 menu={{
                   items: [
                     { key: 'general', label: t.sectionGeneral, disabled: editing === 'general' },
-                    { key: 'location', label: t.editLocationArea },
+                    {
+                      key: 'location',
+                      label: order.itemPricing ? t.locationViaItems : t.editLocationArea,
+                      disabled: Boolean(order.itemPricing),
+                    },
                   ],
                   onClick: ({ key }) => {
                     if (key === 'location') setEditingLocation(true)
