@@ -161,7 +161,7 @@ export function hasErrors(errors: object): boolean {
 /** Maps a validated form to the POST /config body. Returns null when invalid. */
 export function formToConfigRequest(
   form: ConfigFormState,
-): ItemPricingConfigRequest | null {
+): Omit<ItemPricingConfigRequest, 'lineTemplates'> | null {
   if (hasErrors(validateConfigForm(form))) return null
   const params = {} as ItemPricingParams
   for (const key of PARAM_KEYS) params[key] = Number(parseNumber(form[key]))

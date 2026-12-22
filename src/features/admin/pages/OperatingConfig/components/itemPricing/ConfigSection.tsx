@@ -26,6 +26,12 @@ import {
   type ParamKey,
 } from './itemPricingForm'
 import { itemPricingMessages } from './ItemPricingTab.messages'
+import {
+  diffTemplates,
+  templatesToForm,
+  templatesToRequest,
+  type TemplatesForm,
+} from './lineTemplates'
 import { PriceExample } from './PriceExample'
 
 const STEP: Record<'money' | 'decimal' | 'integer', string> = {
@@ -83,6 +89,9 @@ export function ConfigSection({ types, levels }: Props) {
   const versions = query.data?.versions ?? []
 
   const [form, setForm] = useState<ConfigFormState | null>(null)
+  const [templates, setTemplates] = useState<TemplatesForm>(() =>
+    templatesToForm(undefined),
+  )
   const [confirming, setConfirming] = useState(false)
   const [saving, setSaving] = useState(false)
   const [touched, setTouched] = useState(false)
@@ -95,6 +104,7 @@ export function ConfigSection({ types, levels }: Props) {
         ? paramsToForm(paramsOf(query.data.current))
         : emptyConfigForm(),
     )
+    setTemplates(templatesToForm(query.data.current?.lineTemplates))
     setTouched(false)
     // Re-seed only when the active version changes.
   }, [currentId, query.data !== undefined])
@@ -103,7 +113,11 @@ export function ConfigSection({ types, levels }: Props) {
     () => (form ? validateConfigForm(form) : {}),
     [form],
   )
-  const request = form ? formToConfigRequest(form) : null
+  const paramsRequest = form ? formToConfigRequest(form) : null
+  const request = paramsRequest
+    ? { ...paramsRequest, lineTemplates: templatesToRequest(templates) }
+    : null
+  const templateChanges = diffTemplates(current?.lineTemplates, templates)
   const paramErrors = Object.entries(errors).some(
     ([key, code]) => key !== 'changeNote' && Boolean(code),
   )
@@ -111,7 +125,9 @@ export function ConfigSection({ types, levels }: Props) {
   const changes = paramsNow
     ? diffParams(current ? paramsOf(current) : null, paramsNow)
     : []
-  const dirty = form !== null && (paramErrors || changes.length > 0)
+  const dirty =
+    form !== null &&
+    (paramErrors || changes.length > 0 || templateChanges.length > 0)
   const showError = (key: ParamKey | 'changeNote') =>
     form !== null && (touched || form[key] !== '')
       ? errorMessage(errors[key], t.errors)
@@ -124,12 +140,14 @@ export function ConfigSection({ types, levels }: Props) {
   function reset() {
     if (!current) return
     setForm(paramsToForm(paramsOf(current)))
+    setTemplates(templatesToForm(current.lineTemplates))
     setTouched(false)
   }
 
   function requestSave() {
     setTouched(true)
-    if (!request || changes.length === 0) return
+    if (!request || (changes.length === 0 && templateChanges.length === 0))
+      return
     setConfirming(true)
   }
 

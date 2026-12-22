@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 
 import { itemPricingApi } from '../../../../api/itemPricingApi'
 import { ItemPricingTab } from './ItemPricingTab'
-import { CONFIG_V1, LEVEL_BASIC, LEVEL_HARD, PARAMS, TYPE_ROOF } from './testFixtures'
+import { CONFIG_V1, LEVEL_BASIC, LEVEL_HARD, LINE_TEMPLATES, PARAMS, TYPE_ROOF } from './testFixtures'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -67,6 +67,7 @@ describe('ItemPricingTab', () => {
         ...PARAMS,
         deployFee: 150,
         changeNote: 'Raise fee',
+        lineTemplates: LINE_TEMPLATES,
       }),
     )
   })

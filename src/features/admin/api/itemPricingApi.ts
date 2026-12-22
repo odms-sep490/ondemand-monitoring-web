@@ -18,8 +18,29 @@ export type ItemPricingParams = {
   clipBlockPrice: number
 }
 
+/** Admin-configured texts of one kind of price line. */
+export type LineTemplate = {
+  labelVi: string
+  labelEn: string
+  unitVi: string
+  unitEn: string
+  specTemplateVi: string
+  specTemplateEn: string
+}
+
+/** Keyed by line code; versions created before templates existed have `{}`. */
+export type LineTemplates = Record<string, LineTemplate>
+
+export type LineCodeInfo = {
+  code: string
+  lineCode: string
+  description: string
+  placeholders: { name: string; description: string }[]
+}
+
 export type ItemPricingConfigRequest = ItemPricingParams & {
   changeNote?: string
+  lineTemplates: LineTemplates
 }
 
 export type ItemPricingConfigView = ItemPricingParams & {
@@ -31,6 +52,7 @@ export type ItemPricingConfigView = ItemPricingParams & {
   effectiveTo: string | null
   changeNote: string | null
   changedBy: string | null
+  lineTemplates: LineTemplates
 }
 
 export type ItemPricingConfigOverview = {
@@ -93,6 +115,9 @@ export const itemPricingApi = {
   },
   createConfigVersion(body: ItemPricingConfigRequest) {
     return post<ItemPricingConfigView>('/config', body)
+  },
+  getLineCodes(signal?: AbortSignal) {
+    return apiRequest<LineCodeInfo[]>(`${BASE}/line-codes`, { signal })
   },
 
   listObservationTypes(signal?: AbortSignal) {

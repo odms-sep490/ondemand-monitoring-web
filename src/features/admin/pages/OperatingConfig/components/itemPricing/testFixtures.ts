@@ -2,8 +2,10 @@ import type {
   DifficultyLevelView,
   ItemPricingConfigView,
   ItemPricingParams,
+  LineTemplates,
   ObservationTypeView,
 } from '../../../../api/itemPricingApi'
+import { LINE_CODES } from './lineTemplates'
 
 /** Small synthetic numbers used only by tests; they are not real prices. */
 export const PARAMS: ItemPricingParams = {
@@ -21,6 +23,20 @@ export const PARAMS: ItemPricingParams = {
   clipBlockPrice: 11,
 }
 
+export const LINE_TEMPLATES: LineTemplates = Object.fromEntries(
+  LINE_CODES.map((code) => [
+    code,
+    {
+      labelVi: `Nhãn ${code}`,
+      labelEn: `Label ${code}`,
+      unitVi: 'đv',
+      unitEn: 'unit',
+      specTemplateVi: 'Số lượng {quantity}',
+      specTemplateEn: 'Quantity {quantity}',
+    },
+  ]),
+)
+
 export const CONFIG_V1: ItemPricingConfigView = {
   ...PARAMS,
   id: 'cfg-1',
@@ -31,6 +47,7 @@ export const CONFIG_V1: ItemPricingConfigView = {
   effectiveTo: null,
   changeNote: 'Initial',
   changedBy: 'admin@example.com',
+  lineTemplates: LINE_TEMPLATES,
 }
 
 export const TYPE_ROOF: ObservationTypeView = {
