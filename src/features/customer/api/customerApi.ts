@@ -5,6 +5,7 @@ import type { OrderStatus } from '../../../shared/types/domain'
 import type { CustomerOrderItem } from '../types/orders'
 import { normalizeStatus } from '../lib/orders/mapOrder'
 import type { OrderCreateResponse } from './orderApi'
+import { objectServices, serviceNames } from '../../../shared/lib/orderServices'
 import type {
   ChecklistInput,
   ChecklistUpdatePayload,
@@ -247,10 +248,10 @@ function toCustomerOrderItem(order: OrderCreateResponse): CustomerOrderItem {
     preferredTimeLabel: timeWindowLabel(order.preferredTimeStart, order.preferredTimeEnd) || null,
     radiusM: order.radiusM ?? null,
     status,
-    serviceNames: order.serviceName ? [order.serviceName] : [],
+    serviceNames: serviceNames(order),
     hasNewMedia: false,
     submittedAt: order.createdAt ?? null,
-    canCancel: status === 'PENDING',
+    canCancel: status === 'PENDING' && !objectServices(order),
   }
 }
 

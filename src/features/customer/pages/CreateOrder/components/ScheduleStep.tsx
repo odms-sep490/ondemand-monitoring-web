@@ -5,21 +5,12 @@ import type {
   PreferredTimeOption,
   ServiceOption,
 } from '../../../api/customerApi'
-import type {
-  FormErrors,
-  FormState,
-  UpdateField,
-} from '../../../lib/createOrder/types'
 import { localizeTimeslot } from '../../../lib/i18n/timeslots'
-import { ScheduleCard } from './ScheduleCard'
+import { ScheduleCard, type ScheduleFields } from './ScheduleCard'
 import { scheduleStepMessages } from './ScheduleStep.messages'
 import './ScheduleStep.css'
 
-type Props = {
-  form: FormState
-  errors: FormErrors
-  update: UpdateField
-  preferredTimes: PreferredTimeOption[]
+type Props = ScheduleFields & {
   service?: ServiceOption
   time?: PreferredTimeOption
   assistantMode?: boolean
@@ -63,6 +54,7 @@ export function ScheduleStep(p: Props) {
           errors={p.errors}
           update={p.update}
           preferredTimes={p.preferredTimes}
+          compact={p.compact}
         />
       </div>
     )
@@ -77,6 +69,7 @@ export function ScheduleStep(p: Props) {
             errors={p.errors}
             update={p.update}
             preferredTimes={p.preferredTimes}
+            compact={p.compact}
           />
         </div>
         <aside className="co-schedule-summary">

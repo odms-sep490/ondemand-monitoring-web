@@ -98,32 +98,7 @@ const next = (label: string) =>
 
 async function renderWizard() {
   const view = render(<CreateOrderPage />)
-  await screen.findByRole('button', { name: /Giám sát công trình/ })
-  return view
-}
-
-/** Step 1 -> step 2 (location). */
-async function fillService() {
-  fireEvent.click(
-    await screen.findByRole('button', { name: /Giám sát công trình/ }),
-  )
-  fireEvent.change(screen.getByLabelText(/Mục đích chuyến bay/), {
-    target: { value: 'CONSTRUCTION_MONITORING' },
-  })
-  next('Vị trí & vùng giám sát')
-}
-
-async function fillLocation(
-  onContent?: () => Promise<void> | void,
-  allowBlockedChecklist = false,
-  shape: 'Tự vẽ vùng' | 'Đa giác' = 'Tự vẽ vùng',
-) {
-  fireEvent.click(screen.getByText('Tọa độ nâng cao'))
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Xác nhận tọa độ' }),
-  )
-  await screen.findByText('Đã chọn')
-  fireEvent.click(screen.getByRole('button', { name: shape }))
+  await screen.findByRole('button', { name: 'Đa giác' })
   const map = screen.getByRole('region', {
     name: 'Bản đồ chọn vị trí và khu vực giám sát',
   })
@@ -156,6 +131,24 @@ async function fillLocation(
   await waitFor(() =>
     expect(screen.getByText('Số đỉnh').parentElement).toHaveTextContent('4'),
   )
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận khu vực' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Tiếp tục: Dịch vụ & mục tiêu' }))
+  return view
+}
+
+async function fillService() {
+  fireEvent.click(
+    await screen.findByRole('button', { name: /Giám sát công trình/ }),
+  )
+  fireEvent.change(screen.getByLabelText(/Mục đích chuyến bay/), {
+    target: { value: 'CONSTRUCTION_MONITORING' },
+  })
+}
+
+async function fillDetails(
+  onContent?: () => Promise<void> | void,
+  allowBlockedChecklist = false,
+) {
   next('Nội dung giám sát')
   await onContent?.()
   const forward = await screen.findByRole('button', {
@@ -212,7 +205,7 @@ describe('CreateOrderPage wizard', () => {
       const create = vi.spyOn(customerApi, 'createOrder')
       await renderWizard()
       await fillService()
-      await fillLocation(async () => {
+      await fillDetails(async () => {
         await screen.findByLabelText('Chọn Keep')
         if (selection === 'empty') {
           for (const content of ['Keep', 'Edit', 'Remove']) {
@@ -275,7 +268,7 @@ describe('CreateOrderPage wizard', () => {
     20_000,
   )
 
-  it('shows services and request purpose on step 1', async () => {
+  it('shows services and request purpose on step 2', async () => {
     await renderWizard()
     expect(
       await screen.findByRole('button', { name: /Giám sát công trình/ }),
@@ -286,20 +279,16 @@ describe('CreateOrderPage wizard', () => {
   it('continues with the selected service without requiring a removed title field', async () => {
     await renderWizard()
     await fillService()
-    expect(
-      await screen.findByRole('region', {
-        name: 'Bản đồ chọn vị trí và khu vực giám sát',
-      }),
-    ).toBeInTheDocument()
+    next('Nội dung giám sát')
+    expect(await screen.findByRole('button', { name: 'Tiếp tục: Chi tiết & quyền giám sát' })).toBeInTheDocument()
     expect(screen.queryByText('Chọn dịch vụ giám sát.')).not.toBeInTheDocument()
-    expect(screen.getByLabelText(/Địa chỉ hoặc khu vực/)).toBeInTheDocument()
   })
 
   it('requires a service when the active catalog is empty', async () => {
     vi.spyOn(customerApi, 'listServices').mockResolvedValue([])
-    render(<CreateOrderPage />)
+    await renderWizard()
     await screen.findByText('Chưa có dịch vụ nào đang hoạt động')
-    next('Vị trí & vùng giám sát')
+    next('Nội dung giám sát')
     expect(
       await screen.findByText('Chọn dịch vụ giám sát.'),
     ).toBeInTheDocument()
@@ -309,36 +298,25 @@ describe('CreateOrderPage wizard', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('shows the shared map and requires a confirmed location and coverage area', async () => {
-    await renderWizard()
-    await fillService()
-    expect(
-      await screen.findByRole('region', {
-        name: 'Bản đồ chọn vị trí và khu vực giám sát',
-      }),
-    ).toBeInTheDocument()
-    next('Nội dung giám sát')
-    // The address can be omitted, but the location must be confirmed.
-    expect(
-      await screen.findByText(
-        'Xác nhận lại vị trí để đồng bộ địa chỉ, tọa độ và điểm trên bản đồ.',
-      ),
-    ).toBeInTheDocument()
-    expect(screen.getByLabelText(/Địa chỉ hoặc khu vực/)).toBeInTheDocument()
+  it('opens directly in polygon mode with no required manual pin', async () => {
+    render(<CreateOrderPage />)
+    expect(await screen.findByRole('button', { name: 'Đa giác' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Xác nhận khu vực' })).toBeDisabled()
+    expect(screen.getByLabelText(/Địa chỉ hoặc khu vực/)).not.toBeRequired()
   })
 
   it('continues from location to schedule after a valid coordinate and custom area', async () => {
     await renderWizard()
     await fillService()
-    await fillLocation()
+    await fillDetails()
     expect(await screen.findByLabelText(/Ngày sớm nhất/)).toBeInTheDocument()
   })
 
-  it('draws a suggested polygon by tapping points and closing the first point', async () => {
+  it('preserves the polygon when returning from service selection', async () => {
     await renderWizard()
-    await fillService()
-    await fillLocation(undefined, false, 'Đa giác')
-    expect(await screen.findByLabelText(/Ngày sớm nhất/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Quay lại' }))
+    expect(await screen.findByText('Số đỉnh')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tiếp tục: Dịch vụ & mục tiêu' })).toBeEnabled()
   })
 
   it('shows the chosen service catalog price without a failed-price warning', async () => {
@@ -362,7 +340,7 @@ describe('CreateOrderPage wizard', () => {
   it('walks through all steps and submits via the confirm dialog', async () => {
     await renderWizard()
     await fillService()
-    await fillLocation()
+    await fillDetails()
 
     next('Kết quả bàn giao & xác nhận')
     await waitFor(() =>
@@ -391,7 +369,7 @@ describe('CreateOrderPage wizard', () => {
   async function openConfirmDialog() {
     await renderWizard()
     await fillService()
-    await fillLocation()
+    await fillDetails()
     next('Kết quả bàn giao & xác nhận')
     await waitFor(() =>
       expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
@@ -442,7 +420,7 @@ describe('CreateOrderPage wizard', () => {
     )
     await renderWizard()
     await fillService()
-    await fillLocation()
+    await fillDetails()
     next('Kết quả bàn giao & xác nhận')
     await waitFor(() =>
       expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
@@ -467,7 +445,7 @@ describe('CreateOrderPage wizard', () => {
   it('asks the customer to choose a time window instead of picking one for them', async () => {
     await renderWizard()
     await fillService()
-    await fillLocation()
+    await fillDetails()
     const time = screen.getByLabelText(/Khung giờ/) as HTMLSelectElement
     fireEvent.change(time, { target: { value: '' } })
     fireEvent.click(
@@ -482,7 +460,7 @@ describe('CreateOrderPage wizard', () => {
   it('blocks submit until the terms and security commitment are accepted', async () => {
     await renderWizard()
     await fillService()
-    await fillLocation()
+    await fillDetails()
     next('Kết quả bàn giao & xác nhận')
     await waitFor(() =>
       expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
@@ -502,7 +480,7 @@ describe('CreateOrderPage wizard', () => {
     const create = vi.spyOn(customerApi, 'createOrder')
     await renderWizard()
     await fillService()
-    await fillLocation()
+    await fillDetails()
     next('Kết quả bàn giao & xác nhận')
     await waitFor(() => expect(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/)).not.toBeDisabled())
     fireEvent.click(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/))
@@ -520,7 +498,7 @@ describe('CreateOrderPage wizard', () => {
   it('closes the confirm dialog with Escape without submitting', async () => {
     await renderWizard()
     await fillService()
-    await fillLocation()
+    await fillDetails()
     next('Kết quả bàn giao & xác nhận')
     await waitFor(() =>
       expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
@@ -544,7 +522,7 @@ describe('CreateOrderPage wizard', () => {
     act(() => setLanguage('en'))
     expect(
       await screen.findByRole('button', {
-        name: 'Continue: Location & monitoring area',
+        name: 'Continue: Monitoring content',
       }),
     ).toBeInTheDocument()
     expect(screen.getByLabelText(/Purpose of the flight/)).toBeInTheDocument()

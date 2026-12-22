@@ -1,6 +1,11 @@
-import { Button } from 'antd'
+import { Alert, Button } from 'antd'
+import type { AreaCheck } from '../hooks/useMonitoringArea'
 import {
   AimOutlined,
+  DragOutlined,
+  CheckCircleOutlined,
+  PlusOutlined,
+  WarningOutlined,
   ArrowDownOutlined,
   ArrowLeftOutlined,
   ArrowRightOutlined,
@@ -17,6 +22,7 @@ import { env } from '../../../../../config/env'
 import { useI18n } from '../../../../../shared/i18n'
 import {
   HCMC_SERVICE_CENTER,
+  coverageLimits,
   operatingAreaPolygonLatLngs,
   isInsideOperatingArea,
   isLocationInsideCoverageArea,
@@ -45,6 +51,7 @@ import { monitoringAreaMessages } from './MonitoringArea.messages'
 import { locationStepMessages } from './LocationStep.messages'
 
 type Props = {
+  check?: AreaCheck
   form: FormState
   errors: FormErrors
   update: UpdateField
@@ -322,15 +329,17 @@ export function RealLocationMap({
 }
 
 /** Customer chooses a WGS84 target, not a point on the Gazebo image. */
-export function LocationStep({ form, errors, update }: Props) {
-  const { t } = useI18n(monitoringAreaMessages)
+export function LocationStep({ form, errors, update, check }: Props) {
+  const { t, lang } = useI18n(monitoringAreaMessages)
+  const vi = lang === 'vi'
+  const result = check?.result
   const [locatingAddress, setLocatingAddress] = useState(false)
   const [locatingDevice, setLocatingDevice] = useState(false)
   const [addressLookupError, setAddressLookupError] = useState<string | null>(
     null,
   )
   const [interactionMode, setInteractionMode] =
-    useState<MapInteractionMode>('location')
+    useState<MapInteractionMode>(check ? 'area' : 'location')
   const [addVertexMode, setAddVertexMode] = useState(false)
   const [selectedVertex, setSelectedVertex] = useState<number | null>(null)
   const reverseLookupId = useRef(0)
@@ -360,8 +369,10 @@ export function LocationStep({ form, errors, update }: Props) {
     (locationSelected ? `${t.coordinatesLabel}: ${coordinateLabel}` : '')
   const metrics = coverageAreaMetrics(form.coverageArea)
   const areaValid = isValidCoverageArea(form.coverageArea)
+  const limits = check && areaValid && form.coverageArea ? coverageLimits(form.coverageArea) : undefined
+  const locale = vi ? 'vi-VN' : 'en-US'
   const locationOutsideArea =
-    areaValid &&
+    !check && areaValid &&
     validCoordinates &&
     locationSelected &&
     !isLocationInsideCoverageArea({ latitude, longitude }, form.coverageArea)
@@ -388,6 +399,11 @@ export function LocationStep({ form, errors, update }: Props) {
   }
 
   function applyArea(next: AreaSnapshot) {
+    if (check) {
+      reverseLookupId.current += 1
+      update('locationConfirmedAt', '')
+      update('locationStatus', 'unconfirmed')
+    }
     update('coverageAreaShape', next.shape)
     update('coverageArea', next.area)
     update('coverageAreaCenter', next.center)
@@ -538,7 +554,7 @@ export function LocationStep({ form, errors, update }: Props) {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setLocatingDevice(false)
-        setInteractionMode('location')
+        if (!check) setInteractionMode('location')
         void reverseGeocode(position.coords.latitude, position.coords.longitude)
       },
       () => {
@@ -551,11 +567,22 @@ export function LocationStep({ form, errors, update }: Props) {
 
   function confirmManualCoordinates() {
     if (!validCoordinates) return
-    setInteractionMode('location')
+    if (!check) setInteractionMode('location')
     void reverseGeocode(latitude, longitude)
   }
 
+  const panning = interactionMode === 'pan'
+  function panMap() {
+    setInteractionMode('pan')
+    setAddVertexMode(false)
+    setSelectedVertex(null)
+  }
+
   function selectShape(shape: Exclude<CoverageAreaShape, ''>) {
+    if (check && !panning && shape === form.coverageAreaShape) {
+      panMap()
+      return
+    }
     setInteractionMode('area')
     setAddVertexMode(false)
     setAddressLookupError(null)
@@ -706,7 +733,7 @@ export function LocationStep({ form, errors, update }: Props) {
     update('locationSource', '')
     update('locationStatus', 'unconfirmed')
     setAddressLookupError(null)
-    setInteractionMode('location')
+    if (!check) setInteractionMode('location')
   }
 
   const shapeOptions: Array<{
@@ -725,6 +752,7 @@ export function LocationStep({ form, errors, update }: Props) {
     <div className="co-area-workspace">
       <section className="co-area-map-column">
         <MonitoringAreaMap
+          outside={result?.outside}
           latitude={form.latitude}
           longitude={form.longitude}
           locationSelected={
@@ -754,7 +782,7 @@ export function LocationStep({ form, errors, update }: Props) {
           canRedo={history.current.redo.length > 0}
           canDeleteArea={Boolean(form.coverageArea)}
           onPickLocation={(lat, lng) => {
-            setInteractionMode('location')
+            if (!check) setInteractionMode('location')
             void reverseGeocode(lat, lng)
           }}
           onAreaChange={(area, nextCenter) =>
@@ -775,7 +803,7 @@ export function LocationStep({ form, errors, update }: Props) {
         />
         <div className="co-area-map-tools">
           <span className={`co-area-mode is-${interactionMode}`} role="status">
-            {interactionMode === 'location' ? t.mapModeLocation : t.mapModeArea}
+            {panning ? (vi ? 'Đang kéo bản đồ' : 'Pan mode') : interactionMode === 'location' ? t.mapModeLocation : t.mapModeArea}
           </span>
           <Button
             icon={<AimOutlined />}
@@ -793,14 +821,14 @@ export function LocationStep({ form, errors, update }: Props) {
           aria-labelledby="co-area-location-title"
         >
           <header className="co-area-card-heading">
-            <span className="co-area-step-number">1</span>
-            <h2 id="co-area-location-title">{t.locationTitle}</h2>
+            {!check && <span className="co-area-step-number">1</span>}
+            <h2 id="co-area-location-title">{check ? (vi ? 'Tìm địa điểm (tùy chọn)' : 'Find a place (optional)') : t.locationTitle}</h2>
           </header>
           <div className="co-area-search-row">
             <FormField
               id="co-address"
               label={t.addressLabel}
-              required
+              required={!check}
               error={displayedLocationError}
             >
               <div className="co-area-search-control">
@@ -810,7 +838,7 @@ export function LocationStep({ form, errors, update }: Props) {
                   type="search"
                   autoComplete="off"
                   value={form.address}
-                  aria-required="true"
+                  aria-required={!check}
                   aria-invalid={Boolean(displayedLocationError)}
                   aria-describedby={
                     displayedLocationError ? 'co-address-error' : undefined
@@ -834,7 +862,7 @@ export function LocationStep({ form, errors, update }: Props) {
                 />
                 <Button
                   type="primary"
-                  icon={<SearchOutlined />}
+                  icon={<SearchOutlined aria-label={t.search} />}
                   loading={locatingAddress}
                   disabled={!form.address.trim() || locatingAddress}
                   aria-label={t.search}
@@ -850,6 +878,7 @@ export function LocationStep({ form, errors, update }: Props) {
               {addressLookupError}
             </p>
           )}
+          {!check && <>
           <div className="co-area-selected-location">
             <EnvironmentOutlined aria-hidden="true" />
             <div>
@@ -880,7 +909,7 @@ export function LocationStep({ form, errors, update }: Props) {
               type={interactionMode === 'location' ? 'primary' : 'default'}
               icon={<AimOutlined />}
               onClick={() => {
-                setInteractionMode('location')
+                if (!check) setInteractionMode('location')
                 setAddVertexMode(false)
               }}
             >
@@ -951,6 +980,7 @@ export function LocationStep({ form, errors, update }: Props) {
               </div>
             </details>
           </div>
+          </>}
         </section>
 
         <section
@@ -958,7 +988,7 @@ export function LocationStep({ form, errors, update }: Props) {
           aria-labelledby="co-area-region-title"
         >
           <header className="co-area-card-heading">
-            <span className="co-area-step-number">2</span>
+            {!check && <span className="co-area-step-number">2</span>}
             <h2 id="co-area-region-title">{t.areaTitle}</h2>
           </header>
           <div
@@ -966,13 +996,24 @@ export function LocationStep({ form, errors, update }: Props) {
             role="group"
             aria-label={t.areaTitle}
           >
-            {shapeOptions.map((option) => (
+            {check && (
+              <button
+                type="button"
+                className={`co-area-shape-option${panning ? ' is-active' : ''}`}
+                aria-pressed={panning}
+                onClick={panMap}
+              >
+                <DragOutlined aria-hidden="true" className="co-pan-icon" />
+                {vi ? 'Kéo bản đồ' : 'Pan map'}
+              </button>
+            )}
+            {shapeOptions.filter(option => !check || option.value !== 'FREEHAND' || form.coverageAreaShape === 'FREEHAND').map((option) => (
               <button
                 type="button"
                 key={option.value}
-                disabled={!locationSelected}
-                aria-pressed={form.coverageAreaShape === option.value}
-                className={`co-area-shape-option${form.coverageAreaShape === option.value ? ' is-active' : ''}`}
+                disabled={!check && !locationSelected}
+                aria-pressed={!panning && form.coverageAreaShape === option.value}
+                className={`co-area-shape-option${!panning && form.coverageAreaShape === option.value ? ' is-active' : ''}`}
                 onClick={() => selectShape(option.value)}
               >
                 <span
@@ -983,12 +1024,16 @@ export function LocationStep({ form, errors, update }: Props) {
               </button>
             ))}
           </div>
-          {locationSelected && (
+          {!check && locationSelected && (
             <p className="co-area-shape-hint">{t.areaSuggestionHint}</p>
           )}
 
-          {!locationSelected ? (
+          {!check && !locationSelected ? (
             <p className="co-area-empty-state">{t.areaWaitingLocation}</p>
+          ) : panning ? (
+            <p className="co-area-shape-hint">
+              {vi ? 'Kéo để di chuyển bản đồ. Chọn lại công cụ để tiếp tục vẽ.' : 'Drag to move the map. Select a drawing tool to continue.'}
+            </p>
           ) : !form.coverageAreaShape ? (
             <p className="co-area-empty-state">{t.areaEmpty}</p>
           ) : (
@@ -1047,7 +1092,7 @@ export function LocationStep({ form, errors, update }: Props) {
                       {t.area}
                       <CoverageMetricInfo metric="area" />
                     </dt>
-                    <dd>{formatAreaM2(metrics.areaM2)}</dd>
+                    <dd>{formatAreaM2(result?.areaM2 ?? metrics.areaM2)}</dd>
                   </div>
                   <div>
                     <dt>
@@ -1086,7 +1131,8 @@ export function LocationStep({ form, errors, update }: Props) {
               <div className="co-area-edit-actions">
                 {isPolygonShape(form.coverageAreaShape) && areaValid && (
                   <Button
-                    icon={<EnvironmentOutlined />}
+                    className="co-vertex-toggle"
+                    icon={addVertexMode ? <CheckCircleOutlined /> : <PlusOutlined />}
                     type={addVertexMode ? 'primary' : 'default'}
                     aria-pressed={addVertexMode}
                     onClick={() => {
@@ -1142,6 +1188,46 @@ export function LocationStep({ form, errors, update }: Props) {
                 )}
               </div>
             </>
+          )}
+          {limits?.minMonitoringAreaM2 && limits.maxMonitoringAreaM2 && !result && (
+            <p className="co-area-shape-hint">
+              {vi ? 'Diện tích cho phép' : 'Allowed area'} {limits.minMonitoringAreaM2.toLocaleString(locale)} – {limits.maxMonitoringAreaM2.toLocaleString(locale)} m²
+            </p>
+          )}
+          {check?.error && <Alert showIcon type="error" message={check.error} />}
+          {result?.status === 'BLOCKED' && <Alert showIcon type="error" message={vi ? result.errors.join(' ') : (result.errors[0]?.startsWith('Diện tích')
+            ? 'The area is outside the configured size limits.'
+            : 'Draw a valid boundary entirely within one active service area.')} />}
+          {check?.confirmed && result && (
+            <section className="co-area-result" role="status">
+              <div className="co-area-result-name">
+                <EnvironmentOutlined aria-hidden="true" />
+                <strong>{result.operatingAreaName}</strong>
+              </div>
+              {result.status === 'WARNING' ? (
+                <div className="co-area-result-note is-warning">
+                  <WarningOutlined aria-hidden="true" />
+                  <span>
+                    {result.warnings.includes('RESTRICTED')
+                      ? vi
+                        ? 'Khu vực này giao với vùng hạn chế bay. Quản lý sẽ kiểm tra phạm vi và giấy phép.'
+                        : 'This area overlaps restricted airspace. A manager will review the boundary and permits.'
+                      : vi
+                        ? 'Chưa xác minh được vùng bay. Quản lý sẽ kiểm tra lại.'
+                        : 'Airspace has not been verified. A manager will check it again.'}
+                  </span>
+                </div>
+              ) : (
+                <div className="co-area-result-note is-valid">
+                  <CheckCircleOutlined aria-hidden="true" />
+                  <span>
+                    {vi
+                      ? 'Khu vực hợp lệ. Điều kiện bay sẽ được xem xét khi duyệt đơn.'
+                      : 'Area confirmed. Flight conditions will be reviewed with the request.'}
+                  </span>
+                </div>
+              )}
+            </section>
           )}
           {locationOutsideArea && (
             <p className="co-area-inline-status is-error" role="alert">

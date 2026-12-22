@@ -78,7 +78,8 @@ export type OrderDeliverableResponse = {
 }
 
 /** Backend `OrderCreateResponse` (POST /api/orders, GET /api/orders/pending). */
-export type OrderCreateResponse = {
+export type OrderCreateResponse = import('../../../shared/lib/orderServices').OrderServices & {
+  scopeRevisionId?: string
   cancellationNote?: string | null
   checklistItems?: ChecklistSnapshot[]
   checklistSnapshotAt?: string | null
@@ -90,7 +91,7 @@ export type OrderCreateResponse = {
   customerId: string
   customerName?: string
   customerEmail?: string | null
-  serviceId?: string
+  serviceId?: string | null
   serviceName?: string
   description?: string
   flightPurpose?: string

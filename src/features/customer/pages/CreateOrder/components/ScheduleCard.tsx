@@ -3,21 +3,23 @@ import { Card, FormField } from '../../../components/common/ui'
 import { useI18n } from '../../../../../shared/i18n'
 import type { PreferredTimeOption } from '../../../api/customerApi'
 import { localizeTimeslot } from '../../../lib/i18n/timeslots'
-import type { FormErrors, FormState, UpdateField } from '../../../lib/createOrder/types'
+import type { FormErrors, FormState } from '../../../lib/createOrder/types'
 import { DateEcho } from './DateEcho'
 import { scheduleCardMessages } from './ScheduleCard.messages'
 import { createOrderPageMessages } from '../CreateOrderPage.messages'
 import { todayPlus } from '../../../lib/createOrder/format'
 import { customPreferredTimeParts, isCustomPreferredTime } from '../../../lib/createOrder/customPreferredTime'
 
-type Props = {
-  form: FormState
+type ScheduleKey = 'preferredDateFrom' | 'preferredDateTo' | 'preferredTimeId'
+export type ScheduleFields = {
+  form: FormState | Pick<FormState, ScheduleKey | 'minimumNoticeDays'>
+  compact?: boolean
   errors: FormErrors
-  update: UpdateField
+  update: (key: ScheduleKey, value: string) => void
   preferredTimes: PreferredTimeOption[]
 }
 
-export function ScheduleCard({ form, errors, update, preferredTimes }: Props) {
+export function ScheduleCard({ form, errors, update, preferredTimes, compact }: ScheduleFields) {
   const { t, lang } = useI18n(scheduleCardMessages)
   const { t: pageT } = useI18n(createOrderPageMessages)
   const earliestFlightDate = todayPlus(form.minimumNoticeDays || 7)
@@ -28,6 +30,7 @@ export function ScheduleCard({ form, errors, update, preferredTimes }: Props) {
     errors.preferredDateFrom ??
     (dateTooSoon ? pageT.validation.preferredDateTooSoon : undefined)
   const customTime = isCustomPreferredTime(form.preferredTimeId)
+  const preset = preferredTimes.some((slot) => slot.id === form.preferredTimeId)
   const customParts = customPreferredTimeParts(form.preferredTimeId)
   return (
     <Card icon={<CalendarOutlined />} title={t.cardTitle}>
@@ -68,7 +71,7 @@ export function ScheduleCard({ form, errors, update, preferredTimes }: Props) {
           id="co-time"
           className={`co-input${errors.preferredTimeId ? ' is-error' : ''}`}
           aria-invalid={Boolean(errors.preferredTimeId)}
-          value={preferredTimes.some((slot) => slot.id === form.preferredTimeId) ? form.preferredTimeId : customTime ? 'CUSTOM' : ''}
+          value={preset ? form.preferredTimeId : customTime ? 'CUSTOM' : ''}
           onChange={(e) => update('preferredTimeId', e.target.value === 'CUSTOM' ? 'CUSTOM:-' : e.target.value)}
         >
           <option value="">{preferredTimes.length ? t.selectTimeWindow : t.noTimes}</option>
@@ -83,14 +86,14 @@ export function ScheduleCard({ form, errors, update, preferredTimes }: Props) {
           )}
           <option value="CUSTOM">{t.customTimeWindow}</option>
         </select>
-        {(
+        {(!compact || (customTime && !preset)) && (
           <div className="co-two co-mt">
-            <label>
+            <label data-field="startTime">
               <span>{t.customStart}</span>
               <input type="time" className="co-input" value={customParts.start}
                 onChange={(e) => update('preferredTimeId', `CUSTOM:${e.target.value}-${customParts.end}`)} />
             </label>
-            <label>
+            <label data-field="endTime">
               <span>{t.customEnd}</span>
               <input type="time" className="co-input" value={customParts.end} min={customParts.start || undefined}
                 onChange={(e) => update('preferredTimeId', `CUSTOM:${customParts.start}-${e.target.value}`)} />

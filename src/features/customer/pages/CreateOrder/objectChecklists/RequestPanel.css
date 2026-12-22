@@ -1,0 +1,80 @@
+.od-requests {
+  margin-block: 16px;
+  padding: 16px;
+  border: 1px solid #d9e4f2;
+  border-radius: 14px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.od-requests header,
+.od-requests article,
+.od-request-counts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.od-requests header strong,
+.od-requests article > div {
+  flex: 1 1 220px;
+}
+.od-requests article {
+  margin-top: 12px;
+  border-top: 1px solid #e6edf6;
+  padding-top: 12px;
+}
+.od-requests small,
+.od-request-form small {
+  display: block;
+  color: #526581;
+  margin-top: 6px;
+}
+.od-request-form,
+.od-request-form fieldset,
+.od-request-form label:not(.ant-checkbox-wrapper) {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.od-request-form {
+  gap: 14px;
+}
+.od-request-form fieldset {
+  padding: 12px;
+  border: 1px solid #dae5f2;
+  border-radius: 10px;
+  gap: 10px;
+}
+.od-request-form legend {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  border: none;
+}
+.od-request-form select {
+  width: 100%;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid #ccd9eb;
+  background: white;
+  border-radius: 8px;
+}
+.od-request-counts label {
+  flex: 1 1 100px;
+}
+.od-request-counts .ant-input-number {
+  width: 100%;
+}
+
+.od-request-scope {
+  background: #eff6ff;
+  color: #154e99;
+  border-radius: 10px;
+  padding: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.osp-item-page .od-requests {
+  border-color: #ccdefa;
+  background: linear-gradient(110deg, #f4f8ff, white);
+}

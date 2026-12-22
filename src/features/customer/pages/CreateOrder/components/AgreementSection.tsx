@@ -8,19 +8,18 @@ import {
 import { useI18n } from '../../../../../shared/i18n'
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
 import { orderPolicyApi } from '../../../api/orderPolicyApi'
-import type {
-  FormErrors,
-  FormState,
-  UpdateField,
-} from '../../../lib/createOrder/types'
+import type { FormErrors, FormState } from '../../../lib/createOrder/types'
 import { deliveryOptionsCardMessages } from './DeliveryOptionsCard.messages'
 import './AgreementSection.css'
 
 type Props = {
-  form: FormState
+  form: Pick<FormState, 'policyConsent' | 'termsAccepted'>
   errors: FormErrors
-  update: UpdateField
-  variant?: 'default' | 'review'
+  update: <K extends 'policyConsent' | 'termsAccepted'>(
+    key: K,
+    value: FormState[K],
+  ) => void
+  variant?: 'default' | 'review' | 'embedded'
 }
 
 export function AgreementSection({
@@ -85,19 +84,25 @@ export function AgreementSection({
 
   return (
     <section
-      className={`co-terms co-terms-important${variant === 'review' ? ' co-review-agreement' : ''}`}
-      aria-labelledby={`${id}-heading`}
+      className={
+        variant === 'embedded'
+          ? 'od-agreement'
+          : `co-terms co-terms-important${variant === 'review' ? ' co-review-agreement' : ''}`
+      }
+      aria-labelledby={variant === 'embedded' ? undefined : `${id}-heading`}
     >
-      <div className="co-terms-head">
-        <SafetyCertificateOutlined
-          className="co-terms-icon"
-          aria-hidden="true"
-        />
-        <h2 id={`${id}-heading`} className="co-terms-title">
-          {t.termsHeading}
-        </h2>
-        <span className="co-terms-badge">{t.termsRequired}</span>
-      </div>
+      {variant !== 'embedded' && (
+        <div className="co-terms-head">
+          <SafetyCertificateOutlined
+            className="co-terms-icon"
+            aria-hidden="true"
+          />
+          <h2 id={`${id}-heading`} className="co-terms-title">
+            {t.termsHeading}
+          </h2>
+          <span className="co-terms-badge">{t.termsRequired}</span>
+        </div>
+      )}
       {catalog.loading ? (
         <Skeleton active paragraph={{ rows: 2 }} title={false} />
       ) : catalog.error ? (

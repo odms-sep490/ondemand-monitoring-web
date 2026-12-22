@@ -1,3 +1,4 @@
+import { objectServices, serviceNames } from '../../../../shared/lib/orderServices'
 import { timeWindowId, timeWindowLabel } from '../createOrder/customPreferredTime'
 import { coverageRadiusMeters } from '../../../../shared/lib/coverageArea'
 import { displayOrderCode } from '../../../../shared/lib/orderCode'
@@ -55,7 +56,9 @@ export function toOrderRow(order: OrderCreateResponse): OrderRow {
     timeStart: orNull(order.preferredTimeStart),
     timeEnd: orNull(order.preferredTimeEnd),
     serviceId: orNull(order.serviceId),
-    serviceName: orNull(order.serviceName),
+    serviceName: objectServices(order) ? serviceNames(order).join(', ') : orNull(order.serviceName),
+    ...(order.serviceModel && { serviceModel: order.serviceModel }),
+    ...(order.serviceSummary && { serviceSummary: order.serviceSummary }),
     status: normalizeStatus(order.orderStatus),
     radiusM: coverageRadiusMeters(order.coverageArea, order.radiusM),
     createdAt: orNull(order.createdAt),
@@ -197,12 +200,14 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
     checklistSnapshotAt: orNull(order.checklistSnapshotAt),
     checklistRevision: order.checklistRevision ?? 1,
     canEditChecklist:
-      order.canEditChecklist !== undefined
+      objectServices(row) ? false : order.canEditChecklist !== undefined
         ? Boolean(order.canEditChecklist)
         : (['PENDING', 'NEEDS_INFO'].includes(row.status) &&
             !(row.status === 'NEEDS_INFO' && order.requestedUpdateScope && order.requestedUpdateScope !== 'CHECKLIST')) ||
           row.status === 'APPROVED',
     checklistEditBlockedReason: orNull(order.checklistEditBlockedReason),
+    scopeRevisionId: order.scopeRevisionId,
+    ...(objectServices(row) && order.workflow && { workflow: order.workflow }),
     coverageArea: orNull(order.coverageArea),
     latitude: orNull(order.latitude),
     longitude: orNull(order.longitude),

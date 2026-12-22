@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo } from 'react'
 
 import { useI18n } from '../../../../../shared/i18n'
-import { readStoredDraft } from '../../../lib/createOrder/draftStorage'
+import type { Draft } from '../objects/draft'
+import { createDefaultForm, readStoredDraft } from '../../../lib/createOrder/draftStorage'
 import {
   buildOrderPayload,
   pricingAreaHa,
@@ -43,9 +44,11 @@ const formFields = new Set<keyof FormState>([
 ])
 
 /** Wires every wizard hook together; the page only renders the result. */
-export function useCreateOrderWizard(assistantStep?: number) {
+export function useCreateOrderWizard(assistantStep?: number, scope?: Draft) {
   const { t } = useI18n(createOrderPageMessages)
-  const stored = useMemo(readStoredDraft, [])
+  const stored = useMemo(() => scope ? {
+    form: { ...createDefaultForm(), ...scope.body.area },
+  } : readStoredDraft(), [scope])
   const f = useCreateOrderForm(stored)
   const { form, step } = f
   const checklistPricingReady = step >= 3 || (assistantStep !== undefined && assistantStep >= 3)
@@ -90,6 +93,7 @@ export function useCreateOrderWizard(assistantStep?: number) {
   )
 
   const submit = useSubmitOrder({
+    scope,
     validate: () => {
       const valid = wizard.validate(6) && checklist.valid
       if (form.termsAccepted && !form.policyConsent) {
@@ -152,7 +156,7 @@ export function useCreateOrderWizard(assistantStep?: number) {
       form,
       mapPoint: f.mapPoint,
     },
-    !submit.createdId,
+    !scope && !submit.createdId,
   )
 
   return {

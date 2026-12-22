@@ -3,7 +3,7 @@ import type { OrderStatus } from '../../../../shared/types/domain'
 import type { ChecklistSnapshot } from '../checklist/types'
 
 /** One row of `GET /api/orders/mine`, flattened for the list and dashboard. */
-export type OrderRow = {
+export type OrderRow = import('../../../../shared/lib/orderServices').OrderServices & {
   id: string
   /** Short display code derived from the (uuid) id. */
   code: string
@@ -68,6 +68,7 @@ export type OrderStep = {
 
 /** `GET /api/orders/{id}` mapped for the detail page. */
 export type OrderDetailView = OrderRow & {
+  scopeRevisionId?: string
   legalReviewStatus:
     'NOT_REVIEWED' | 'NOT_REQUIRED' | 'PENDING_PERMIT' | 'APPROVED' | 'REJECTED'
   checklistItems?: ChecklistSnapshot[]

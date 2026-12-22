@@ -14,7 +14,6 @@ import type {
   FormState,
   UpdateField,
 } from '../../../lib/createOrder/types'
-import { ALTITUDE_MAX, ALTITUDE_MIN } from '../../../lib/createOrder/validators'
 import { AreaFilesField } from './AreaFilesField'
 import { siteDetailsPanelMessages } from './SiteDetailsPanel.messages'
 
@@ -69,29 +68,6 @@ export function SiteDetailsPanel({ form, errors, update }: Props) {
       title={t.cardTitle}
       className="co-site-details-card"
     >
-      <FormField
-        id="co-altitude"
-        label={t.altitudeLabel}
-        required
-        error={errors.altitudeM}
-      >
-        <input
-          id="co-altitude"
-          className="co-input"
-          type="number"
-          inputMode="decimal"
-          min={ALTITUDE_MIN}
-          max={ALTITUDE_MAX}
-          value={Number.isFinite(form.altitudeM) ? form.altitudeM : ''}
-          onChange={(e) =>
-            update(
-              'altitudeM',
-              e.target.value === '' ? Number.NaN : Number(e.target.value),
-            )
-          }
-        />
-        {!errors.altitudeM && <div className="co-help">{t.altitudeHint}</div>}
-      </FormField>
       <OpenSection
         title={t.contactSection}
         hint={t.contactHint}

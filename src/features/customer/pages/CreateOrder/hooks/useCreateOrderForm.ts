@@ -14,11 +14,12 @@ import type {
 
 /** Wizard form state (fields, errors, step, map point) seeded from a stored draft. */
 export function useCreateOrderForm(stored: StoredCreateOrderDraft | null) {
-  const [step, setStep] = useState<Step>(isStep(stored?.step) ? stored.step : 1)
+  const [step, setStep] = useState<Step>(isStep(stored?.step) && stored.step > 2 ? stored.step : 2)
   const [form, setForm] = useState<FormState>(() => ({
     ...createDefaultForm(),
     ...(stored?.form ?? {}),
     // Consent must be an explicit action in this request session, never restored from a draft.
+    coverageAreaShape: stored?.form?.coverageAreaShape || 'POLYGON',
     termsAccepted: false,
     policyConsent: undefined,
     // New wizard requests must explicitly choose a purpose; saved drafts retain theirs.

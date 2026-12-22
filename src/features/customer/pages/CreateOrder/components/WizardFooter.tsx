@@ -6,6 +6,8 @@ import type { Step } from '../../../lib/createOrder/types'
 import { wizardFooterMessages } from './WizardFooter.messages'
 
 type Props = {
+  checkLabel?: string
+  checking?: boolean
   step: Step
   nextLabel: string
   submitDisabled: boolean
@@ -23,6 +25,8 @@ type Props = {
 }
 
 export function WizardFooter({
+  checkLabel,
+  checking,
   step,
   nextLabel,
   submitDisabled,
@@ -63,12 +67,13 @@ export function WizardFooter({
         {step < 6 ? (
           <Button
             type="primary"
+            key={checkLabel ? 'area-confirm' : 'step-next'}
+            loading={checking}
             onClick={onNext}
             disabled={nextDisabled}
-            aria-label={`${t.continueTo} ${nextLabel}`}
+            aria-label={checkLabel ?? `${t.continueTo} ${nextLabel}`}
           >
-            {t.continue}
-            <span className="co-footer-next-label">: {nextLabel}</span>
+            {checkLabel ?? <>{t.continue}<span className="co-footer-next-label">: {nextLabel}</span></>}
           </Button>
         ) : (
           <Button

@@ -188,7 +188,7 @@ export function RequestSummaryCard(p: Props) {
       icon: 'radio',
       label: t.siteDetails,
       lines: [
-        t.altitude(form.altitudeM),
+        form.accessNotes.trim(),
         form.areaFiles.length ? t.areaFiles(form.areaFiles.length) : '',
       ].filter(Boolean),
       step: 4,
@@ -225,21 +225,6 @@ export function RequestSummaryCard(p: Props) {
                 .join(' · '),
               form.accessNotes.trim(),
             ].filter(Boolean),
-            step: 4 as Step,
-          },
-        ]
-      : []),
-    ...(form.permitStatus !== 'NONE'
-      ? [
-          {
-            key: 'permit',
-            icon: 'shield' as const,
-            label: t.permit,
-            lines: [
-              form.permitStatus === 'HAVE_PERMIT'
-                ? t.permitHave(form.permitNumber.trim())
-                : t.permitSupport,
-            ],
             step: 4 as Step,
           },
         ]
@@ -347,18 +332,9 @@ export function RequestSummaryCard(p: Props) {
       step: 4,
       label: t.groupSite,
       icon: 'radio',
-      primary: [
-        t.altitude(form.altitudeM),
-      ]
-        .filter(Boolean)
-        .join(' · '),
+      primary: form.siteContactName.trim() || '—',
       secondary: [
         relationship ? t.relationshipValue(relationship) : '',
-        form.permitStatus === 'HAVE_PERMIT'
-          ? t.permitHave(form.permitNumber.trim())
-          : form.permitStatus === 'NEED_SUPPORT'
-            ? t.permitSupport
-            : '',
       ]
         .filter(Boolean)
         .join(' · '),

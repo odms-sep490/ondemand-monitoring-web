@@ -1,11 +1,14 @@
 import { useRef, useState } from 'react'
 
+import type { Draft } from '../objects/draft'
+import { apiRequest } from '../../../../../shared/api/httpClient'
 import { displayOrderCode } from '../../../../../shared/lib/orderCode'
 import { customerApi, type CreateOrderPayload } from '../../../api/customerApi'
 import { clearStoredDraft } from '../../../lib/createOrder/draftStorage'
 import { checklistError, isStaleChecklist } from '../../../lib/checklist/errors'
 
 type Options = {
+  scope?: Draft
   /** Validates the whole form (step 4); returns false to abort. */
   validate: () => boolean
   buildPayload: () => CreateOrderPayload
@@ -17,6 +20,7 @@ type Options = {
 
 /** Confirm dialog state + `POST /api/orders`. */
 export function useSubmitOrder({
+  scope,
   validate,
   buildPayload,
   onError,
@@ -39,8 +43,14 @@ export function useSubmitOrder({
     inFlight.current = true
     onError(null)
     try {
-      const result = await customerApi.createOrder(buildPayload())
-      clearStoredDraft()
+      const payload = buildPayload()
+      const result = scope
+        ? await apiRequest<Awaited<ReturnType<typeof customerApi.createOrder>>>(
+          '/api/order-drafts/' + scope.id + '/submit',
+          { method: 'POST', query: { version: scope.version, requestId: scope.id }, body: payload },
+        )
+        : await customerApi.createOrder(payload)
+      if (!scope) clearStoredDraft()
       setConfirmOpen(false)
       setCreatedId(result.id)
       setCreatedCode(displayOrderCode(result.orderCode, result.id))

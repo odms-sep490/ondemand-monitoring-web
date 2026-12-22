@@ -3,7 +3,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type MouseEvent as ReactMouseEvent,
 } from 'react'
 import { DeleteOutlined, RedoOutlined, UndoOutlined } from '@ant-design/icons'
 import { Button } from 'antd'
@@ -25,7 +24,7 @@ import {
   rectangleCoverageArea,
 } from '../../../lib/createOrder/coverageGeometry'
 
-export type MapInteractionMode = 'location' | 'area'
+export type MapInteractionMode = 'location' | 'area' | 'pan'
 
 function isPolygonShape(shape: CoverageAreaShape) {
   return shape === 'POLYGON' || shape === 'FREEHAND'
@@ -34,6 +33,9 @@ function isPolygonShape(shape: CoverageAreaShape) {
 type Props = {
   latitude: string
   longitude: string
+  outside?: CoverageAreaGeometry[]
+  boundary?: CoverageAreaGeometry
+  drawings?: CoverageAreaGeometry[]
   locationSelected: boolean
   areaShape: CoverageAreaShape
   area: CoverageAreaGeometry | null
@@ -153,6 +155,7 @@ export function MonitoringAreaMap(props: Props) {
 
   function pickMapPoint(latlng: L.LatLng) {
     const current = propsRef.current
+    if (current.interactionMode === 'pan') return
     if (current.interactionMode === 'location') {
       current.onPickLocation(latlng.lat, latlng.lng)
       return
@@ -188,25 +191,6 @@ export function MonitoringAreaMap(props: Props) {
       type: 'Polygon',
       coordinates: [[...vertices, position]],
     })
-  }
-
-  function handleMapClick(event: ReactMouseEvent<HTMLDivElement>) {
-    if (
-      (event.target as HTMLElement).closest(
-        '.leaflet-control, .leaflet-marker-icon, .co-area-map-edit-tools, .co-area-map-attribution-toggle',
-      )
-    ) {
-      return
-    }
-    const instance = map.current
-    if (!instance) return
-    const mapElement = container.current
-    if (!mapElement) return
-    const bounds = mapElement.getBoundingClientRect()
-    const latlng = instance.containerPointToLatLng(
-      L.point(event.clientX - bounds.left, event.clientY - bounds.top),
-    )
-    pickMapPoint(latlng)
   }
 
   useEffect(() => {
@@ -364,6 +348,8 @@ export function MonitoringAreaMap(props: Props) {
       setTilesLoaded(false)
       setTilesFailed(false)
     })
+    // Leaflet suppresses clicks after a drag. React capture runs before that check.
+    instance.on('click', (event: L.LeafletMouseEvent) => pickMapPoint(event.latlng))
     map.current = instance
     setMapReady(true)
 
@@ -450,6 +436,25 @@ export function MonitoringAreaMap(props: Props) {
       }).addTo(overlays)
     }
 
+    if (props.boundary) {
+      const layer = L.polygon(props.boundary.coordinates.map(toLatLngs), {
+        color: '#047857', dashArray: '7 5', fillOpacity: 0.07, interactive: false,
+      }).addTo(overlays)
+      if (!lastCenteredAreaKey.current) {
+        instance.fitBounds(layer.getBounds(), { padding: [28, 28], maxZoom: 19 })
+        lastCenteredAreaKey.current = 'boundary'
+      }
+      for (const drawing of props.drawings ?? []) {
+        L.polygon(drawing.coordinates.map(toLatLngs), {
+          color: '#6366f1', fillOpacity: 0.23, interactive: false,
+        }).addTo(overlays)
+      }
+    }
+    for (const part of props.outside ?? []) {
+      L.polygon(part.coordinates.map(toLatLngs), {
+        color: '#dc2626', fillOpacity: 0.45, interactive: false, weight: 3,
+      }).addTo(overlays)
+    }
     const ring = props.area?.coordinates[0] ?? []
     const closed = isClosed(ring)
     const vertices = uniqueVertices(props.area)
@@ -464,6 +469,13 @@ export function MonitoringAreaMap(props: Props) {
       }
     }
 
+    if (props.interactionMode === 'pan' && !closed) {
+      for (const [lng, lat] of vertices) {
+        L.circleMarker([lat, lng], {
+          radius: 5, color: '#1262ed', fillColor: '#fff', fillOpacity: 1, interactive: false,
+        }).addTo(overlays)
+      }
+    }
     if (props.interactionMode === 'area' && isPolygonShape(props.areaShape)) {
       vertices.forEach(([longitude, latitude], index) => {
         const handle = L.marker([latitude, longitude], {
@@ -609,6 +621,7 @@ export function MonitoringAreaMap(props: Props) {
     const areaChanged = Boolean(areaKey && areaKey !== lastCenteredAreaKey.current)
     const locationChanged = Boolean(locationKey && locationKey !== lastCenteredLocationKey.current)
 
+    if (props.boundary) return
     if (areaChanged && props.area && closed && ring.length >= 4) {
       const bounds = L.latLngBounds(toLatLngs(ring))
       if (bounds.isValid()) {
@@ -631,6 +644,9 @@ export function MonitoringAreaMap(props: Props) {
     props.latitude,
     props.longitude,
     props.locationSelected,
+    props.boundary,
+    props.drawings,
+    props.outside,
     props.areaShape,
     props.area,
     props.circleCenter,
@@ -708,11 +724,12 @@ export function MonitoringAreaMap(props: Props) {
   }, [mapReady])
 
   return (
-    <div className="co-area-map-shell" onClickCapture={handleMapClick}>
+    <div className="co-area-map-shell">
       <div
         ref={container}
         className={[
           'co-area-map',
+          props.interactionMode === 'pan' ? 'is-panning' : '',
           props.interactionMode === 'area' ? 'is-drawing' : '',
           props.interactionMode === 'area' && props.areaShape === 'RECTANGLE'
             ? 'is-rectangle-drawing'

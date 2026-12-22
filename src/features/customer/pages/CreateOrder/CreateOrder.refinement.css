@@ -1211,6 +1211,23 @@
   cursor: crosshair;
 }
 
+.co-area-map.is-panning,
+.co-area-map.is-panning .leaflet-interactive {
+  cursor: grab;
+}
+
+.co-area-map.is-panning:active {
+  cursor: grabbing;
+}
+
+.co-area-shape-option:has(.co-pan-icon) {
+  padding-inline: 2px;
+}
+
+.co-area-shape-option .co-pan-icon {
+  font-size: 24px;
+}
+
 .co-area-map.is-drawing {
   cursor: crosshair;
 }
@@ -1598,6 +1615,14 @@
   gap: 8px;
 }
 
+.co-area-shape-options:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.co-area-side-panel .co-area-shape-options + .co-area-shape-hint {
+  margin-top: 10px;
+}
+
 .co-area-shape-option {
   display: grid;
   min-width: 0;
@@ -1740,6 +1765,84 @@
 
 .co-area-edit-actions .ant-btn {
   min-height: 36px;
+}
+
+.co-area-edit-actions:empty {
+  display: none;
+}
+
+.co-area-edit-actions .co-vertex-toggle.ant-btn {
+  gap: 6px;
+  padding-inline: 13px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.co-area-edit-actions .co-vertex-toggle[aria-pressed='false'] {
+  color: var(--ui-primary, #155ddd);
+  border-color: #cfe0ff;
+  background: #f2f7ff;
+}
+
+.co-area-edit-actions .co-vertex-toggle[aria-pressed='false']:hover {
+  border-color: #8eb9ff;
+  background: #e7f0ff;
+}
+
+.co-area-result {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 15px;
+  border-top: 1px solid var(--ui-border, #e4eaf3);
+}
+
+.co-area-result-name,
+.co-area-result-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+
+.co-area-result-name {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.co-area-result-name .anticon {
+  color: var(--ui-primary, #155ddd);
+  font-size: 17px;
+  margin-top: 2px;
+}
+
+.co-area-result-note {
+  padding: 11px 13px;
+  border-radius: 11px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.co-area-result-note .anticon {
+  flex: none;
+  font-size: 17px;
+  margin-top: 2px;
+}
+
+.co-area-result-note.is-warning {
+  background: #fff7e6;
+  color: #804409;
+}
+
+.co-area-result-note.is-valid {
+  background: #edf9f4;
+  color: #126549;
+}
+
+.co-area-side-panel > .ant-alert {
+  margin-top: 14px;
 }
 
 .co-area-nudge-actions {

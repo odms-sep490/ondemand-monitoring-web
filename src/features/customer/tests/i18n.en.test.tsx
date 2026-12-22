@@ -214,8 +214,8 @@ const ROUTES: Route[] = [
   {
     name: 'CreateOrder',
     hash: '#portal/customer/orders/new',
-    vi: 'Chọn dịch vụ giám sát',
-    en: 'Choose a monitoring service',
+    vi: 'Khoanh vùng giám sát',
+    en: 'Draw monitoring area',
   },
   {
     name: 'Live',
@@ -344,37 +344,7 @@ describe('Customer portal i18n (vi -> en)', () => {
     render(<CustomerApp />)
     act(() => setLanguage('en'))
 
-    // Step 1: select a service and provide a description.
-    fireEvent.click(
-      await screen.findByRole('button', { name: /Construction monitoring/ }),
-    )
-    fireEvent.change(screen.getByLabelText(/General notes/), {
-      target: { value: 'Đơn kiểm thử' },
-    })
-    fireEvent.change(screen.getByLabelText(/Purpose of the flight/), {
-      target: { value: 'CONSTRUCTION_MONITORING' },
-    })
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: /Continue: Location & monitoring area/,
-      }),
-    )
-    await settled()
-    expect(viLines()).toEqual([])
-
-    // Step 2: confirm coordinates, then draw a custom monitoring boundary.
-    fireEvent.click(screen.getByText('Advanced coordinates'))
-    fireEvent.change(await screen.findByLabelText('Latitude'), {
-      target: { value: '10.642938' },
-    })
-    fireEvent.change(screen.getByLabelText('Longitude'), {
-      target: { value: '106.6958033' },
-    })
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Confirm coordinates' }),
-    )
-    await screen.findByText('Selected')
-    fireEvent.click(screen.getByRole('button', { name: 'Draw area' }))
+    await screen.findByRole('button', { name: 'Polygon' })
     const map = screen.getByRole('region', {
       name: 'Location and monitoring area map',
     })
@@ -403,6 +373,17 @@ describe('Customer portal i18n (vi -> en)', () => {
     const firstHandle = map.querySelector('.co-area-handle')
     if (firstHandle) fireEvent.click(firstHandle)
     await screen.findByText('4', { selector: 'dd' })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm area' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue: Service & target' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Construction monitoring/ }),
+    )
+    fireEvent.change(screen.getByLabelText(/General notes/), {
+      target: { value: 'Đơn kiểm thử' },
+    })
+    fireEvent.change(screen.getByLabelText(/Purpose of the flight/), {
+      target: { value: 'CONSTRUCTION_MONITORING' },
+    })
     await settled()
     expect(viLines()).toEqual([])
     fireEvent.click(
