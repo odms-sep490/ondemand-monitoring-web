@@ -10,7 +10,7 @@ import {
   WarningFilled,
 } from '@ant-design/icons'
 import { Button } from 'antd'
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
 import { useI18n } from '../../../../../shared/i18n'
 import type { ItemPricingCatalog } from '../../../api/itemPricingApi'
@@ -22,9 +22,14 @@ import {
   validateItem,
   type ItemIssue,
 } from '../../../lib/createOrder/itemPricing'
-import { footprintAreaM2, formatFootprintArea } from '../../../lib/createOrder/footprint'
+import {
+  footprintAreaM2,
+  footprintVertices,
+  formatFootprintArea,
+} from '../../../lib/createOrder/footprint'
 import type {
   CoverageAreaGeometry,
+  GeoPosition,
   MonitoringItemDraft,
 } from '../../../lib/createOrder/types'
 import { itemQuoteStepMessages } from './ItemQuoteStep.messages'
@@ -281,11 +286,19 @@ export function ItemEditor(p: Props) {
                       </Button>
                     </fieldset>
 
+                    <ItemCoordinates
+                      item={item}
+                      area={p.area}
+                      submitting={Boolean(p.disabled)}
+                      onApply={(position) => p.onPatch(item.id, { pin: position })}
+                      onBlocked={(apply) => apply()}
+                    />
+
                     <div className="iq-pinrow">
                       <Button icon={<AimOutlined />} onClick={() => p.onStartPin(item.id)} disabled={!p.area || p.disabled}>
                         {item.pin ? t.movePin : t.placePin}
                       </Button>
-                      {item.pin && (
+                      {item.pin && !item.footprint && (
                         <Button type="text" onClick={() => p.onPatch(item.id, { pin: null })}>
                           {t.removePin}
                         </Button>
@@ -298,11 +311,6 @@ export function ItemEditor(p: Props) {
                           {t.removeFootprint}
                         </Button>
                       )}
-                      <PinCoordinatesForm
-                        area={p.area}
-                        disabled={!p.area || Boolean(p.disabled)}
-                        onApply={(position) => p.onPatch(item.id, { pin: position })}
-                      />
                       {item.pin && (
                         <span className="iq-hint">{t.pinAt(item.pin[1].toFixed(6), item.pin[0].toFixed(6))}</span>
                       )}
@@ -388,69 +396,99 @@ function ObservationTypeRadios({
   )
 }
 
-/** Keyboard alternative to clicking the map: type latitude and longitude to set the pin (must be inside the area). */
-function PinCoordinatesForm({
+/** An item's coordinates: its pin, or the first corner of its outline. */
+function itemCoordinates(item: MonitoringItemDraft): GeoPosition | null {
+  return item.pin ?? footprintVertices(item.footprint)[0] ?? null
+}
+
+/** Latitude / longitude of one item, filled from the map and editable by keyboard (must be inside the area). */
+function ItemCoordinates({
+  item,
   area,
-  disabled,
+  submitting,
   onApply,
+  onBlocked,
 }: {
+  item: MonitoringItemDraft
   area: CoverageAreaGeometry | null
-  disabled: boolean
-  onApply: (position: [number, number]) => void
+  submitting: boolean
+  onApply: (position: GeoPosition) => void
+  onBlocked: (action: () => void) => void
 }) {
   const { t } = useI18n(itemQuoteStepMessages)
-  const [lat, setLat] = useState('')
-  const [lng, setLng] = useState('')
+  const position = itemCoordinates(item)
+  const shownLat = position ? position[1].toFixed(6) : ''
+  const shownLng = position ? position[0].toFixed(6) : ''
+  const [lat, setLat] = useState(shownLat)
+  const [lng, setLng] = useState(shownLng)
   const [error, setError] = useState<string | null>(null)
-  const id = useRef(`pin-coords-${Math.random().toString(36).slice(2, 8)}`).current
+  const id = useRef(`item-coords-${Math.random().toString(36).slice(2, 8)}`).current
+
+  // Follows the map: a new or moved pin, or an outline drawn again.
+  useEffect(() => {
+    setLat(shownLat)
+    setLng(shownLng)
+    setError(null)
+  }, [shownLat, shownLng])
 
   function apply() {
+    // Unchanged text keeps the full precision of the point clicked on the map.
+    if (position && lat === shownLat && lng === shownLng) {
+      setError(null)
+      return
+    }
     const latitude = lat.trim() === '' ? NaN : Number(lat.replace(',', '.'))
     const longitude = lng.trim() === '' ? NaN : Number(lng.replace(',', '.'))
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
       setError(t.coordinatesInvalid)
       return
     }
-    const position: [number, number] = [longitude, latitude]
-    if (!isPinInsideArea(position, area)) {
+    const next: GeoPosition = [longitude, latitude]
+    if (!isPinInsideArea(next, area)) {
       setError(t.issues.pinOutside)
       return
     }
     setError(null)
-    onApply(position)
+    onApply(next)
+  }
+
+  function field(key: 'lat' | 'lng', label: string, value: string, setValue: (value: string) => void) {
+    return (
+      <label htmlFor={`${id}-${key}`}>
+        <span>{label}</span>
+        <input
+          id={`${id}-${key}`}
+          className="co-input"
+          inputMode="decimal"
+          value={value}
+          readOnly={submitting}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          onChange={(event) => setValue(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter') return
+            event.preventDefault()
+            onBlocked(apply)
+          }}
+        />
+      </label>
+    )
   }
 
   return (
-    <details className="iq-coords">
-      <summary>{t.coordinatesTitle}</summary>
-      <div className="iq-coords__fields" role="group" aria-label={t.coordinatesTitle}>
-        <label htmlFor={`${id}-lat`}>
-          <span>{t.latitude}</span>
-          <input
-            id={`${id}-lat`}
-            className="co-input"
-            inputMode="decimal"
-            value={lat}
-            disabled={disabled}
-            aria-invalid={Boolean(error) || undefined}
-            aria-describedby={error ? `${id}-error` : undefined}
-            onChange={(event) => setLat(event.target.value)}
-          />
-        </label>
-        <label htmlFor={`${id}-lng`}>
-          <span>{t.longitude}</span>
-          <input
-            id={`${id}-lng`}
-            className="co-input"
-            inputMode="decimal"
-            value={lng}
-            disabled={disabled}
-            aria-invalid={Boolean(error) || undefined}
-            aria-describedby={error ? `${id}-error` : undefined}
-            onChange={(event) => setLng(event.target.value)}
-          />
-        </label>
-        <Button size="small" disabled={disabled} onClick={apply}>
+    <div className="iq-coords">
+      <div
+        className="iq-coords__fields"
+        role="group"
+        aria-label={t.coordinatesTitle}
+        onBlur={(event) => {
+          if (event.currentTarget.contains(event.relatedTarget)) return
+          if (lat.trim() && lng.trim() && !submitting) apply()
+        }}
+      >
+        {field('lat', t.latitude, lat, setLat)}
+        {field('lng', t.longitude, lng, setLng)}
+        <Button size="small" onClick={() => onBlocked(apply)}>
           {t.applyCoordinates}
         </Button>
       </div>
@@ -459,7 +497,7 @@ function PinCoordinatesForm({
           {error}
         </span>
       )}
-    </details>
+    </div>
   )
 }
 

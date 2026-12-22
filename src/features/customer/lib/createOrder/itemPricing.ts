@@ -286,18 +286,22 @@ export function createItemDraft(
 
 /** `POST /api/orders` monitoringItems; quantities, geometry and notes only (the server prices). */
 export function toOrderItems(items: MonitoringItemDraft[]) {
-  return items.map((item) => ({
-    name: item.name.trim(),
-    observationTypeCode: item.observationTypeCode,
-    heightM: item.heightM as number,
-    pinLatitude: item.pin ? item.pin[1] : undefined,
-    pinLongitude: item.pin ? item.pin[0] : undefined,
-    footprint: footprintToGeoJson(item.footprint),
-    monitoringDescription: item.monitoringDescription.trim() || undefined,
-    referenceImageUrl: item.referenceImageUrl.trim() || undefined,
-    photoCount: item.photoCount,
-    clipSeconds: [...item.clipSeconds],
-  }))
+  return items.map((item) => {
+    // An outlined item is located at its first corner when it has no pin of its own.
+    const position = item.pin ?? (item.footprint?.coordinates[0]?.[0] as GeoPosition | undefined)
+    return {
+      name: item.name.trim(),
+      observationTypeCode: item.observationTypeCode,
+      heightM: item.heightM as number,
+      pinLatitude: position?.[1],
+      pinLongitude: position?.[0],
+      footprint: footprintToGeoJson(item.footprint),
+      monitoringDescription: item.monitoringDescription.trim() || undefined,
+      referenceImageUrl: item.referenceImageUrl.trim() || undefined,
+      photoCount: item.photoCount,
+      clipSeconds: [...item.clipSeconds],
+    }
+  })
 }
 
 export type QuoteRowKind = 'order' | 'itemHeader' | 'line' | 'subtotal'

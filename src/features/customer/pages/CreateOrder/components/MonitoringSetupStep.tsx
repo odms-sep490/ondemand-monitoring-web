@@ -32,6 +32,7 @@ import {
   createItemDraft,
   formatQuantity,
   isPinInsideArea,
+  ITEM_LIMITS,
 } from '../../../lib/createOrder/itemPricing'
 import type {
   CoverageAreaShape,
@@ -106,6 +107,8 @@ export function MonitoringSetupStep(p: Props) {
   const [notice, setNotice] = useState<Notice>(null)
   const modeRefs = useRef<Array<HTMLButtonElement | null>>([])
   const [toolbarFocus, setToolbarFocus] = useState<number | null>(null)
+  /** Item whose coordinates follow the outline being drawn, so a discarded outline can be undone. */
+  const draftOrigin = useRef<{ id: string; created: boolean; previousPin: GeoPosition | null } | null>(null)
 
   const itemName = (id: string | null) =>
     p.items.find((item) => item.id === id)?.name.trim() ||
@@ -115,17 +118,36 @@ export function MonitoringSetupStep(p: Props) {
     p.onItemsChange(p.items.map((item) => (item.id === id ? { ...item, ...change } : item)))
   }
 
-  function addItem(change: Partial<MonitoringItemDraft> = {}) {
+  function addItem(change: Partial<MonitoringItemDraft> = {}, base = p.items) {
     const created = {
-      ...createItemDraft(p.items.length + 1, p.catalog, t.itemDefaultName),
+      ...createItemDraft(base.length + 1, p.catalog, t.itemDefaultName),
       ...change,
     }
-    p.onItemsChange([...p.items, created])
+    p.onItemsChange([...base, created])
     setSelectedId(created.id)
     return created
   }
 
+  /** Puts the coordinates back as they were before the unfinished outline; returns the resulting list. */
+  function revertDraft(keepId?: string) {
+    const origin = draftOrigin.current
+    draftOrigin.current = null
+    const item = origin && p.items.find((entry) => entry.id === origin.id)
+    if (!origin || !item || origin.id === keepId) return p.items
+    let next = p.items
+    if (!origin.created) {
+      next = p.items.map((entry) => (entry.id === origin.id ? { ...entry, pin: origin.previousPin } : entry))
+    } else if (!item.observationTypeCode && item.heightM === null && !item.monitoringDescription && !item.footprint) {
+      // Only an untouched item made by the first corner is removed again.
+      next = p.items.filter((entry) => entry.id !== origin.id)
+      if (selectedId === origin.id) setSelectedId(null)
+    }
+    if (next !== p.items) p.onItemsChange(next)
+    return next
+  }
+
   function resetDrawing() {
+    revertDraft()
     setDraft([])
     setTargetPinId(null)
     setTargetFootprintId(null)
@@ -160,7 +182,36 @@ export function MonitoringSetupStep(p: Props) {
       return
     }
     setNotice(null)
+    // The first corner is the item's coordinates, before the outline is finished.
+    if (draft.length === 0) {
+      const existing = p.items.find((item) => item.id === targetFootprintId)
+      if (existing) {
+        draftOrigin.current = { id: existing.id, created: false, previousPin: existing.pin }
+        patchItem(existing.id, { pin: position })
+        setSelectedId(existing.id)
+      } else {
+        if (p.items.length >= ITEM_LIMITS.maxItems) {
+          setNotice({ kind: 'error', text: t.maxItemsReached })
+          return
+        }
+        const created = addItem({ pin: position })
+        draftOrigin.current = { id: created.id, created: true, previousPin: null }
+        setTargetFootprintId(created.id)
+      }
+    }
     setDraft((current) => [...current, position])
+  }
+
+  function undoVertex() {
+    if (draft.length === 0) {
+      return
+    }
+    if (draft.length === 1) {
+      const createdId = draftOrigin.current?.created ? draftOrigin.current.id : null
+      revertDraft()
+      if (createdId) setTargetFootprintId(null)
+    }
+    setDraft((current) => current.slice(0, -1))
   }
 
   function closeDraft() {
@@ -177,14 +228,16 @@ export function MonitoringSetupStep(p: Props) {
       patchItem(targetFootprintId, { footprint })
       setSelectedId(targetFootprintId)
     } else {
-      addItem({ footprint })
+      addItem({ pin: draft[0], footprint })
     }
+    draftOrigin.current = null
     setDraft([])
     setTargetFootprintId(null)
     setNotice(null)
   }
 
   function startPin(id: string) {
+    revertDraft(id)
     setDraft([])
     setTargetFootprintId(null)
     setTargetPinId(id)
@@ -194,6 +247,7 @@ export function MonitoringSetupStep(p: Props) {
   }
 
   function startFootprint(id: string) {
+    revertDraft(id)
     setDraft([])
     setTargetPinId(null)
     setTargetFootprintId(id)
@@ -203,6 +257,7 @@ export function MonitoringSetupStep(p: Props) {
   }
 
   function removeItem(id: string) {
+    if (draftOrigin.current?.id === id) draftOrigin.current = null
     p.onItemsChange(p.items.filter((item) => item.id !== id))
     if (selectedId === id) setSelectedId(null)
     if (targetPinId === id) setTargetPinId(null)
@@ -213,8 +268,12 @@ export function MonitoringSetupStep(p: Props) {
   }
 
   function addEmptyItem() {
-    const created = addItem()
-    startPin(created.id)
+    const created = addItem({}, revertDraft())
+    setDraft([])
+    setTargetFootprintId(null)
+    setTargetPinId(created.id)
+    setNotice(null)
+    setInteractionMode('pin')
   }
 
   const itemLayer = useMemo(
@@ -363,7 +422,7 @@ export function MonitoringSetupStep(p: Props) {
                 <Button size="small" type="primary" icon={<CheckOutlined />} disabled={draft.length < 3} onClick={closeDraft}>
                   {t.finishFootprint}
                 </Button>
-                <Button size="small" icon={<UndoOutlined />} disabled={draft.length === 0} onClick={() => setDraft((c) => c.slice(0, -1))}>
+                <Button size="small" icon={<UndoOutlined />} disabled={draft.length === 0} onClick={undoVertex}>
                   {t.undoVertex}
                 </Button>
                 <Button size="small" disabled={draft.length === 0 && !targetFootprintId} onClick={resetDrawing}>

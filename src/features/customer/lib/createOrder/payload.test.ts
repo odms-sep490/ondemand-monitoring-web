@@ -233,8 +233,9 @@ describe('buildOrderPayload item pricing', () => {
     })
     const [sent] = payload.monitoringItems ?? []
     expect(sent.footprint).toEqual(footprint)
-    expect(sent.pinLatitude).toBeUndefined()
-    expect(sent.pinLongitude).toBeUndefined()
+    // No pin of its own: the first corner locates the item.
+    expect(sent.pinLatitude).toBe(10.002)
+    expect(sent.pinLongitude).toBe(106.002)
     expect(payload).not.toHaveProperty('checklistItems')
     expect(JSON.stringify(payload)).not.toMatch(/checklistItems/)
   })

@@ -350,7 +350,7 @@ describe('CreateOrderPage wizard', () => {
     expect(await screen.findByText(/Đang khoanh:/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Hoàn tất/ }))
     const card = (await screen.findByLabelText(/Tên item 1/)).closest('article') as HTMLElement
-    expect(within(card).getByText('Vùng')).toBeInTheDocument()
+    expect(within(card).getByText('Điểm + Vùng')).toBeInTheDocument()
     expect(within(card).getByText(/\d(\.\d{3})* m²|\d+,\d{2} ha/)).toBeInTheDocument()
     fireEvent.click(within(card).getByRole('radio', { name: /Cột điện/ }))
     fireEvent.change(within(card).getByLabelText(/Chiều cao ước tính/), { target: { value: '12' } })
@@ -468,7 +468,7 @@ describe('CreateOrderPage wizard', () => {
     ).toBeNull()
   }, 45_000)
 
-  it('submits an outlined item with its footprint, no pin and no checklistItems, and shows its area in review', async () => {
+  it('submits an outlined item with its footprint, the first corner as its pin and no checklistItems, and shows its area in review', async () => {
     const create = vi.spyOn(customerApi, 'createOrder')
     await renderWizard()
     await fillService()
@@ -485,8 +485,9 @@ describe('CreateOrderPage wizard', () => {
     const payload = create.mock.calls[0][0] as unknown as Record<string, unknown>
     const [sent] = payload.monitoringItems as Array<Record<string, unknown>>
     expect(sent.footprint).toMatchObject({ type: 'Polygon' })
-    expect(sent.pinLatitude).toBeUndefined()
-    expect(sent.pinLongitude).toBeUndefined()
+    const [corner] = (sent.footprint as { coordinates: number[][][] }).coordinates[0]
+    expect(sent.pinLongitude).toBe(corner[0])
+    expect(sent.pinLatitude).toBe(corner[1])
     expect(payload).not.toHaveProperty('checklistItems')
     expect(vi.mocked(itemPricingApi.preview).mock.calls.at(-1)![0].items[0].footprint).toMatchObject({
       type: 'Polygon',
