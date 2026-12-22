@@ -1,0 +1,23 @@
+/* Precondition toast and the highlight on the control it points at. Never blocks clicks. */
+.co-guide {
+  position: fixed;
+  z-index: 1100;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #0f1b3d;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgb(15 35 75 / 28%);
+  pointer-events: none;
+}
+
+.co-guide-target {
+  outline: 3px solid #f59e0b !important;
+  outline-offset: 2px;
+}

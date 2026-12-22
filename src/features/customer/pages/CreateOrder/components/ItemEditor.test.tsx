@@ -88,8 +88,10 @@ describe('ItemEditor limits', () => {
   })
 
   it('shows the clip-count message and stops adding clips at 20', () => {
-    renderEditor([item({ clipSeconds: Array(20).fill(10) })])
-    expect(screen.getByRole('button', { name: /Thêm clip/ })).toBeDisabled()
+    const { onPatch } = renderEditor([item({ clipSeconds: Array(20).fill(10) })])
+    fireEvent.click(screen.getByRole('button', { name: /Thêm clip/ }))
+    expect(onPatch).not.toHaveBeenCalled()
+    expect(screen.getByText(/Xoá bớt clip trước khi thêm/)).toBeInTheDocument()
     expect(screen.queryByText('Mỗi item tối đa 20 clip.')).not.toBeInTheDocument()
   })
 
@@ -98,11 +100,14 @@ describe('ItemEditor limits', () => {
     expect(screen.getByText('Mỗi item tối đa 20 clip.')).toBeInTheDocument()
   })
 
-  it('disables adding items at 100 and says why', () => {
+  it('refuses a 101st item and says why', () => {
     // Collapsed-free cards are heavy for role queries, so look the button up by its text.
     const many = Array.from({ length: 100 }, (_, i) => item({ id: `i${i}` }))
-    renderEditor(many, { selectedId: null })
-    expect(screen.getByText('Thêm item').closest('button')).toBeDisabled()
+    const onAddItem = vi.fn()
+    renderEditor(many, { selectedId: null, onAddItem })
+    fireEvent.click(screen.getByText('Thêm item').closest('button')!)
+    expect(onAddItem).not.toHaveBeenCalled()
+    expect(screen.getByText(/Xoá bớt item trước khi thêm/)).toBeInTheDocument()
     expect(screen.getByText('Một đơn có tối đa 100 item.')).toBeInTheDocument()
   }, 30000)
 

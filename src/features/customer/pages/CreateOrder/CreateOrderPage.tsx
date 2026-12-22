@@ -7,6 +7,8 @@ import { Modal } from '../../components/common/ui'
 import { useI18n } from '../../../../shared/i18n'
 import { clearStoredDraft } from '../../lib/createOrder/draftStorage'
 import { ConfirmSubmitModal } from './components/ConfirmSubmitModal'
+import { useGuide } from './components/guidance'
+import { guidanceMessages } from './components/guidance.messages'
 import { CreatedSuccess } from './components/CreatedSuccess'
 import { MonitoringSetupStep } from './components/MonitoringSetupStep'
 import { ReviewStep } from './components/ReviewStep'
@@ -47,6 +49,8 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
   const restartTriggerRef = useRef<HTMLButtonElement | null>(null)
   const [restartConfirmOpen, setRestartConfirmOpen] = useState(false)
   const { t } = useI18n(createOrderPageMessages)
+  const { t: g } = useI18n(guidanceMessages)
+  const { guide, toast } = useGuide()
   const { f, meta, wizard, submit, service, time, items } = useCreateOrderWizard()
   const { form, step } = f
   const areaMetrics = isValidCoverageArea(form.coverageArea)
@@ -83,6 +87,16 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
       const stepValid = wizard.validate(2)
       if (items.blocker) {
         f.setErrors((current) => ({ ...current, monitoringItems: t.blockedItems }))
+        const reason = items.blockedMessage ?? t.blockedItems
+        // A location or area error already moves the focus to its own field.
+        const target = !stepValid
+          ? undefined
+          : items.blocker.kind === 'invalid'
+            ? `[data-item-id="${items.blocker.itemId}"]`
+            : items.blocker.kind === 'empty'
+              ? '[data-guide="add-item"]'
+              : undefined
+        guide(areaMetrics ? reason : g.needArea, areaMetrics ? target : undefined)
         return
       }
       if (!stepValid) return
@@ -92,7 +106,9 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
 
   function openSubmitConfirmation() {
     // Never confirm against a total that is still being recalculated or failed to load.
-    if (quoteBlocker) return
+    if (submit.submitting) return guide(g.submitting)
+    if (meta.loading) return guide(t.blockedLoading)
+    if (!items.valid || quoteBlocker) return guide(items.blockedMessage ?? t.blockedItems)
     const activeElement = document.activeElement
     confirmTriggerRef.current =
       activeElement instanceof HTMLElement ? activeElement : null
@@ -147,9 +163,9 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
       <WizardFooter
         step={step}
         nextLabel={t.stepLabels[nextStep(step)]}
-        submitDisabled={meta.loading || submit.submitting || !items.valid || Boolean(quoteBlocker)}
+        submitBlocked={meta.loading || submit.submitting || !items.valid || Boolean(quoteBlocker)}
         submitting={submit.submitting}
-        nextDisabled={step === 2 && Boolean(quoteBlocker)}
+        nextBlocked={step === 2 && Boolean(quoteBlocker)}
         blockedReason={
           (step === 2 || step === 6) && items.blockedMessage
             ? items.blockedMessage
@@ -160,8 +176,8 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
         blockedAction={(step === 2 || step === 6) && items.blockedMessage ? items.blockedAction : null}
         summary={stepTwoSummary}
         cancelLabel={t.cancel}
-        cancelDisabled={submit.submitting}
-        onCancel={openRestartConfirmation}
+        cancelBlocked={submit.submitting}
+        onCancel={() => (submit.submitting ? guide(g.submitting) : openRestartConfirmation())}
         onBack={wizard.back}
         onNext={goNext}
         onSubmit={openSubmitConfirmation}
@@ -283,6 +299,7 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
       )}
 
       {footer}
+      {toast}
 
       {submit.confirmOpen && (
         <ConfirmSubmitModal

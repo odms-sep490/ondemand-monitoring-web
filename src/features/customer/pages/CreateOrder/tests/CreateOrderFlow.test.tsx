@@ -270,10 +270,10 @@ describe('CreateOrderPage wizard', () => {
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     }
     // Pins and outlines need an area first.
-    // They stay focusable (aria-disabled) and point at the visible reason.
+    // They stay clickable and point at the visible reason.
     for (const name of ['Ghim điểm', 'Khoanh item']) {
       const tool = screen.getByRole('button', { name })
-      expect(tool).toHaveAttribute('aria-disabled', 'true')
+      expect(tool).not.toHaveAttribute('aria-disabled')
       expect(document.getElementById(tool.getAttribute('aria-describedby') ?? '')).toHaveTextContent(
         'Vẽ vùng giám sát trước, sau đó mới ghim hoặc khoanh item.',
       )
@@ -369,7 +369,8 @@ describe('CreateOrderPage wizard', () => {
     toolbar('Khoanh item')
     clickMap(330, 0)
     expect(await screen.findByText(/Điểm bấm nằm ngoài vùng giám sát/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Hoàn tất/ })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: /Hoàn tất/ }))
+    expect(screen.getByText(/cần ít nhất 3 đỉnh \(đang có 0\)/)).toBeInTheDocument()
   })
 
   it('prices live through the preview API and explains every cost from the catalog', async () => {
@@ -406,7 +407,9 @@ describe('CreateOrderPage wizard', () => {
     // Panel and footer both offer a retry; the footer also names why "Tiếp tục" is disabled.
     expect(screen.getAllByRole('button', { name: /Thử lại/ })).toHaveLength(2)
     expect(screen.getByText(/Chưa tính được báo giá nên chưa thể tiếp tục/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Tiếp tục/ })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: /Tiếp tục/ }))
+    expect(await screen.findAllByText(/Chưa tính được báo giá nên chưa thể tiếp tục/)).not.toHaveLength(1)
+    expect(screen.getByRole('region', { name: 'Báo giá tạm tính' })).toBeInTheDocument()
   })
 
   it('continues from the items step to schedule with a valid item', async () => {

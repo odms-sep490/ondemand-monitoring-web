@@ -15,6 +15,8 @@ import { localizeTimeslot } from '../../../lib/i18n/timeslots'
 import { localizeServiceName } from '../../../lib/i18n/serviceNames'
 import type { FormState } from '../../../lib/createOrder/types'
 import { confirmSubmitModalMessages } from './ConfirmSubmitModal.messages'
+import { useGuide } from './guidance'
+import { guidanceMessages } from './guidance.messages'
 
 type Props = {
   form: FormState
@@ -35,6 +37,8 @@ type Props = {
 /** Prominent final confirmation before `POST /api/orders`. */
 export function ConfirmSubmitModal(p: Props) {
   const { t, locale, lang } = useI18n(confirmSubmitModalMessages)
+  const { t: g } = useI18n(guidanceMessages)
+  const { guide, toast } = useGuide()
   const media = p.mediaTotals
   const { form } = p
   const areaMetrics = coverageAreaMetrics(form.coverageArea)
@@ -54,13 +58,12 @@ export function ConfirmSubmitModal(p: Props) {
 
   const footer = (
     <>
-      <Button onClick={p.onClose} disabled={p.submitting}>
+      <Button onClick={() => (p.submitting ? guide(g.submitting) : p.onClose())}>
         {t.back}
       </Button>
       <Button
         type="primary"
         onClick={p.onConfirm}
-        disabled={p.submitting}
         loading={p.submitting}
       >
         {p.submitting ? t.submitting : t.confirm}
@@ -78,6 +81,7 @@ export function ConfirmSubmitModal(p: Props) {
       onClose={p.onClose}
       footer={footer}
     >
+      {toast}
       <div
         className="co-confirm-body"
         role="region"

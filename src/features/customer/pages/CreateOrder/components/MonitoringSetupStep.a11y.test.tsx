@@ -29,8 +29,8 @@ describe('MonitoringSetupStep toolbar accessibility', () => {
   it('keeps unavailable tools focusable, explains why with visible text and aria-describedby', () => {
     renderStep()
     const pin = screen.getByRole('button', { name: 'Ghim điểm' })
-    expect(pin).toHaveAttribute('aria-disabled', 'true')
-    expect(pin).not.toBeDisabled()
+    expect(pin).not.toHaveAttribute('aria-disabled')
+    expect(pin).toBeEnabled()
     const help = document.getElementById(pin.getAttribute('aria-describedby') ?? '')
     expect(help).toHaveTextContent('Vẽ vùng giám sát trước, sau đó mới ghim hoặc khoanh item.')
     expect(help).toBeVisible()

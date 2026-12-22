@@ -20,8 +20,11 @@
 .ms-mode:hover:not(:disabled) { border-color: #93b8f7; }
 .ms-mode:focus-visible { outline: 2px solid #1565e8; outline-offset: 2px; }
 .ms-mode.is-active { background: #1565e8; border-color: #1565e8; color: #fff; }
-.ms-mode:disabled, .ms-mode.is-disabled { cursor: not-allowed; opacity: 0.5; }
-.ms-mode.is-disabled:hover { border-color: inherit; }
+.ms-mode.is-locked { opacity: 0.6; }
+/* Keeps Leaflet's z-indexes inside the map so they never cover menus or dialogs. */
+.ms-mapcard .co-area-map-shell { isolation: isolate; }
+/* The tile error banner must not cover the undo / redo / delete tools. */
+.ms-mapcard .co-area-map-error { bottom: 64px; }
 .ms-hint.is-error { color: #b42318; }
 .ms-area-live { margin-left: auto; font-size: 13px; color: var(--ui-muted, #64748b); }
 .ms-area-live strong { color: var(--ui-text, #0f1b3d); }

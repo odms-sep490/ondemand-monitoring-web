@@ -15,6 +15,8 @@ import type {
 } from '../../../lib/createOrder/types'
 import { deliveryOptionsCardMessages } from './DeliveryOptionsCard.messages'
 import './AgreementSection.css'
+import { useGuide } from './guidance'
+import { guidanceMessages } from './guidance.messages'
 
 type Props = {
   form: FormState
@@ -30,6 +32,8 @@ export function AgreementSection({
   variant = 'default',
 }: Props) {
   const { t, lang } = useI18n(deliveryOptionsCardMessages)
+  const { t: g } = useI18n(guidanceMessages)
+  const { guide, toast } = useGuide()
   const locale = lang === 'vi' ? 'vi' : 'en'
   const vi = locale === 'vi'
   const id = useId()
@@ -141,10 +145,13 @@ export function AgreementSection({
         className={`co-check co-terms-check${error ? ' has-error' : ''}`}
         name="termsAccepted"
         checked={checked}
-        disabled={catalog.loading || Boolean(catalog.error) || !policy}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
         onChange={(event) => {
+          if (event.target.checked && !policy) {
+            guide(catalog.error ? g.policyError : g.policyLoading)
+            return
+          }
           update(
             'policyConsent',
             event.target.checked && policy
@@ -209,6 +216,7 @@ export function AgreementSection({
           </>
         )}
       </Modal>
+      {toast}
     </section>
   )
 }

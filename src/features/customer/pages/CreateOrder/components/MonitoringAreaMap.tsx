@@ -89,6 +89,8 @@ type Props = {
   onUndo: () => void
   onRedo: () => void
   onDeleteArea: () => void
+  /** When given, the edit tools stay clickable and report why they cannot act instead of being disabled. */
+  onUnavailableTool?: (tool: 'undo' | 'redo' | 'delete') => void
   /** Merged area + items step: pins, footprints and the pin/footprint click modes. */
   itemLayer?: MapItemLayer
   /** Dashed, non-interactive outline for comparison. */
@@ -914,23 +916,23 @@ export function MonitoringAreaMap(props: Props) {
             icon={<UndoOutlined />}
             aria-label={props.undoLabel}
             title={props.undoLabel}
-            disabled={!props.canUndo}
-            onClick={props.onUndo}
+            disabled={!props.canUndo && !props.onUnavailableTool}
+            onClick={() => (props.canUndo ? props.onUndo() : props.onUnavailableTool?.('undo'))}
           />
           <Button
             icon={<RedoOutlined />}
             aria-label={props.redoLabel}
             title={props.redoLabel}
-            disabled={!props.canRedo}
-            onClick={props.onRedo}
+            disabled={!props.canRedo && !props.onUnavailableTool}
+            onClick={() => (props.canRedo ? props.onRedo() : props.onUnavailableTool?.('redo'))}
           />
           <Button
             danger
             icon={<DeleteOutlined />}
             aria-label={props.deleteAreaLabel}
             title={props.deleteAreaLabel}
-            disabled={!props.canDeleteArea}
-            onClick={props.onDeleteArea}
+            disabled={!props.canDeleteArea && !props.onUnavailableTool}
+            onClick={() => (props.canDeleteArea ? props.onDeleteArea() : props.onUnavailableTool?.('delete'))}
           />
         </div>
       )}

@@ -48,6 +48,8 @@ import {
 } from '../hooks/useLocationEditor'
 import type { ItemQuoteState } from '../hooks/useItemQuote'
 import { ItemEditor } from './ItemEditor'
+import { useGuide } from './guidance'
+import { guidanceMessages } from './guidance.messages'
 import { itemQuoteStepMessages } from './ItemQuoteStep.messages'
 import { MonitoringAreaMap, type MapInteractionMode } from './MonitoringAreaMap'
 import { QuotationPanel } from './QuotationPanel'
@@ -91,6 +93,8 @@ function isPolygonShape(shape: CoverageAreaShape) {
  */
 export function MonitoringSetupStep(p: Props) {
   const { t } = useI18n(itemQuoteStepMessages)
+  const { t: g } = useI18n(guidanceMessages)
+  const { guide, toast } = useGuide()
   const editor = useLocationEditor(p.form, p.update)
   const { interactionMode: mode, setInteractionMode } = editor
   const area = p.form.coverageArea
@@ -155,7 +159,10 @@ export function MonitoringSetupStep(p: Props) {
   }
 
   function chooseMode(next: MapInteractionMode) {
-    if ((next === 'pin' || next === 'footprint') && !areaReady) return
+    if ((next === 'pin' || next === 'footprint') && !areaReady) {
+      guide(t.modeNeedArea, '[data-guide="mode-area"]')
+      return
+    }
     if (next !== mode) resetDrawing()
     editor.setAddVertexMode(false)
     setInteractionMode(next)
@@ -191,7 +198,7 @@ export function MonitoringSetupStep(p: Props) {
         setSelectedId(existing.id)
       } else {
         if (p.items.length >= ITEM_LIMITS.maxItems) {
-          setNotice({ kind: 'error', text: t.maxItemsReached })
+          guide(g.maxItems)
           return
         }
         const created = addItem({ pin: position })
@@ -204,6 +211,7 @@ export function MonitoringSetupStep(p: Props) {
 
   function undoVertex() {
     if (draft.length === 0) {
+      guide(g.noVertex)
       return
     }
     if (draft.length === 1) {
@@ -370,10 +378,10 @@ export function MonitoringSetupStep(p: Props) {
                       modeRefs.current[index] = node
                     }}
                     type="button"
-                    className={`ms-mode${mode === entry.id ? ' is-active' : ''}${disabled ? ' is-disabled' : ''}`}
+                    className={`ms-mode${mode === entry.id ? ' is-active' : ''}${disabled ? ' is-locked' : ''}`}
+                    data-guide={`mode-${entry.id}`}
                     aria-pressed={mode === entry.id}
-                    // Stays focusable so keyboard and screen-reader users reach it and hear why it is unavailable.
-                    aria-disabled={disabled || undefined}
+                    // Stays clickable: pressing it early says what to do first.
                     aria-describedby={disabled ? 'ms-mode-help' : undefined}
                     tabIndex={index === toolbarStop ? 0 : -1}
                     onFocus={() => setToolbarFocus(index)}
@@ -419,13 +427,13 @@ export function MonitoringSetupStep(p: Props) {
                       ? `${draft.length}/3`
                       : ''}
                 </span>
-                <Button size="small" type="primary" icon={<CheckOutlined />} disabled={draft.length < 3} onClick={closeDraft}>
+                <Button size="small" type="primary" icon={<CheckOutlined />} onClick={() => (draft.length < 3 ? guide(g.needThreePoints(draft.length)) : closeDraft())}>
                   {t.finishFootprint}
                 </Button>
-                <Button size="small" icon={<UndoOutlined />} disabled={draft.length === 0} onClick={undoVertex}>
+                <Button size="small" icon={<UndoOutlined />} onClick={undoVertex}>
                   {t.undoVertex}
                 </Button>
-                <Button size="small" disabled={draft.length === 0 && !targetFootprintId} onClick={resetDrawing}>
+                <Button size="small" onClick={() => (draft.length === 0 && !targetFootprintId ? guide(g.nothingToCancel) : resetDrawing())}>
                   {t.cancelDraw}
                 </Button>
               </div>
@@ -481,6 +489,11 @@ export function MonitoringSetupStep(p: Props) {
               }
               onSelectVertex={(index) => editor.setSelectedVertex(index)}
               onAddVertex={editor.insertVertex}
+              onUnavailableTool={(tool) => {
+                if (tool === 'undo') guide(g.noUndo)
+                else if (tool === 'redo') guide(g.noRedo)
+                else guide(canEditArea ? g.noAreaToDelete : g.areaLocked)
+              }}
               onUndo={editor.undoArea}
               onRedo={editor.redoArea}
               onDeleteArea={() => {
@@ -528,6 +541,7 @@ export function MonitoringSetupStep(p: Props) {
           </aside>
         )}
       </div>
+      {toast}
     </div>
   )
 }
@@ -542,6 +556,8 @@ function LocationSearch({
   update,
 }: EditorProps & { update: UpdateField }) {
   const { t } = editor
+  const { t: g } = useI18n(guidanceMessages)
+  const { guide, toast } = useGuide()
   const displayedError = errors.address
   return (
     <div className="ms-location">
@@ -574,9 +590,10 @@ function LocationSearch({
             type="primary"
             icon={<SearchOutlined />}
             loading={editor.locatingAddress}
-            disabled={!form.address.trim() || editor.locatingAddress}
             aria-label={t.search}
-            onClick={() => void editor.locateAddress()}
+            onClick={() =>
+              form.address.trim() ? void editor.locateAddress() : guide(g.needAddress, '#co-address')
+            }
           >
             {t.search}
           </Button>
@@ -648,11 +665,16 @@ function LocationSearch({
               }}
             />
           </FormField>
-          <Button disabled={!editor.validCoordinates} onClick={editor.confirmManualCoordinates}>
+          <Button
+            onClick={() =>
+              editor.validCoordinates ? editor.confirmManualCoordinates() : guide(g.needCoordinates, '#co-lat')
+            }
+          >
             {t.confirmCoordinates}
           </Button>
         </div>
       </details>
+      {toast}
     </div>
   )
 }
@@ -660,6 +682,8 @@ function LocationSearch({
 /** Shape picker and vertex tools of the "draw monitoring area" mode. */
 function AreaTools({ editor, form, errors }: EditorProps) {
   const { t } = editor
+  const { t: g } = useI18n(guidanceMessages)
+  const { guide, toast } = useGuide()
   const shapeOptions: Array<{ value: Exclude<CoverageAreaShape, ''>; label: string }> = [
     { value: 'FREEHAND', label: t.freehand },
     { value: 'POLYGON', label: t.polygon },
@@ -674,10 +698,11 @@ function AreaTools({ editor, form, errors }: EditorProps) {
           <button
             type="button"
             key={option.value}
-            disabled={!editor.locationSelected}
             aria-pressed={shape === option.value}
             className={`co-area-shape-option${shape === option.value ? ' is-active' : ''}`}
-            onClick={() => editor.selectShape(option.value)}
+            onClick={() =>
+              editor.locationSelected ? editor.selectShape(option.value) : guide(g.needLocation, '#co-address')
+            }
           >
             <span className={`co-area-shape-icon is-${option.value.toLowerCase()}`} aria-hidden="true" />
             {option.label}
@@ -780,6 +805,7 @@ function AreaTools({ editor, form, errors }: EditorProps) {
           {errors.coverageArea === 'INVALID_COVERAGE_AREA' ? t.areaError : errors.coverageArea}
         </p>
       )}
+      {toast}
     </div>
   )
 }

@@ -15,6 +15,8 @@ import { Card } from '../../../components/common/ui'
 import { useI18n } from '../../../../../shared/i18n'
 import { monitoringAuthorizationMessages } from './MonitoringAuthorizationSection.messages'
 import './MonitoringAuthorizationSection.css'
+import { useGuide } from './guidance'
+import { guidanceMessages } from './guidance.messages'
 
 import {
   AUTHORIZATION_DOCUMENT_TYPES,
@@ -88,6 +90,8 @@ export function MonitoringAuthorizationSection({
   footer?: ReactNode
 }) {
   const { t, lang } = useI18n(monitoringAuthorizationMessages)
+  const { t: g } = useI18n(guidanceMessages)
+  const { guide, toast } = useGuide()
   const [modalOpen, setModalOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState<MonitoringAuthorizationDocument>(() =>
@@ -267,8 +271,7 @@ export function MonitoringAuthorizationSection({
         </div>
         <Button
           size="small"
-          disabled={documents.length >= MAX_DOCUMENTS}
-          onClick={openAddModal}
+          onClick={() => (documents.length >= MAX_DOCUMENTS ? guide(g.maxDocuments) : openAddModal())}
         >
           {t.addDocument}
         </Button>
@@ -478,6 +481,7 @@ export function MonitoringAuthorizationSection({
           </div>
         </div>
       </Modal>
+      {toast}
     </Card>
   )
 }

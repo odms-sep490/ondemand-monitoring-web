@@ -22,6 +22,7 @@ import {
   validateItem,
   type ItemIssue,
 } from '../../../lib/createOrder/itemPricing'
+import { isValidCoverageArea } from '../../../lib/createOrder/coverageGeometry'
 import {
   footprintAreaM2,
   footprintVertices,
@@ -32,6 +33,8 @@ import type {
   GeoPosition,
   MonitoringItemDraft,
 } from '../../../lib/createOrder/types'
+import { useGuide } from './guidance'
+import { guidanceMessages } from './guidance.messages'
 import { itemQuoteStepMessages } from './ItemQuoteStep.messages'
 import './ItemQuoteStep.css'
 
@@ -63,6 +66,23 @@ export function ItemEditor(p: Props) {
   const { t, lang } = useI18n(itemQuoteStepMessages)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const catalog = p.catalog
+  const { t: g } = useI18n(guidanceMessages)
+  const { guide, toast } = useGuide()
+
+  /** Runs a map-related action, or says what has to happen first. */
+  function whenReady(action: () => void) {
+    if (p.disabled) guide(g.submitting)
+    else if (!isValidCoverageArea(p.area)) guide(g.needArea, '[data-guide="mode-area"]')
+    else action()
+  }
+
+  function addItem() {
+    whenReady(() => {
+      if (!p.catalog) guide(p.catalogError ? g.catalogError : g.catalogLoading, '.iq-state button')
+      else if (p.items.length >= ITEM_LIMITS.maxItems) guide(g.maxItems)
+      else p.onAddItem()
+    })
+  }
 
   const issuesById = useMemo(
     () =>
@@ -82,8 +102,8 @@ export function ItemEditor(p: Props) {
         <Button
           type="primary"
           icon={<PlusOutlined />}
-          onClick={p.onAddItem}
-          disabled={p.disabled || !p.area || !p.catalog || p.items.length >= ITEM_LIMITS.maxItems}
+          data-guide="add-item"
+          onClick={addItem}
         >
           {t.addItem}
         </Button>
@@ -148,8 +168,7 @@ export function ItemEditor(p: Props) {
                   danger
                   aria-label={`${t.deleteItem} ${index + 1}`}
                   icon={<DeleteOutlined />}
-                  onClick={() => p.onRemove(item.id)}
-                  disabled={p.disabled}
+                  onClick={() => (p.disabled ? guide(g.submitting) : p.onRemove(item.id))}
                 />
               </header>
 
@@ -275,11 +294,12 @@ export function ItemEditor(p: Props) {
                       <Button
                         size="small"
                         icon={<PlusOutlined />}
-                        disabled={item.clipSeconds.length >= ITEM_LIMITS.clipsMax}
                         onClick={() =>
-                          p.onPatch(item.id, {
-                            clipSeconds: [...item.clipSeconds, catalog.parameters.clipBlockSeconds],
-                          })
+                          item.clipSeconds.length >= ITEM_LIMITS.clipsMax
+                            ? guide(g.maxClips)
+                            : p.onPatch(item.id, {
+                                clipSeconds: [...item.clipSeconds, catalog.parameters.clipBlockSeconds],
+                              })
                         }
                       >
                         {t.addClip}
@@ -291,11 +311,11 @@ export function ItemEditor(p: Props) {
                       area={p.area}
                       submitting={Boolean(p.disabled)}
                       onApply={(position) => p.onPatch(item.id, { pin: position })}
-                      onBlocked={(apply) => apply()}
+                      onBlocked={whenReady}
                     />
 
                     <div className="iq-pinrow">
-                      <Button icon={<AimOutlined />} onClick={() => p.onStartPin(item.id)} disabled={!p.area || p.disabled}>
+                      <Button icon={<AimOutlined />} onClick={() => whenReady(() => p.onStartPin(item.id))}>
                         {item.pin ? t.movePin : t.placePin}
                       </Button>
                       {item.pin && !item.footprint && (
@@ -303,7 +323,7 @@ export function ItemEditor(p: Props) {
                           {t.removePin}
                         </Button>
                       )}
-                      <Button icon={<BorderOutlined />} onClick={() => p.onStartFootprint(item.id)} disabled={!p.area || p.disabled}>
+                      <Button icon={<BorderOutlined />} onClick={() => whenReady(() => p.onStartFootprint(item.id))}>
                         {item.footprint ? t.redrawFootprint : t.drawFootprint}
                       </Button>
                       {item.footprint && (
@@ -324,6 +344,7 @@ export function ItemEditor(p: Props) {
             </article>
           )
         })}
+      {toast}
     </section>
   )
 }

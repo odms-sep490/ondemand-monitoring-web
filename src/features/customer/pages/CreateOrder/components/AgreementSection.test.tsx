@@ -89,7 +89,9 @@ describe('order policy agreement', () => {
     const reload = await screen.findByRole('button', {
       name: 'Tải lại tài liệu',
     })
-    expect(screen.getByRole('checkbox')).toBeDisabled()
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(screen.getByRole('checkbox')).not.toBeChecked()
+    expect(screen.getByText(/Bấm "Tải lại tài liệu" trước/)).toBeInTheDocument()
     fireEvent.click(reload)
     await screen.findByRole('button', { name: 'Điều khoản sử dụng' })
     expect(screen.getByRole('checkbox')).not.toBeDisabled()

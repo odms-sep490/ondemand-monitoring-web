@@ -8,16 +8,18 @@ import { wizardFooterMessages } from './WizardFooter.messages'
 type Props = {
   step: Step
   nextLabel: string
-  submitDisabled: boolean
+  /** Submitting is not possible yet: the button stays clickable and `onSubmit` says why. */
+  submitBlocked: boolean
   submitting?: boolean
-  nextDisabled?: boolean
-  /** Why the primary button is disabled; shown right next to it. */
+  /** Same for "continue": `onNext` says what is missing. */
+  nextBlocked?: boolean
+  /** Why the primary button cannot act; shown right next to it. */
   blockedReason?: string | null
   /** Optional recovery action next to the blocked reason (e.g. retry the quotation). */
   blockedAction?: { label: string; onClick: () => void } | null
   summary?: ReactNode
   cancelLabel?: string
-  cancelDisabled?: boolean
+  cancelBlocked?: boolean
   onCancel?: () => void
   onBack: () => void
   onNext: () => void
@@ -27,14 +29,14 @@ type Props = {
 export function WizardFooter({
   step,
   nextLabel,
-  submitDisabled,
+  submitBlocked,
   submitting = false,
-  nextDisabled = false,
+  nextBlocked = false,
   blockedReason = null,
   blockedAction = null,
   summary,
   cancelLabel,
-  cancelDisabled = false,
+  cancelBlocked = false,
   onCancel,
   onBack,
   onNext,
@@ -46,8 +48,7 @@ export function WizardFooter({
       <div className="co-footer-meta">
         {cancelLabel && onCancel && (
           <Button
-            className="co-footer-cancel"
-            disabled={cancelDisabled}
+            className={`co-footer-cancel${cancelBlocked ? ' is-blocked' : ''}`}
             onClick={onCancel}
           >
             {cancelLabel}
@@ -74,8 +75,9 @@ export function WizardFooter({
         {step < 6 ? (
           <Button
             type="primary"
+            className={nextBlocked ? 'is-blocked' : undefined}
+            data-guide="next"
             onClick={onNext}
-            disabled={nextDisabled}
             aria-describedby={blockedReason ? 'co-footer-blocked' : undefined}
             aria-label={`${t.continueTo} ${nextLabel}`}
           >
@@ -85,8 +87,8 @@ export function WizardFooter({
         ) : (
           <Button
             type="primary"
+            className={submitBlocked ? 'is-blocked' : undefined}
             onClick={onSubmit}
-            disabled={submitDisabled}
             aria-describedby={blockedReason ? 'co-footer-blocked' : undefined}
             loading={submitting}
             aria-busy={submitting}
