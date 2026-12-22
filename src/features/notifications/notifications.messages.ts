@@ -26,6 +26,8 @@ export const notificationsMessages = defineMessages({
     emptyTitle: 'Bạn chưa có thông báo',
     emptyDescription: 'Thông báo về đơn hàng và nhiệm vụ sẽ xuất hiện tại đây.',
     orderTitle: 'Yêu cầu mới',
+    workflowTitle: 'Cập nhật xử lý đơn',
+    workflowDescription: 'Xem tiến độ xử lý đơn {reference}.',
     orderDescription: 'Có yêu cầu giám sát mới · {reference}',
     orderReviewTitle: 'Đang xem xét yêu cầu',
     orderReviewDescription: 'Yêu cầu {reference} đang được quản lý xem xét.',
@@ -114,6 +116,8 @@ export const notificationsMessages = defineMessages({
     emptyTitle: 'You’re all caught up',
     emptyDescription: 'Updates about orders and missions will appear here.',
     orderTitle: 'New request',
+    workflowTitle: 'Order update',
+    workflowDescription: 'View progress for order {reference}.',
     orderDescription: 'A new monitoring request was created · {reference}',
     orderReviewTitle: 'Request under review',
     orderReviewDescription:

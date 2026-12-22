@@ -1,3 +1,5 @@
+import { ObjectServiceOrder } from '../../../../shared/components/ObjectServiceOrder'
+import { objectServices } from '../../../../shared/lib/orderServices'
 import { ContractTemplateDownload } from '../../../contract/ContractTemplateDownload'
 import { CancelledOrderContractPanel } from '../../../contract/CancelledOrderContractPanel'
 import { OrderCancellationNotice } from '../../../contract/OrderCancellationNotice'
@@ -166,10 +168,14 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
     (signal) => ordersApi.getOrder(orderId, signal),
     [orderId],
   )
-  const readinessQuery = useApiQuery(
-    (signal) => readinessApi.get(orderId, signal),
-    [orderId],
+  const canCheckReadiness =
+    orderQuery.data?.id === orderId && !objectServices(orderQuery.data)
+  const readinessResult = useApiQuery(
+    async (signal) =>
+      canCheckReadiness ? readinessApi.get(orderId, signal) : undefined,
+    [orderId, canCheckReadiness],
   )
+  const readinessQuery = { ...readinessResult }
 
   const [navigateHome, setNavigateHome] = useState(false)
   const [assignStep, setAssignStep] = useState<6 | 7 | 8 | 9>(6)
@@ -224,7 +230,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
     return null
   }
 
-  if (assigningMissionId && orderQuery.data)
+  if (assigningMissionId && orderQuery.data && canCheckReadiness)
     return (
       <AssignmentWizardView
         planning={planning}
@@ -242,11 +248,13 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
   if (orderQuery.error) {
     const is409 =
       orderQuery.error instanceof ApiError && orderQuery.error.status === 409
-    return <ReviewLoadError orderId={orderId} is409={is409} />
+    const denied = orderQuery.error instanceof ApiError && orderQuery.error.status === 403
+    return <ReviewLoadError orderId={orderId} is409={is409} denied={denied} />
   }
 
   const orderData = orderQuery.data
   if (!orderData) return null
+  if (objectServices(orderData)) return <ObjectServiceOrder order={orderData} manager />
   const order =
     reviewStartedLocally && orderData.status === 'PENDING'
       ? { ...orderData, status: 'UNDER_REVIEW' as const }

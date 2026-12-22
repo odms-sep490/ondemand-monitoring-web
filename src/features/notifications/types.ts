@@ -2,6 +2,7 @@ import type { ManagerMissionAction } from '../manager/api/missionActionsApi'
 import type { UserRole } from '../auth/types'
 
 export type NotificationType =
+  | 'ORDER_WORKFLOW_UPDATED'
   | 'MANAGER_MISSION_ACTION_REQUIRED'
   | 'ORDER_CONTRACT_ISSUED'
   | 'ORDER_CONTRACT_SUBMITTED'

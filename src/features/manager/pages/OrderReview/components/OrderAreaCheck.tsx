@@ -1,3 +1,4 @@
+import { Alert } from 'antd'
 import { useEffect, useState } from 'react'
 import type { OrderReviewMessages } from '../OrderReviewPage.messages'
 import type { LegalReviewStatus, OrderDetail } from '../../../types/orders'
@@ -9,6 +10,8 @@ import { areaReviewFromOrder } from '../areaHelpers'
 import { useCachedAreaAssessment } from '../useCachedAreaAssessment'
 import { AreaReviewDialog } from './AreaReviewDialog'
 import { AreaAssessmentBody } from './AreaAssessmentBody'
+import { ScopeHistory } from '../../../../../shared/components/ScopeHistory'
+import { ChecklistHistory } from '../../../../../shared/components/ChecklistHistory'
 import { ManagerAreaReview } from './ManagerAreaReview'
 import { useI18n } from '../../../../../shared/i18n'
 import { orderAreaCheckMessages } from './OrderAreaCheck.messages'
@@ -66,6 +69,13 @@ export function OrderAreaCheck({
         </div>
       </div>
 
+      {order.monitoringAreaWarning && (
+        <Alert type="warning" showIcon message={order.monitoringAreaWarning === 'RESTRICTED'
+          ? (lang === 'vi' ? 'Khi gửi đơn, vùng giám sát giao với vùng hạn chế. Kiểm tra phạm vi và giấy phép.' : 'Restriction detected at submission. Check coverage and permits.')
+          : (lang === 'vi' ? 'Chưa xác minh được vùng bay khi gửi đơn. Vui lòng kiểm tra lại.' : 'Airspace unverified at submission. Please recheck.')} />
+      )}
+      <ChecklistHistory order={order.id} legacy />
+      {order.scopeRevisionId && <ScopeHistory key={order.scopeRevisionId} order={order.id} current={order.scopeRevisionId} />}
       <div className="odm-or-area-check-grid">
         <OrderLocationCard order={order} t={t} showAreaAddress showAreaFiles={false} />
         <section className="odm-or-card odm-or-area-result-card">

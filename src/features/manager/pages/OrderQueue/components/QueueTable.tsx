@@ -61,6 +61,14 @@ export function QueueTable({
               {displayOrderCode(row.orderCode, row.id)}
             </span>
             <span className="mgr-cell-sub">{row.customerName}</span>
+            {row.managerReview && row.serviceSummary && (
+              <span className="mgr-cell-sub">
+                {row.serviceSummary.objectCount} {lang === 'vi' ? 'đối tượng' : 'objects'} ·{' '}
+                {row.serviceSummary.serviceApplicationCount} {lang === 'vi' ? 'lượt' : 'selections'} ·{' '}
+                {row.serviceSummary.customRequestCount} {lang === 'vi' ? 'yêu cầu riêng' : 'custom'} ·{' '}
+                <strong>{row.serviceSummary.managerReviewCount} {lang === 'vi' ? 'cần xem xét' : 'open'}</strong>
+              </span>
+            )}
             {depositStatus ? (
               <span>
                 <StatusTag tone={depositStatus === 'DEPOSIT_PAID' ? 'success' : 'warning'}>

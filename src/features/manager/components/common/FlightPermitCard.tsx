@@ -109,6 +109,10 @@ export function FlightPermitCard({
       ? 'CUSTOM'
       : ''
   const hasSavedPermitFile = Boolean(mission.flightPermitDataUrl?.trim())
+  // Planning creates a PENDING record even before the first filing.
+  const canRecordFiling = status === 'NOT_REQUESTED' ||
+    (status === 'PENDING' && !mission.flightPermitNote?.trim() && !hasSavedPermitFile &&
+      !inheritedPermitNeedsUpload && !mission.flightPermitReplacementRequired)
   const hasPermitFile = hasSavedPermitFile || file !== null
   const assignmentError = /is not eligible for assignment:\s*([^\n]+)/i.exec(error)
   const assignmentReasons = assignmentError?.[1]?.split(',').map((reason) => reason.trim()) ?? []
@@ -320,6 +324,7 @@ export function FlightPermitCard({
     }
     if (
       nextStatus === 'PENDING' &&
+      status === 'REJECTED' &&
       !file
     ) {
       setError(lang === 'vi' ? 'Hãy tải tệp giấy phép mới trước khi gửi lại.' : 'Upload a new permit file before resubmitting.')
@@ -329,7 +334,9 @@ export function FlightPermitCard({
     try {
       await missionsApi.updateFlightPermit(mission.id, {
         status: nextStatus,
-        note: nextStatus === 'REJECTED' ? actionNote.trim() : mission.flightPermitNote ?? null,
+        note: nextStatus === 'REJECTED' ? actionNote.trim()
+          : nextStatus === 'PENDING' && canRecordFiling ? t.markSubmitted
+          : mission.flightPermitNote ?? null,
         fileName: file?.name ?? null,
         contentType: file?.type ?? null,
         dataUrl: file ? await readFile(file) : null,
@@ -516,7 +523,7 @@ export function FlightPermitCard({
           <span
             className={`odm-or-pill ${status === 'APPROVED' ? 'odm-or-pill-green' : 'odm-or-pill-amber'}`}
           >
-            {t.statuses[status]}
+            {t.statuses[canRecordFiling ? 'NOT_REQUESTED' : status]}
           </span>
         </header>
         <div className="odm-or-card-body odm-flight-permit__body">
@@ -649,6 +656,15 @@ export function FlightPermitCard({
             <div className="odm-flight-permit__actions">
               {canEditPermitActions && (
                 <>
+                  {canRecordFiling && (
+                    <Button
+                      variant="primary"
+                      disabled={busy || !depositPaid || refundHold || !!file}
+                      onClick={() => save('PENDING')}
+                    >
+                      {t.markSubmitted}
+                    </Button>
+                  )}
                   {status === 'REJECTED' ? (
                     <>
                       <Button
