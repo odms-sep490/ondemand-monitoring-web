@@ -13,7 +13,7 @@ import { localizeServiceName } from '../../../lib/i18n/serviceNames'
 import type { OrderDetailView } from '../../../lib/orders/types'
 import { OrderIcon } from '../../../../manager/components/common/OrderIcon'
 
-function ReadonlyOrderMap({
+export function ReadonlyOrderMap({
   order,
   layerLabels,
 }: {

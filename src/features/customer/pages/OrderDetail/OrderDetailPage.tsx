@@ -1,3 +1,4 @@
+import { CustomerObjectDetail } from './components/CustomerObjectDetail'
 import { Badge, Tabs } from 'antd'
 import { Client } from '@stomp/stompjs'
 import { useCallback, useEffect, useState } from 'react'
@@ -17,6 +18,12 @@ import { checklistMessages } from '../../lib/checklist/messages'
 import { getOrderStatusMeta } from '../../lib/orderStatus'
 import { ChecklistSnapshotCard } from '../../components/checklist/ChecklistSnapshotCard'
 import { OrderHeader } from './components/OrderHeader'
+import { ScopeHistory } from '../../../../shared/components/ScopeHistory'
+import { ChecklistHistory } from '../../../../shared/components/ChecklistHistory'
+import { ObjectServiceOrder } from '../../../../shared/components/ObjectServiceOrder'
+import { ApiError } from '../../../../shared/api/httpClient'
+import { workflowMessages } from '../../../../shared/lib/orderWorkflow'
+import { objectServices } from '../../../../shared/lib/orderServices'
 import { OrderInfoCard } from './components/OrderInfoCard'
 import { OrderOverviewVisualCard } from './components/OrderOverviewVisualCard'
 import { ReviewNotice } from './components/ReviewNotice'
@@ -31,7 +38,7 @@ import { env } from '../../../../config/env'
 import './OrderDetail.css'
 
 type DetailTab =
-  'order' | 'monitoring' | 'finance' | 'contract' | 'support' | 'results'
+  'order' | 'monitoring' | 'finance' | 'contract' | 'support' | 'results' | 'history'
 type CachedDeliveryState = {
   orderId: string
   delivery: Delivery | null
@@ -71,12 +78,15 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
   const { t: deliveryT } = useI18n(deliveryProgressMessages)
   const detail = useOrderDetail(orderId)
   const { order } = detail
+  const canLoadMissions = order?.id === orderId && !objectServices(order)
   const missionQuery = useApiQuery(
     async (signal) => ({
       orderId,
-      missions: await customerMissionReportApi.list(orderId, signal),
+      missions: canLoadMissions
+        ? await customerMissionReportApi.list(orderId, signal)
+        : [],
     }),
-    [orderId],
+    [orderId, canLoadMissions],
   )
   const [finance, setFinance] = useState<CustomerFinanceState>({
     quote: null,
@@ -102,6 +112,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         tab === 'order' ||
         tab === 'monitoring' ||
         tab === 'support' ||
+        tab === 'history' ||
         tab === 'results'
       ) {
         setSelectedTab({ orderId, tab })
@@ -231,8 +242,12 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
     order?.status === 'COMPLETED' ? 'results' : 'order'
   const requestedTab =
     order && selectedTab?.orderId === order.id ? selectedTab.tab : undefined
-  const activeTab: DetailTab =
-    requestedTab && (requestedTab !== 'results' || hasResults)
+  const objectOrder = !!order && objectServices(order)
+  const activeTab: DetailTab = objectOrder
+    ? requestedTab && requestedTab !== 'results' && (requestedTab !== 'monitoring' || order?.scopeRevisionId)
+      ? requestedTab
+      : 'order'
+    : requestedTab && requestedTab !== 'history' && (requestedTab !== 'results' || hasResults)
       ? requestedTab
       : defaultTab
 
@@ -240,65 +255,15 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
   if (!order || detail.error) {
     return (
       <ErrorState
-        title={t.errorTitle}
+        title={detail.error instanceof ApiError && detail.error.status === 403
+          ? workflowMessages.ACCESS_DENIED[lang === 'vi' ? 0 : 1]
+          : t.errorTitle}
         error={undefined}
         onRetry={detail.reload}
       />
     )
   }
 
-  const orderContent = (
-    <div className="od-order-panel">
-      <OrderInfoCard
-        order={order}
-        canEdit={
-          (['PENDING', 'NEEDS_INFO'].includes(order.status) &&
-            !(order.status === 'NEEDS_INFO' && order.requestedUpdateScope)) ||
-          (order.status === 'APPROVED' &&
-            finance.quote?.status !== 'ACCEPTED_BY_CUSTOMER' &&
-            !finance.invoice)
-        }
-        onUpdated={detail.reload}
-      />
-    </div>
-  )
-  const monitoringContent = (
-    <div className="od-monitoring-panel cus-stack">
-      <ChecklistSnapshotCard
-        title={<CardTitle icon="drone">{checklistT.title}</CardTitle>}
-        items={order.checklistItems}
-        snapshotAt={order.checklistSnapshotAt}
-        order={order}
-        canEdit={
-          order.canEditChecklist &&
-          ((['PENDING', 'NEEDS_INFO'].includes(order.status) &&
-            !(
-              order.status === 'NEEDS_INFO' &&
-              order.requestedUpdateScope &&
-              order.requestedUpdateScope !== 'CHECKLIST'
-            )) ||
-            (order.status === 'APPROVED' &&
-              finance.quote?.status !== 'ACCEPTED_BY_CUSTOMER' &&
-              !finance.invoice)) &&
-          missions.filter((m) => m.status !== 'CANCELLED').length === 0
-        }
-        blockedReason={
-          order.checklistEditBlockedReason ??
-          (finance.quote?.status === 'ACCEPTED_BY_CUSTOMER' || finance.invoice
-            ? 'QUOTE_ACCEPTED'
-            : order.status === 'NEEDS_INFO' &&
-                order.requestedUpdateScope &&
-                order.requestedUpdateScope !== 'CHECKLIST'
-              ? 'NEEDS_INFO_SCOPE_RESTRICTED'
-              : missions.some((m) => m.status !== 'CANCELLED')
-                ? 'EXECUTION_STARTED'
-                : null)
-        }
-        onUpdated={detail.reload}
-      />
-      <OrderOverviewVisualCard order={order} />
-    </div>
-  )
   const financeContent = (
     <div className="od-finance-panel">
       <CustomerFinancePanel
@@ -340,6 +305,107 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
     </div>
   )
 
+  const sharedTabs = [
+    {
+      key: 'finance',
+      label: (
+        <span className="od-finance-tab-label">
+          {t.tabFinance}
+          {unreadQuoteId ? (
+            <Badge dot title={t.newQuoteApproval} />
+          ) : null}
+        </span>
+      ),
+      forceRender: true,
+      children: null,
+    },
+    {
+      key: 'contract',
+      label: t.tabContract,
+      children: null,
+    },
+    {
+      key: 'support',
+      label: t.tabSupport,
+      children: activeTab === 'support' ? supportContent : null,
+    },
+  ]
+  const financePanel = (
+    <div hidden={activeTab !== 'finance' && activeTab !== 'contract'}>
+      {financeContent}
+    </div>
+  )
+  if (objectOrder) return (
+    <ObjectServiceOrder key={order.id} order={order} refresh={detail.reload}
+      customerLayout={(parts) => (
+        <CustomerObjectDetail
+          order={order}
+          parts={parts}
+          refresh={handleRefreshAll}
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          sharedTabs={sharedTabs}
+          financePanel={financePanel}
+          acknowledgeQuote={acknowledgeQuote}
+        />
+      )}
+    />
+  )
+
+  const orderContent = (
+    <div className="od-order-panel">
+      {order.scopeRevisionId && <ScopeHistory key={order.scopeRevisionId} order={order.id} current={order.scopeRevisionId} />}
+      <OrderInfoCard
+        order={order}
+        canEdit={
+          (['PENDING', 'NEEDS_INFO'].includes(order.status) &&
+            !(order.status === 'NEEDS_INFO' && order.requestedUpdateScope)) ||
+          (order.status === 'APPROVED' &&
+            finance.quote?.status !== 'ACCEPTED_BY_CUSTOMER' &&
+            !finance.invoice)
+        }
+        onUpdated={detail.reload}
+      />
+    </div>
+  )
+  const monitoringContent = (
+    <div className="od-monitoring-panel cus-stack">
+      <ChecklistHistory order={order.id} legacy />
+      <ChecklistSnapshotCard
+        title={<CardTitle icon="drone">{checklistT.title}</CardTitle>}
+        items={order.checklistItems}
+        snapshotAt={order.checklistSnapshotAt}
+        order={order}
+        canEdit={
+          order.canEditChecklist &&
+          ((['PENDING', 'NEEDS_INFO'].includes(order.status) &&
+            !(
+              order.status === 'NEEDS_INFO' &&
+              order.requestedUpdateScope &&
+              order.requestedUpdateScope !== 'CHECKLIST'
+            )) ||
+            (order.status === 'APPROVED' &&
+              finance.quote?.status !== 'ACCEPTED_BY_CUSTOMER' &&
+              !finance.invoice)) &&
+          missions.filter((m) => m.status !== 'CANCELLED').length === 0
+        }
+        blockedReason={
+          order.checklistEditBlockedReason ??
+          (finance.quote?.status === 'ACCEPTED_BY_CUSTOMER' || finance.invoice
+            ? 'QUOTE_ACCEPTED'
+            : order.status === 'NEEDS_INFO' &&
+                order.requestedUpdateScope &&
+                order.requestedUpdateScope !== 'CHECKLIST'
+              ? 'NEEDS_INFO_SCOPE_RESTRICTED'
+              : missions.some((m) => m.status !== 'CANCELLED')
+                ? 'EXECUTION_STARTED'
+                : null)
+        }
+        onUpdated={detail.reload}
+      />
+      <OrderOverviewVisualCard order={order} />
+    </div>
+  )
   return (
     <div className="cus-page od-page">
       <OrderHeader
@@ -413,34 +479,10 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
                 label: t.tabMonitoring,
                 children: activeTab === 'monitoring' ? monitoringContent : null,
               },
-              {
-                key: 'finance',
-                label: (
-                  <span className="od-finance-tab-label">
-                    {t.tabFinance}
-                    {unreadQuoteId ? (
-                      <Badge dot title={t.newQuoteApproval} />
-                    ) : null}
-                  </span>
-                ),
-                forceRender: true,
-                children: null,
-              },
-              {
-                key: 'contract',
-                label: t.tabContract,
-                children: null,
-              },
-              {
-                key: 'support',
-                label: t.tabSupport,
-                children: activeTab === 'support' ? supportContent : null,
-              },
+              ...sharedTabs,
             ]}
           />
-          <div hidden={activeTab !== 'finance' && activeTab !== 'contract'}>
-            {financeContent}
-          </div>
+          {financePanel}
         </div>
       </div>
     </div>

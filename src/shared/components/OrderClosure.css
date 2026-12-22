@@ -1,0 +1,70 @@
+.occ-title {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-right: 24px;
+  font-size: 19px;
+  line-height: 1.35;
+}
+.occ-title small {
+  display: block;
+  color: var(--ui-text-2, #526783);
+  font-weight: 500;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.occ-body {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding-top: 6px;
+}
+.occ-body p {
+  margin: 0;
+  color: var(--ui-text-2, #526783);
+  line-height: 1.6;
+}
+.occ-body label[for] {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.occ-body label[for] span {
+  color: #dc3737;
+}
+.occ-body textarea.ant-input {
+  font-family: inherit;
+  resize: vertical;
+}
+.occ-body small {
+  display: block;
+  padding-right: 76px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ui-text-2, #526783);
+}
+.occ-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid var(--ui-border, #e2e9f5);
+  padding-top: 12px;
+}
+.occ-buttons button {
+  min-height: 38px;
+  height: auto;
+  white-space: normal;
+  font-weight: 600;
+}
+@media (max-width: 500px) {
+  .occ-buttons button {
+    flex: auto;
+    padding-inline: 8px;
+  }
+  .occ-title {
+    font-size: 17px;
+  }
+  .occ-body {
+    gap: 16px;
+  }
+}

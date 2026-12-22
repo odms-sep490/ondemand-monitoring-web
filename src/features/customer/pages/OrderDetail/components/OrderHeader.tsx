@@ -15,14 +15,18 @@ export function OrderHeader({
   onUpdated,
   onRefresh,
   refreshing = false,
+  objectBased = false,
+  orderAction,
 }: {
   order: OrderDetailView
   onUpdated?: () => void
   onRefresh?: () => void
   refreshing?: boolean
+  objectBased?: boolean
+  orderAction?: import("react").ReactNode
 }) {
   const { t, lang } = useI18n(orderHeaderMessages)
-  const title = getDisplayTitle(order, t.orderTitleFallback, lang)
+  const title = objectBased ? t.orderTitleFallback : getDisplayTitle(order, t.orderTitleFallback, lang)
   return (
     <div className="od-order-banner">
     <PageHeader
@@ -43,7 +47,7 @@ export function OrderHeader({
               {t.refresh}
             </Button>
           )}
-          <OrderActions order={order} onUpdated={onUpdated} />
+          {objectBased ? orderAction : <OrderActions order={order} onUpdated={onUpdated} />}
         </>
       }
       subtitle={

@@ -1,0 +1,155 @@
+.oso .ant-card-head-title {
+  white-space: normal;
+}
+.oso .ant-card-extra button {
+  padding-inline: 4px;
+}
+.oso-object {
+  border: 1px solid var(--ui-border, #dce6f5);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.oso-object + .oso-object {
+  margin-top: 12px;
+}
+.oso-object:has([aria-expanded='true']) {
+  border-color: #9ebff8;
+}
+.oso-trigger {
+  font: inherit;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto 16px;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 15px;
+}
+.oso-trigger:focus-visible {
+  outline: 2px solid var(--ui-primary, #1764eb);
+  outline-offset: -3px;
+}
+.oso-trigger[aria-expanded='true'],
+.oso-trigger:hover {
+  background: var(--ui-surface-2, #f3f7ff);
+}
+.oso-trigger[aria-expanded='true'] > .anticon {
+  transform: rotate(180deg);
+}
+.oso-trigger strong {
+  font-size: 16px;
+}
+.oso-icon {
+  color: #1663e5;
+  background: #e4efff;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  height: 42px;
+  font-size: 21px;
+}
+.oso-service,
+.oso small {
+  display: block;
+  color: var(--ui-text-2, #536681);
+  margin-top: 3px;
+}
+.oso-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.oso-badges span,
+.oso-extra em {
+  background: #e7f1ff;
+  color: #1658b8;
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-style: normal;
+}
+.oso-badges span + span,
+.oso-extra em {
+  background: #fff2da;
+  color: #894800;
+}
+.oso-detail {
+  padding: 0 16px 14px;
+}
+.oso h4 {
+  margin: 14px 0 5px;
+  color: var(--ui-text-2, #455d7c);
+  font-size: 14px;
+}
+.oso-task {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  gap: 8px;
+  padding: 10px 0;
+  align-items: baseline;
+}
+.oso-task + .oso-task {
+  border-top: 1px solid var(--ui-border, #e2ebfa);
+}
+.oso-task > .anticon {
+  color: #15815c;
+}
+.oso-task b,
+.oso-extra b {
+  color: var(--ui-primary, #1662de);
+  font-size: 13px;
+  font-weight: 600;
+}
+.oso-extra,
+.oso-note {
+  margin-top: 10px;
+  background: var(--ui-surface-2, #f7f9fc);
+  border-radius: 10px;
+  padding: 12px 14px;
+  white-space: pre-line;
+}
+.oso-extra em {
+  margin-left: 10px;
+}
+.oso p {
+  margin: 4px 0;
+  color: var(--ui-text-2, #455d7c);
+}
+@media (max-width: 1200px) {
+  .oso-trigger {
+    grid-template-columns: 42px 1fr 16px;
+    gap: 6px 10px;
+  }
+  .oso-badges {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .oso-trigger > .anticon {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}
+@media (max-width: 600px) {
+  .oso .ant-card-head,
+  .oso > .ant-card-body {
+    padding: 12px;
+  }
+  .oso .ant-card-head-wrapper {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .oso-trigger {
+    padding: 12px;
+  }
+  .oso-task {
+    grid-template-columns: 18px 1fr;
+  }
+  .oso-task b {
+    grid-column: 2;
+  }
+}

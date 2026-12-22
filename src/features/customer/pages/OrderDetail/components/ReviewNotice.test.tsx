@@ -177,9 +177,6 @@ describe('ReviewNotice', () => {
 
     expect(screen.getByText('Cập nhật khu vực giám sát')).toBeInTheDocument()
     expect(await screen.findByDisplayValue('Vị trí cũ')).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Tự vẽ vùng' }),
-    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Đa giác' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Chữ nhật' })).toBeInTheDocument()
     expect(
@@ -189,8 +186,14 @@ describe('ReviewNotice', () => {
       screen.queryByText('Người liên hệ hiện trường'),
     ).not.toBeInTheDocument()
 
+    vi.mocked(apiRequest).mockResolvedValueOnce({
+      status: 'WARNING', warnings: ['UNVERIFIED'], errors: [], outside: [],
+      representativePoint: { latitude: 10.64, longitude: 106.69 },
+    }).mockResolvedValueOnce({ displayName: 'Vị trí cũ' })
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận khu vực' }))
+    expect(await screen.findByText(/Chưa xác minh được vùng bay/)).toBeVisible()
     fireEvent.click(
-      screen.getByRole('button', { name: 'Cập nhật khu vực và gửi lại' }),
+      await screen.findByRole('button', { name: 'Cập nhật khu vực và gửi lại' }),
     )
 
     await waitFor(() =>

@@ -1,3 +1,4 @@
+import { customerApi } from '../../../api/customerApi'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -247,4 +248,40 @@ describe('OrderDetailPage', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
   })
+})
+
+it('shows the customer overview and scope without legacy editing for object orders', async () => {
+  const order = await customerApi.getOrderById('cus-ord-003')
+  vi.spyOn(financeApi, 'getQuote').mockResolvedValue(payableQuote)
+  vi.spyOn(financeApi, 'getInvoice').mockResolvedValue(payableInvoice)
+  vi.spyOn(customerApi, 'getOrderById').mockResolvedValue({
+    ...order,
+    serviceModel: 'OBJECT_SERVICES',
+    scopeRevisionId: 'scope-1',
+    serviceSummary: {
+      serviceModel: 'OBJECT_SERVICES',
+      objectCount: 2,
+      serviceApplicationCount: 2,
+      distinctCatalogServiceCount: 1,
+      customRequestCount: 0,
+      serviceNames: ['Khảo sát hiện trạng'],
+    },
+  })
+  render(<OrderDetailPage orderId="cus-ord-003" />)
+  expect(await screen.findByText('Đối tượng và dịch vụ')).toBeInTheDocument()
+  expect(screen.getByText('Tóm tắt đơn hàng')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Phạm vi đã gửi/ })).not.toBeInTheDocument()
+  expect(screen.getAllByRole('tab')).toHaveLength(6)
+  fireEvent.click(screen.getByRole('tab', { name: 'Báo giá & thanh toán' }))
+  await waitFor(() => expect(document.querySelector('.customer-quote-body')).toBeVisible())
+  fireEvent.click(screen.getByRole('tab', { name: 'Hợp đồng' }))
+  expect(document.querySelector('.od-finance-panel')).toBeVisible()
+  expect(document.querySelector('.customer-quote-body')).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: 'Hỗ trợ' }))
+  expect(await screen.findByText(/Câu hỏi thường gặp gợi ý cho trạng thái/)).toBeVisible()
+  expect(document.querySelector('.od-finance-panel')).not.toBeVisible()
+  fireEvent.click(screen.getByRole('tab', { name: /Lịch sử/ }))
+  expect(await screen.findByText('Lịch sử xử lý đơn')).toBeInTheDocument()
+  expect(screen.queryByText(/So sánh các lần chỉnh sửa|Phạm vi đã gửi|Lịch sử checklist/)).toBeNull()
+  expect(screen.queryByText(/chế độ chỉ xem/)).not.toBeInTheDocument()
 })

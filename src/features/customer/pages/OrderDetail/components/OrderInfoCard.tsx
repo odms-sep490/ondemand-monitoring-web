@@ -89,12 +89,14 @@ function Section({
 }
 
 export function OrderInfoCard({
+  compact = false,
   order,
   canEdit,
   onUpdated,
 }: {
   order: OrderDetailView
   canEdit?: boolean
+  compact?: boolean
   onUpdated?: () => void
 }) {
   const [editing, setEditing] = useState<EditableOrderSection | null>(null)
@@ -111,7 +113,7 @@ export function OrderInfoCard({
   const preferredSchedule = [schedule, time].filter(Boolean).join(' · ') || DASH
   const coordinates =
     order.latitude != null && order.longitude != null
-      ? `${order.latitude}, ${order.longitude}`
+      ? compact ? `${order.latitude.toFixed(6)}, ${order.longitude.toFixed(6)}` : `${order.latitude}, ${order.longitude}`
       : DASH
   const editable = canEdit ?? ['PENDING', 'NEEDS_INFO', 'APPROVED'].includes(order.status)
   const area = order.coverageArea
@@ -124,12 +126,12 @@ export function OrderInfoCard({
     : null
 
   return (
-    <div className="od-info-stack">
-    <Card title={<CardTitle icon="doc">{t.title}</CardTitle>}>
-      <p className="od-info-subtitle">{t.subtitle}</p>
+    <div className={compact ? 'od-info-stack od-order-panel' : 'od-info-stack'}>
+    <Card title={<CardTitle icon="doc">{compact ? t.summary : t.title}</CardTitle>}>
+      {!compact && <p className="od-info-subtitle">{t.subtitle}</p>}
       <section className="od-order-summary" aria-label={t.summary}>
         <div className="od-order-summary-head">
-          <h3>{t.summary}</h3>
+          {!compact && <h3>{t.summary}</h3>}
           {editable ? (
             <div className="od-order-summary-actions">
               <Dropdown
