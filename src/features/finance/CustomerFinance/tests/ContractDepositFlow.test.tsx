@@ -3,10 +3,10 @@ import { beforeEach, afterEach, expect, it, vi } from 'vitest'
 import { CustomerFinancePanel } from '../CustomerFinancePanel'
 import { financeApi } from '../../api'
 import { refundApi } from '../../refundApi'
-import { env } from '../../../../config/env'
 import { ApiError } from '../../../../shared/api/httpClient'
 import { setLanguage } from '../../../../shared/i18n'
 import type { Invoice } from '../../types'
+import { resetTestPaymentsCache } from '../../useTestPayments'
 const server = vi.hoisted(() => ({ submitted: false, confirmed: false }))
 vi.mock('../../../contract/OrderContractPanel', () => ({
   OrderContractPanel: (props: {
@@ -155,7 +155,8 @@ it('does not show deposit checkout before a required contract is submitted', asy
 })
 it('blocks demo deposit before confirmation and allows it afterwards', async () => {
   server.submitted = true
-  vi.spyOn(env, 'testPaymentsEnabled', 'get').mockReturnValue(true)
+  resetTestPaymentsCache()
+    vi.spyOn(financeApi, 'getPaymentCapabilities').mockResolvedValue({ testPaymentsEnabled: true })
   const pay = vi
     .spyOn(financeApi, 'completeTestDeposit')
     .mockResolvedValue({} as never)

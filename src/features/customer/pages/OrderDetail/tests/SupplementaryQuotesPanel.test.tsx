@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../../../../../shared/api/httpClient'
 import { setLanguage } from '../../../../../shared/i18n'
+import { financeApi } from '../../../../finance/api'
+import { resetTestPaymentsCache } from '../../../../finance/useTestPayments'
 import { supplementaryApi } from '../../../../supplementary/api'
 import type { SupplementaryQuote } from '../../../../supplementary/types'
 import { itemPricingApi, type ItemPricingCatalog } from '../../../api/itemPricingApi'
@@ -104,6 +106,20 @@ describe('SupplementaryQuotesPanel', () => {
     show([quote({ status: 'ACCEPTED', awaitingPayment: true })])
     expect(await screen.findByRole('button', { name: 'Thanh toán lại' })).toBeInTheDocument()
     expect(screen.getAllByText('Đang chờ thanh toán').length).toBeGreaterThan(0)
+  })
+
+  it.each([true, false])('shows the sandbox payment only when the server allows it (%s)', async (enabled) => {
+    resetTestPaymentsCache()
+    const capabilities = vi
+      .spyOn(financeApi, 'getPaymentCapabilities')
+      .mockResolvedValue({ testPaymentsEnabled: enabled })
+    show([quote({ status: 'ACCEPTED', awaitingPayment: true })])
+    await screen.findByRole('button', { name: 'Thanh toán lại' })
+    await waitFor(() => expect(capabilities).toHaveBeenCalled())
+    await capabilities.mock.results[0].value
+    await waitFor(() =>
+      expect(Boolean(screen.queryByRole('button', { name: 'Thanh toán thử (sandbox)' }))).toBe(enabled),
+    )
   })
 
   it('rejects with the typed reason', async () => {

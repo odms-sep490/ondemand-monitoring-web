@@ -9,9 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '../../shared/i18n'
 import { deliveryApi } from './api'
 import { financeApi } from '../finance/api'
-import { env } from '../../config/env'
 import { CustomerDeliveryPanel } from './CustomerDeliveryPanel'
 import type { Delivery } from './types'
+import { resetTestPaymentsCache } from '../finance/useTestPayments'
 
 const reviewRound = {
   reviewRoundId: 'round-1',
@@ -435,7 +435,8 @@ describe('CustomerDeliveryPanel', () => {
 
   it('unlocks original downloads in-place after quick mission payment succeeds', async () => {
     setLanguage('vi')
-    vi.spyOn(env, 'testPaymentsEnabled', 'get').mockReturnValue(true)
+    resetTestPaymentsCache()
+    vi.spyOn(financeApi, 'getPaymentCapabilities').mockResolvedValue({ testPaymentsEnabled: true })
     const lockedDelivery: Delivery = {
       ...pending,
       deliveryStatus: 'DELIVERED',

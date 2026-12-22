@@ -2,13 +2,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { act } from '@testing-library/react'
-import { env } from '../../../../config/env'
 import { setLanguage } from '../../../../shared/i18n'
 import { ApiError } from '../../../../shared/api/httpClient'
 import { financeApi } from '../../api'
 import { refundApi } from '../../refundApi'
 import { CustomerFinancePanel } from '../CustomerFinancePanel'
 import type { CustomerQuote, Invoice, Payment } from '../../types'
+import { resetTestPaymentsCache } from '../../useTestPayments'
 
 const quote: CustomerQuote = {
   id: 'quote-1',
@@ -260,8 +260,9 @@ describe('CustomerFinancePanel', () => {
   })
 
   it('completes a deposit immediately with the development test button', async () => {
-    // The quick-pay button only renders when VITE_ENABLE_TEST_PAYMENT is on.
-    vi.spyOn(env, 'testPaymentsEnabled', 'get').mockReturnValue(true)
+    // The quick-pay button only renders when the server allows test payments.
+    resetTestPaymentsCache()
+    vi.spyOn(financeApi, 'getPaymentCapabilities').mockResolvedValue({ testPaymentsEnabled: true })
     act(() => setLanguage('en'))
     vi.spyOn(financeApi, 'getQuote').mockResolvedValue(quote)
     vi.spyOn(financeApi, 'getInvoice')

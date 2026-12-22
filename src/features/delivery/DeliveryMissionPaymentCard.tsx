@@ -1,5 +1,4 @@
 import { Alert, Button } from 'antd'
-import { env } from '../../config/env'
 import { StatusTag } from '../../shared/components/antd'
 import { useI18n } from '../../shared/i18n'
 import { formatVnd } from '../../shared/lib/formatVnd'
@@ -8,6 +7,7 @@ import {
   hasActiveMissionCheckout,
 } from '../finance/missionMilestoneUtils'
 import type { MissionPaymentMilestone } from '../finance/types'
+import { useTestPaymentsEnabled } from '../finance/useTestPayments'
 import { customerDeliveryPanelMessages } from './customerDeliveryPanel.messages'
 
 const MILESTONE_TONE: Record<
@@ -54,6 +54,7 @@ export function DeliveryMissionPaymentCard({
   onOpenFinance,
 }: DeliveryMissionPaymentCardProps) {
   const { t, locale } = useI18n(customerDeliveryPanelMessages)
+  const testPaymentsEnabled = useTestPaymentsEnabled()
 
   if (!milestone) {
     const title = isAwaitingConfirmation
@@ -174,7 +175,7 @@ export function DeliveryMissionPaymentCard({
                 {ctaLabel}
               </Button>
             ) : null}
-            {env.testPaymentsEnabled && canPay ? (
+            {testPaymentsEnabled && canPay ? (
               <Button
                 size="large"
                 disabled={paying}

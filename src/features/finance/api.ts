@@ -13,6 +13,9 @@ import type {
 } from './types'
 
 export const financeApi = {
+  /** What the server allows; the sandbox payment buttons follow this, not a build flag. */
+  getPaymentCapabilities: () =>
+    apiRequest<{ testPaymentsEnabled: boolean }>('/api/payments/capabilities'),
   getManagerMissionFinancialSummary: (missionId: string, signal?: AbortSignal) =>
     apiRequest<MissionFinancialSummary>(
       `/api/manager/missions/${encodeURIComponent(missionId)}/financial-summary`,

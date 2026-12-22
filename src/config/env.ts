@@ -78,7 +78,4 @@ export const env = {
   useMockApi,
   mockLatencyMs,
   realApiRoutes,
-  testPaymentsEnabled:
-    (import.meta.env.DEV || import.meta.env.MODE === 'test') &&
-    import.meta.env.VITE_ENABLE_TEST_PAYMENT === 'true',
 } as const

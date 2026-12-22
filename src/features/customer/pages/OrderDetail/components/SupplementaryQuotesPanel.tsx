@@ -1,10 +1,10 @@
 import { Button } from 'antd'
 import { useEffect, useState } from 'react'
 
-import { env } from '../../../../../config/env'
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
 import { useI18n } from '../../../../../shared/i18n'
 import { formatVnd } from '../../../../../shared/lib/formatVnd'
+import { useTestPaymentsEnabled } from '../../../../finance/useTestPayments'
 import { subscribeNotificationRefresh } from '../../../../notifications/notificationRealtime'
 import { shouldRefreshOrder } from '../../../../notifications/orderNotificationRefresh'
 import { supplementaryApi } from '../../../../supplementary/api'
@@ -38,6 +38,7 @@ export function SupplementaryQuotesPanel({ order, onChanged }: { order: OrderDet
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
+  const testPaymentsEnabled = useTestPaymentsEnabled()
   const reload = query.reload
 
   useEffect(
@@ -121,7 +122,7 @@ export function SupplementaryQuotesPanel({ order, onChanged }: { order: OrderDet
                 <Button type="primary" loading={busy === quote.id} disabled={busy !== null} onClick={() => void accept(quote)}>
                   {t.payAgain}
                 </Button>
-                {env.testPaymentsEnabled && (
+                {testPaymentsEnabled && (
                   <Button
                     disabled={busy !== null}
                     onClick={() =>

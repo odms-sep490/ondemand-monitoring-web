@@ -9,7 +9,7 @@ import { StatusTag } from '../../../../shared/components/antd'
 import { PaymentStat } from './PaymentStat'
 import type { Invoice, MissionPaymentMilestone } from '../../types'
 import { canPayMissionMilestone } from '../../missionMilestoneUtils'
-import { env } from '../../../../config/env'
+import { useTestPaymentsEnabled } from '../../useTestPayments'
 import { DeadlineCountdown } from './DeadlineCountdown'
 import { formatVnd } from '../../../../shared/lib/formatVnd'
 
@@ -100,6 +100,7 @@ export function InvoiceSection({
   onPayMission?: (milestoneId: string) => void
   onTestPayMission?: (milestoneId: string) => void
 }) {
+  const testPaymentsEnabled = useTestPaymentsEnabled()
   const { t, locale } = useI18n(customerFinanceSectionsMessages)
   const [expiredDeadlineKey, setExpiredDeadlineKey] = useState<string | null>(
     null,
@@ -309,7 +310,7 @@ export function InvoiceSection({
             >
               {t.payDeposit}
             </Button>
-            {env.testPaymentsEnabled ? (
+            {testPaymentsEnabled ? (
               <Button
                 disabled={busy}
                 onClick={() => void completeTestDeposit()}
@@ -330,7 +331,7 @@ export function InvoiceSection({
             >
               {t.payMission(formatVnd(actionableMilestone.amount))}
             </Button>
-            {env.testPaymentsEnabled && onTestPayMission ? (
+            {testPaymentsEnabled && onTestPayMission ? (
               <Button
                 disabled={busy}
                 onClick={() => onTestPayMission(actionableMilestone.id)}
