@@ -230,7 +230,9 @@ function getResultCopy(state: ResultState, payment: Payment | null) {
           ? 'Tiền đặt cọc đã được ghi nhận. Kế hoạch thực hiện đang được chuẩn bị.'
           : payment?.type === 'MISSION_PAYMENT'
             ? 'Khoản thanh toán Mission đã được ghi nhận. Các Mission còn lại vẫn thanh toán riêng theo tiến độ bàn giao.'
-            : 'Thanh toán đã hoàn tất. Đang chờ quản lý bàn giao dữ liệu.',
+            : payment?.type === 'SUPPLEMENTARY'
+              ? 'Khoản thanh toán báo giá bổ sung đã được ghi nhận. Phần bổ sung đã được thêm vào đơn hàng.'
+              : 'Thanh toán đã hoàn tất. Đang chờ quản lý bàn giao dữ liệu.',
       notice: 'Giao dịch đã được xử lý thành công',
     }
   }
@@ -248,7 +250,9 @@ function getResultCopy(state: ResultState, payment: Payment | null) {
       statusLabel: 'Thanh toán thất bại',
       title: 'Thanh toán chưa thành công',
       description:
-        'Giao dịch chưa được ghi nhận. Bạn có thể thử thanh toán lại hoặc kiểm tra trạng thái.',
+        payment?.type === 'SUPPLEMENTARY'
+          ? 'Giao dịch chưa được ghi nhận. Hãy mở đơn hàng và chọn “Thanh toán lại” ở báo giá bổ sung.'
+          : 'Giao dịch chưa được ghi nhận. Bạn có thể thử thanh toán lại hoặc kiểm tra trạng thái.',
       notice: 'Chưa ghi nhận khoản thanh toán này',
     }
   }

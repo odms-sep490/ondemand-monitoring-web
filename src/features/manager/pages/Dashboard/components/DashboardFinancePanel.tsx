@@ -36,6 +36,7 @@ const messages = defineMessages({
       MISSION_PAYMENT: 'Thanh toán nhiệm vụ',
       FINAL_PAYMENT: 'Thanh toán cuối',
       REFUND: 'Hoàn tiền',
+      SUPPLEMENTARY: 'Thanh toán bổ sung',
     },
   },
   en: {
@@ -57,6 +58,7 @@ const messages = defineMessages({
       MISSION_PAYMENT: 'Mission payment',
       FINAL_PAYMENT: 'Final payment',
       REFUND: 'Refund',
+      SUPPLEMENTARY: 'Supplementary payment',
     },
   },
 })
@@ -215,7 +217,7 @@ export function DashboardFinancePanel({
                   type={txFilter === type ? 'primary' : 'default'}
                   onClick={() => setTxFilter(type)}
                 >
-                  {t.types[type]}
+                  {t.types[type] ?? type}
                 </Button>
               ))}
             </div>
@@ -244,7 +246,7 @@ export function DashboardFinancePanel({
                     </span>
                     <div className="mgr-tx-main">
                       <div className="mgr-tx-title">
-                        <strong>{t.types[entry.type]}</strong>
+                        <strong>{t.types[entry.type] ?? entry.type}</strong>
                         <Tag bordered={false} className="mgr-tx-code-tag">
                           <a
                             href={managerHref({

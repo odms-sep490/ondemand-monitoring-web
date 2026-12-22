@@ -190,7 +190,7 @@ export const missionDetailPageMessages = defineMessages({
         provider: 'Cổng thanh toán',
         reference: 'Mã giao dịch (đã ẩn)',
         paidAt: 'Thời điểm thanh toán',
-        paymentType: { DEPOSIT: 'Tiền cọc', MISSION_PAYMENT: 'Thanh toán nhiệm vụ' },
+        paymentType: { DEPOSIT: 'Tiền cọc', MISSION_PAYMENT: 'Thanh toán nhiệm vụ', SUPPLEMENTARY: 'Thanh toán bổ sung' },
         status: {
           NOT_YET_DUE: 'Chưa đến hạn', UNPAID: 'Chờ thanh toán', PENDING: 'Đang thanh toán',
           EXPIRED: 'Quá hạn', PAID: 'Đã thanh toán', CANCELLED: 'Đã hủy',
@@ -449,7 +449,7 @@ export const missionDetailPageMessages = defineMessages({
         provider: 'Payment provider',
         reference: 'Transaction reference (masked)',
         paidAt: 'Paid at',
-        paymentType: { DEPOSIT: 'Deposit', MISSION_PAYMENT: 'Mission payment' },
+        paymentType: { DEPOSIT: 'Deposit', MISSION_PAYMENT: 'Mission payment', SUPPLEMENTARY: 'Supplementary payment' },
         status: {
           NOT_YET_DUE: 'Not yet due', UNPAID: 'Unpaid', PENDING: 'Payment pending',
           EXPIRED: 'Expired', PAID: 'Paid', CANCELLED: 'Cancelled',

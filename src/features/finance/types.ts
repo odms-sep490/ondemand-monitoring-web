@@ -246,7 +246,7 @@ export type Payment = {
   id: string
   invoiceId: string
   paymentCode: number
-  type: 'DEPOSIT' | 'FINAL_PAYMENT' | 'MISSION_PAYMENT' | 'REFUND'
+  type: 'DEPOSIT' | 'FINAL_PAYMENT' | 'MISSION_PAYMENT' | 'REFUND' | 'SUPPLEMENTARY'
   missionPaymentMilestoneId?: string | null
   amount: number
   currency: 'VND'
@@ -291,7 +291,7 @@ export type MissionPaymentAllocation = {
 
 export type MissionFinancialPaymentHistoryEntry = {
   id: string
-  type: 'DEPOSIT' | 'MISSION_PAYMENT'
+  type: 'DEPOSIT' | 'MISSION_PAYMENT' | 'SUPPLEMENTARY'
   amount: number
   status: string
   provider: string

@@ -129,7 +129,7 @@ export type DashboardFinance = {
     id: string
     orderId: string
     orderCode: string | null
-    type: 'DEPOSIT' | 'MISSION_PAYMENT' | 'FINAL_PAYMENT' | 'REFUND'
+    type: 'DEPOSIT' | 'MISSION_PAYMENT' | 'FINAL_PAYMENT' | 'REFUND' | 'SUPPLEMENTARY'
     amount: number
     occurredAt: string
   }[]
