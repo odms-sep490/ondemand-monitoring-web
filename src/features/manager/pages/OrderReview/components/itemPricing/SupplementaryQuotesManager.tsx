@@ -107,7 +107,7 @@ export function SupplementaryQuotesManager({ order }: { order: OrderDetail }) {
       {query.loading && !query.data && <p role="status">{t.loading}</p>}
       {Boolean(query.error) && (
         <div role="alert">
-          {t.loadError} <Button size="small" onClick={reload}>{t.retry}</Button>
+          {t.loadError} <Button size="sm" onClick={reload}>{t.retry}</Button>
         </div>
       )}
       {query.data && quotes.length === 0 && <p className="sup-muted">{t.empty}</p>}
