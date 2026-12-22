@@ -68,6 +68,9 @@ export type BreakdownLine = {
   spec?: string | null
   quantity: number
   unit?: string | null
+  /** English spec/unit; absent or null on older lines. */
+  specEn?: string | null
+  unitEn?: string | null
   unitPrice: number
   amount: number
   level: 'ORDER' | 'ITEM'

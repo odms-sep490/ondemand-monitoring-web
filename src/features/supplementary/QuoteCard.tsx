@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { StatusTag, type StatusTagTone } from '../../shared/components/antd/StatusTag'
 import { useI18n } from '../../shared/i18n'
 import { formatVnd } from '../../shared/lib/formatVnd'
-import { formatQuantity } from '../customer/lib/createOrder/itemPricing'
+import { formatQuantity, lineSpec } from '../customer/lib/createOrder/itemPricing'
 import { supplementaryMessages } from './supplementary.messages'
 import type { SupplementaryQuote, SupplementaryQuoteItem } from './types'
 import './supplementary.css'
@@ -92,7 +92,7 @@ export function QuoteCard({
                   .map((line, index) => (
                     <tr key={`${line.code}-${index}`}>
                       <td>{lang === 'vi' ? line.labelVi : line.labelEn || line.labelVi}</td>
-                      <td className="sup-muted">{line.spec}</td>
+                      <td className="sup-muted">{lineSpec(line, lang)}</td>
                       <td className="is-num">{formatVnd(line.amount)}</td>
                     </tr>
                   ))}
@@ -109,7 +109,7 @@ export function QuoteCard({
                   .map((line, index) => (
                     <tr key={`${line.code}-${index}`}>
                       <td>{lang === 'vi' ? line.labelVi : line.labelEn || line.labelVi}</td>
-                      <td className="sup-muted">{line.spec}</td>
+                      <td className="sup-muted">{lineSpec(line, lang)}</td>
                       <td className="is-num">{formatVnd(line.amount)}</td>
                     </tr>
                   ))}

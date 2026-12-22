@@ -5,6 +5,8 @@ import type {
   ItemPricingCatalog,
 } from '../../api/itemPricingApi'
 import {
+  lineSpec,
+  lineUnit,
   areaToHectares,
   areItemsValid,
   buildPreviewPlan,
@@ -351,5 +353,17 @@ describe('getItemsBlocker', () => {
     expect(getItemsBlocker({ ...base, items: [item()], quoteStatus: 'loading' })).toEqual({ kind: 'quotePending' })
     expect(getItemsBlocker({ ...base, items: [item()], quoteStatus: 'error' })).toEqual({ kind: 'quoteError' })
     expect(getItemsBlocker({ ...base, items: [item()] })).toBeNull()
+  })
+})
+
+describe('price line language', () => {
+  const line = { spec: 'Cao 12 m', unit: 'mục', specEn: '12 m high', unitEn: 'item' }
+  it('uses the English spec and unit in English', () => {
+    expect([lineSpec(line, 'en'), lineUnit(line, 'en')]).toEqual(['12 m high', 'item'])
+    expect([lineSpec(line, 'vi'), lineUnit(line, 'vi')]).toEqual(['Cao 12 m', 'mục'])
+  })
+  it('falls back to Vietnamese on older lines', () => {
+    const old = { spec: 'Cao 12 m', unit: 'mục', specEn: null, unitEn: null }
+    expect([lineSpec(old, 'en'), lineUnit(old, 'en')]).toEqual(['Cao 12 m', 'mục'])
   })
 })

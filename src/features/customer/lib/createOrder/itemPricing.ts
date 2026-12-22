@@ -304,6 +304,17 @@ export function toOrderItems(items: MonitoringItemDraft[]) {
   })
 }
 
+type LineTexts = Pick<BreakdownLine, 'spec' | 'unit' | 'specEn' | 'unitEn'>
+
+/** Spec of a price line in the UI language; older lines only have the Vietnamese one. */
+export function lineSpec(line: LineTexts, lang: 'vi' | 'en'): string {
+  return (lang === 'en' && line.specEn) || line.spec || ''
+}
+
+export function lineUnit(line: LineTexts, lang: 'vi' | 'en'): string {
+  return (lang === 'en' && line.unitEn) || line.unit || ''
+}
+
 export type QuoteRowKind = 'order' | 'itemHeader' | 'line' | 'subtotal'
 
 export type QuoteRow = {
@@ -336,9 +347,9 @@ export function mapBreakdownToRows(
     key: `${line.level}-${line.itemIndex ?? 0}-${line.code}-${i}`,
     kind,
     label: label(line),
-    spec: line.spec ?? '',
+    spec: lineSpec(line, lang),
     quantity: line.quantity,
-    unit: line.unit ?? '',
+    unit: lineUnit(line, lang),
     unitPrice: line.unitPrice,
     amount: line.amount,
     itemIndex: line.itemIndex ?? undefined,

@@ -4,6 +4,7 @@ import { Button } from '../../../../../../shared/components/ui'
 import { useApiQuery } from '../../../../../../shared/hooks/useApiQuery'
 import { useI18n } from '../../../../../../shared/i18n'
 import { formatVnd } from '../../../../../../shared/lib/formatVnd'
+import { lineSpec } from '../../../../../customer/lib/createOrder/itemPricing'
 import { ordersApi } from '../../../../api/ordersApi'
 import type {
   DifficultyLevelOption,
@@ -213,6 +214,7 @@ export function ItemPricingSection({
             lines={orderLines}
             subtotal={breakdown.orderLevelSubtotal}
             label={lineLabel}
+            lang={lang}
           />
         ) : null}
         {items.map((item) => {
@@ -225,6 +227,7 @@ export function ItemPricingSection({
               lines={lines}
               subtotal={item.subtotal}
               label={lineLabel}
+              lang={lang}
             />
           )
         })}
@@ -244,11 +247,13 @@ function BreakdownGroup({
   lines,
   subtotal,
   label,
+  lang,
 }: {
   title: string
   lines: ItemPricingLine[]
   subtotal: number
   label: (line: ItemPricingLine) => string
+  lang: 'vi' | 'en'
 }) {
   return (
     <div className="odm-ip-group">
@@ -261,7 +266,7 @@ function BreakdownGroup({
           <li key={`${line.code}-${index}`}>
             <span>
               {label(line)}
-              {line.spec ? <small> — {line.spec}</small> : null}
+              {lineSpec(line, lang) ? <small> — {lineSpec(line, lang)}</small> : null}
             </span>
             <span>{formatVnd(line.amount)}</span>
           </li>
