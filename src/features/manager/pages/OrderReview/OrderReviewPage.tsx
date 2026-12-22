@@ -422,7 +422,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
         </div>
       ) : null}
       {!reviewing && (order.status === 'APPROVED' || order.status === 'IN_PROGRESS') &&
-        order.expansionReviewPending && (
+        (order.expansionReviewPending || order.legalReviewStatus === 'PENDING_PERMIT') && (
           <ExpandedAreaReviewSection key={order.id} order={order} onReviewed={orderQuery.reload} />
         )}
       {/* The main quote is approved: extra work goes through supplementary quotes. */}
