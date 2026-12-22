@@ -19,7 +19,9 @@ export function notificationHref(
 ): string | undefined {
   if (notification.type === 'MANAGER_MISSION_ACTION_REQUIRED')
     return (role === 'MANAGER' || role === 'ADMIN') && notification.action ? managerMissionActionHref(notification.action) : undefined
-  if (notification.type.startsWith('ORDER_')) {
+  // Types this build does not know may arrive from a newer server.
+  const type = String(notification.type ?? '')
+  if (type.startsWith('ORDER_')) {
     if (role === 'CUSTOMER')
       return (
         customerHref({
@@ -30,6 +32,8 @@ export function notificationHref(
           ? '?tab=contract'
           : notification.type === 'ORDER_DEPOSIT_REQUIRED'
             ? '?tab=payment'
+            : notification.type.startsWith('ORDER_SUPPLEMENTARY_')
+              ? '?tab=monitoring'
             : ['ORDER_FEEDBACK_REQUESTED', 'ORDER_RESULT_AVAILABLE'].includes(notification.type)
               ? '?tab=results'
                         : ['ORDER_APPROVED', 'ORDER_QUOTE_APPROVED'].includes(notification.type)
@@ -46,11 +50,13 @@ export function notificationHref(
 
   if (notification.type === 'SYSTEM_UPDATE') return notificationsHref(role)
 
-  if (notification.type.startsWith('MAINTENANCE_')) {
+  if (type.startsWith('MAINTENANCE_')) {
     if (role === 'MANAGER' || role === 'ADMIN') return managerHref({ screen: 'maintenance' })
     if (role === 'STAFF') return operatorHref({ screen: 'maintenance' })
     return notificationsHref(role)
   }
+
+  if (!type.startsWith('MISSION_')) return notificationsHref(role)
 
   if (role === 'CUSTOMER') {
     // The customer mission-history screens were removed; open the parent

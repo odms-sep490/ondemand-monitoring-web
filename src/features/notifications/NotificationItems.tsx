@@ -33,6 +33,11 @@ const iconByType = {
   ORDER_RESULT_AVAILABLE: FileTextOutlined,
   ORDER_QUOTE_APPROVED: CheckCircleOutlined,
   ORDER_FINAL_PAYMENT_REQUIRED: AlertOutlined,
+  ORDER_SUPPLEMENTARY_QUOTE_REQUESTED: FileTextOutlined,
+  ORDER_SUPPLEMENTARY_QUOTE_SENT: DollarCircleOutlined,
+  ORDER_SUPPLEMENTARY_QUOTE_ACCEPTED: CheckCircleOutlined,
+  ORDER_SUPPLEMENTARY_QUOTE_REJECTED: AlertOutlined,
+  ORDER_SUPPLEMENTARY_QUOTE_PAID: DollarCircleOutlined,
   MISSION_ASSIGNED: TeamOutlined,
   MISSION_DRONE_REPLACED: CheckCircleOutlined,
   MISSION_STAFF_ACCEPTED: CheckCircleOutlined,
@@ -56,12 +61,12 @@ export function notificationCopy(
   notification: AppNotification,
   t: (typeof notificationsMessages)['vi'],
 ) {
-  const reference = notification.reference || notification.entityId
+  const reference = notification.reference || notification.entityId || ''
   if (notification.type === 'MANAGER_MISSION_ACTION_REQUIRED') return {
     title: t.missionActionTitles[notification.action?.kind ?? 'CUSTOMER_REVISION'],
     description: t.missionActionDescription.replace('{reference}', reference),
   }
-  const copy = {
+  const copies: Partial<Record<string, string[]>> = {
     ORDER_CONTRACT_ISSUED: [t.contractIssuedTitle, t.contractIssuedDescription],
     ORDER_CONTRACT_SUBMITTED: [
       t.contractSubmittedTitle,
@@ -98,6 +103,11 @@ export function notificationCopy(
       t.finalPaymentTitle,
       t.finalPaymentDescription,
     ],
+    ORDER_SUPPLEMENTARY_QUOTE_REQUESTED: [t.supRequestedTitle, t.supRequestedDescription],
+    ORDER_SUPPLEMENTARY_QUOTE_SENT: [t.supSentTitle, t.supSentDescription],
+    ORDER_SUPPLEMENTARY_QUOTE_ACCEPTED: [t.supAcceptedTitle, t.supAcceptedDescription],
+    ORDER_SUPPLEMENTARY_QUOTE_REJECTED: [t.supRejectedTitle, t.supRejectedDescription],
+    ORDER_SUPPLEMENTARY_QUOTE_PAID: [t.supPaidTitle, t.supPaidDescription],
     MISSION_DRONE_REPLACED: [t.droneReplacedTitle, t.droneReplacedDescription],
     MISSION_ASSIGNED: [t.assignedTitle, t.assignedDescription],
     MISSION_STAFF_REPLACEMENT_REQUIRED: [
@@ -121,7 +131,9 @@ export function notificationCopy(
     MAINTENANCE_QUEUE_AVAILABLE: [t.maintQueueTitle, t.maintQueueDescription],
     MAINTENANCE_UNCLAIMED: [t.maintUnclaimedTitle, t.maintUnclaimedDescription],
     SYSTEM_UPDATE: [t.systemTitle, t.systemDescription],
-  }[notification.type]
+  }
+  // The server may send types this build does not know yet: show a generic item, never crash.
+  const copy = copies[notification.type] ?? [t.genericTitle, t.genericDescription]
   return {
     title: copy[0],
     description: copy[1]
@@ -164,7 +176,9 @@ export function NotificationItem({
   onClick?: () => void
 }) {
   const { t, lang } = useI18n(notificationsMessages)
-  const Icon = iconByType[notification.type]
+  const Icon =
+    (iconByType as Partial<Record<string, typeof FileTextOutlined>>)[notification.type] ??
+    FileTextOutlined
   const copy = notificationCopy(notification, t)
   const href = notificationHref(notification, role)
 
@@ -177,7 +191,7 @@ export function NotificationItem({
       aria-label={`${copy.title}. ${copy.description}`}
     >
       <span
-        className={`odm-notification-item-icon is-${notification.type.toLowerCase()}`}
+        className={`odm-notification-item-icon is-${String(notification.type).toLowerCase()}`}
         aria-hidden="true"
       >
         <Icon />
