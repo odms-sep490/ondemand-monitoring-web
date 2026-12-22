@@ -25,6 +25,7 @@ export const mimiItemMessages = defineMessages({
     itemUpdated: (name: string, changes: string) => `Đã cập nhật hạng mục "${name}": ${changes}.`,
     itemRemoved: (name: string) => `Đã xóa hạng mục "${name}".`,
     nothingToUpdate: (name: string) => `Không có thay đổi nào cho hạng mục "${name}".`,
+    actionInvalid: 'MiMi chưa hiểu rõ thay đổi cho hạng mục nên chưa sửa gì. Bạn nói lại giúp MiMi nhé.',
     noItems: 'Hiện chưa có hạng mục nào. Bạn nói "thêm hạng mục" kèm loại quan sát để MiMi tạo nhé.',
     itemNotFound: (ref: string) => `MiMi không tìm thấy hạng mục "${ref}" trong danh sách hiện tại.`,
     needItemRef: (names: string) =>
@@ -94,6 +95,7 @@ export const mimiItemMessages = defineMessages({
     itemUpdated: (name: string, changes: string) => `Updated item "${name}": ${changes}.`,
     itemRemoved: (name: string) => `Removed item "${name}".`,
     nothingToUpdate: (name: string) => `Nothing to change for item "${name}".`,
+    actionInvalid: 'MiMi did not understand the item change, so nothing was edited. Please say it again.',
     noItems: 'There are no items yet. Say "add an item" with an observation type and MiMi will create it.',
     itemNotFound: (ref: string) => `MiMi could not find item "${ref}" in the current list.`,
     needItemRef: (names: string) =>

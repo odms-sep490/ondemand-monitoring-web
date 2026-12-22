@@ -122,4 +122,46 @@ describe('MiMiFloatingVoiceAgent item tools', () => {
     await waitFor(() => expect((screen.getByTestId('mimi-voice-overlay').textContent ?? '').replace(/[.,\s\u00a0]/g, '')).toContain(formatVnd(BREAKDOWN.subtotalBeforeVat).replace(/\D/g, '')))
     expect(screen.getByTestId('item-count').textContent).toBe('1')
   })
+
+  function routeWith(itemAction: Record<string, unknown>) {
+    vi.spyOn(httpClient, 'apiRequest').mockImplementation(async (url: string) => {
+      if (url === '/api/customer/order-conversations') return { id: 'sess-mimi-items' } as never
+      if (url.endsWith('/mimi-route'))
+        return {
+          handled: true,
+          intent: 'ITEM_ACTION',
+          reply: 'Dạ, xong rồi nha.',
+          draftPatch: {},
+          navigation: 'NONE',
+          targetStep: null,
+          mapAction: { type: 'NONE' },
+          itemAction,
+          openSubmitConfirm: false,
+        } as never
+      if (url.endsWith('/speech') || url.endsWith('/speech/stream')) throw new Error('speech disabled in tests')
+      return {} as never
+    })
+  }
+
+  it('applies the router item action through the item tools and opens step 2', async () => {
+    routeWith({ type: 'update', itemIndex: 1, name: null, observationTypeCode: null, heightM: 15, photoCount: 1 })
+    render(<Harness quote={{ status: 'idle', breakdown: null, itemIds: [] }} initialItems={[EXISTING]} />)
+    fireEvent.click(screen.getByTestId('mimi-launcher-btn'))
+    fireEvent.click(screen.getByTestId('mimi-history-btn'))
+    await say('Cái đầu tiên nâng lên giúp mình nha')
+    await waitFor(() => expect(screen.getByTestId('item-height').textContent).toBe('15'))
+    expect(screen.getByTestId('item-photos').textContent).toBe(String(CATALOG.parameters.photoMin))
+    await waitFor(() => expect(screen.getByTestId('real-step').textContent).toBe('2'))
+  })
+
+  it('keeps the draft and says why when the item tools refuse the router value', async () => {
+    routeWith({ type: 'update', itemIndex: 1, heightM: 999 })
+    render(<Harness quote={{ status: 'idle', breakdown: null, itemIds: [] }} initialItems={[EXISTING]} />)
+    fireEvent.click(screen.getByTestId('mimi-launcher-btn'))
+    fireEvent.click(screen.getByTestId('mimi-history-btn'))
+    await say('Cái đầu tiên nâng lên giúp mình nha')
+    await waitFor(() => expect(screen.getByTestId('mimi-voice-overlay').textContent).toMatch(/Chiều cao tối đa/))
+    expect(screen.getByTestId('item-height').textContent).toBe('10')
+    expect(screen.getByTestId('real-step').textContent).toBe('4')
+  })
 })

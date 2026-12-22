@@ -37,7 +37,7 @@ import {
 } from '../../../../../shared/lib/mimiVoiceV14'
 import { splitVietnameseSentences } from '../../../../../shared/lib/realtimeVoiceEngine'
 import { MimiTurnTracer } from '../../../../../shared/lib/mimiPerfTracer'
-import { routeWithMimiLlm } from '../../../lib/createOrder/mimiV27/mimiLlmRouterClient'
+import { routeWithMimiLlm, runMimiLlmItemAction } from '../../../lib/createOrder/mimiV27/mimiLlmRouterClient'
 import { tryHybridFastPath } from '../../../lib/createOrder/mimiV27/hybridFastPathRouter'
 import { runMimiItemTurn, splitContinuation } from '../../../lib/createOrder/mimiItemUtterance'
 import type { MimiQuoteSnapshot } from '../../../lib/createOrder/mimiItemTools'
@@ -946,7 +946,8 @@ export function MiMiFloatingVoiceAgent({
 
             const patch = { ...llmRoute.draftPatch }
             // The router has no altitude field, so the height on the details step is read here.
-            const altitude = cur.step === 4 ? spokenAltitudeM(spoken) : undefined
+            // A height spoken about an item is not the flight altitude.
+            const altitude = cur.step === 4 && !llmRoute.itemAction ? spokenAltitudeM(spoken) : undefined
             const altitudeValid = altitude !== undefined && altitude >= ALTITUDE_MIN && altitude <= ALTITUDE_MAX
             if (altitudeValid) patch.altitudeM = altitude
             delete patch.termsAccepted
@@ -997,12 +998,19 @@ export function MiMiFloatingVoiceAgent({
               }
             }
 
-            let checklistReply: string | undefined
-            if (llmRoute.checklistAction && llmRoute.checklistAction.type !== 'NONE') {
-              // The checklist no longer exists: items are added per item in step 2 and priced from the catalog.
-              checklistReply = 'Giá giờ được tính theo từng hạng mục, không còn danh sách checklist. Bạn nói loại quan sát muốn thêm (ví dụ "thêm hạng mục ...") hoặc bấm "Ghim điểm"/"Khoanh item" ở Bước 2, báo giá sẽ cập nhật ngay.'
-              if (effectiveStep > 2) applyStepUpdate(2)
+            const llmItemTurn = llmRoute.itemAction
+              ? runMimiLlmItemAction(nextForm, llmRoute.itemAction, {
+                  catalog: cur.itemCatalog ?? null,
+                  quote: cur.itemQuote ?? { status: 'idle', breakdown: null, itemIds: [] },
+                  lang,
+                })
+              : undefined
+            if (llmItemTurn && llmItemTurn.nextForm !== nextForm) {
+              nextForm = llmItemTurn.nextForm
+              mutatedByLlm = true
             }
+            // A refused item change is answered first; MiMi does not move on past it.
+            const itemRefused = llmItemTurn?.ok === false
 
             if (mutatedByLlm) {
               applyFormUpdate(nextForm)
@@ -1018,12 +1026,16 @@ export function MiMiFloatingVoiceAgent({
               totalResponseLatencyMs: llmRoute.elapsedMs ?? null,
             }))
 
-            const movingPastMap = cur.step === 2 && (
+            const movingPastMap = !itemRefused && cur.step === 2 && (
               llmRoute.navigation === 'NEXT_STEP' ||
               (llmRoute.navigation === 'GOTO_STEP' && (llmRoute.targetStep ?? 0) > 2 && normalizeStep(llmRoute.targetStep as Step) > 2)
             )
             const mapNeedsAttention = movingPastMap && (!step2FormValidFor(effectiveForm) || !itemsValidFor(effectiveForm))
-            if (mapNeedsAttention) {
+            if (itemRefused) {
+              // Stay where the customer is.
+            } else if (llmItemTurn?.openItemsStep && cur.step !== 2) {
+              applyStepUpdate(2)
+            } else if (mapNeedsAttention) {
               mapReply ??= !step2FormValidFor(effectiveForm)
                 ? 'Bạn chọn đúng vị trí trên bản đồ và khoanh vùng giám sát xong thì MiMi mới chuyển bước tiếp được nhé.'
                 : 'Bạn thêm các hạng mục cần giám sát ở Bước 2 (nói loại quan sát, hoặc bấm "Ghim điểm"/"Khoanh item" trên bản đồ) rồi MiMi mới chuyển sang bước 4 được nhé.'
@@ -1047,7 +1059,9 @@ export function MiMiFloatingVoiceAgent({
               window.setTimeout(() => finalConfirmRef.current(), mutatedByLlm ? 120 : 0)
             }
 
-            reply = mapReply || checklistReply || llmRoute.reply
+            reply = llmItemTurn
+              ? [mapReply, llmItemTurn.reply].filter(Boolean).join(' ')
+              : mapReply || llmRoute.reply
             if (altitude !== undefined) {
               reply = altitudeValid
                 ? `MiMi đã đặt độ cao giám sát ${altitude} mét.`
@@ -1058,7 +1072,7 @@ export function MiMiFloatingVoiceAgent({
               reply = 'MiMi đã mở bước rà soát. Bạn kiểm tra lại thông tin, đánh dấu ô đồng ý rồi bấm Gửi yêu cầu nhé.'
             }
             // Never ask the customer to confirm a place that was not looked up.
-            if (cur.step === 2 && !mapReply && !nextForm.address && asksToCheckMapPlace(reply)) {
+            if (cur.step === 2 && !mapReply && !llmItemTurn && !nextForm.address && asksToCheckMapPlace(reply)) {
               reply = 'MiMi chưa tìm được địa điểm đó trên bản đồ. Bạn nói "địa chỉ là" rồi đọc tên địa điểm giúp MiMi nhé.'
             }
           } else {
