@@ -38,6 +38,8 @@ const iconByType = {
   ORDER_SUPPLEMENTARY_QUOTE_ACCEPTED: CheckCircleOutlined,
   ORDER_SUPPLEMENTARY_QUOTE_REJECTED: AlertOutlined,
   ORDER_SUPPLEMENTARY_QUOTE_PAID: DollarCircleOutlined,
+  ORDER_SUPPLEMENTARY_PAYMENT_NEEDS_REFUND: AlertOutlined,
+  ORDER_SUPPLEMENTARY_AREA_REVIEW_REQUIRED: AlertOutlined,
   MISSION_ASSIGNED: TeamOutlined,
   MISSION_DRONE_REPLACED: CheckCircleOutlined,
   MISSION_STAFF_ACCEPTED: CheckCircleOutlined,
@@ -108,6 +110,8 @@ export function notificationCopy(
     ORDER_SUPPLEMENTARY_QUOTE_ACCEPTED: [t.supAcceptedTitle, t.supAcceptedDescription],
     ORDER_SUPPLEMENTARY_QUOTE_REJECTED: [t.supRejectedTitle, t.supRejectedDescription],
     ORDER_SUPPLEMENTARY_QUOTE_PAID: [t.supPaidTitle, t.supPaidDescription],
+    ORDER_SUPPLEMENTARY_PAYMENT_NEEDS_REFUND: [t.supRefundTitle, t.supRefundDescription],
+    ORDER_SUPPLEMENTARY_AREA_REVIEW_REQUIRED: [t.supAreaReviewTitle, t.supAreaReviewDescription],
     MISSION_DRONE_REPLACED: [t.droneReplacedTitle, t.droneReplacedDescription],
     MISSION_ASSIGNED: [t.assignedTitle, t.assignedDescription],
     MISSION_STAFF_REPLACEMENT_REQUIRED: [

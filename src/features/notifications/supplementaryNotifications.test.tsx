@@ -49,3 +49,18 @@ describe('unknown notification types', () => {
     expect(notificationHref(base('BRAND_NEW_TYPE'), 'MANAGER')).not.toContain('mission')
   })
 })
+
+describe('supplementary follow-up notifications', () => {
+  it.each([
+    ['ORDER_SUPPLEMENTARY_PAYMENT_NEEDS_REFUND', 'Cần hoàn tiền báo giá bổ sung', 'Supplementary quote refund needed'],
+    ['ORDER_SUPPLEMENTARY_AREA_REVIEW_REQUIRED', 'Cần rà soát vùng mở rộng', 'Review the expanded area'],
+  ])('renders %s in both languages for the manager', (type, vi, en) => {
+    const view = render(<NotificationItem notification={base(type)} role="MANAGER" unread />)
+    expect(screen.getByRole('link')).toHaveTextContent(vi)
+    expect(screen.getByRole('link')).toHaveTextContent('ORD-9')
+    view.unmount()
+    setLanguage('en')
+    render(<NotificationItem notification={base(type)} role="MANAGER" unread />)
+    expect(screen.getByRole('link')).toHaveTextContent(en)
+  })
+})
