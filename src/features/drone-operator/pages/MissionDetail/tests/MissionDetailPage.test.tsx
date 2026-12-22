@@ -651,7 +651,13 @@ describe('Inspector weather-to-start workflow', () => {
     const check = vi.spyOn(auth, 'authenticatedFetch').mockImplementation(async (url) => new Response(JSON.stringify({
       data: String(url).includes('/api/weather/preflight-check') ? weather : null,
     }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
-    const accept = vi.spyOn(checkData, 'acceptWeatherCheck').mockResolvedValue({ ...weather, inspectorAccepted: true })
+    // Keep the acceptance response pending until the test observes the locked state.
+    const accepted = { ...weather, inspectorAccepted: true }
+    let confirm!: (value: typeof accepted) => void
+    const pending = new Promise<typeof accepted>((resolve) => {
+      confirm = resolve
+    })
+    const accept = vi.spyOn(checkData, 'acceptWeatherCheck').mockReturnValue(pending)
     const start = vi.spyOn(missionApi, 'startMission').mockResolvedValue({} as never)
     render(<MissionDetailPage missionId="m" />)
     fireEvent.click(await screen.findByRole('button', { name: /Kiểm tra (lại )?thời tiết/ }))
@@ -663,9 +669,15 @@ describe('Inspector weather-to-start workflow', () => {
     expect(screen.queryByRole('button', { name: 'Bắt đầu nhiệm vụ' })).not.toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận quyết định bay' }))
     await waitFor(() => expect(accept).toHaveBeenCalledWith('m', 'weather-qa'))
-    const startButton = await screen.findByRole('button', { name: 'Bắt đầu nhiệm vụ' })
+    const startAction = { name: 'Bắt đầu nhiệm vụ' }
+    expect(screen.queryByRole('button', startAction)).not.toBeInTheDocument()
+    await act(async () => {
+      confirm(accepted)
+      await pending
+    })
+    await waitFor(() => expect(screen.getByRole('button', startAction)).toBeEnabled())
     expect(start).not.toHaveBeenCalled()
-    fireEvent.click(startButton)
+    fireEvent.click(screen.getByRole('button', startAction))
     await waitFor(() => expect(start).toHaveBeenCalledExactlyOnceWith('m'))
   })
 
