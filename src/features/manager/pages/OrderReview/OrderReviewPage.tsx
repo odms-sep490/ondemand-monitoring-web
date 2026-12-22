@@ -34,6 +34,8 @@ import { ReviewStageRequest } from './components/ReviewStageRequest'
 import { ReviewStageArea } from './components/ReviewStageArea'
 import { ReviewStageReadiness } from './components/ReviewStageReadiness'
 import { ReviewStagePricing } from './components/ReviewStagePricing'
+import { ExpandedAreaReviewSection } from './components/ExpandedAreaReviewSection'
+import { isAreaReviewFocus } from '../../../../shared/lib/expandedArea'
 import { SupplementaryQuotesManager } from './components/itemPricing/SupplementaryQuotesManager'
 import { ReviewLayout } from './components/ReviewLayout'
 import { OrderIcon } from '../../components/common/OrderIcon'
@@ -196,6 +198,18 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
     window.addEventListener('hashchange', applyHashStep)
     return () => window.removeEventListener('hashchange', applyHashStep)
   }, [orderId])
+  // A blocked planning step links here: leave history and fetch the current review state.
+  const reloadOrder = orderQuery.reload
+  useEffect(() => {
+    const showAreaReview = () => {
+      if (!isAreaReviewFocus(window.location.hash)) return
+      setViewStage(null)
+      setPreviousReviewStep(null)
+      reloadOrder()
+    }
+    window.addEventListener('hashchange', showAreaReview)
+    return () => window.removeEventListener('hashchange', showAreaReview)
+  }, [reloadOrder])
   const [startingReview, setStartingReview] = useState(false)
   const [startReviewError, setStartReviewError] = useState<string | null>(null)
   const [reviewStartedLocally, setReviewStartedLocally] = useState(false)
@@ -407,6 +421,10 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
           </div>
         </div>
       ) : null}
+      {!reviewing && (order.status === 'APPROVED' || order.status === 'IN_PROGRESS') &&
+        order.expansionReviewPending && (
+          <ExpandedAreaReviewSection key={order.id} order={order} onReviewed={orderQuery.reload} />
+        )}
       {/* The main quote is approved: extra work goes through supplementary quotes. */}
       {showExecutionPlan && order.itemPricing && <SupplementaryQuotesManager key={order.id} order={order} />}
       {showExecutionPlan && (

@@ -12,6 +12,9 @@ export function areaReviewFromOrder(
 ): SavedAreaReview | null {
   if (!order.legalReviewStatus || order.legalReviewStatus === 'NOT_REVIEWED')
     return null
+  // The verdict on file was given for the area before it was expanded.
+  if (order.expansionReviewPending && order.legalReviewStatus !== 'REJECTED')
+    return null
   const reviewedAt = order.flightAreaReviewedAt
     ? new Date(order.flightAreaReviewedAt).getTime()
     : Number.NaN
@@ -36,6 +39,17 @@ export function areaReviewFromOrder(
     reviewer: order.flightAreaReviewedByName ?? null,
     reviewedAt: order.flightAreaReviewedAt ?? null,
   }
+}
+
+/** Extra outcome offered when an expanded area of an approved Order is reviewed. */
+export const PENDING_PERMIT_OPTION = {
+  status: 'PENDING_PERMIT' as const,
+  get label() {
+    return am().options.pendingPermit.label
+  },
+  get hint() {
+    return am().options.pendingPermit.hint
+  },
 }
 
 export const REVIEW_OPTIONS: Array<{

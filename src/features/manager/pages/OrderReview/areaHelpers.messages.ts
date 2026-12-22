@@ -7,6 +7,10 @@ export const areaHelpersMessages = defineMessages({
         label: 'Khu vực phù hợp sơ bộ',
         hint: 'Có thể tiếp tục duyệt đơn và phân nguồn lực. Hồ sơ xin phép bay được thực hiện ở bước sau.',
       },
+      pendingPermit: {
+        label: 'Cần xin phép bay cho vùng mở rộng',
+        hint: 'Chờ giấy phép từ cơ quan chức năng rồi ghi nhận kết quả xác minh.',
+      },
       rejected: {
         label: 'Khu vực không khả thi',
         hint: 'Khu vực hiện tại không thể triển khai theo yêu cầu.',
@@ -41,6 +45,10 @@ export const areaHelpersMessages = defineMessages({
       notRequired: {
         label: 'Area preliminarily suitable',
         hint: 'You can continue reviewing the order and assigning resources. The flight permit application is handled in a later step.',
+      },
+      pendingPermit: {
+        label: 'The expanded area needs a flight permit',
+        hint: 'Wait for the authority, then record the verification result.',
       },
       rejected: {
         label: 'Area not feasible',

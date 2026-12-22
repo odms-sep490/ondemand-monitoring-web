@@ -3,7 +3,7 @@ import type { OrderDetail, LegalReviewStatus } from '../../../types/orders'
 import type { SavedAreaReview, AreaReviewChoice } from '../areaTypes'
 import { useRef, useState } from 'react'
 import { ordersApi } from '../../../api/ordersApi'
-import { REVIEW_OPTIONS, UNSUITABLE_REASONS } from '../areaHelpers'
+import { PENDING_PERMIT_OPTION, REVIEW_OPTIONS, UNSUITABLE_REASONS } from '../areaHelpers'
 import { Button, useToast } from '../../../../../shared/components/ui'
 import { useI18n } from '../../../../../shared/i18n'
 import { managerFeedbackMessages } from '../../../feedback.messages'
@@ -30,6 +30,9 @@ export function AreaReviewDialog({
   const [status, setStatus] = useState<AreaReviewChoice | null>(
     initial?.status ?? null,
   )
+  const options = order.expansionReviewPending
+    ? [REVIEW_OPTIONS[0], PENDING_PERMIT_OPTION, ...REVIEW_OPTIONS.slice(1)]
+    : REVIEW_OPTIONS
   const presetReasons = UNSUITABLE_REASONS.slice(0, -1)
   const savedReason = initial?.reason ?? ''
   const isCustomReason = Boolean(savedReason && !presetReasons.includes(savedReason))
@@ -114,7 +117,7 @@ export function AreaReviewDialog({
           <span>{t.zonesToCheck(zoneCount)}</span>
         </div>
         <div className="odm-or-area-review-options">
-          {REVIEW_OPTIONS.map((option) => (
+          {options.map((option) => (
             <label
               key={option.status}
               className={status === option.status ? 'is-selected' : ''}

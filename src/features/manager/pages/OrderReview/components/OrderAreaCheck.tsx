@@ -37,6 +37,7 @@ export function OrderAreaCheck({
     order.flightAreaReviewedByName,
     order.flightAreaReviewedAt,
     order.updatedAt,
+    order.expansionReviewPending,
   ])
   const resolved = resolveOrderGpsCenter(order.center)
   const latitude = resolved?.center.lat
@@ -76,7 +77,7 @@ export function OrderAreaCheck({
               </span>
               {ta.resultTitle}
             </span>
-            {order.status === 'UNDER_REVIEW' && assessment.canCheck ? (
+            {(order.status === 'UNDER_REVIEW' || order.expansionReviewPending) && assessment.canCheck ? (
               <button
                 type="button"
                 className={`odm-or-area-refresh${assessment.loading ? ' is-loading' : ''}`}

@@ -39,7 +39,9 @@ export function ManagerAreaReview({
     }
   }
   // Once the order is rejected/cancelled/sent back, the review is history: no more actions.
-  const decided = order.status !== 'UNDER_REVIEW'
+  // An expanded area re-opens the review of an already approved Order.
+  const underReview = order.status === 'UNDER_REVIEW'
+  const decided = !underReview && !order.expansionReviewPending
   return (
     <>
       <div
@@ -111,7 +113,7 @@ export function ManagerAreaReview({
                 </div>
               </div>
             ) : null}
-            {review.status === 'REJECTED' && !decided ? (
+            {review.status === 'REJECTED' && underReview ? (
               <div className="odm-or-area-secondary-actions">
                 <Button onClick={() => void resolve('NEED_INFO')}>
                   <OrderIcon name="swap" size={16} />

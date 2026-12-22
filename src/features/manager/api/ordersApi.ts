@@ -168,6 +168,7 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
     flightAreaReviewedById: order.flightAreaReviewedById ?? null,
     flightAreaReviewedByName: order.flightAreaReviewedByName ?? null,
     flightAreaReviewedAt: order.flightAreaReviewedAt ?? null,
+    expansionReviewPending: order.expansionReviewPending ?? null,
     updatedAt: order.updatedAt ?? null,
     monitoringArea: order.monitoringArea ?? null,
     monitoringItems: order.monitoringItems ?? null,

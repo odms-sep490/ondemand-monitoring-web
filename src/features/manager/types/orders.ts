@@ -137,6 +137,8 @@ export type OrderDetail = {
   flightAreaReviewedById?: string | null
   flightAreaReviewedByName?: string | null
   flightAreaReviewedAt?: string | null
+  /** True while an area expanded by a supplementary quote still needs legal review. */
+  expansionReviewPending?: boolean | null
   updatedAt?: string | null
   /** Item-based pricing; absent on legacy checklist-priced orders. */
   monitoringArea?: MonitoringAreaInfo | null
@@ -277,6 +279,7 @@ export type OrderCreateResponse = {
   flightAreaReviewedById?: string | null
   flightAreaReviewedByName?: string | null
   flightAreaReviewedAt?: string | null
+  expansionReviewPending?: boolean | null
   deliverables: OrderDeliverableResponse[]
   createdAt: string
   updatedAt: string
