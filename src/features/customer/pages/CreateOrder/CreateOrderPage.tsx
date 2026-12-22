@@ -314,6 +314,7 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
               : null,
           }}
           mediaTotals={items.mediaTotals}
+          items={items.list}
           time={time}
           submitting={submit.submitting}
           error={f.submitError}

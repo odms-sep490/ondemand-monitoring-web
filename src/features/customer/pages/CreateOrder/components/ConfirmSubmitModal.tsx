@@ -1,5 +1,6 @@
 import './ConfirmSubmitModal.css'
 import { Button } from 'antd'
+import { Fragment } from 'react'
 import { Modal } from '../../../components/common/ui'
 import { useI18n } from '../../../../../shared/i18n'
 import type {
@@ -13,7 +14,8 @@ import { formatVnd } from '../../../lib/createOrder/itemPricing'
 import { coverageAreaMetrics, formatAreaM2, formatLengthM } from '../../../lib/createOrder/coverageGeometry'
 import { localizeTimeslot } from '../../../lib/i18n/timeslots'
 import { localizeServiceName } from '../../../lib/i18n/serviceNames'
-import type { FormState } from '../../../lib/createOrder/types'
+import type { FormState, MonitoringItemDraft } from '../../../lib/createOrder/types'
+import { ClipDescriptionList } from './ClipDescriptionList'
 import { confirmSubmitModalMessages } from './ConfirmSubmitModal.messages'
 import { useGuide } from './guidance'
 import { guidanceMessages } from './guidance.messages'
@@ -27,6 +29,8 @@ type Props = {
   /** Number of checklists selected and the photos/videos they ask for. */
   checklistCount?: number
   mediaTotals?: { images: number; videos: number }
+  /** Items of the order, to show what each clip will film. */
+  items?: MonitoringItemDraft[]
   time?: PreferredTimeOption
   submitting: boolean
   error: string | null
@@ -112,6 +116,16 @@ export function ConfirmSubmitModal(p: Props) {
               </dd>
             </>
           )}
+          {p.items
+            ?.filter((item) => item.clips.some((clip) => clip.description.trim()))
+            .map((item) => (
+              <Fragment key={item.id}>
+                <dt>{item.name}</dt>
+                <dd>
+                  <ClipDescriptionList clips={item.clips} />
+                </dd>
+              </Fragment>
+            ))}
           <dt>{t.dates}</dt>
           <dd>{preferredDates}</dd>
           {p.time && (

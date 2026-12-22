@@ -14,6 +14,7 @@ import {
 import { isPricingNotConfigured, pricingConfigMessages } from '../../../lib/createOrder/pricingConfig'
 import type { MonitoringItemDraft } from '../../../lib/createOrder/types'
 import type { ItemQuoteState } from '../hooks/useItemQuote'
+import { ClipDescriptionList } from './ClipDescriptionList'
 import { itemQuoteStepMessages } from './ItemQuoteStep.messages'
 import './ItemQuoteStep.css'
 
@@ -168,7 +169,12 @@ export function QuotationPanel({ quote, items, catalog, hasArea, variant = 'full
                 <strong>{item.name.trim() || t.itemFallback(index + 1)}</strong>
                 <ul>
                   {item.photoCount > 0 && <li>{t.deliverablePhotos(item.photoCount)}</li>}
-                  {item.clips.length > 0 && <li>{t.deliverableClips(item.clips.map((clip) => clip.seconds))}</li>}
+                  {item.clips.length > 0 && (
+                    <li>
+                      {t.deliverableClips(item.clips.map((clip) => clip.seconds))}
+                      <ClipDescriptionList clips={item.clips} />
+                    </li>
+                  )}
                   {item.photoCount === 0 && item.clips.length === 0 && (
                     <li>{t.deliverableNoMedia}</li>
                   )}

@@ -4,6 +4,7 @@ import { Button } from '../../../../../../shared/components/ui'
 import { useApiQuery } from '../../../../../../shared/hooks/useApiQuery'
 import { useI18n } from '../../../../../../shared/i18n'
 import { formatVnd } from '../../../../../../shared/lib/formatVnd'
+import { ClipDescriptionList } from '../../../../../customer/pages/CreateOrder/components/ClipDescriptionList'
 import { lineSpec } from '../../../../../customer/lib/createOrder/itemPricing'
 import { ordersApi } from '../../../../api/ordersApi'
 import type {
@@ -153,7 +154,10 @@ export function ItemPricingSection({
                 </td>
                 <td>{item.observationTypeCode}</td>
                 <td>{item.heightM != null ? t.heightValue(formatNumber(item.heightM)) : t.noValue}</td>
-                <td>{t.mediaValue(item.photoCount, item.clipSeconds?.length ?? 0)}</td>
+                <td>
+                  {t.mediaValue(item.photoCount, item.clipSeconds?.length ?? 0)}
+                  <ClipDescriptionList clips={item.clips} />
+                </td>
                 <td>
                   {item.footprintAreaM2 != null
                     ? t.footprintValue(formatNumber(item.footprintAreaM2))

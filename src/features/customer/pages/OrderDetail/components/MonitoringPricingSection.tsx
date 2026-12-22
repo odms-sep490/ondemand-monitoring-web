@@ -6,6 +6,7 @@ import { Card } from '../../../components/common/ui'
 import { formatQuantity, formatVnd, mapBreakdownToRows } from '../../../lib/createOrder/itemPricing'
 import type { OrderDetailView } from '../../../lib/orders/types'
 import { useItemPricingCatalog } from '../../CreateOrder/hooks/useItemQuote'
+import { ClipDescriptionList } from '../../CreateOrder/components/ClipDescriptionList'
 import '../../CreateOrder/components/ItemQuoteStep.css'
 import { CardTitle } from './CardTitle'
 import { MonitoringEditor } from './MonitoringEditor'
@@ -86,6 +87,7 @@ export function MonitoringPricingSection({
                   ].filter(Boolean).join(' · ')}
                 </div>
                 {item.monitoringDescription && <div>{item.monitoringDescription}</div>}
+                <ClipDescriptionList clips={item.clips} />
                 {item.difficultyReason && <div>{t.difficultyReason}: {item.difficultyReason}</div>}
               </li>
             ))}

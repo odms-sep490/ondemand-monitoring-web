@@ -86,3 +86,15 @@ describe('ConfirmSubmitModal', () => {
     setLanguage('vi')
   })
 })
+
+describe('ConfirmSubmitModal clip descriptions', () => {
+  it('shows what each clip will film before sending', () => {
+    const item = {
+      id: 'a', name: 'Mái kho', observationTypeCode: 'ROOF', heightM: 8, pin: null, footprint: null,
+      monitoringDescription: '', referenceImageUrl: '', photoCount: 1,
+      clips: [{ seconds: 30, description: 'quay toàn cảnh mái' }],
+    }
+    render(<ConfirmSubmitModal {...base()} itemSummary={{ count: 1, subtotalBeforeVat: 1 }} items={[item]} />)
+    expect(screen.getByText('Clip 1 (30 giây): quay toàn cảnh mái')).toBeInTheDocument()
+  })
+})

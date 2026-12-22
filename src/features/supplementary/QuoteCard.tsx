@@ -3,10 +3,18 @@ import type { ReactNode } from 'react'
 import { StatusTag, type StatusTagTone } from '../../shared/components/antd/StatusTag'
 import { useI18n } from '../../shared/i18n'
 import { formatVnd } from '../../shared/lib/formatVnd'
+import { toClips } from '../customer/lib/createOrder/clips'
+import { ClipDescriptionList } from '../customer/pages/CreateOrder/components/ClipDescriptionList'
 import { formatQuantity, lineSpec } from '../customer/lib/createOrder/itemPricing'
 import { supplementaryMessages } from './supplementary.messages'
 import type { SupplementaryQuote, SupplementaryQuoteItem } from './types'
 import './supplementary.css'
+
+/** Clips this quote item asks for: the new item's, or the ones added to an existing item. */
+const itemClips = (item: SupplementaryQuoteItem) =>
+  item.kind === 'NEW_ITEM'
+    ? toClips(item.newItem?.clips, item.newItem?.clipSeconds)
+    : toClips(item.addClips, item.addClipSeconds)
 
 const TONE: Record<SupplementaryQuote['status'], StatusTagTone> = {
   DRAFT: 'neutral',
@@ -104,6 +112,13 @@ export function QuoteCard({
                   <th scope="rowgroup" colSpan={2}>{heading(item)}</th>
                   <td className="is-num">{formatVnd(item.amount)}</td>
                 </tr>
+                {itemClips(item).some((clip) => clip.description) && (
+                  <tr>
+                    <td colSpan={3}>
+                      <ClipDescriptionList clips={itemClips(item)} />
+                    </td>
+                  </tr>
+                )}
                 {quote.lines
                   .filter((line) => line.itemIndex === item.position)
                   .map((line, index) => (

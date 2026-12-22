@@ -156,3 +156,17 @@ describe('ItemPricingSection', () => {
     expect(container).toBeEmptyDOMElement()
   })
 })
+
+describe('ItemPricingSection clip descriptions', () => {
+  beforeEach(() => {
+    setLanguage('vi')
+    vi.spyOn(ordersApi, 'getDifficultyLevels').mockResolvedValue(levels)
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  it('tells the manager what each clip should film', async () => {
+    const described = item({ clips: [{ seconds: 30, description: 'quay toàn cảnh mái' }] })
+    render(<ItemPricingSection order={order({ monitoringItems: [described] })} />)
+    expect(await screen.findByText('Clip 1 (30 giây): quay toàn cảnh mái')).toBeInTheDocument()
+  })
+})

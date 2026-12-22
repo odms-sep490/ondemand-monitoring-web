@@ -134,3 +134,15 @@ describe('supplementary work on the order', () => {
     expect(screen.getByText(/500\.000/)).toBeInTheDocument()
   })
 })
+
+describe('MonitoringPricingSection clip descriptions', () => {
+  it('shows the descriptions of the stored clips', () => {
+    const [first] = order.monitoringItems!
+    const described = {
+      ...order,
+      monitoringItems: [{ ...first, clipSeconds: [30], clips: [{ seconds: 30, description: 'quay toàn cảnh mái' }] }],
+    }
+    render(<MonitoringPricingSection order={described} locked onUpdated={vi.fn()} />)
+    expect(screen.getByText('Clip 1 (30 giây): quay toàn cảnh mái')).toBeInTheDocument()
+  })
+})

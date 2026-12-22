@@ -214,3 +214,12 @@ describe('QuotationPanel', () => {
     expect(screen.getByText('No hidden costs')).toBeInTheDocument()
   })
 })
+
+describe('QuotationPanel clip descriptions', () => {
+  it('lists what each described clip will film under the deliverables', () => {
+    const described = [{ ...items[0], clips: [{ seconds: 20, description: '' }, { seconds: 40, description: 'quay toàn cảnh mái' }] }]
+    render(<QuotationPanel quote={quote()} items={described} catalog={catalog} hasArea />)
+    expect(screen.getByText('Clip 2 (40 giây): quay toàn cảnh mái')).toBeInTheDocument()
+    expect(screen.queryByText(/Clip 1 \(/)).not.toBeInTheDocument()
+  })
+})
