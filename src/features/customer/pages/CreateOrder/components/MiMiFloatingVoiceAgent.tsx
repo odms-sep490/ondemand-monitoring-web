@@ -137,6 +137,28 @@ type HistoryEntry = {
   actionId?: DirectUiActionId
 }
 
+/** Starts a timeout and records its id in `pending`, so the owning component can clear it on unmount. */
+function trackTimeout(pending: Set<number>, fn: () => void, ms: number): number | undefined {
+  if (typeof window === 'undefined') return undefined
+  const id = window.setTimeout(() => {
+    pending.delete(id)
+    fn()
+  }, ms)
+  pending.add(id)
+  return id
+}
+
+/** Like trackTimeout, for animation frames. */
+function trackFrame(pending: Set<number>, fn: () => void): number | undefined {
+  if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') return undefined
+  const id = window.requestAnimationFrame(() => {
+    pending.delete(id)
+    fn()
+  })
+  pending.add(id)
+  return id
+}
+
 const mimiAudioCache = new MiMiAudioCache(64)
 
 export function MiMiFloatingVoiceAgent({
@@ -270,6 +292,10 @@ export function MiMiFloatingVoiceAgent({
     v20SessionRef.current.stateVersion += 1
   }, [form, step, checklistValid])
 
+  // Deferred work scheduled by this component; cleared on unmount so nothing fires after teardown.
+  const pendingTimersRef = useRef(new Set<number>())
+  const pendingFramesRef = useRef(new Set<number>())
+
   const stopAudio = useCallback((markInterrupted = false) => {
     if (markInterrupted && stateMachineRef.current.getState() === 'SPEAKING') {
       stateMachineRef.current.interrupt()
@@ -324,9 +350,15 @@ export function MiMiFloatingVoiceAgent({
   }, [setMachineState])
 
   useEffect(() => {
+    const timers = pendingTimersRef.current
+    const frames = pendingFramesRef.current
     return () => {
       stopListening()
       stopAudio()
+      timers.forEach((id) => window.clearTimeout(id))
+      timers.clear()
+      frames.forEach((id) => window.cancelAnimationFrame(id))
+      frames.clear()
     }
   }, [stopAudio, stopListening])
 
@@ -659,7 +691,7 @@ export function MiMiFloatingVoiceAgent({
         cur.setForm(() => next)
         turnTracer.mark('ui_state_updated')
         if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
-          window.requestAnimationFrame(() => turnTracer.mark('ui_rendered'))
+          trackFrame(pendingFramesRef.current, () => turnTracer.mark('ui_rendered'))
         }
       }
       // Validity is always judged on the form as this turn leaves it (an item added or fixed earlier in the same
@@ -1015,7 +1047,7 @@ export function MiMiFloatingVoiceAgent({
             if (mutatedByLlm) {
               applyFormUpdate(nextForm)
               turnTracer.mark('ui_state_updated')
-              requestAnimationFrame(() => turnTracer.mark('ui_rendered'))
+              trackFrame(pendingFramesRef.current, () => turnTracer.mark('ui_rendered'))
             }
             turnTracer.mark('tool_exec_completed')
             setDiag((d) => ({
@@ -1056,7 +1088,7 @@ export function MiMiFloatingVoiceAgent({
 
             if (llmRoute.openSubmitConfirm) {
               executedActionId = 'REQUEST_FINAL_CONFIRMATION'
-              window.setTimeout(() => finalConfirmRef.current(), mutatedByLlm ? 120 : 0)
+              trackTimeout(pendingTimersRef.current, () => finalConfirmRef.current(), mutatedByLlm ? 120 : 0)
             }
 
             reply = llmItemTurn
@@ -1181,7 +1213,7 @@ export function MiMiFloatingVoiceAgent({
               executedActionId = 'REQUEST_FINAL_CONFIRMATION'
               if (v20Turn.mutated) {
                 // Allow React to commit `termsAccepted = true` before opening ConfirmSubmitModal
-                window.setTimeout(() => finalConfirmRef.current(), 120)
+                trackTimeout(pendingTimersRef.current, () => finalConfirmRef.current(), 120)
               } else {
                 finalConfirmRef.current()
               }
@@ -1395,7 +1427,7 @@ export function MiMiFloatingVoiceAgent({
         turnTracer.mark('audio_playback_completed')
         // Continuous hands-free conversation: reactivate microphone automatically unless paused
         if (shouldResumeMic && activeRef.current && !mutedRef.current) {
-          window.setTimeout(() => {
+          trackTimeout(pendingTimersRef.current, () => {
             if (activeRef.current && !mutedRef.current) {
               turnTracer.mark('listening_resumed')
               startListeningRef.current()
@@ -1456,7 +1488,7 @@ export function MiMiFloatingVoiceAgent({
           silenceTimerRef.current = window.setTimeout(() => {
             const rec = recognitionRef.current
             rec?.stop()
-            watchdogTimer = window.setTimeout(() => {
+            watchdogTimer = trackTimeout(pendingTimersRef.current, () => {
               if (!dispatched) {
                 rec?.abort()
                 dispatchFinalTranscript(latest)
@@ -1629,7 +1661,7 @@ export function MiMiFloatingVoiceAgent({
       if (!mutedRef.current) {
         void speakWithMiMi(introReply, () => {
           if (activeRef.current && !mutedRef.current) {
-            window.setTimeout(() => {
+            trackTimeout(pendingTimersRef.current, () => {
               if (activeRef.current && !mutedRef.current) startListeningRef.current()
             }, 220)
           }

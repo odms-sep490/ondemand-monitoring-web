@@ -76,6 +76,17 @@ function snapToMagneticEdge(
   return { left: dockedLeft, top: clamped.top }
 }
 
+
+/** Starts a timeout and records its id in `pending`, so the launcher can clear it on unmount. */
+function trackTimeout(pending: Set<number>, fn: () => void, ms: number): void {
+  if (typeof window === 'undefined') return
+  const id = window.setTimeout(() => {
+    pending.delete(id)
+    fn()
+  }, ms)
+  pending.add(id)
+}
+
 export function OrderAssistantLauncher({ open, onOpen, state = 'idle' }: Props) {
   const { t } = useI18n(messages)
   const reduceMotion = useReducedMotion()
@@ -88,6 +99,15 @@ export function OrderAssistantLauncher({ open, onOpen, state = 'idle' }: Props) 
   const [dockBounce, setDockBounce] = useState(false)
   const [launching, setLaunching] = useState(false)
   const [dockSide, setDockSide] = useState<'left' | 'right'>('right')
+  const pendingTimeoutsRef = useRef(new Set<number>())
+
+  useEffect(() => {
+    const pending = pendingTimeoutsRef.current
+    return () => {
+      pending.forEach((id) => window.clearTimeout(id))
+      pending.clear()
+    }
+  }, [])
 
   useEffect(() => {
     function keepLauncherInViewport() {
@@ -169,7 +189,7 @@ export function OrderAssistantLauncher({ open, onOpen, state = 'idle' }: Props) 
     setDockSide(snapped.left < window.innerWidth / 2 ? 'left' : 'right')
     setPosition(snapped)
     setDockBounce(true)
-    window.setTimeout(() => setDockBounce(false), 420)
+    trackTimeout(pendingTimeoutsRef.current, () => setDockBounce(false), 420)
     suppressClickUntil.current = Date.now() + 250
   }
 
@@ -202,7 +222,7 @@ export function OrderAssistantLauncher({ open, onOpen, state = 'idle' }: Props) 
   function triggerOpen() {
     setLaunching(true)
     onOpen()
-    window.setTimeout(() => setLaunching(false), 180)
+    trackTimeout(pendingTimeoutsRef.current, () => setLaunching(false), 180)
   }
 
   if (open || typeof document === 'undefined') return null
