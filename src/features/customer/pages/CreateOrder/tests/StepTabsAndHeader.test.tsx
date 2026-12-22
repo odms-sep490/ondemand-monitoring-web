@@ -10,8 +10,8 @@ import { StepTabs } from '../components/StepTabs'
 import { CreateOrderPage } from '../CreateOrderPage'
 
 const labels = {
-  1: 'Mục đích & mô tả',
-  2: 'Khu vực, dịch vụ & hạng mục',
+  1: 'Dịch vụ & mục tiêu',
+  2: 'Khu vực & hạng mục',
   3: 'Hạng mục (đã gộp)',
   4: 'Chi tiết & quyền giám sát',
   5: 'Thời gian',
@@ -56,7 +56,7 @@ describe('StepTabs', () => {
     render(<StepTabs step={4} labels={labels} onSelect={onSelect} />)
     const nav = screen.getByRole('navigation')
     fireEvent.click(
-      within(nav).getByRole('button', { name: /Khu vực, dịch vụ & hạng mục/ }),
+      within(nav).getByRole('button', { name: /Khu vực & hạng mục/ }),
     )
     fireEvent.click(within(nav).getByRole('button', { name: /Thời gian/ }))
     expect(onSelect).toHaveBeenCalledTimes(1)

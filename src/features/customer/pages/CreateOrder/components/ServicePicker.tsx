@@ -67,6 +67,8 @@ type Props = {
   selectedId: string
   error?: string
   onSelect: (serviceId: string) => void
+  /** The create-order wizard prices per item, so its cards carry no service price. */
+  hidePrice?: boolean
 }
 
 export function ServicePicker({
@@ -75,6 +77,7 @@ export function ServicePicker({
   selectedId,
   error,
   onSelect,
+  hidePrice,
 }: Props) {
   const { t, lang, locale } = useI18n(servicePickerMessages)
   const [query, setQuery] = useState('')
@@ -114,6 +117,7 @@ export function ServicePicker({
       }
     >
       <p className="co-service-lead">{t.cardHint}</p>
+      {hidePrice && <p className="co-hint">{t.priceByItem}</p>}
       <div className="co-row-between co-mt">
         <strong>{t.allServices}</strong>
         <span className="co-hint">{t.serviceCount(services.length)}</span>
@@ -179,12 +183,14 @@ export function ServicePicker({
               <span className="co-service-desc">
                 {service.description || t.defaultDescription}
               </span>
-              <strong>
-                <TagOutlined aria-hidden="true" />
-                {service.priceSource === 'UNPRICED' || service.defaultPrice == null
-                  ? t.unpriced
-                  : formatMoney(service.defaultPrice, locale)}
-              </strong>
+              {!hidePrice && (
+                <strong>
+                  <TagOutlined aria-hidden="true" />
+                  {service.priceSource === 'UNPRICED' || service.defaultPrice == null
+                    ? t.unpriced
+                    : formatMoney(service.defaultPrice, locale)}
+                </strong>
+              )}
             </button>
           )
         })}

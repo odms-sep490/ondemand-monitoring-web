@@ -150,12 +150,9 @@ export function ExtraWorkFields({
           {showMap ? (
             <MonitoringSetupStep
               itemsOnly
-              hideService
               form={form}
               errors={{}}
               update={update}
-              services={[]}
-              servicesLoading={false}
               items={work.items}
               onItemsChange={(items) => onChange({ ...work, items })}
               catalog={catalog}

@@ -82,9 +82,8 @@ const stepFourErrors: Array<keyof FormErrors> = [
 ]
 
 function firstInvalidStep(errors: FormErrors): Step {
-  if (errors.flightPurpose || errors.otherFlightPurpose) return 1
+  if (errors.serviceId || errors.flightPurpose || errors.otherFlightPurpose) return 1
   if (
-    errors.serviceId ||
     errors.monitoringItems ||
     stepTwoErrors.some((key) => Boolean(errors[key]))
   )

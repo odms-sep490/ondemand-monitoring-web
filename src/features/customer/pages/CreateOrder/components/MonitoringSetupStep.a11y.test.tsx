@@ -13,8 +13,6 @@ function renderStep() {
       form={createDefaultForm()}
       errors={{}}
       update={vi.fn()}
-      services={[]}
-      servicesLoading={false}
       items={[]}
       onItemsChange={vi.fn()}
       catalog={null}

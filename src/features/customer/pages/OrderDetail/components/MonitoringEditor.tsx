@@ -114,12 +114,9 @@ export function MonitoringEditor({
         <strong>{t.estimate}.</strong> {t.estimateNote} {t.editScope}
       </p>
       <MonitoringSetupStep
-        hideService
         form={form}
         errors={{}}
         update={update}
-        services={[]}
-        servicesLoading={false}
         items={items}
         onItemsChange={setItems}
         catalog={catalog}

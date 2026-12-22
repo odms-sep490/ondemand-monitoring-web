@@ -68,15 +68,18 @@ const withService = {
 }
 
 describe('validateStep', () => {
-  it('step 1 only asks for the purpose: the service moved to the merged area step', () => {
+  it('step 1 requires the service and the purpose', () => {
     expect(validateStep(1, { ...createDefaultForm(), flightPurpose: '' }, okLocation, msg)).toEqual({
+      serviceId: 'service',
       flightPurpose: 'flightPurpose',
     })
     expect(validateStep(1, withService, okLocation, msg)).toEqual({})
-    expect(validateStep(1, { ...withService, serviceId: '' }, okLocation, msg)).toEqual({})
+    expect(validateStep(1, { ...withService, serviceId: '' }, okLocation, msg)).toEqual({
+      serviceId: 'service',
+    })
   })
 
-  it('step 2 requires the service chosen in the dropdown', () => {
+  it('later steps stay blocked without a service', () => {
     expect(validateStep(2, { ...withService, serviceId: '' }, okLocation, msg)).toEqual({
       serviceId: 'service',
     })

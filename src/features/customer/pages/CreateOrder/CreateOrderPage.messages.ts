@@ -28,8 +28,8 @@ export const createOrderPageMessages = defineMessages({
     areaSummaryLabel: 'Tóm tắt vị trí và vùng giám sát',
     areaSummaryValue: 'Khu vực:',
     stepLabels: {
-      1: 'Mục đích & mô tả',
-      2: 'Khu vực, dịch vụ & hạng mục',
+      1: 'Dịch vụ & mục tiêu',
+      2: 'Khu vực & hạng mục',
       4: 'Chi tiết & quyền giám sát',
       5: 'Thời gian',
       6: 'Kết quả bàn giao & xác nhận',
@@ -112,7 +112,7 @@ export const createOrderPageMessages = defineMessages({
     areaSummaryValue: 'Area:',
     stepLabels: {
       1: 'Service & target',
-      2: 'Area, service & items',
+      2: 'Area & items',
       4: 'Site details & authorization',
       5: 'Schedule',
       6: 'Deliverables & confirmation',

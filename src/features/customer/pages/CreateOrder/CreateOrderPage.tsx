@@ -29,7 +29,7 @@ import {
 } from '../../lib/createOrder/coverageGeometry'
 import type { Step } from '../../lib/createOrder/types'
 
-/** Customer wizard: purpose, area + service + items with live quotation, site details, schedule, then confirmation. */
+/** Customer wizard: service + purpose, area + items with live quotation, site details, schedule, then confirmation. */
 export function CreateOrderPage() {
   const [draftVersion, setDraftVersion] = useState(0)
 
@@ -79,7 +79,7 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
   const quoteBlocker = items.quoteBlocker
   function goNext() {
     if (step === 2) {
-      // Service, location and area first; then the items on that area.
+      // Location and area first; then the items on that area.
       const stepValid = wizard.validate(2)
       if (items.blocker) {
         f.setErrors((current) => ({ ...current, monitoringItems: t.blockedItems }))
@@ -171,15 +171,19 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
 
   function renderOrderStep(step: Step) { return <>
       {step === 1 && (
-        <ServiceStep form={form} errors={f.errors} update={f.update} />
+        <ServiceStep
+          form={form}
+          errors={f.errors}
+          update={f.update}
+          services={meta.services}
+          servicesLoading={meta.loading}
+        />
       )}
       {step === 2 && (
         <MonitoringSetupStep
           form={form}
           errors={f.errors}
           update={f.update}
-          services={meta.services}
-          servicesLoading={meta.loading}
           items={items.list}
           onItemsChange={items.setItems}
           catalog={items.catalog}

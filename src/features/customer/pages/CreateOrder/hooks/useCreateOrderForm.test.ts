@@ -26,3 +26,19 @@ describe('policy consent in restored order drafts', () => {
     expect(result.current.form.policyConsent).toBeUndefined()
   })
 })
+
+describe('restored draft step', () => {
+  const restore = (serviceId: string) =>
+    renderHook(() =>
+      useCreateOrderForm({
+        step: 2,
+        form: { ...createDefaultForm(), serviceId },
+        mapPoint: { x: 50, y: 50 },
+      }),
+    ).result.current.step
+
+  it('returns to the service step when a later-step draft has no service', () => {
+    expect(restore('')).toBe(1)
+    expect(restore('svc-1')).toBe(2)
+  })
+})

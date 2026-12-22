@@ -104,18 +104,26 @@ async function renderWizard() {
   return view
 }
 
-const STEP2 = 'Khu vực, dịch vụ & hạng mục'
+const STEP2 = 'Khu vực & hạng mục'
 
-/** Step 1 -> merged step 2, then pick the service from the dropdown (required, nothing is picked for the customer). */
+/** The first service card on step 1. */
+const firstServiceCard = () =>
+  waitFor(() => {
+    const card = document.querySelector<HTMLButtonElement>('.co-service-grid button')
+    expect(card).not.toBeNull()
+    return card!
+  })
+
+/** Step 1: pick a service card (required, nothing is picked for the customer) and the purpose -> step 2. */
 async function fillService() {
-  fireEvent.change(await screen.findByLabelText(/Mục đích chuyến bay/), {
+  const card = await firstServiceCard()
+  expect(card).toHaveAttribute('aria-pressed', 'false')
+  fireEvent.click(card)
+  fireEvent.change(screen.getByLabelText(/Mục đích chuyến bay/), {
     target: { value: 'CONSTRUCTION_MONITORING' },
   })
   next(STEP2)
-  const select = (await screen.findByLabelText(/^Dịch vụ/)) as HTMLSelectElement
-  expect(select.value).toBe('')
-  await waitFor(() => expect(select.options.length).toBeGreaterThan(1))
-  fireEvent.change(select, { target: { value: select.options[1].value } })
+  await screen.findByRole('region', { name: 'Bản đồ chọn vị trí và khu vực giám sát' })
 }
 
 let mapCtx: { map: HTMLElement; center: { x: number; y: number } }
@@ -231,27 +239,32 @@ async function fillLocation(
 }
 
 describe('CreateOrderPage wizard', () => {
-  it('shows only the request purpose on step 1: no service picker', async () => {
+  it('starts on the service step: cards with no checklist price, next to the purpose', async () => {
     await renderWizard()
+    const card = await firstServiceCard()
+    expect(screen.getByRole('heading', { name: 'Chọn dịch vụ giám sát' })).toBeInTheDocument()
     expect(screen.getByLabelText(/Mục đích chuyến bay/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Giám sát công trình/ })).toBeNull()
-    expect(screen.queryByText('Chọn dịch vụ giám sát.')).toBeNull()
+    expect(screen.getByText('Giá tính theo hạng mục ở bước sau.')).toBeInTheDocument()
+    expect(card).toHaveTextContent(/\S/)
+    const grid = document.querySelector('.co-service-grid')!
+    expect(grid.textContent).not.toMatch(/₫|VND|Chưa cấu hình giá|giá từ/i)
   })
 
-  it('merges area, service and items on one screen with the service as a required dropdown', async () => {
+  it('does not continue past the service step without a service', async () => {
     await renderWizard()
-    fireEvent.change(await screen.findByLabelText(/Mục đích chuyến bay/), {
+    await firstServiceCard()
+    fireEvent.change(screen.getByLabelText(/Mục đích chuyến bay/), {
       target: { value: 'CONSTRUCTION_MONITORING' },
     })
     next(STEP2)
-    expect(
-      await screen.findByRole('region', {
-        name: 'Bản đồ chọn vị trí và khu vực giám sát',
-      }),
-    ).toBeInTheDocument()
-    const select = screen.getByLabelText(/^Dịch vụ/) as HTMLSelectElement
-    expect(select.tagName).toBe('SELECT')
-    expect(select.value).toBe('')
+    expect(await screen.findByText('Chọn dịch vụ giám sát.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Bản đồ chọn vị trí và khu vực giám sát' })).toBeNull()
+  })
+
+  it('merges area and items on one screen without a second service choice', async () => {
+    await renderWizard()
+    await fillService()
+    expect(screen.queryByLabelText(/^Dịch vụ/)).toBeNull()
     expect(screen.getByLabelText(/Địa chỉ hoặc khu vực/)).toBeInTheDocument()
     for (const name of ['Chọn vị trí', 'Vẽ vùng giám sát', 'Ghim điểm', 'Khoanh item']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
@@ -272,24 +285,15 @@ describe('CreateOrderPage wizard', () => {
     await renderWizard()
     expect(screen.queryByRole('button', { name: /Vị trí & vùng giám sát/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Hạng mục & báo giá/ })).toBeNull()
-    fireEvent.change(await screen.findByLabelText(/Mục đích chuyến bay/), {
-      target: { value: 'CONSTRUCTION_MONITORING' },
-    })
-    next(STEP2)
-    await screen.findByLabelText(/^Dịch vụ/)
+    await fillService()
     expect(screen.getByRole('button', { name: 'Quay lại' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Tiếp tục: Chi tiết & quyền giám sát' })).toBeInTheDocument()
   })
 
-  it('requires the service, a confirmed location and a coverage area', async () => {
+  it('requires a confirmed location and a coverage area', async () => {
     await renderWizard()
-    fireEvent.change(await screen.findByLabelText(/Mục đích chuyến bay/), {
-      target: { value: 'CONSTRUCTION_MONITORING' },
-    })
-    next(STEP2)
-    await screen.findByLabelText(/^Dịch vụ/)
+    await fillService()
     fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục: Chi tiết & quyền giám sát' }))
-    expect(await screen.findByText('Chọn dịch vụ giám sát.')).toBeInTheDocument()
     expect(
       await screen.findByText(
         'Xác nhận lại vị trí để đồng bộ địa chỉ, tọa độ và điểm trên bản đồ.',
@@ -645,7 +649,7 @@ describe('CreateOrderPage wizard', () => {
     act(() => setLanguage('en'))
     expect(
       await screen.findByRole('button', {
-        name: 'Continue: Area, service & items',
+        name: 'Continue: Area & items',
       }),
     ).toBeInTheDocument()
     expect(screen.getByLabelText(/Purpose of the flight/)).toBeInTheDocument()

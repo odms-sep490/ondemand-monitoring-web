@@ -378,7 +378,13 @@ describe('Customer portal i18n (vi -> en)', () => {
     render(<CustomerApp />)
     act(() => setLanguage('en'))
 
-    // Step 1: provide the purpose and a description; there is no service to pick.
+    // Step 1: pick a service card, then the purpose and a description.
+    const card = await waitFor(() => {
+      const found = document.querySelector<HTMLButtonElement>('.co-service-grid button')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    fireEvent.click(card)
     fireEvent.change(await screen.findByLabelText(/General notes/), {
       target: { value: 'Đơn kiểm thử' },
     })
@@ -387,16 +393,11 @@ describe('Customer portal i18n (vi -> en)', () => {
     })
     fireEvent.click(
       screen.getByRole('button', {
-        name: /Continue: Area, service & items/,
+        name: /Continue: Area & items/,
       }),
     )
     await settled()
     expect(viLines()).toEqual([])
-
-    // Step 2 (merged): the service is a required dropdown on this screen.
-    const service = (await screen.findByLabelText(/^Service/)) as HTMLSelectElement
-    await waitFor(() => expect(service.options.length).toBeGreaterThan(1))
-    fireEvent.change(service, { target: { value: service.options[1].value } })
 
     // Step 2: confirm coordinates, then draw a custom monitoring boundary.
     fireEvent.click(screen.getByText('Advanced coordinates'))

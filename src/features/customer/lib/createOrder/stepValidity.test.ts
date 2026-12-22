@@ -32,6 +32,8 @@ describe('buildStepValidity', () => {
   })
 
   it('stays invalid when the form part of step 2 is invalid even with valid items', () => {
-    expect(buildStepValidity({ ...readyForm(), serviceId: '' }, true, messages)[2]).toBe(false)
+    const withoutService = buildStepValidity({ ...readyForm(), serviceId: '' }, true, messages)
+    expect(withoutService[1]).toBe(false)
+    expect(withoutService[2]).toBe(false)
   })
 })

@@ -18,7 +18,6 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { CoverageMetricInfo } from '../../../../../shared/components/coverage/CoverageMetricInfo'
 import { useI18n } from '../../../../../shared/i18n'
 import type { ItemPricingCatalog } from '../../../api/itemPricingApi'
-import type { ServiceOption } from '../../../api/customerApi'
 import { FormField } from '../../../components/common/ui'
 import {
   footprintAreaM2,
@@ -34,7 +33,6 @@ import {
   formatQuantity,
   isPinInsideArea,
 } from '../../../lib/createOrder/itemPricing'
-import { localizeServiceName } from '../../../lib/i18n/serviceNames'
 import type {
   CoverageAreaShape,
   FormErrors,
@@ -59,8 +57,6 @@ type Props = {
   form: FormState
   errors: FormErrors
   update: UpdateField
-  services: ServiceOption[]
-  servicesLoading: boolean
   items: MonitoringItemDraft[]
   onItemsChange: (items: MonitoringItemDraft[]) => void
   catalog: ItemPricingCatalog | null
@@ -74,8 +70,6 @@ type Props = {
   blockedMessage?: string | null
   blockedAction?: { label: string; onClick: () => void } | null
   disabled?: boolean
-  /** The service of an existing order cannot change, so its editor leaves the dropdown out. */
-  hideService?: boolean
   /** Only pin / outline new items inside a fixed area: no location search, area tools or live quotation. */
   itemsOnly?: boolean
 }
@@ -87,11 +81,11 @@ function isPolygonShape(shape: CoverageAreaShape) {
 }
 
 /**
- * Step 2: service dropdown, location, the map with its mode toolbar (draw area / pin / outline item), the item
+ * Step 2: location, the map with its mode toolbar (draw area / pin / outline item), the item
  * cards and the live quotation on one screen.
  */
 export function MonitoringSetupStep(p: Props) {
-  const { t, lang } = useI18n(itemQuoteStepMessages)
+  const { t } = useI18n(itemQuoteStepMessages)
   const editor = useLocationEditor(p.form, p.update)
   const { interactionMode: mode, setInteractionMode } = editor
   const area = p.form.coverageArea
@@ -255,7 +249,6 @@ export function MonitoringSetupStep(p: Props) {
   )
 
   const hectares = areaToHectares(area)
-  const serviceError = p.errors.serviceId
   const hint =
     mode === 'location'
       ? t.hintLocation
@@ -295,37 +288,7 @@ export function MonitoringSetupStep(p: Props) {
   return (
     <div className="ms-step" aria-label={t.stepLabel}>
       {!p.itemsOnly && (
-      <section className="ms-card ms-top">
-        {!p.hideService && (
-        <div className="ms-service">
-          <FormField id="co-service" label={t.serviceLabel} required error={serviceError}>
-            <select
-              id="co-service"
-              className="co-input"
-              value={p.form.serviceId}
-              aria-required="true"
-              aria-invalid={Boolean(serviceError)}
-              aria-describedby={serviceError ? 'co-service-error' : undefined}
-              disabled={p.disabled || (p.servicesLoading && p.services.length === 0)}
-              onChange={(event) => p.update('serviceId', event.target.value)}
-            >
-              <option value="">
-                {p.servicesLoading && p.services.length === 0
-                  ? t.serviceLoading
-                  : p.services.length === 0
-                    ? t.serviceEmpty
-                    : t.servicePlaceholder}
-              </option>
-              {p.services.map((service) => (
-                <option key={service.id} value={service.id}>
-                  {localizeServiceName(service.name, lang)}
-                </option>
-              ))}
-            </select>
-          </FormField>
-          <p className="ms-hint">{t.serviceHint}</p>
-        </div>
-        )}
+      <section className="ms-card">
         <LocationSearch editor={editor} form={p.form} errors={p.errors} update={p.update} />
       </section>
       )}
