@@ -15,3 +15,6 @@
 .sup-clip { display: flex; gap: 6px; align-items: center; }
 .sup-clip input { max-width: 140px; }
 .sup-toggle { display: flex; align-items: center; gap: 8px; }
+.sup-preview { padding: 12px 16px; background: var(--color-surface-muted, #f6f8fd); border-radius: 12px; }
+.sup-preview__lines { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.sup-preview__lines li { display: flex; justify-content: space-between; gap: 12px; }

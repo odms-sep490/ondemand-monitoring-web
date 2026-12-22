@@ -11,10 +11,13 @@ import { supplementaryApi } from '../../../../supplementary/api'
 import { supplementaryError, CONFLICT_CODE } from '../../../../supplementary/errors'
 import {
   emptyExtraWork,
+  extraWorkCount,
   isExtraWorkValid,
   toSupplementaryWork,
 } from '../../../../supplementary/extraWork'
 import { ExtraWorkFields } from '../../../../supplementary/ExtraWorkFields'
+import { PreviewPanel } from '../../../../supplementary/PreviewPanel'
+import { useSupplementaryPreview } from '../../../../supplementary/useSupplementaryPreview'
 import { QuoteCard } from '../../../../supplementary/QuoteCard'
 import { supplementaryMessages } from '../../../../supplementary/supplementary.messages'
 import type { SupplementaryQuote } from '../../../../supplementary/types'
@@ -220,6 +223,13 @@ function RequestForm({
   const [reason, setReason] = useState('')
   const [work, setWork] = useState(emptyExtraWork)
   const valid = isExtraWorkValid(work, area, catalog, false)
+  const previewRequest =
+    valid && extraWorkCount(work) > 0
+      ? { changeCategory: 'CUSTOMER_REQUEST' as const, ...toSupplementaryWork(work, false) }
+      : null
+  const preview = useSupplementaryPreview(previewRequest, (body, signal) =>
+    supplementaryApi.preview(order.id, body, signal),
+  )
 
   return (
     <div className="sup-form">
@@ -237,6 +247,12 @@ function RequestForm({
         catalogError={Boolean(catalogQuery.error)}
         onReloadCatalog={catalogQuery.reload}
         disabled={busy}
+      />
+      <PreviewPanel
+        preview={preview}
+        request={previewRequest}
+        viewer="customer"
+        itemNames={Object.fromEntries((order.monitoringItems ?? []).map((item) => [item.id, item.name ?? '']))}
       />
       {!reason.trim() && <p className="sup-muted">{t.reasonRequired}</p>}
       {!valid && <p className="sup-muted" role="status">{t.incomplete}</p>}

@@ -88,6 +88,18 @@ describe('SupplementaryQuotesManager', () => {
     )
   })
 
+  it('previews with the chosen category and reports a rejected request', async () => {
+    const preview = vi.spyOn(managerSupplementaryApi, 'preview').mockRejectedValue(
+      new ApiError('Lỗi', { status: 400, errors: { 'items[0]': 'Hạng mục #1: tối đa 1000 ảnh' }, method: 'POST', path: '/x' }),
+    )
+    show([])
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo báo giá bổ sung' }))
+    fireEvent.change(screen.getByLabelText('Loại phát sinh'), { target: { value: 'COMPANY_FAULT' } })
+    fireEvent.change(screen.getByLabelText('Số ảnh thêm cho Mái kho'), { target: { value: '3' } })
+    expect(await screen.findByText('Hạng mục #1: tối đa 1000 ảnh')).toBeInTheDocument()
+    expect(preview.mock.calls[0][1]).toMatchObject({ changeCategory: 'COMPANY_FAULT' })
+  })
+
   it('creates a new quote', async () => {
     const create = vi.spyOn(managerSupplementaryApi, 'create').mockResolvedValue(withItem)
     show([])

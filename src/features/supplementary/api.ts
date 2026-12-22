@@ -1,6 +1,11 @@
 import { apiRequest } from '../../shared/api/httpClient'
 import type { Payment } from '../finance/types'
-import type { SupplementaryQuote, SupplementaryQuoteRequest } from './types'
+import type {
+  SupplementaryPreview,
+  SupplementaryPreviewRequest,
+  SupplementaryQuote,
+  SupplementaryQuoteRequest,
+} from './types'
 
 const base = (orderId: string) => `/api/orders/${encodeURIComponent(orderId)}/supplementary-quotes`
 const managerBase = (orderId: string) => `/api/manager/orders/${encodeURIComponent(orderId)}/supplementary-quotes`
@@ -8,6 +13,8 @@ const id = encodeURIComponent
 
 export const supplementaryApi = {
   list: (orderId: string, signal?: AbortSignal) => apiRequest<SupplementaryQuote[]>(base(orderId), { signal }),
+  preview: (orderId: string, body: SupplementaryPreviewRequest, signal?: AbortSignal) =>
+    apiRequest<SupplementaryPreview>(`${base(orderId)}/preview`, { method: 'POST', body, signal }),
   request: (orderId: string, body: SupplementaryQuoteRequest) =>
     apiRequest<SupplementaryQuote>(base(orderId), { method: 'POST', body }),
   /** Also used to retry: an accepted, unpaid quote returns its active payment link or a new one. */
@@ -27,6 +34,8 @@ export const supplementaryApi = {
 
 export const managerSupplementaryApi = {
   list: (orderId: string, signal?: AbortSignal) => apiRequest<SupplementaryQuote[]>(managerBase(orderId), { signal }),
+  preview: (orderId: string, body: SupplementaryPreviewRequest, signal?: AbortSignal) =>
+    apiRequest<SupplementaryPreview>(`${managerBase(orderId)}/preview`, { method: 'POST', body, signal }),
   create: (orderId: string, body: SupplementaryQuoteRequest) =>
     apiRequest<SupplementaryQuote>(managerBase(orderId), { method: 'POST', body }),
   update: (orderId: string, quoteId: string, body: SupplementaryQuoteRequest) =>

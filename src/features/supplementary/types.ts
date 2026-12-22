@@ -75,3 +75,18 @@ export type SupplementaryQuote = {
   sentAt: string | null
   areaExpansion?: SupplementaryAreaExpansion | null
 }
+
+/** Price of an unsaved request (BE `SupplementaryQuotePreviewResponse`). */
+export type SupplementaryPreview = {
+  total: number
+  currency: string
+  lines: ItemPricingLine[]
+  items: { position: number; amount: number }[]
+  areaExpansion: { previousAreaHa: number; areaHa: number; amount: number } | null
+  billable: boolean
+  pricedWith: 'ORDER_LOCKED_PRICES'
+  configVersion: number
+}
+
+/** A preview needs no reason yet. */
+export type SupplementaryPreviewRequest = Omit<SupplementaryQuoteRequest, 'reason'>

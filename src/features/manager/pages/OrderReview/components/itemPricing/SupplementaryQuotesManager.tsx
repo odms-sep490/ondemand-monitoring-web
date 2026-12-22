@@ -21,6 +21,8 @@ import {
   toSupplementaryWork,
 } from '../../../../../supplementary/extraWork'
 import { ExtraWorkFields } from '../../../../../supplementary/ExtraWorkFields'
+import { PreviewPanel } from '../../../../../supplementary/PreviewPanel'
+import { useSupplementaryPreview } from '../../../../../supplementary/useSupplementaryPreview'
 import { QuoteCard } from '../../../../../supplementary/QuoteCard'
 import { supplementaryMessages } from '../../../../../supplementary/supplementary.messages'
 import {
@@ -196,6 +198,11 @@ function DraftForm({
     quote ? toExtraWork(quote.items, quote.areaExpansion) : emptyExtraWork(),
   )
   const valid = isExtraWorkValid(work, area, catalog, true)
+  const previewRequest =
+    valid && extraWorkCount(work) > 0 ? { changeCategory: category, ...toSupplementaryWork(work, true) } : null
+  const preview = useSupplementaryPreview(previewRequest, (body, signal) =>
+    managerSupplementaryApi.preview(order.id, body, signal),
+  )
 
   return (
     <div className="sup-form">
@@ -223,6 +230,12 @@ function DraftForm({
         onReloadCatalog={catalogQuery.reload}
         withDifficulty
         disabled={busy}
+      />
+      <PreviewPanel
+        preview={preview}
+        request={previewRequest}
+        viewer="manager"
+        itemNames={Object.fromEntries((order.monitoringItems ?? []).map((item) => [item.id, item.name ?? '']))}
       />
       {!reason.trim() && <p className="sup-muted">{t.reasonRequired}</p>}
       {!valid && <p className="sup-muted" role="status">{t.incomplete}</p>}

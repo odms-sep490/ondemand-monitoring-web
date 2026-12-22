@@ -134,6 +134,30 @@ describe('SupplementaryQuotesPanel', () => {
     expect(await screen.findByText(/Đã gửi yêu cầu/)).toBeInTheDocument()
   })
 
+  it('previews the price from the server and hides it while outdated', async () => {
+    const preview = vi.spyOn(supplementaryApi, 'preview').mockResolvedValue({
+      total: 160_000, currency: 'VND', lines: [], items: [{ position: 1, amount: 160_000 }],
+      areaExpansion: null, billable: true, pricedWith: 'ORDER_LOCKED_PRICES', configVersion: 2,
+    })
+    show([])
+    fireEvent.click(await screen.findByRole('button', { name: 'Yêu cầu báo giá bổ sung' }))
+    const photos = screen.getByLabelText('Số ảnh thêm cho Mái kho')
+    fireEvent.change(photos, { target: { value: '4' } })
+    await waitFor(() => expect(screen.getByTestId('preview-total')).toHaveTextContent('160.000'))
+    expect(screen.getByText('Ước tính theo bảng giá đã chốt của đơn')).toBeInTheDocument()
+    expect(screen.getByText('Bổ sung cho: Mái kho')).toBeInTheDocument()
+    expect(preview).toHaveBeenCalledWith(
+      'o-1',
+      { changeCategory: 'CUSTOMER_REQUEST', items: [{ kind: 'ITEM_INCREMENT', targetItemId: 'srv-1', addPhotoCount: 4, addClipSeconds: [] }] },
+      expect.any(AbortSignal),
+    )
+
+    fireEvent.change(photos, { target: { value: '5' } })
+    expect(screen.getByTestId('preview-total')).toHaveTextContent('—')
+    fireEvent.change(photos, { target: { value: '0' } })
+    expect(screen.queryByTestId('preview-total')).not.toBeInTheDocument()
+  })
+
   it('shows a 409 conflict and reloads the list', async () => {
     vi.spyOn(supplementaryApi, 'accept').mockRejectedValue(
       new ApiError('Giá không còn đúng.', { status: 409, code: 'SUPPLEMENTARY_QUOTE_STATE_CONFLICT', method: 'POST', path: '/x' }),
