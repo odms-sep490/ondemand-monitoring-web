@@ -212,6 +212,7 @@ export function getQuoteBlocker(
 export type ItemsBlocker =
   | { kind: 'catalogLoading' }
   | { kind: 'catalogError' }
+  | { kind: 'notConfigured' }
   | { kind: 'empty' }
   | { kind: 'tooMany' }
   | { kind: 'invalid'; itemId: string; itemIndex: number; issue: ItemIssue }
@@ -227,9 +228,12 @@ export function getItemsBlocker(input: {
   catalog: Pick<ItemPricingCatalog, 'parameters' | 'observationTypes'> | null
   catalogLoading: boolean
   catalogError: boolean
+  /** No price list exists yet. */
+  notConfigured?: boolean
   quoteStatus: 'idle' | 'loading' | 'ready' | 'error'
 }): ItemsBlocker | null {
   const { items, area, catalog } = input
+  if (input.notConfigured) return { kind: 'notConfigured' }
   if (!catalog) return input.catalogError ? { kind: 'catalogError' } : { kind: 'catalogLoading' }
   if (items.length === 0) return { kind: 'empty' }
   if (items.length > ITEM_LIMITS.maxItems) return { kind: 'tooMany' }

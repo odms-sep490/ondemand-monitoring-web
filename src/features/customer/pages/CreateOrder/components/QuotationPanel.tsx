@@ -11,6 +11,7 @@ import {
   formatVnd,
   mapBreakdownToRows,
 } from '../../../lib/createOrder/itemPricing'
+import { isPricingNotConfigured, pricingConfigMessages } from '../../../lib/createOrder/pricingConfig'
 import type { MonitoringItemDraft } from '../../../lib/createOrder/types'
 import type { ItemQuoteState } from '../hooks/useItemQuote'
 import { itemQuoteStepMessages } from './ItemQuoteStep.messages'
@@ -29,6 +30,7 @@ type Props = {
 export function QuotationPanel({ quote, items, catalog, hasArea, variant = 'full' }: Props) {
   const { t, lang } = useI18n(itemQuoteStepMessages)
   const { breakdown } = quote
+  const { t: pricing } = useI18n(pricingConfigMessages)
   const itemNames = useMemo(
     () => Object.fromEntries(items.map((item) => [item.id, item.name])),
     [items],
@@ -73,7 +75,7 @@ export function QuotationPanel({ quote, items, catalog, hasArea, variant = 'full
       )}
       {quote.status === 'error' && (
         <div className="iq-quote__state is-error" role="alert">
-          <span>{t.quoteError}</span>
+          <span>{isPricingNotConfigured(quote.error) ? pricing.notConfigured : t.quoteError}</span>
           <Button size="small" icon={<ReloadOutlined />} onClick={quote.retry}>
             {t.retry}
           </Button>

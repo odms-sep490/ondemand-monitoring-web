@@ -153,3 +153,15 @@ describe('ItemEditor keyboard access', () => {
     expect(onPatch).not.toHaveBeenCalled()
   })
 })
+
+describe('no price list yet', () => {
+  it('shows a clear empty state and keeps "add item" clickable', () => {
+    const onAddItem = vi.fn()
+    renderEditor([], { catalog: null, catalogNotConfigured: true, onAddItem })
+    const message = 'Chưa có bảng giá. Vui lòng liên hệ quản trị viên.'
+    expect(screen.getByRole('alert')).toHaveTextContent(message)
+    fireEvent.click(screen.getByRole('button', { name: /Thêm/ }))
+    expect(onAddItem).not.toHaveBeenCalled()
+    expect(screen.getAllByText(message).length).toBeGreaterThan(1)
+  })
+})

@@ -5,6 +5,7 @@ import { useI18n } from '../../shared/i18n'
 import type { ItemPricingCatalog } from '../customer/api/itemPricingApi'
 import { createDefaultForm } from '../customer/lib/createOrder/draftStorage'
 import { areaToHectares, formatQuantity } from '../customer/lib/createOrder/itemPricing'
+import { pricingConfigMessages } from '../customer/lib/createOrder/pricingConfig'
 import type { CoverageAreaGeometry, FormState, UpdateField } from '../customer/lib/createOrder/types'
 import { MonitoringSetupStep } from '../customer/pages/CreateOrder/components/MonitoringSetupStep'
 import type { ItemQuoteState } from '../customer/pages/CreateOrder/hooks/useItemQuote'
@@ -54,6 +55,7 @@ export function ExtraWorkFields({
   catalog,
   catalogLoading,
   catalogError,
+  catalogNotConfigured,
   onReloadCatalog,
   withDifficulty = false,
   disabled,
@@ -65,12 +67,14 @@ export function ExtraWorkFields({
   catalog: ItemPricingCatalog | null
   catalogLoading: boolean
   catalogError: boolean
+  catalogNotConfigured?: boolean
   onReloadCatalog: () => void
   /** Staff set the difficulty of new items. */
   withDifficulty?: boolean
   disabled?: boolean
 }) {
   const { t, lang } = useI18n(supplementaryMessages)
+  const { t: pricing } = useI18n(pricingConfigMessages)
   const [showMap, setShowMap] = useState(work.items.length > 0)
   const initial = useMemo(() => (area ? areaForm(area) : null), [area])
   const [edited, setEdited] = useState<FormState | null>(null)
@@ -100,6 +104,9 @@ export function ExtraWorkFields({
 
   return (
     <div className="sup-stack">
+      {catalogNotConfigured && !showMap && !expansion && (
+        <p className="od-notice is-warning" role="alert">{pricing.notConfigured}</p>
+      )}
       {orderItems.length > 0 && (
         <fieldset className="sup-form" disabled={disabled}>
           <legend>{t.incrementsTitle}</legend>
@@ -203,6 +210,7 @@ export function ExtraWorkFields({
               catalog={catalog}
               catalogLoading={catalogLoading}
               catalogError={catalogError}
+              catalogNotConfigured={catalogNotConfigured}
               onReloadCatalog={onReloadCatalog}
               quote={NO_QUOTE}
               showIssues={work.items.length > 0}

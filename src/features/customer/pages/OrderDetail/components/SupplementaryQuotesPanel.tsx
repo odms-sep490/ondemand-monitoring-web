@@ -271,6 +271,7 @@ function RequestForm({
         catalog={catalog}
         catalogLoading={catalogQuery.loading}
         catalogError={Boolean(catalogQuery.error)}
+        catalogNotConfigured={catalogQuery.notConfigured}
         onReloadCatalog={catalogQuery.reload}
         disabled={busy}
       />

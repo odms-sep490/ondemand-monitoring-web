@@ -5,6 +5,7 @@ type Texts = {
   blockedItems: string
   blockedCatalogLoading: string
   blockedCatalogError: string
+  blockedNotConfigured: string
   blockedTooMany: string
   blockedItemInvalid: (name: string, reason: string) => string
   blockedQuotePending: string
@@ -25,6 +26,8 @@ export function itemsBlockerMessage(
       return texts.blockedCatalogLoading
     case 'catalogError':
       return texts.blockedCatalogError
+    case 'notConfigured':
+      return texts.blockedNotConfigured
     case 'empty':
       return texts.blockedItems
     case 'tooMany':

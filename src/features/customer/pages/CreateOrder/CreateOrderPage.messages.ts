@@ -1,6 +1,8 @@
 import { defineMessages } from '../../../../shared/i18n'
 
 /** Page-level texts: header, step names, field validation and readiness notes. */
+import { pricingConfigMessages } from '../../lib/createOrder/pricingConfig'
+
 export const createOrderPageMessages = defineMessages({
   vi: {
     pageTitle: 'Tạo yêu cầu giám sát',
@@ -20,6 +22,7 @@ export const createOrderPageMessages = defineMessages({
     blockedLoading: 'Đang tải dữ liệu…',
     blockedCatalogLoading: 'Đang tải bảng giá hạng mục, chưa thể kiểm tra các item…',
     blockedCatalogError: 'Không tải được bảng giá hạng mục nên chưa thể kiểm tra các item.',
+    blockedNotConfigured: pricingConfigMessages.vi.notConfigured,
     blockedTooMany: 'Một đơn có tối đa 100 item. Hãy xoá bớt item.',
     blockedItemInvalid: (name: string, reason: string) => `${name}: ${reason}`,
     blockedQuotePending: 'Đang tính lại báo giá…',
@@ -103,6 +106,7 @@ export const createOrderPageMessages = defineMessages({
     blockedLoading: 'Loading data…',
     blockedCatalogLoading: 'Loading the item price list, items cannot be checked yet…',
     blockedCatalogError: 'The item price list could not be loaded, so the items cannot be checked.',
+    blockedNotConfigured: pricingConfigMessages.en.notConfigured,
     blockedTooMany: 'An order can have at most 100 items. Remove some items.',
     blockedItemInvalid: (name: string, reason: string) => `${name}: ${reason}`,
     blockedQuotePending: 'Recalculating the quotation…',

@@ -20,6 +20,7 @@ import {
   itemMediaTotals,
 } from '../../../lib/createOrder/itemPricing'
 import type { MonitoringItemDraft } from '../../../lib/createOrder/types'
+import { isPricingNotConfigured } from '../../../lib/createOrder/pricingConfig'
 import { ApiError } from '../../../../../shared/api/httpClient'
 import type { FormErrors, FormState, Step } from '../../../lib/createOrder/types'
 import { canonicalDraftToFormState, type OrderAgentSession } from '../../../lib/createOrder/orderAgent'
@@ -67,17 +68,21 @@ export function useCreateOrderWizard() {
   const itemsValid = areItemsValid(monitoringItems, form.coverageArea, catalog)
   const quoteBlocker = getQuoteBlocker(itemsValid, form.coverageArea, quote.status)
   const catalogFailed = Boolean(catalogQuery.error) && !catalog
+  // The price list can also disappear between loading the catalog and pricing the items.
+  const notConfigured =
+    catalogQuery.notConfigured || (quote.status === 'error' && isPricingNotConfigured(quote.error))
   const blocker = getItemsBlocker({
     items: monitoringItems,
     area: form.coverageArea,
     catalog,
     catalogLoading: catalogQuery.loading,
     catalogError: catalogFailed,
+    notConfigured,
     quoteStatus: quote.status,
   })
   const blockedMessage = itemsBlockerMessage(blocker, monitoringItems, t, tq.issues, tq.itemFallback)
   const blockedAction =
-    blocker?.kind === 'catalogError'
+    blocker?.kind === 'catalogError' || blocker?.kind === 'notConfigured'
       ? { label: t.retryQuote, onClick: catalogQuery.reload }
       : blocker?.kind === 'quoteError'
         ? { label: t.retryQuote, onClick: quote.retry }
@@ -100,6 +105,7 @@ export function useCreateOrderWizard() {
     catalog,
     catalogLoading: catalogQuery.loading,
     catalogError: catalogFailed,
+    notConfigured,
     reloadCatalog: catalogQuery.reload,
     quote,
     valid: itemsValid,
@@ -137,6 +143,10 @@ export function useCreateOrderWizard() {
 
   const submit = useSubmitOrder({
     validate: () => {
+      if (notConfigured) {
+        f.setSubmitError(t.blockedNotConfigured)
+        return false
+      }
       if (!itemsValid) {
         wizard.showErrors({ monitoringItems: t.blockedItems })
         return false
@@ -154,6 +164,11 @@ export function useCreateOrderWizard() {
     },
     onError: f.setSubmitError,
     onValidationError: (error) => {
+      if (isPricingNotConfigured(error)) {
+        f.setSubmitError(t.blockedNotConfigured)
+        catalogQuery.reload()
+        return true
+      }
       if (error instanceof ApiError && error.code === 'ORDER_POLICY_CHANGED') {
         f.update('termsAccepted', false)
         f.update('policyConsent', undefined)

@@ -22,6 +22,7 @@ import {
   validateItem,
   type ItemIssue,
 } from '../../../lib/createOrder/itemPricing'
+import { pricingConfigMessages } from '../../../lib/createOrder/pricingConfig'
 import { isValidCoverageArea } from '../../../lib/createOrder/coverageGeometry'
 import {
   footprintAreaM2,
@@ -44,6 +45,7 @@ type Props = {
   catalog: ItemPricingCatalog | null
   catalogLoading: boolean
   catalogError: boolean
+  catalogNotConfigured?: boolean
   onReloadCatalog: () => void
   /** Show every validation problem (after a blocked "continue"). */
   showIssues: boolean
@@ -68,6 +70,7 @@ export function ItemEditor(p: Props) {
   const catalog = p.catalog
   const { t: g } = useI18n(guidanceMessages)
   const { guide, toast } = useGuide()
+  const { t: pricing } = useI18n(pricingConfigMessages)
 
   /** Runs a map-related action, or says what has to happen first. */
   function whenReady(action: () => void) {
@@ -78,7 +81,8 @@ export function ItemEditor(p: Props) {
 
   function addItem() {
     whenReady(() => {
-      if (!p.catalog) guide(p.catalogError ? g.catalogError : g.catalogLoading, '.iq-state button')
+      if (p.catalogNotConfigured) guide(pricing.notConfigured)
+      else if (!p.catalog) guide(p.catalogError ? g.catalogError : g.catalogLoading, '.iq-state button')
       else if (p.items.length >= ITEM_LIMITS.maxItems) guide(g.maxItems)
       else p.onAddItem()
     })
@@ -117,7 +121,13 @@ export function ItemEditor(p: Props) {
           <Button size="small" onClick={p.onReloadCatalog}>{t.retry}</Button>
         </div>
       )}
-      {!p.items.length && !p.catalogLoading && !p.catalogError && (
+      {p.catalogNotConfigured && (
+        <div className="iq-state is-error" role="alert">
+          <strong>{pricing.notConfigured}</strong>
+          <Button size="small" onClick={p.onReloadCatalog}>{t.retry}</Button>
+        </div>
+      )}
+      {!p.items.length && !p.catalogLoading && !p.catalogError && !p.catalogNotConfigured && (
         <p className="iq-empty">{p.area ? t.emptyItems : t.areaMissing}</p>
       )}
 

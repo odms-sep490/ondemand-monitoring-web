@@ -65,6 +65,8 @@ type Props = {
   catalog: ItemPricingCatalog | null
   catalogLoading: boolean
   catalogError: boolean
+  /** No price list exists yet. */
+  catalogNotConfigured?: boolean
   onReloadCatalog: () => void
   quote: ItemQuoteState
   /** Show every item problem (after a blocked "continue"). */
@@ -520,6 +522,7 @@ export function MonitoringSetupStep(p: Props) {
             catalog={p.catalog}
             catalogLoading={p.catalogLoading}
             catalogError={p.catalogError}
+            catalogNotConfigured={p.catalogNotConfigured}
             onReloadCatalog={p.onReloadCatalog}
             showIssues={p.showIssues}
             disabled={p.disabled}

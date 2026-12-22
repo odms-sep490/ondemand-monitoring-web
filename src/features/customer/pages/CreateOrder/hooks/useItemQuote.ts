@@ -29,7 +29,10 @@ export type ItemQuoteState = {
 
 /** Catalog of observation types and the admin-managed pricing parameters. */
 export function useItemPricingCatalog() {
-  return useApiQuery((signal) => itemPricingApi.catalog(signal), [])
+  const query = useApiQuery((signal) => itemPricingApi.catalog(signal), [])
+  const notConfigured = query.data?.configured === false
+  // Without a price list there is nothing to read from the catalog.
+  return { ...query, data: notConfigured ? undefined : query.data, notConfigured }
 }
 
 /**

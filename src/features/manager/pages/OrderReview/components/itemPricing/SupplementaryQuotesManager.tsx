@@ -227,6 +227,7 @@ function DraftForm({
         catalog={catalog}
         catalogLoading={catalogQuery.loading}
         catalogError={Boolean(catalogQuery.error)}
+        catalogNotConfigured={catalogQuery.notConfigured}
         onReloadCatalog={catalogQuery.reload}
         withDifficulty
         disabled={busy}

@@ -6,6 +6,7 @@ import { useI18n } from '../../../../../shared/i18n'
 import { customerApi } from '../../../api/customerApi'
 import type { OrderCreateResponse } from '../../../api/orderApi'
 import { createDefaultForm } from '../../../lib/createOrder/draftStorage'
+import { isPricingNotConfigured, pricingConfigMessages } from '../../../lib/createOrder/pricingConfig'
 import type { FormState, UpdateField } from '../../../lib/createOrder/types'
 import {
   canSaveMonitoring,
@@ -100,7 +101,9 @@ export function MonitoringEditor({
             : t.saveFailed
       // Server messages are Vietnamese.
       setError({
-        message: lang === 'vi' && cause instanceof ApiError ? cause.message : fallback,
+        message: isPricingNotConfigured(cause)
+          ? pricingConfigMessages[lang].notConfigured
+          : lang === 'vi' && cause instanceof ApiError ? cause.message : fallback,
         locked: code === 'ORDER_ITEM_PRICING_LOCKED' || code === 'ORDER_ITEM_PRICING_SNAPSHOT_MISMATCH',
       })
       if (code === 'ORDER_ITEM_PRICING_LOCKED') onLocked()
@@ -123,6 +126,7 @@ export function MonitoringEditor({
         catalogLoading={catalogQuery.loading}
         catalogError={Boolean(catalogQuery.error)}
         onReloadCatalog={catalogQuery.reload}
+        catalogNotConfigured={catalogQuery.notConfigured}
         quote={quote}
         showIssues={Boolean(catalog) && !valid}
         disabled={busy}
@@ -138,7 +142,7 @@ export function MonitoringEditor({
           )}
         </div>
       )}
-      {!valid && <p className="od-hint" role="status">{t.incomplete}</p>}
+      {!valid && !catalogQuery.notConfigured && <p className="od-hint" role="status">{t.incomplete}</p>}
       <div>
         <Button type="primary" loading={busy} disabled={busy || !valid || locked} onClick={() => void save()}>
           {t.save}

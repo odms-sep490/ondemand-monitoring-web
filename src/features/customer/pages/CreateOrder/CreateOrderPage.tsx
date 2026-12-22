@@ -96,7 +96,9 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
             : items.blocker.kind === 'empty'
               ? '[data-guide="add-item"]'
               : undefined
-        guide(areaMetrics ? reason : g.needArea, areaMetrics ? target : undefined)
+        // Without a price list, drawing the area would not help: say so first.
+        const needArea = !areaMetrics && items.blocker.kind !== 'notConfigured'
+        guide(needArea ? g.needArea : reason, areaMetrics ? target : undefined)
         return
       }
       if (!stepValid) return
@@ -205,6 +207,7 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
           catalog={items.catalog}
           catalogLoading={items.catalogLoading}
           catalogError={items.catalogError}
+          catalogNotConfigured={items.notConfigured}
           onReloadCatalog={items.reloadCatalog}
           quote={items.quote}
           showIssues={Boolean(f.errors.monitoringItems)}

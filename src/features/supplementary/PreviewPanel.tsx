@@ -4,6 +4,7 @@ import { ApiError } from '../../shared/api/httpClient'
 import { useI18n } from '../../shared/i18n'
 import { formatVnd } from '../../shared/lib/formatVnd'
 import { formatQuantity } from '../customer/lib/createOrder/itemPricing'
+import { isPricingNotConfigured, pricingConfigMessages } from '../customer/lib/createOrder/pricingConfig'
 import { supplementaryMessages } from './supplementary.messages'
 import type { SupplementaryItemRequest, SupplementaryPreviewRequest } from './types'
 import type { PreviewState } from './useSupplementaryPreview'
@@ -23,6 +24,7 @@ export function PreviewPanel({
   viewer: 'customer' | 'manager'
 }) {
   const { t, lang } = useI18n(supplementaryMessages)
+  const { t: pricing } = useI18n(pricingConfigMessages)
   const { data, status } = preview
   const stale = status !== 'ready'
   const itemName = (item: SupplementaryItemRequest | undefined, position: number) =>
@@ -44,7 +46,7 @@ export function PreviewPanel({
       {status === 'loading' && <p className="sup-muted" role="status">{t.previewLoading}</p>}
       {status === 'error' && (
         <div role="alert">
-          <p>{t.previewError}</p>
+          <p>{isPricingNotConfigured(preview.error) ? pricing.notConfigured : t.previewError}</p>
           {/* Server messages are Vietnamese; English users only get the place of the problem. */}
           {fields.map(([field, message]) => (
             <p key={field}>{lang === 'vi' ? message : `${fieldLabel(field)}: ${t.previewFieldInvalid}`}</p>

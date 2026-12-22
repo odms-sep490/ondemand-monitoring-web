@@ -32,6 +32,8 @@ export type DifficultyInfo = {
 }
 
 export type ItemPricingCatalog = {
+  /** False until an administrator saves a price list; lists are then empty and `parameters` null. */
+  configured?: boolean
   configVersion: number
   currency: string
   parameters: ItemPricingParameters
