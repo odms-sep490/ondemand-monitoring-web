@@ -49,6 +49,8 @@ type Props = {
   onStartFootprint: (id: string) => void
   /** Server-measured footprint areas (m²) from the live quotation; the local measurement is the fallback. */
   footprintAreaM2ById: Record<string, number | null>
+  /** Catalog base prices do not apply when the order's locked price list is used. */
+  hidePrices?: boolean
 }
 
 /** Item list under the map: one editable card per item; selecting a card highlights the item on the map. */
@@ -158,7 +160,7 @@ export function ItemEditor(p: Props) {
                         types={catalog.observationTypes}
                         value={item.observationTypeCode}
                         lang={lang}
-                        basePriceLabel={t.basePrice}
+                        basePriceLabel={p.hidePrices ? null : t.basePrice}
                         onChange={(code) => p.onPatch(item.id, { observationTypeCode: code })}
                       />
                       <FieldError show={visible.includes('type')} text={t.issues.type} />
@@ -333,7 +335,7 @@ function ObservationTypeRadios({
   types: TypeOption[]
   value: string
   lang: 'vi' | 'en'
-  basePriceLabel: string
+  basePriceLabel: string | null
   onChange: (code: string) => void
 }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([])
@@ -374,9 +376,11 @@ function ObservationTypeRadios({
           >
             <span className="iq-type__name">{lang === 'vi' ? type.nameVi : type.nameEn}</span>
             {type.description && <span className="iq-type__desc">{type.description}</span>}
-            <span className="iq-type__price">
-              {basePriceLabel}: <strong>{formatVnd(type.basePrice)}</strong>
-            </span>
+            {basePriceLabel !== null && (
+              <span className="iq-type__price">
+                {basePriceLabel}: <strong>{formatVnd(type.basePrice)}</strong>
+              </span>
+            )}
           </button>
         )
       })}

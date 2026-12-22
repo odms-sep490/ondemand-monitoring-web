@@ -119,3 +119,18 @@ describe('old location correction on item-based orders', () => {
     expect(screen.getByText(/Đơn tính giá theo hạng mục/)).toBeInTheDocument()
   })
 })
+
+describe('supplementary work on the order', () => {
+  it('marks supplementary items and shows their total', () => {
+    const extra = { ...order.monitoringItems![0], id: 'srv-2', index: 2, name: 'Bồn nước', supplementary: true }
+    render(
+      <MonitoringPricingSection
+        order={{ ...order, supplementaryTotal: 500000, monitoringItems: [...order.monitoringItems!, extra] }}
+        locked
+        onUpdated={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('Bổ sung')).toBeInTheDocument()
+    expect(screen.getByText(/500\.000/)).toBeInTheDocument()
+  })
+})

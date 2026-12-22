@@ -13,7 +13,7 @@ import {
   UndoOutlined,
 } from '@ant-design/icons'
 import { Button } from 'antd'
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { CoverageMetricInfo } from '../../../../../shared/components/coverage/CoverageMetricInfo'
 import { useI18n } from '../../../../../shared/i18n'
@@ -76,6 +76,8 @@ type Props = {
   disabled?: boolean
   /** The service of an existing order cannot change, so its editor leaves the dropdown out. */
   hideService?: boolean
+  /** Only pin / outline new items inside a fixed area: no location search, area tools or live quotation. */
+  itemsOnly?: boolean
 }
 
 type Notice = { kind: 'error' | 'info'; text: string } | null
@@ -93,6 +95,9 @@ export function MonitoringSetupStep(p: Props) {
   const editor = useLocationEditor(p.form, p.update)
   const { interactionMode: mode, setInteractionMode } = editor
   const area = p.form.coverageArea
+  useEffect(() => {
+    if (p.itemsOnly) setInteractionMode('pin')
+  }, [p.itemsOnly, setInteractionMode])
   const areaReady = editor.areaValid && Boolean(area)
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -269,7 +274,7 @@ export function MonitoringSetupStep(p: Props) {
     { id: 'area', label: t.modeArea, needsArea: false, icon: <BorderOutlined aria-hidden="true" /> },
     { id: 'pin', label: t.modePin, needsArea: true, icon: <AimOutlined aria-hidden="true" /> },
     { id: 'footprint', label: t.modeFootprint, needsArea: true, icon: <BorderOutlined aria-hidden="true" /> },
-  ]
+  ].filter((entry) => !p.itemsOnly || entry.needsArea) as Array<{ id: MapInteractionMode; label: string; needsArea: boolean; icon: ReactNode }>
 
   // Roving tabindex: one tab stop for the whole toolbar, arrow keys / Home / End move between the tools.
   const activeModeIndex = Math.max(0, modes.findIndex((entry) => entry.id === mode))
@@ -289,6 +294,7 @@ export function MonitoringSetupStep(p: Props) {
 
   return (
     <div className="ms-step" aria-label={t.stepLabel}>
+      {!p.itemsOnly && (
       <section className="ms-card ms-top">
         {!p.hideService && (
         <div className="ms-service">
@@ -322,8 +328,9 @@ export function MonitoringSetupStep(p: Props) {
         )}
         <LocationSearch editor={editor} form={p.form} errors={p.errors} update={p.update} />
       </section>
+      )}
 
-      <div className="ms-layout">
+      <div className={`ms-layout${p.itemsOnly ? ' is-items-only' : ''}`}>
         <div className="ms-main">
           <section className="ms-card ms-mapcard" aria-label={t.toolbarLabel}>
             <div className="ms-toolbar" role="toolbar" aria-label={t.toolbarLabel} onKeyDown={onToolbarKeyDown}>
@@ -432,13 +439,13 @@ export function MonitoringSetupStep(p: Props) {
               deleteAreaLabel={editor.t.deleteArea}
               canUndo={editor.history.current.undo.length > 0}
               canRedo={editor.history.current.redo.length > 0}
-              canDeleteArea={Boolean(area)}
+              canDeleteArea={!p.itemsOnly && Boolean(area)}
               onPickLocation={(lat, lng) => {
                 setInteractionMode('location')
                 void editor.reverseGeocode(lat, lng)
               }}
               onAreaChange={(next, nextCenter) =>
-                editor.commitArea({
+                !p.itemsOnly && editor.commitArea({
                   ...editor.snapshot(),
                   area: next,
                   center: nextCenter === undefined ? p.form.coverageAreaCenter : nextCenter,
@@ -448,7 +455,9 @@ export function MonitoringSetupStep(p: Props) {
               onAddVertex={editor.insertVertex}
               onUndo={editor.undoArea}
               onRedo={editor.redoArea}
-              onDeleteArea={() => editor.commitArea({ ...editor.snapshot(), area: null, center: null })}
+              onDeleteArea={() => {
+                if (!p.itemsOnly) editor.commitArea({ ...editor.snapshot(), area: null, center: null })
+              }}
               itemLayer={itemLayer}
             />
           </section>
@@ -481,12 +490,15 @@ export function MonitoringSetupStep(p: Props) {
             onStartPin={startPin}
             onStartFootprint={startFootprint}
             footprintAreaM2ById={p.quote.footprintAreaM2ById}
+            hidePrices={p.itemsOnly}
           />
         </div>
 
-        <aside className="ms-aside">
-          <QuotationPanel quote={p.quote} items={p.items} catalog={p.catalog} hasArea={Boolean(area)} />
-        </aside>
+        {!p.itemsOnly && (
+          <aside className="ms-aside">
+            <QuotationPanel quote={p.quote} items={p.items} catalog={p.catalog} hasArea={Boolean(area)} />
+          </aside>
+        )}
       </div>
     </div>
   )

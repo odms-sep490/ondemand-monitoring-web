@@ -1,0 +1,103 @@
+import type { ReactNode } from 'react'
+
+import { StatusTag, type StatusTagTone } from '../../shared/components/antd/StatusTag'
+import { useI18n } from '../../shared/i18n'
+import { formatVnd } from '../../shared/lib/formatVnd'
+import { supplementaryMessages } from './supplementary.messages'
+import type { SupplementaryQuote, SupplementaryQuoteItem } from './types'
+import './supplementary.css'
+
+const TONE: Record<SupplementaryQuote['status'], StatusTagTone> = {
+  DRAFT: 'neutral',
+  SENT: 'info',
+  ACCEPTED: 'success',
+  REJECTED: 'danger',
+  CANCELLED: 'neutral',
+}
+
+/** One quote: status, reason, itemised lines per requested item and the total. Actions are passed in. */
+export function QuoteCard({
+  quote,
+  itemNames,
+  viewer,
+  children,
+}: {
+  quote: SupplementaryQuote
+  /** Existing order item names by id, for increments. */
+  itemNames: Record<string, string>
+  viewer: 'customer' | 'manager'
+  children?: ReactNode
+}) {
+  const { t, lang } = useI18n(supplementaryMessages)
+  const awaiting = quote.awaitingPayment
+  const statusLabel = awaiting
+    ? t.awaitingPayment
+    : viewer === 'customer' && quote.status === 'DRAFT'
+      ? t.requestedDraft
+      : (t.status[quote.status] ?? quote.status)
+  const heading = (item: SupplementaryQuoteItem) => {
+    if (item.kind === 'NEW_ITEM') return t.newItem(item.newItem?.name || t.itemFallback(item.position))
+    const extras = [
+      item.addPhotoCount ? t.addPhotos(item.addPhotoCount) : '',
+      item.addClipSeconds?.length ? t.addClips(item.addClipSeconds.length) : '',
+    ].filter(Boolean)
+    const name = itemNames[item.targetItemId ?? ''] || t.itemFallback(item.position)
+    return [t.increment(name), ...extras].join(' · ')
+  }
+  const title = t.quoteNumber(quote.number)
+
+  return (
+    <article className="sup-quote" aria-label={title}>
+      <header className="sup-quote__head">
+        <h4>{title}</h4>
+        <StatusTag tone={awaiting ? 'warning' : TONE[quote.status]}>{statusLabel}</StatusTag>
+        {!quote.billable && <StatusTag tone="success">{t.free}</StatusTag>}
+      </header>
+      <p className="sup-muted">{t.category[quote.changeCategory] ?? quote.changeCategory}</p>
+      <p>
+        <strong>{t.reason}:</strong> {quote.reason}
+      </p>
+      {quote.rejectReason && (
+        <p>
+          <strong>{t.rejectReason}:</strong> {quote.rejectReason}
+        </p>
+      )}
+      {quote.items.length > 0 && (
+        <div className="sup-table-wrap">
+          <table className="sup-table" aria-label={`${t.details} · ${title}`}>
+            <thead>
+              <tr>
+                <th scope="col">{t.colItem}</th>
+                <th scope="col">{t.colSpec}</th>
+                <th scope="col" className="is-num">{t.colAmount}</th>
+              </tr>
+            </thead>
+            {quote.items.map((item) => (
+              <tbody key={item.position}>
+                <tr className="sup-table__group">
+                  <th scope="rowgroup" colSpan={2}>{heading(item)}</th>
+                  <td className="is-num">{formatVnd(item.amount)}</td>
+                </tr>
+                {quote.lines
+                  .filter((line) => line.itemIndex === item.position)
+                  .map((line, index) => (
+                    <tr key={`${line.code}-${index}`}>
+                      <td>{lang === 'vi' ? line.labelVi : line.labelEn || line.labelVi}</td>
+                      <td className="sup-muted">{line.spec}</td>
+                      <td className="is-num">{formatVnd(line.amount)}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      )}
+      {quote.items.length > 0 && (
+        <p className="sup-total">
+          <span>{t.total}</span> <strong>{formatVnd(quote.total)}</strong>
+        </p>
+      )}
+      {children}
+    </article>
+  )
+}

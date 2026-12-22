@@ -143,6 +143,8 @@ export type OrderCreateResponse = {
   monitoringArea?: import('../../manager/types/itemPricing').MonitoringAreaInfo | null
   monitoringItems?: import('../../manager/types/itemPricing').MonitoringItemInfo[] | null
   itemPricing?: OrderItemPricing | null
+  /** Total of applied supplementary quotes; not included in the main price. */
+  supplementaryTotal?: number | null
   createdAt?: string
   updatedAt?: string
 }

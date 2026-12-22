@@ -63,3 +63,4 @@
   .ms-mode { flex: 1 1 calc(50% - 8px); justify-content: center; }
   .ms-mapcard .co-area-map-shell { min-height: 360px; height: 60vh; }
 }
+.ms-layout.is-items-only { grid-template-columns: minmax(0, 1fr); }

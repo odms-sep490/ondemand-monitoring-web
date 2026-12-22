@@ -76,6 +76,7 @@ export function MonitoringPricingSection({
               <li key={item.id}>
                 <strong>{item.name || t.itemFallback(item.index)}</strong>{' '}
                 <Tag color="blue">{t.difficulty}: {difficultyName(item.difficultyCode)}</Tag>
+                {item.supplementary && <Tag color="purple">{t.supplementary}</Tag>}
                 <div className="od-hint">
                   {[
                     typeName(item.observationTypeCode),
@@ -121,6 +122,11 @@ export function MonitoringPricingSection({
               </tfoot>
             </table>
           </div>
+          {Boolean(order.supplementaryTotal) && (
+            <p>
+              <strong>{t.supplementaryTotal}:</strong> {formatVnd(order.supplementaryTotal!)}
+            </p>
+          )}
           {vatNote && <p className="iq-note">{vatNote}</p>}
           {isLocked ? (
             <div>

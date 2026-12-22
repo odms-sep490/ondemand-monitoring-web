@@ -115,6 +115,7 @@ export type OrderDetailView = OrderRow & {
   monitoringItems?: import('../../../manager/types/itemPricing').MonitoringItemInfo[]
   /** Present only for item-based orders. */
   itemPricing?: import('../../api/orderApi').OrderItemPricing | null
+  supplementaryTotal?: number | null
   attachmentNames?: string[]
   areaFileNames?: string[]
   timeline: OrderTimelineEvent[]

@@ -24,6 +24,7 @@ import { OrderCancellationNotice } from '../../../contract/OrderCancellationNoti
 import { OrderFeedbackCard } from './components/OrderFeedbackCard'
 import { CardTitle } from './components/CardTitle'
 import { MonitoringPricingSection } from './components/MonitoringPricingSection'
+import { SupplementaryQuotesPanel } from './components/SupplementaryQuotesPanel'
 import { isMonitoringLocked } from '../../lib/orders/monitoringEdit'
 import { useOrderDetail } from './hooks/useOrderDetail'
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
@@ -278,6 +279,10 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
           onContactSupport={() => handleTabChange('support')}
         />
       )}
+      {order.itemPricing &&
+        ['APPROVED', 'ACCEPTED_BY_CUSTOMER'].includes(finance.quote?.status ?? '') && (
+          <SupplementaryQuotesPanel key={`sup-${order.id}`} order={order} onChanged={handleRefreshAll} />
+        )}
       {(!order.itemPricing || Boolean(order.checklistItems?.length)) && (
       <ChecklistSnapshotCard
         title={<CardTitle icon="drone">{checklistT.title}</CardTitle>}

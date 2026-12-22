@@ -1,0 +1,65 @@
+// Supplementary quotes of item-based orders (BE `SupplementaryQuoteRequest` / `SupplementaryQuoteResponse`).
+import type { MonitoringItemPayload } from '../customer/api/customerApi'
+import type { ItemPricingLine } from '../manager/types/itemPricing'
+
+export const CHANGE_CATEGORIES = [
+  'CUSTOMER_REQUEST',
+  'SCOPE_EXTENSION',
+  'COMPANY_FAULT',
+  'WEATHER_RESCHEDULE',
+  'EXTRA_SHOTS_BY_STAFF',
+] as const
+export type ChangeCategory = (typeof CHANGE_CATEGORIES)[number]
+export const BILLABLE_CATEGORIES: ReadonlySet<ChangeCategory> = new Set(['CUSTOMER_REQUEST', 'SCOPE_EXTENSION'])
+
+export type SupplementaryQuoteStatus = 'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED'
+
+export type SupplementaryItemRequest = {
+  kind: 'NEW_ITEM' | 'ITEM_INCREMENT'
+  newItem?: MonitoringItemPayload
+  difficultyCode?: string
+  difficultyReason?: string
+  targetItemId?: string
+  addPhotoCount?: number
+  addClipSeconds?: number[]
+}
+
+export type SupplementaryQuoteRequest = {
+  reason: string
+  changeCategory: ChangeCategory
+  items: SupplementaryItemRequest[]
+}
+
+/** Stored item as returned by the server: unused fields are null. */
+export type SupplementaryQuoteItem = {
+  position: number
+  kind: 'NEW_ITEM' | 'ITEM_INCREMENT'
+  newItem: MonitoringItemPayload | null
+  difficultyCode: string | null
+  difficultyReason: string | null
+  targetItemId: string | null
+  addPhotoCount: number | null
+  addClipSeconds: number[] | null
+  amount: number
+}
+
+export type SupplementaryQuote = {
+  id: string
+  orderId: string
+  number: number
+  status: SupplementaryQuoteStatus
+  changeCategory: ChangeCategory
+  billable: boolean
+  reason: string
+  rejectReason: string | null
+  createdByRole: string
+  total: number
+  currency: string
+  lines: ItemPricingLine[]
+  items: SupplementaryQuoteItem[]
+  paymentStatus: string | null
+  awaitingPayment: boolean
+  applied: boolean
+  createdAt: string
+  sentAt: string | null
+}

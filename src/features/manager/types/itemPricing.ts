@@ -40,6 +40,9 @@ export type MonitoringItemInfo = {
   difficultyReason: string | null
   lines: ItemPricingLine[]
   subtotal: number
+  /** Added by an applied supplementary quote. */
+  supplementary?: boolean
+  supplementaryQuoteId?: string | null
 }
 
 export type ItemPricingBreakdown = {

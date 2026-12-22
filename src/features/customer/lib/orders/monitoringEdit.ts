@@ -65,7 +65,7 @@ export function toItemDrafts(order: OrderDetailView): MonitoringItemDraft[] {
  */
 export function catalogForOrder(
   catalog: ItemPricingCatalog | null,
-  order: OrderDetailView,
+  order: Pick<OrderDetailView, 'monitoringItems'>,
 ): ItemPricingCatalog | null {
   if (!catalog) return null
   const known = new Set(catalog.observationTypes.map((type) => type.code))

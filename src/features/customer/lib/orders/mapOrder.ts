@@ -226,6 +226,7 @@ export function toOrderDetail(order: OrderCreateResponse): OrderDetailView {
     monitoringArea: orNull(order.monitoringArea),
     monitoringItems: order.monitoringItems ?? [],
     itemPricing: orNull(order.itemPricing),
+    supplementaryTotal: orNull(order.supplementaryTotal),
     timeline: buildTimeline(order),
   }
 }
