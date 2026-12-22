@@ -34,6 +34,7 @@ import { ReviewStageRequest } from './components/ReviewStageRequest'
 import { ReviewStageArea } from './components/ReviewStageArea'
 import { ReviewStageReadiness } from './components/ReviewStageReadiness'
 import { ReviewStagePricing } from './components/ReviewStagePricing'
+import { SupplementaryQuotesManager } from './components/itemPricing/SupplementaryQuotesManager'
 import { ReviewLayout } from './components/ReviewLayout'
 import { OrderIcon } from '../../components/common/OrderIcon'
 import '../../components/layout/mgrLayout.css'
@@ -406,6 +407,8 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
           </div>
         </div>
       ) : null}
+      {/* The main quote is approved: extra work goes through supplementary quotes. */}
+      {showExecutionPlan && order.itemPricing && <SupplementaryQuotesManager key={order.id} order={order} />}
       {showExecutionPlan && (
         // Stays mounted while history is open so unsaved planning drafts survive.
         <div hidden={reviewing}>

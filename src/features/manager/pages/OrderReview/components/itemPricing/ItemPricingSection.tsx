@@ -146,7 +146,10 @@ export function ItemPricingSection({
                 onClick={() => setSelectedId(item.id)}
               >
                 <td>{item.index}</td>
-                <td>{itemName(item)}</td>
+                <td>
+                  {itemName(item)}
+                  {item.supplementary ? <em className="sup-muted"> · {t.supplementaryItem}</em> : null}
+                </td>
                 <td>{item.observationTypeCode}</td>
                 <td>{item.heightM != null ? t.heightValue(formatNumber(item.heightM)) : t.noValue}</td>
                 <td>{t.mediaValue(item.photoCount, item.clipSeconds?.length ?? 0)}</td>
