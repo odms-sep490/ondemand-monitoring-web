@@ -74,6 +74,8 @@ export type SupplementaryQuote = {
   createdAt: string
   sentAt: string | null
   areaExpansion?: SupplementaryAreaExpansion | null
+  /** Money arrived after the quote was cancelled; the company has to give it back. */
+  refundRequired?: boolean
 }
 
 /** Price of an unsaved request (BE `SupplementaryQuotePreviewResponse`). */

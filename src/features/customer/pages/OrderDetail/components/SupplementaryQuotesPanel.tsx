@@ -1,4 +1,4 @@
-import { Button } from 'antd'
+import { Button, Modal } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
@@ -39,6 +39,7 @@ export function SupplementaryQuotesPanel({ order, onChanged }: { order: OrderDet
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
   const testPaymentsEnabled = useTestPaymentsEnabled()
+  const [withdrawing, setWithdrawing] = useState<SupplementaryQuote | null>(null)
   const reload = query.reload
 
   useEffect(
@@ -116,12 +117,18 @@ export function SupplementaryQuotesPanel({ order, onChanged }: { order: OrderDet
                 }
               />
             )}
+            {quote.status === 'ACCEPTED' && !quote.applied && !quote.awaitingPayment && (
+              <div className="sup-actions">
+                <Button danger disabled={busy !== null} onClick={() => setWithdrawing(quote)}>{t.withdraw}</Button>
+              </div>
+            )}
             {quote.awaitingPayment && (
               <div className="sup-actions">
                 <strong>{t.awaitingPayment}</strong>
                 <Button type="primary" loading={busy === quote.id} disabled={busy !== null} onClick={() => void accept(quote)}>
                   {t.payAgain}
                 </Button>
+                <Button danger disabled={busy !== null} onClick={() => setWithdrawing(quote)}>{t.withdraw}</Button>
                 {testPaymentsEnabled && (
                   <Button
                     disabled={busy !== null}
@@ -140,6 +147,24 @@ export function SupplementaryQuotesPanel({ order, onChanged }: { order: OrderDet
             )}
           </QuoteCard>
         ))}
+        <Modal
+          open={withdrawing !== null}
+          title={t.withdrawTitle}
+          okText={t.withdrawConfirm}
+          cancelText={t.close}
+          okButtonProps={{ danger: true, loading: busy !== null }}
+          onCancel={() => setWithdrawing(null)}
+          onOk={() => {
+            const target = withdrawing!
+            void run(target.id, async () => {
+              await supplementaryApi.withdraw(order.id, target.id)
+              reload()
+              onChanged()
+            }).then(() => setWithdrawing(null))
+          }}
+        >
+          <p>{t.withdrawBody}</p>
+        </Modal>
         {open &&
           (requesting ? (
             <RequestForm

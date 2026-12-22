@@ -122,6 +122,21 @@ describe('SupplementaryQuotesPanel', () => {
     )
   })
 
+  it('withdraws an accepted unpaid quote after confirmation', async () => {
+    const withdraw = vi.spyOn(supplementaryApi, 'withdraw').mockResolvedValue(quote({ status: 'CANCELLED' }))
+    const onChanged = show([quote({ status: 'ACCEPTED', awaitingPayment: true })])
+    fireEvent.click(await screen.findByRole('button', { name: 'Rút lại' }))
+    expect(withdraw).not.toHaveBeenCalled()
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xác nhận rút lại' }))
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    expect(withdraw).toHaveBeenCalledWith('o-1', 'q-1')
+  })
+
+  it('tells the customer a late payment will be refunded', async () => {
+    show([quote({ status: 'CANCELLED', refundRequired: true })])
+    expect(await screen.findByText('Đã ghi nhận thanh toán sau khi huỷ — công ty sẽ hoàn tiền')).toBeInTheDocument()
+  })
+
   it('rejects with the typed reason', async () => {
     const reject = vi.spyOn(supplementaryApi, 'reject').mockResolvedValue(quote({ status: 'REJECTED' }))
     show([quote()])

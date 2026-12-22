@@ -53,7 +53,9 @@ export function QuoteCard({
         <h4>{title}</h4>
         <StatusTag tone={awaiting ? 'warning' : TONE[quote.status]}>{statusLabel}</StatusTag>
         {!quote.billable && <StatusTag tone="success">{t.free}</StatusTag>}
+        {quote.refundRequired && <StatusTag tone="warning">{t.refundBadge}</StatusTag>}
       </header>
+      {quote.refundRequired && <p className="od-notice is-warning">{t.refundNote}</p>}
       <p className="sup-muted">{t.category[quote.changeCategory] ?? quote.changeCategory}</p>
       <p>
         <strong>{t.reason}:</strong> {quote.reason}

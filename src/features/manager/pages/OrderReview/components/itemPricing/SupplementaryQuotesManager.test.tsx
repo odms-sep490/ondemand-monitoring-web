@@ -100,6 +100,12 @@ describe('SupplementaryQuotesManager', () => {
     expect(preview.mock.calls[0][1]).toMatchObject({ changeCategory: 'COMPANY_FAULT' })
   })
 
+  it('flags a payment that has to be refunded', async () => {
+    show([draft({ status: 'CANCELLED', refundRequired: true })])
+    expect(await screen.findByText('Chờ hoàn tiền')).toBeInTheDocument()
+    expect(screen.getByText('Đã ghi nhận thanh toán sau khi huỷ — công ty sẽ hoàn tiền')).toBeInTheDocument()
+  })
+
   it('creates a new quote', async () => {
     const create = vi.spyOn(managerSupplementaryApi, 'create').mockResolvedValue(withItem)
     show([])

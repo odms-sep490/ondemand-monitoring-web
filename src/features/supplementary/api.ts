@@ -34,6 +34,9 @@ export const supplementaryApi = {
       method: 'POST',
       body: reason ? { reason } : {},
     }),
+  /** Backs out of an accepted, unpaid quote and closes its payment link. */
+  withdraw: (orderId: string, quoteId: string) =>
+    apiRequest<SupplementaryQuote>(`${base(orderId)}/${id(quoteId)}/withdraw`, { method: 'POST' }),
   testPayment: (orderId: string, quoteId: string) =>
     apiRequest<SupplementaryQuote>(`${base(orderId)}/${id(quoteId)}/payments/test`, { method: 'POST' }),
 }
