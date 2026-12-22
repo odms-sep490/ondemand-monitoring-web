@@ -16,7 +16,7 @@ const order: OrderDetail = {
   id: 'ord-1',
   code: 'ORD-1',
   status: 'IN_PROGRESS',
-  customer: { fullName: 'A', companyName: null, email: null, phone: null },
+  customer: { fullName: 'A', companyName: '', email: null, phone: null },
   serviceName: 'S',
   preferredDate: '25/09',
   preferredTimeName: 'Chiều',
