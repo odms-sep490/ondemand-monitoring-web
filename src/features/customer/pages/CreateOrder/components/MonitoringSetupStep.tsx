@@ -74,6 +74,8 @@ type Props = {
   blockedMessage?: string | null
   blockedAction?: { label: string; onClick: () => void } | null
   disabled?: boolean
+  /** The service of an existing order cannot change, so its editor leaves the dropdown out. */
+  hideService?: boolean
 }
 
 type Notice = { kind: 'error' | 'info'; text: string } | null
@@ -288,6 +290,7 @@ export function MonitoringSetupStep(p: Props) {
   return (
     <div className="ms-step" aria-label={t.stepLabel}>
       <section className="ms-card ms-top">
+        {!p.hideService && (
         <div className="ms-service">
           <FormField id="co-service" label={t.serviceLabel} required error={serviceError}>
             <select
@@ -316,6 +319,7 @@ export function MonitoringSetupStep(p: Props) {
           </FormField>
           <p className="ms-hint">{t.serviceHint}</p>
         </div>
+        )}
         <LocationSearch editor={editor} form={p.form} errors={p.errors} update={p.update} />
       </section>
 

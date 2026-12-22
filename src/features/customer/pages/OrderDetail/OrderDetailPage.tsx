@@ -23,6 +23,8 @@ import { ReviewNotice } from './components/ReviewNotice'
 import { OrderCancellationNotice } from '../../../contract/OrderCancellationNotice'
 import { OrderFeedbackCard } from './components/OrderFeedbackCard'
 import { CardTitle } from './components/CardTitle'
+import { MonitoringPricingSection } from './components/MonitoringPricingSection'
+import { isMonitoringLocked } from '../../lib/orders/monitoringEdit'
 import { useOrderDetail } from './hooks/useOrderDetail'
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import { orderDetailPageMessages } from './OrderDetailPage.messages'
@@ -264,6 +266,19 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
   )
   const monitoringContent = (
     <div className="od-monitoring-panel cus-stack">
+      {order.itemPricing && (
+        <MonitoringPricingSection
+          key={order.id}
+          order={order}
+          locked={
+            finance.loading ||
+            isMonitoringLocked(order.status, finance.quote?.status, Boolean(finance.invoice))
+          }
+          onUpdated={handleRefreshAll}
+          onContactSupport={() => handleTabChange('support')}
+        />
+      )}
+      {(!order.itemPricing || Boolean(order.checklistItems?.length)) && (
       <ChecklistSnapshotCard
         title={<CardTitle icon="drone">{checklistT.title}</CardTitle>}
         items={order.checklistItems}
@@ -296,6 +311,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         }
         onUpdated={detail.reload}
       />
+      )}
       <OrderOverviewVisualCard order={order} />
     </div>
   )
