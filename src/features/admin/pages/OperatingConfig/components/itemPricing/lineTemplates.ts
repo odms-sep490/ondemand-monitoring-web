@@ -151,3 +151,17 @@ export function renderTemplate(
     (match, name: string) => values[name] ?? match,
   )
 }
+
+/**
+ * How many line codes a version changed compared with the one before it, or
+ * null when the version has no templates at all.
+ */
+export function changedCodeCount(
+  version: LineTemplates | undefined,
+  previous: LineTemplates | undefined,
+): number | null {
+  if (!version || Object.keys(version).length === 0) return null
+  return new Set(
+    diffTemplates(previous, templatesToForm(version)).map((c) => c.code),
+  ).size
+}

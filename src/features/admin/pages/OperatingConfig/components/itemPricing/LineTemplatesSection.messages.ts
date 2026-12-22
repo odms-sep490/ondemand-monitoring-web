@@ -26,6 +26,13 @@ export const lineTemplateMessages = defineMessages({
       braces: 'Dấu ngoặc nhọn không đúng cú pháp.',
       summary: (count: number) => `Còn ${count} ô nhãn/quy cách bị lỗi.`,
     },
+    diff: { title: 'Thay đổi nhãn & quy cách' },
+    history: {
+      column: 'Mẫu dòng giá',
+      first: 'Có mẫu lần đầu',
+      unchanged: 'Không đổi',
+      changed: (count: number) => `Đã đổi ${count} dòng`,
+    },
     codes: {
       DEPLOY: {
         title: 'Phí triển khai',
@@ -131,6 +138,13 @@ export const lineTemplateMessages = defineMessages({
       unknownPlaceholder: (names: string) => `Unknown variable: ${names}`,
       braces: 'Unbalanced curly braces.',
       summary: (count: number) => `${count} label/specification fields have errors.`,
+    },
+    diff: { title: 'Label & specification changes' },
+    history: {
+      column: 'Line templates',
+      first: 'Templates added',
+      unchanged: 'Unchanged',
+      changed: (count: number) => `${count} lines changed`,
     },
     codes: {
       DEPLOY: {

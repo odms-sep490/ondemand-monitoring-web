@@ -106,6 +106,46 @@ describe('ItemPricingTab', () => {
     expect(screen.queryByTestId('ip-diff')).not.toBeInTheDocument()
   })
 
+  it('lists template changes in the confirm dialog and saves them trimmed', async () => {
+    mockApi()
+    const create = vi
+      .spyOn(itemPricingApi, 'createConfigVersion')
+      .mockResolvedValue({ ...CONFIG_V1, configVersion: 2 })
+    render(<ItemPricingTab />)
+    const card = await screen.findByTestId('ip-template-DEPLOY')
+    fireEvent.change(within(card).getByLabelText('Quy cách (VI)'), {
+      target: { value: ' Một lần mỗi đơn ' },
+    })
+    fireEvent.change(screen.getByLabelText(/Ghi chú thay đổi/), { target: { value: 'Text' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu phiên bản mới' }))
+    const diff = await screen.findByTestId('ip-diff')
+    expect(diff).toHaveTextContent('Thay đổi nhãn & quy cách')
+    expect(diff).toHaveTextContent('Số lượng {quantity}')
+    expect(diff).toHaveTextContent('Một lần mỗi đơn')
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận lưu' }))
+    await waitFor(() => expect(create).toHaveBeenCalled())
+    expect(create.mock.calls[0][0].lineTemplates.DEPLOY.specTemplateVi).toBe('Một lần mỗi đơn')
+  })
+
+  it('shows in the history whether a version changed the templates', async () => {
+    mockApi()
+    const changed = {
+      ...LINE_TEMPLATES,
+      DEPLOY: { ...LINE_TEMPLATES.DEPLOY, labelVi: 'Khác' },
+    }
+    vi.spyOn(itemPricingApi, 'getConfig').mockResolvedValue({
+      current: { ...CONFIG_V1, id: 'c3', configVersion: 3, lineTemplates: changed },
+      versions: [
+        { ...CONFIG_V1, id: 'c3', configVersion: 3, lineTemplates: changed },
+        { ...CONFIG_V1, id: 'c2', configVersion: 2, active: false },
+        { ...CONFIG_V1, active: false, lineTemplates: {} },
+      ],
+    })
+    render(<ItemPricingTab />)
+    expect(await screen.findByText('Đã đổi 1 dòng')).toBeInTheDocument()
+    expect(screen.getByText('Có mẫu lần đầu')).toBeInTheDocument()
+  })
+
   it('shows an error state with retry when the config fails to load', async () => {
     vi.spyOn(itemPricingApi, 'getConfig').mockRejectedValue(new Error('boom'))
     vi.spyOn(itemPricingApi, 'listObservationTypes').mockResolvedValue([])

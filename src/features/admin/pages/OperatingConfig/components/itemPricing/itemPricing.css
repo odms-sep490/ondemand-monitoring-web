@@ -326,3 +326,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.adm-ip-template-diff td {
+  overflow-wrap: anywhere;
+}

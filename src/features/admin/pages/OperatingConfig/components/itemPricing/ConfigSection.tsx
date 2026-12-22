@@ -27,6 +27,7 @@ import {
 } from './itemPricingForm'
 import { itemPricingMessages } from './ItemPricingTab.messages'
 import {
+  changedCodeCount,
   diffTemplates,
   templatesToForm,
   templatesToRequest,
@@ -228,6 +229,20 @@ export function ConfigSection({ types, levels }: Props) {
         ? formatVnd(value)
         : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(value)} ${t.params.units[UNIT[key]]}`
 
+  function templateHistory(
+    version: ItemPricingConfigView,
+    previous: ItemPricingConfigView | undefined,
+  ) {
+    const count = changedCodeCount(
+      version.lineTemplates,
+      previous?.lineTemplates,
+    )
+    if (count === null) return '—'
+    if (!Object.keys(previous?.lineTemplates ?? {}).length)
+      return tt.history.first
+    return count === 0 ? tt.history.unchanged : tt.history.changed(count)
+  }
+
   if (query.loading && !query.data) {
     return (
       <section className="adm-ip-card" aria-busy="true">
@@ -379,10 +394,11 @@ export function ConfigSection({ types, levels }: Props) {
                   <th>{t.history.to}</th>
                   <th>{t.history.by}</th>
                   <th>{t.history.note}</th>
+                  <th>{tt.history.column}</th>
                 </tr>
               </thead>
               <tbody>
-                {versions.map((version) => (
+                {versions.map((version, index) => (
                   <tr key={version.id}>
                     <td>
                       <span className="odm-mono">v{version.configVersion}</span>{' '}
@@ -396,6 +412,9 @@ export function ConfigSection({ types, levels }: Props) {
                     <td>{formatDate(version.effectiveTo)}</td>
                     <td>{version.changedBy ?? '—'}</td>
                     <td>{version.changeNote ?? '—'}</td>
+                    <td>
+                      {templateHistory(version, versions[index + 1])}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -425,26 +444,59 @@ export function ConfigSection({ types, levels }: Props) {
           }
         >
           <p>{current ? t.params.confirmIntro : t.params.confirmFirst}</p>
-          <table className="adm-ip-table" data-testid="ip-diff">
-            <thead>
-              <tr>
-                <th />
-                <th>{t.params.confirmBefore}</th>
-                <th>{t.params.confirmAfter}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {changes.map((change) => (
-                <tr key={change.key}>
-                  <th scope="row">{t.params.labels[change.key]}</th>
-                  <td>{formatParam(change.key, change.before)}</td>
-                  <td>
-                    <strong>{formatParam(change.key, change.after)}</strong>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div data-testid="ip-diff">
+            {changes.length > 0 ? (
+              <table className="adm-ip-table">
+                <thead>
+                  <tr>
+                    <th />
+                    <th>{t.params.confirmBefore}</th>
+                    <th>{t.params.confirmAfter}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {changes.map((change) => (
+                    <tr key={change.key}>
+                      <th scope="row">{t.params.labels[change.key]}</th>
+                      <td>{formatParam(change.key, change.before)}</td>
+                      <td>
+                        <strong>{formatParam(change.key, change.after)}</strong>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : null}
+            {templateChanges.length > 0 ? (
+              <>
+                <h4>{tt.diff.title}</h4>
+                <table className="adm-ip-table adm-ip-template-diff">
+                  <thead>
+                    <tr>
+                      <th />
+                      <th>{t.params.confirmBefore}</th>
+                      <th>{t.params.confirmAfter}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {templateChanges.map((change) => (
+                      <tr key={`${change.code}.${change.field}`}>
+                        <th scope="row">
+                          {tt.codes[change.code].title}
+                          <br />
+                          <small>{tt.fields[change.field]}</small>
+                        </th>
+                        <td>{change.before || '—'}</td>
+                        <td>
+                          <strong>{change.after}</strong>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            ) : null}
+          </div>
           <p className="adm-ip-muted">
             {t.params.confirmNote}: {request.changeNote}
           </p>
