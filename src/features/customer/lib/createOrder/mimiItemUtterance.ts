@@ -8,6 +8,7 @@
  */
 import { getLanguage, type Language } from '../../../../shared/i18n'
 import { explainItemPricing } from './businessKnowledge'
+import { CLIP_DESCRIPTION_MAX } from './clips'
 import {
   executeItemToolAction,
   type ItemToolAction,
@@ -55,6 +56,34 @@ function stripReference(text: string): string {
     .replace(new RegExp(`\\b${ITEM_WORD}\\b`), ' ')
 }
 
+const SECONDS = '(?:giây|seconds?|sec|s)(?![\\p{L}])'
+const CLIP_WORD = '(?:clip|video|phim)'
+const CLIP_TAIL = '[\\s,:–-]*((?:quay|ghi hình|filming|showing|of)(?![\\p{L}]).*)$'
+const CLIP_DESCRIPTIONS = [
+  new RegExp(`${CLIP_WORD}(?:\\s+(?:dài|khoảng))?\\s*\\d+\\s*${SECONDS}${CLIP_TAIL}`, 'iu'),
+  new RegExp(`\\d+[\\s-]*${SECONDS}\\s*(?:video\\s+)?${CLIP_WORD}${CLIP_TAIL}`, 'iu'),
+]
+
+/** "clip 30 giây quay toàn cảnh mái" → "quay toàn cảnh mái", in the customer's own words. */
+function clipDescriptionOf(raw: string): string | undefined {
+  const sentence = raw.normalize('NFC')
+  const found = CLIP_DESCRIPTIONS.map((pattern) => sentence.match(pattern)).find(Boolean)
+  if (!found) return undefined
+  const text = found[1]
+    .replace(/[\s,]+(?:nhé|nha|please|giúp (?:tôi|mình))[\s.!]*$/iu, '')
+    // Whatever follows about photos, height or the target item is not part of the shot.
+    .replace(/[,;]\s*(?=\d+\s*(?:ảnh|hình|photos?)|(?:chiều\s+)?cao\s+\d).*$/iu, '')
+    .replace(/[\s,]+(?:(?:cho|vào|của|for|to)\s+)?(?:hạng mục|item|đối tượng)(?:\s+(?:số\s+|thứ\s+)?[\p{L}\d]+)?\s*[.!]?\s*$/iu, '')
+    .replace(/[\s,.!]+$/, '')
+    .trim()
+  return text ? text.slice(0, CLIP_DESCRIPTION_MAX) : undefined
+}
+
+/** Removes the described shot so its words are not read as quantities or an observation type. */
+function withoutDescription(text: string, description: string | undefined): string {
+  return description ? text.replace(plain(description), ' ') : text
+}
+
 type Quantities = {
   heightM?: number
   photoCount?: number
@@ -100,7 +129,7 @@ function extractQuantities(input: string): Quantities {
 const FILLER = /\b(?:mot|1|moi|giup|toi|minh|em|mimi|nhe|a|di|nay|loai|la|ten|voi|co|va|gium|please|new|an|a|of|type|called|named)\b/g
 
 function typePhrase(rest: string): string | undefined {
-  const cleaned = rest.replace(FILLER, ' ').replace(/\s+/g, ' ').trim()
+  const cleaned = rest.replace(FILLER, ' ').replace(/\s+/g, ' ').replace(/^[\s,.]+|[\s,.]+$/g, '')
   return cleaned.length >= 2 ? cleaned.slice(0, 200) : undefined
 }
 
@@ -110,6 +139,19 @@ export function parseItemUtterance(raw: string): ItemToolAction | null {
   if (!text) return null
   const question = looksLikeQuestion(raw, text)
   const mentionsItem = new RegExp(`\\b${ITEM_WORD}\\b`).test(text)
+  const description = clipDescriptionOf(raw)
+  const clipsOf = (seconds: number[]) => seconds.map((value) => ({ seconds: value, description: description ?? '' }))
+
+  // "Thêm clip 30 giây quay toàn cảnh mái" appends to an item, named or (when there is only one) implied.
+  const addsClip = /\b(?:them|bo sung|add)\s+(?:(?:mot|1|a|an|new|doan)\s+)*(?:\d+\s*(?:giay|s|sec|seconds?)\s+)?(?:video\s+)?(?:clip|video|phim)\b/.test(text)
+  const startsWithAdd = /^(?:(?:hay|vui long|mimi|giup toi|please)\s+)*(?:them|bo sung|add)\b/.test(text)
+  const addsItem = new RegExp(`\\b(?:them|tao|bo sung|add|create)\\s+(?:mot\\s+|1\\s+|an?\\s+|new\\s+)*${ITEM_WORD}\\b`).test(text)
+  if (!question && addsClip && !addsItem && (mentionsItem || startsWithAdd)) {
+    const index = itemIndexOf(text)
+    const q = extractQuantities(stripReference(withoutDescription(text, description)))
+    if (q.clipSeconds)
+      return { type: 'update_item', ...(index !== undefined ? { itemIndex: index } : {}), addClips: clipsOf(q.clipSeconds) }
+  }
 
   if (mentionsItem && !question) {
     const remove = text.match(new RegExp(`\\b(?:xoa|bo|go|remove|delete)\\s+(?:di\\s+)?${ITEM_WORD}\\b(.*)$`))
@@ -122,20 +164,20 @@ export function parseItemUtterance(raw: string): ItemToolAction | null {
 
     const add = text.match(new RegExp(`\\b(?:them|tao|bo sung|add|create)\\s+(?:mot\\s+|1\\s+|an?\\s+|new\\s+)*${ITEM_WORD}\\b(.*)$`))
     if (add) {
-      const q = extractQuantities(add[1])
+      const q = extractQuantities(withoutDescription(add[1], description))
       const observationType = typePhrase(q.rest)
       return {
         type: 'add_item',
         ...(observationType ? { observationType } : {}),
         ...(q.heightM !== undefined ? { heightM: q.heightM } : {}),
         ...(q.photoCount !== undefined ? { photoCount: q.photoCount } : {}),
-        ...(q.clipSeconds ? { clipSeconds: q.clipSeconds } : {}),
+        ...(q.clipSeconds ? { clips: clipsOf(q.clipSeconds) } : {}),
       }
     }
 
     if (/\b(?:doi|sua|chinh|cap nhat|dat|update|change|set|edit)\b/.test(text)) {
       const index = itemIndexOf(text)
-      const body = stripReference(text)
+      const body = stripReference(withoutDescription(text, description))
       const ref = index !== undefined ? { itemIndex: index } : {}
       const descriptionMatch = raw.match(/m[ôo]\s*t[ảa](?:[^:.]*?)(?:\s+(?:là|thành)\s+|\s*:\s*)(.+)$/iu)
       const renameMatch = raw.match(/(?:đổi|sửa)\s+tên\s+[^:]*?(?:\s+(?:thành|là)\s+)(.+)$/iu)
@@ -147,7 +189,7 @@ export function parseItemUtterance(raw: string): ItemToolAction | null {
         ...(typeMatch ? { observationType: typeMatch[1].trim().slice(0, 200) } : {}),
         ...(q.heightM !== undefined ? { heightM: q.heightM } : {}),
         ...(q.photoCount !== undefined ? { photoCount: q.photoCount } : {}),
-        ...(q.clipSeconds ? { clipSeconds: q.clipSeconds } : clipOff ? { clipSeconds: [] as number[] } : {}),
+        ...(q.clipSeconds ? { clips: clipsOf(q.clipSeconds) } : clipOff ? { clips: [] } : {}),
         ...(descriptionMatch && !renameMatch ? { description: descriptionMatch[1].trim().slice(0, 2000) } : {}),
       }
       if (Object.keys(fields).length > 0) return { type: 'update_item', ...ref, ...fields }

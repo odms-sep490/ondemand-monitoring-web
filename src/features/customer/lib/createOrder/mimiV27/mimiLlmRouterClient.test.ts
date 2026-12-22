@@ -12,7 +12,7 @@ describe('MiMi LLM router client', () => {
         type: 'add', itemIndex: null, name: 'Mái kho', observationTypeCode: 'ROOF', heightM: 12,
         photoCount: null, clipSeconds: [30], monitoringDescription: 'Vết nứt',
       }),
-    ).toEqual({ type: 'add_item', name: 'Mái kho', observationType: 'ROOF', heightM: 12, clipSeconds: [30], description: 'Vết nứt' })
+    ).toEqual({ type: 'add_item', name: 'Mái kho', observationType: 'ROOF', heightM: 12, clips: [{ seconds: 30, description: '' }], description: 'Vết nứt' })
     expect(toItemToolAction({ type: 'update', itemIndex: 2, photoCount: 8 })).toEqual({ type: 'update_item', itemIndex: 2, photoCount: 8 })
     expect(toItemToolAction({ type: 'remove', itemIndex: null, name: 'Mái kho' })).toEqual({ type: 'remove_item', itemName: 'Mái kho' })
     expect(toItemToolAction({ type: 'read_quote' })).toEqual({ type: 'read_quote' })
@@ -40,5 +40,16 @@ describe('MiMi LLM router client', () => {
       { itemIndex: 1, name: 'Mái kho A', observationTypeCode: 'ROOF', heightM: 10, photoCount: 3, clips: [{ seconds: 30, description: '' }], monitoringDescription: '' },
     ])
     expect(body).not.toHaveProperty('checklistItems')
+  })
+})
+
+describe('router clip descriptions', () => {
+  it('forwards the described clips, preferring them over the bare durations', () => {
+    expect(
+      toItemToolAction({
+        type: 'update', itemIndex: 1, clipSeconds: [30],
+        clips: [{ seconds: 30, description: 'quay toàn cảnh mái' }],
+      }),
+    ).toEqual({ type: 'update_item', itemIndex: 1, clips: [{ seconds: 30, description: 'quay toàn cảnh mái' }] })
   })
 })

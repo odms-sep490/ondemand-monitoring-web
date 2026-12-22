@@ -86,7 +86,7 @@ describe('item tools', () => {
   it('adds an item from a natural-language type and keeps price/difficulty/geometry untouched', () => {
     const result = executeItemToolAction(
       baseForm(),
-      { type: 'add_item', name: 'Mái kho B', observationType: 'mái nhà', heightM: 12, photoCount: 5, clipSeconds: [20], description: 'Kiểm tra vết nứt' },
+      { type: 'add_item', name: 'Mái kho B', observationType: 'mái nhà', heightM: 12, photoCount: 5, clips: [{ seconds: 20, description: '' }], description: 'Kiểm tra vết nứt' },
       ctx,
     )
     expect(result.ok).toBe(true)
@@ -281,5 +281,14 @@ describe('item tool payloads respect the server limits', () => {
     expect(parseItemToolAction({ type: 'add_item', clipSeconds: [3601] })).toBeNull()
     expect(parseItemToolAction({ type: 'add_item', photoCount: 1000 })).not.toBeNull()
     expect(parseItemToolAction({ type: 'add_item', photoCount: 1001 })).toBeNull()
+  })
+})
+
+describe('clip lists from MiMi', () => {
+  it('accepts clip objects and rejects too long descriptions', () => {
+    expect(parseItemToolAction({ type: 'add_item', clips: [{ seconds: 30 }] })).toEqual({
+      type: 'add_item', clips: [{ seconds: 30, description: '' }],
+    })
+    expect(parseItemToolAction({ type: 'add_item', addClips: [{ seconds: 30, description: 'x'.repeat(501) }] })).toBeNull()
   })
 })

@@ -28,6 +28,8 @@ export interface MimiLlmItemAction {
   observationTypeCode?: string | null
   heightM?: number | null
   photoCount?: number | null
+  /** The item's whole clip list; `clipSeconds` is the same list without descriptions. */
+  clips?: Array<{ seconds: number; description?: string | null }> | null
   clipSeconds?: number[] | null
   monitoringDescription?: string | null
 }
@@ -148,6 +150,7 @@ export function toItemToolAction(action: MimiLlmItemAction): ItemToolAction | nu
     observationType: action.observationTypeCode,
     heightM: action.heightM,
     photoCount: action.photoCount,
+    clips: action.clips,
     clipSeconds: action.clipSeconds,
     description: action.monitoringDescription,
   }

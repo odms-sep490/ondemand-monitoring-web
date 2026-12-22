@@ -13,7 +13,7 @@ import type {
   ObservationTypeInfo,
 } from '../../api/itemPricingApi'
 import { getLanguage, type Language } from '../../../../shared/i18n'
-import { toClips } from './clips'
+import { CLIP_DESCRIPTION_MAX, type Clip } from './clips'
 import { createItemDraft, formatQuantity, formatVnd, ITEM_LIMITS, validateItem } from './itemPricing'
 import { mimiItemMessages } from './mimiItemTools.messages'
 import type { FormState, MonitoringItemDraft } from './types'
@@ -38,7 +38,10 @@ export type ItemFields = {
   observationType?: string
   heightM?: number
   photoCount?: number
-  clipSeconds?: number[]
+  /** The item's whole clip list. */
+  clips?: Clip[]
+  /** Clips to append to the ones the item has. */
+  addClips?: Clip[]
   description?: string
 }
 
@@ -67,6 +70,21 @@ function cleanString(value: unknown, max: number): string | undefined | null {
   return text.length <= max ? text : null
 }
 
+const isClipSeconds = (s: unknown): s is number =>
+  typeof s === 'number' && Number.isInteger(s) && s >= 1 && s <= ITEM_LIMITS.clipSecondsMax
+
+function parseClips(value: unknown): Clip[] | null {
+  if (!Array.isArray(value) || value.length > ITEM_LIMITS.clipsMax) return null
+  const clips: Clip[] = []
+  for (const entry of value as unknown[]) {
+    const { seconds, description } = (entry ?? {}) as Record<string, unknown>
+    const text = cleanString(description, CLIP_DESCRIPTION_MAX)
+    if (!isClipSeconds(seconds) || text === null) return null
+    clips.push({ seconds, description: text ?? '' })
+  }
+  return clips
+}
+
 function parseFields(value: Record<string, unknown>): ItemFields | null {
   const fields: ItemFields = {}
   const name = cleanString(value.name, 200)
@@ -84,14 +102,19 @@ function parseFields(value: Record<string, unknown>): ItemFields | null {
     if (typeof value.photoCount !== 'number' || !Number.isInteger(value.photoCount) || value.photoCount < 0 || value.photoCount > ITEM_LIMITS.photoMax) return null
     fields.photoCount = value.photoCount
   }
-  if (value.clipSeconds !== undefined) {
-    if (
-      !Array.isArray(value.clipSeconds) ||
-      value.clipSeconds.length > ITEM_LIMITS.clipsMax ||
-      !value.clipSeconds.every((s) => typeof s === 'number' && Number.isInteger(s) && s >= 1 && s <= ITEM_LIMITS.clipSecondsMax)
-    )
-      return null
-    fields.clipSeconds = [...(value.clipSeconds as number[])]
+  // `clipSeconds` is the older shape: durations without descriptions.
+  const clips =
+    value.clips ??
+    (Array.isArray(value.clipSeconds) ? value.clipSeconds.map((seconds) => ({ seconds })) : value.clipSeconds)
+  if (clips !== undefined) {
+    const parsed = parseClips(clips)
+    if (!parsed) return null
+    fields.clips = parsed
+  }
+  if (value.addClips !== undefined) {
+    const parsed = parseClips(value.addClips)
+    if (!parsed) return null
+    fields.addClips = parsed
   }
   return fields
 }
@@ -278,6 +301,7 @@ function applyFields(
   fields: ItemFields,
   catalog: ItemPricingCatalog,
   lang: Language,
+  current: Clip[] = [],
 ): FieldOutcome {
   const m = mimiItemMessages[lang]
   const patch: Patch = {}
@@ -317,10 +341,21 @@ function applyFields(
       `${m.changeLabels.photos(formatQuantity(photos))}${clamped ? ` (${m.photoClamped(formatQuantity(catalog.parameters.photoMin))})` : ''}`,
     )
   }
-  if (fields.clipSeconds !== undefined) {
-    if (fields.clipSeconds.length > ITEM_LIMITS.clipsMax || !fields.clipSeconds.every((s) => Number.isInteger(s) && s >= 1 && s <= ITEM_LIMITS.clipSecondsMax)) return { ok: false, message: m.clipInvalid }
-    patch.clips = toClips(null, fields.clipSeconds)
-    changes.push(m.changeLabels.clips(fields.clipSeconds.map((s) => `${s}s`).join(', ')))
+  if (fields.clips !== undefined || fields.addClips !== undefined) {
+    // A new list without descriptions (e.g. only new durations) keeps the ones already written.
+    const replaced = fields.clips?.map((clip, index) => ({
+      ...clip,
+      description: clip.description || current[index]?.description || '',
+    }))
+    const clips = [...(replaced ?? current), ...(fields.addClips ?? [])]
+    if (clips.length > ITEM_LIMITS.clipsMax || !clips.every((clip) => isClipSeconds(clip.seconds)))
+      return { ok: false, message: m.clipInvalid }
+    patch.clips = clips
+    changes.push(
+      m.changeLabels.clips(
+        clips.map((c) => (c.description ? `${c.seconds}s (${c.description})` : `${c.seconds}s`)).join(', '),
+      ),
+    )
   }
   if (fields.description) {
     patch.monitoringDescription = fields.description
@@ -366,9 +401,9 @@ export function updateItem(form: FormState, action: UpdateItemAction, ctx: MimiI
   const ref = resolveItemRef(items, action)
   if (ref.status === 'missing') return { form, ok: false, message: m.itemNotFound(ref.label) }
   if (ref.status === 'ambiguous') return { form, ok: false, message: m.needItemRef(itemNames(items)) }
-  const outcome = applyFields(action, ctx.catalog, lang)
-  if (!outcome.ok) return { form, ok: false, message: outcome.message }
   const target = items[ref.index]
+  const outcome = applyFields(action, ctx.catalog, lang, target.clips)
+  if (!outcome.ok) return { form, ok: false, message: outcome.message }
   if (outcome.changes.length === 0) return { form, ok: true, message: m.nothingToUpdate(target.name) }
   const updated = { ...target, ...outcome.patch }
   const next = items.map((item, index) => (index === ref.index ? updated : item))

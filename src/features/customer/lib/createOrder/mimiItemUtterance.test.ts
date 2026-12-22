@@ -158,3 +158,37 @@ describe('splitContinuation', () => {
     expect(parseItemUtterance(text)).toMatchObject({ type: 'update_item', itemIndex: 1, description: 'kiểm tra mái' })
   })
 })
+
+describe('clip descriptions said to MiMi', () => {
+  const clips = (description: string, seconds = 30) => [{ seconds, description }]
+
+  it('appends a described clip, with or without naming the item', () => {
+    expect(parseItemUtterance('thêm clip 30 giây quay toàn cảnh mái')).toEqual({
+      type: 'update_item', addClips: clips('quay toàn cảnh mái'),
+    })
+    expect(parseItemUtterance('Thêm clip 30 giây quay toàn cảnh mái cho hạng mục 2 nhé')).toEqual({
+      type: 'update_item', itemIndex: 2, addClips: clips('quay toàn cảnh mái'),
+    })
+    expect(parseItemUtterance('add a 30 second clip filming the roof')).toEqual({
+      type: 'update_item', addClips: clips('filming the roof'),
+    })
+  })
+
+  it('keeps the description of a clip said while adding an item', () => {
+    expect(parseItemUtterance('thêm hạng mục mái nhà cao 12 m, clip 45 giây quay mái từ hướng Bắc')).toMatchObject({
+      type: 'add_item', observationType: 'mai nha', heightM: 12, clips: clips('quay mái từ hướng Bắc', 45),
+    })
+  })
+})
+
+describe('MiMi adds clips to an item', () => {
+  it('appends to the clips already written and keeps descriptions when only durations change', () => {
+    const start = formWith([item({ clips: [{ seconds: 20, description: 'cổng chính' }] })])
+    const added = runMimiItemTurn('thêm clip 30 giây quay toàn cảnh mái', start, idleCtx)!
+    expect(added.nextForm.monitoringItems![0].clips).toEqual([
+      { seconds: 20, description: 'cổng chính' }, { seconds: 30, description: 'quay toàn cảnh mái' },
+    ])
+    const changed = runMimiItemTurn('đổi hạng mục 1 clip 40 giây', start, idleCtx)!
+    expect(changed.nextForm.monitoringItems![0].clips).toEqual([{ seconds: 40, description: 'cổng chính' }])
+  })
+})

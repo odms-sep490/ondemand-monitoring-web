@@ -10,6 +10,18 @@
 import type { CatalogService, SectionTarget } from './orderActionAgent'
 import type { FlightPurpose, FormState } from './types'
 
+const CLIPS_SCHEMA = {
+  type: 'array',
+  items: {
+    type: 'object',
+    properties: {
+      seconds: { type: 'integer', description: 'Thời lượng clip (giây).' },
+      description: { type: 'string', description: 'Nội dung cần quay trong clip.' },
+    },
+  },
+  description: 'Danh sách clip: thời lượng và nội dung cần quay.',
+}
+
 export type ToolPermission = 'CUSTOMER_DRAFT_WRITE' | 'CUSTOMER_UI_NAVIGATE' | 'CUSTOMER_READ_CATALOG' | 'CUSTOMER_CONFIRM_REQUIRED'
 
 export type ToolReversibility = 'REVERSIBLE_UNDO' | 'REVERSIBLE_NAV' | 'READ_ONLY' | 'IRREVERSIBLE_REQUIRES_CONFIRM'
@@ -150,7 +162,7 @@ export const TOOL_REGISTRY: Record<string, ToolDefinition> = {
         observationType: { type: 'string', description: 'Tên loại quan sát theo lời khách (khớp với danh mục).' },
         heightM: { type: 'number', description: 'Chiều cao hạng mục (mét).' },
         photoCount: { type: 'integer', description: 'Số ảnh (tự nâng lên mức tối thiểu của loại quan sát).' },
-        clipSeconds: { type: 'array', items: { type: 'integer' }, description: 'Thời lượng từng clip (giây).' },
+        clips: CLIPS_SCHEMA,
         monitoringDescription: { type: 'string', description: 'Mô tả nội dung cần giám sát.' },
       },
       required: [],
@@ -175,7 +187,8 @@ export const TOOL_REGISTRY: Record<string, ToolDefinition> = {
         observationType: { type: 'string', description: 'Loại quan sát mới.' },
         heightM: { type: 'number', description: 'Chiều cao mới (mét).' },
         photoCount: { type: 'integer', description: 'Số ảnh mới.' },
-        clipSeconds: { type: 'array', items: { type: 'integer' }, description: 'Thời lượng các clip (giây).' },
+        clips: CLIPS_SCHEMA,
+        addClips: { ...CLIPS_SCHEMA, description: 'Các clip thêm vào danh sách hiện có.' },
         monitoringDescription: { type: 'string', description: 'Mô tả mới.' },
       },
       required: [],
