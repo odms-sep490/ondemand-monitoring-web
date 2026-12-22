@@ -4,13 +4,20 @@ import { useMemo, useState } from 'react'
 import { useI18n } from '../../shared/i18n'
 import type { ItemPricingCatalog } from '../customer/api/itemPricingApi'
 import { createDefaultForm } from '../customer/lib/createOrder/draftStorage'
+import { areaToHectares, formatQuantity } from '../customer/lib/createOrder/itemPricing'
 import type { CoverageAreaGeometry, FormState, UpdateField } from '../customer/lib/createOrder/types'
 import { MonitoringSetupStep } from '../customer/pages/CreateOrder/components/MonitoringSetupStep'
 import type { ItemQuoteState } from '../customer/pages/CreateOrder/hooks/useItemQuote'
 import '../customer/pages/CreateOrder/CreateOrder.css'
 import '../customer/pages/CreateOrder/CreateOrder.refinement.css'
 import type { MonitoringItemInfo } from '../manager/types/itemPricing'
-import { DEFAULT_DIFFICULTY, type Difficulty, type ExtraWork, type Increment } from './extraWork'
+import {
+  DEFAULT_DIFFICULTY,
+  expansionIssue,
+  type Difficulty,
+  type ExtraWork,
+  type Increment,
+} from './extraWork'
 import { supplementaryMessages } from './supplementary.messages'
 
 /** No live price here: the server prices supplementary work with the order's locked price list. */
@@ -67,8 +74,23 @@ export function ExtraWorkFields({
   const [showMap, setShowMap] = useState(work.items.length > 0)
   const initial = useMemo(() => (area ? areaForm(area) : null), [area])
   const [edited, setEdited] = useState<FormState | null>(null)
-  const form = edited ?? initial
-  const update: UpdateField = (field, value) => setEdited((current) => ({ ...(current ?? initial!), [field]: value }))
+  const expansion = work.expansion ?? null
+  const base = edited ?? initial
+  // While expanding, the area being drawn lives in `work`; the rest of the map form stays local.
+  const form = base && expansion ? { ...base, coverageArea: expansion.polygon } : base
+  const update: UpdateField = (field, value) => {
+    if (expansion && field === 'coverageArea') {
+      onChange({ ...work, expansion: { polygon: value as CoverageAreaGeometry | null } })
+    } else setEdited((current) => ({ ...(current ?? initial!), [field]: value }))
+  }
+  const toggleExpansion = (on: boolean) => {
+    setEdited(null)
+    if (on) setShowMap(true)
+    onChange({ ...work, expansion: on ? { polygon: area } : null })
+  }
+  const oldHa = areaToHectares(area)
+  const newHa = expansion ? areaToHectares(expansion.polygon) : null
+  const issue = expansion && area ? expansionIssue(area, expansion.polygon) : null
   const itemName = (name: string | null | undefined, index: number) => name?.trim() || t.itemFallback(index)
 
   const setIncrement = (id: string, value: Increment) =>
@@ -147,9 +169,32 @@ export function ExtraWorkFields({
         <section className="sup-stack" aria-label={t.newItemsTitle}>
           <strong>{t.newItemsTitle}</strong>
           <p className="sup-muted">{t.newItemsHint}</p>
-          {showMap ? (
+          <label className="sup-toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(expansion)}
+              disabled={disabled}
+              onChange={(e) => toggleExpansion(e.target.checked)}
+            />
+            <span>{t.expandArea}</span>
+          </label>
+          {expansion && (
+            <>
+              <p className="sup-muted">{t.expandHint}</p>
+              {oldHa !== null && (
+                <p role="status">
+                  <strong>{t.areaChange(formatQuantity(oldHa), newHa === null ? '—' : formatQuantity(newHa))}</strong>
+                </p>
+              )}
+              {issue && <p className="od-notice is-warning" role="alert">{t.expansionIssue[issue]}</p>}
+            </>
+          )}
+          {showMap || expansion ? (
             <MonitoringSetupStep
+              key={expansion ? 'expand' : 'items'}
               itemsOnly
+              areaEditing={Boolean(expansion)}
+              referenceArea={expansion ? area : null}
               form={form}
               errors={{}}
               update={update}

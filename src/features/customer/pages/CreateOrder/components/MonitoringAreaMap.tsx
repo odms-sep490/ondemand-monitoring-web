@@ -91,6 +91,8 @@ type Props = {
   onDeleteArea: () => void
   /** Merged area + items step: pins, footprints and the pin/footprint click modes. */
   itemLayer?: MapItemLayer
+  /** Dashed, non-interactive outline for comparison. */
+  referenceArea?: CoverageAreaGeometry | null
 }
 
 const polygonStyle: L.PathOptions = {
@@ -504,6 +506,16 @@ export function MonitoringAreaMap(props: Props) {
       }).addTo(overlays)
     }
 
+    if (props.referenceArea) {
+      L.polygon(toLatLngs(props.referenceArea.coordinates[0]), {
+        color: '#64748b',
+        weight: 2,
+        dashArray: '6 5',
+        fill: false,
+        interactive: false,
+      }).addTo(overlays)
+    }
+
     const ring = props.area?.coordinates[0] ?? []
     const closed = isClosed(ring)
     const vertices = uniqueVertices(props.area)
@@ -687,6 +699,7 @@ export function MonitoringAreaMap(props: Props) {
     props.locationSelected,
     props.areaShape,
     props.area,
+    props.referenceArea,
     props.circleCenter,
     props.radiusM,
     props.interactionMode,

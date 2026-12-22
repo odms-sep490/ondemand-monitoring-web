@@ -18,7 +18,7 @@ import {
   extraWorkCount,
   isExtraWorkValid,
   toExtraWork,
-  toSupplementaryItems,
+  toSupplementaryWork,
 } from '../../../../../supplementary/extraWork'
 import { ExtraWorkFields } from '../../../../../supplementary/ExtraWorkFields'
 import { QuoteCard } from '../../../../../supplementary/QuoteCard'
@@ -119,7 +119,7 @@ export function SupplementaryQuotesManager({ order }: { order: OrderDetail }) {
             {quote.status === 'DRAFT' && quote.createdByRole === 'CUSTOMER' && (
               <p className="odm-ip-note">{t.customerRequest}</p>
             )}
-            {quote.status === 'DRAFT' && quote.items.length === 0 && <p className="sup-muted">{t.needItems}</p>}
+            {quote.status === 'DRAFT' && quote.items.length === 0 && !quote.areaExpansion && <p className="sup-muted">{t.needItems}</p>}
             {(quote.status === 'DRAFT' || quote.status === 'SENT' || quote.awaitingPayment) && (
               <div className="sup-actions">
                 {quote.status === 'DRAFT' && open && (
@@ -129,7 +129,7 @@ export function SupplementaryQuotesManager({ order }: { order: OrderDetail }) {
                     </Button>
                     <Button
                       variant="primary"
-                      disabled={busy || editing !== null || quote.items.length === 0}
+                      disabled={busy || editing !== null || (quote.items.length === 0 && !quote.areaExpansion)}
                       onClick={() => void run(() => managerSupplementaryApi.send(order.id, quote.id))}
                     >
                       {t.send}
@@ -192,7 +192,9 @@ function DraftForm({
   })
   const [category, setCategory] = useState<ChangeCategory>(quote?.changeCategory ?? 'CUSTOMER_REQUEST')
   const [reason, setReason] = useState(quote?.reason ?? '')
-  const [work, setWork] = useState(() => (quote ? toExtraWork(quote.items) : emptyExtraWork()))
+  const [work, setWork] = useState(() =>
+    quote ? toExtraWork(quote.items, quote.areaExpansion) : emptyExtraWork(),
+  )
   const valid = isExtraWorkValid(work, area, catalog, true)
 
   return (
@@ -230,7 +232,7 @@ function DraftForm({
           variant="primary"
           disabled={busy || !valid || !reason.trim()}
           onClick={() =>
-            onSubmit({ reason: reason.trim(), changeCategory: category, items: toSupplementaryItems(work, true) })
+            onSubmit({ reason: reason.trim(), changeCategory: category, ...toSupplementaryWork(work, true) })
           }
         >
           {t.saveDraft}

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { StatusTag, type StatusTagTone } from '../../shared/components/antd/StatusTag'
 import { useI18n } from '../../shared/i18n'
 import { formatVnd } from '../../shared/lib/formatVnd'
+import { formatQuantity } from '../customer/lib/createOrder/itemPricing'
 import { supplementaryMessages } from './supplementary.messages'
 import type { SupplementaryQuote, SupplementaryQuoteItem } from './types'
 import './supplementary.css'
@@ -62,7 +63,13 @@ export function QuoteCard({
           <strong>{t.rejectReason}:</strong> {quote.rejectReason}
         </p>
       )}
-      {quote.items.length > 0 && (
+      {quote.areaExpansion && (
+        <p>
+          <strong>{t.areaExpansionTitle}:</strong>{' '}
+          {t.areaChange(formatQuantity(quote.areaExpansion.previousAreaHa), formatQuantity(quote.areaExpansion.areaHa))}
+        </p>
+      )}
+      {(quote.items.length > 0 || quote.areaExpansion) && (
         <div className="sup-table-wrap">
           <table className="sup-table" aria-label={`${t.details} · ${title}`}>
             <thead>
@@ -72,6 +79,23 @@ export function QuoteCard({
                 <th scope="col" className="is-num">{t.colAmount}</th>
               </tr>
             </thead>
+            {quote.areaExpansion && (
+              <tbody>
+                <tr className="sup-table__group">
+                  <th scope="rowgroup" colSpan={2}>{t.areaExpansionTitle}</th>
+                  <td className="is-num">{formatVnd(quote.areaExpansion.amount)}</td>
+                </tr>
+                {quote.lines
+                  .filter((line) => line.code === 'AREA_EXPANSION')
+                  .map((line, index) => (
+                    <tr key={`${line.code}-${index}`}>
+                      <td>{lang === 'vi' ? line.labelVi : line.labelEn || line.labelVi}</td>
+                      <td className="sup-muted">{line.spec}</td>
+                      <td className="is-num">{formatVnd(line.amount)}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            )}
             {quote.items.map((item) => (
               <tbody key={item.position}>
                 <tr className="sup-table__group">
@@ -92,7 +116,7 @@ export function QuoteCard({
           </table>
         </div>
       )}
-      {quote.items.length > 0 && (
+      {(quote.items.length > 0 || quote.areaExpansion) && (
         <p className="sup-total">
           <span>{t.total}</span> <strong>{formatVnd(quote.total)}</strong>
         </p>

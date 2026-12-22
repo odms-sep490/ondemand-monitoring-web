@@ -1,5 +1,6 @@
 // Supplementary quotes of item-based orders (BE `SupplementaryQuoteRequest` / `SupplementaryQuoteResponse`).
 import type { MonitoringItemPayload } from '../customer/api/customerApi'
+import type { CoverageAreaGeometry } from '../customer/lib/createOrder/types'
 import type { ItemPricingLine } from '../manager/types/itemPricing'
 
 export const CHANGE_CATEGORIES = [
@@ -28,6 +29,16 @@ export type SupplementaryQuoteRequest = {
   reason: string
   changeCategory: ChangeCategory
   items: SupplementaryItemRequest[]
+  /** The whole new monitoring area; it must cover the current one. */
+  areaExpansion?: { polygon: CoverageAreaGeometry }
+}
+
+export type SupplementaryAreaExpansion = {
+  polygon: CoverageAreaGeometry
+  previousPolygon: CoverageAreaGeometry
+  previousAreaHa: number
+  areaHa: number
+  amount: number
 }
 
 /** Stored item as returned by the server: unused fields are null. */
@@ -62,4 +73,5 @@ export type SupplementaryQuote = {
   applied: boolean
   createdAt: string
   sentAt: string | null
+  areaExpansion?: SupplementaryAreaExpansion | null
 }

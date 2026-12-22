@@ -1,9 +1,15 @@
 // Editable form state of a supplementary quote and its conversion to / from the API shape.
 import { isValidCoverageArea } from '../customer/lib/createOrder/coverageGeometry'
-import { ITEM_LIMITS, toOrderItems, validateItem } from '../customer/lib/createOrder/itemPricing'
+import { isFootprintInsideArea } from '../customer/lib/createOrder/footprint'
+import { areaToHectares, ITEM_LIMITS, toOrderItems, validateItem } from '../customer/lib/createOrder/itemPricing'
 import type { ItemPricingCatalog } from '../customer/api/itemPricingApi'
 import type { CoverageAreaGeometry, MonitoringItemDraft } from '../customer/lib/createOrder/types'
-import type { SupplementaryItemRequest, SupplementaryQuoteItem } from './types'
+import type {
+  SupplementaryAreaExpansion,
+  SupplementaryItemRequest,
+  SupplementaryQuoteItem,
+  SupplementaryQuoteRequest,
+} from './types'
 
 export const DEFAULT_DIFFICULTY = 'BASIC'
 
@@ -16,14 +22,33 @@ export type ExtraWork = {
   difficulty: Record<string, Difficulty>
   /** By existing order item id. */
   increments: Record<string, Increment>
+  /** Set while the monitoring area is being expanded: the whole new area (null while it is being redrawn). */
+  expansion?: { polygon: CoverageAreaGeometry | null } | null
 }
 
 export const emptyExtraWork = (): ExtraWork => ({ items: [], difficulty: {}, increments: {} })
 
+export type ExpansionIssue = 'incomplete' | 'notCovering' | 'notLarger'
+
+/** Client-side mirror of the server rules; service area and size limit are left to the server. */
+export function expansionIssue(
+  current: CoverageAreaGeometry,
+  next: CoverageAreaGeometry | null,
+): ExpansionIssue | null {
+  if (!next || !isValidCoverageArea(next)) return 'incomplete'
+  if (!isFootprintInsideArea(current, next)) return 'notCovering'
+  return (areaToHectares(next) ?? 0) > (areaToHectares(current) ?? 0) ? null : 'notLarger'
+}
+
+/** The area new items must lie in: the expanded one once requested, else the order's. */
+export function effectiveArea(work: ExtraWork, area: CoverageAreaGeometry | null) {
+  return work.expansion ? work.expansion.polygon : area
+}
+
 const hasIncrement = (value: Increment) => value.photos > 0 || value.clips.length > 0
 
 export function extraWorkCount(work: ExtraWork) {
-  return work.items.length + Object.values(work.increments).filter(hasIncrement).length
+  return work.items.length + Object.values(work.increments).filter(hasIncrement).length + (work.expansion ? 1 : 0)
 }
 
 /** Problems that block sending; `withDifficulty` is for staff, who must justify anything above BASIC. */
@@ -33,9 +58,11 @@ export function isExtraWorkValid(
   catalog: ItemPricingCatalog | null,
   withDifficulty: boolean,
 ): boolean {
+  if (work.expansion && (!area || expansionIssue(area, work.expansion.polygon))) return false
   if (work.items.length > 0) {
-    if (!catalog || !area || !isValidCoverageArea(area)) return false
-    if (work.items.some((item) => validateItem(item, area, catalog).length > 0)) return false
+    const target = effectiveArea(work, area)
+    if (!catalog || !target || !isValidCoverageArea(target)) return false
+    if (work.items.some((item) => validateItem(item, target, catalog).length > 0)) return false
   }
   if (withDifficulty) {
     const unexplained = work.items.some((item) => {
@@ -70,9 +97,23 @@ export function toSupplementaryItems(work: ExtraWork, withDifficulty: boolean): 
   return [...added, ...increments]
 }
 
+/** Items plus the requested expansion, ready for the request body. */
+export function toSupplementaryWork(
+  work: ExtraWork,
+  withDifficulty: boolean,
+): Pick<SupplementaryQuoteRequest, 'items' | 'areaExpansion'> {
+  const items = toSupplementaryItems(work, withDifficulty)
+  const polygon = work.expansion?.polygon
+  return polygon ? { items, areaExpansion: { polygon } } : { items }
+}
+
 /** A stored draft back into the form. */
-export function toExtraWork(items: SupplementaryQuoteItem[]): ExtraWork {
+export function toExtraWork(
+  items: SupplementaryQuoteItem[],
+  areaExpansion?: SupplementaryAreaExpansion | null,
+): ExtraWork {
   const work = emptyExtraWork()
+  if (areaExpansion) work.expansion = { polygon: areaExpansion.polygon }
   for (const item of items) {
     if (item.kind === 'NEW_ITEM' && item.newItem) {
       const source = item.newItem

@@ -61,3 +61,16 @@ describe('ExtraWorkFields new items', () => {
     expect(screen.getByLabelText(/^Lý do độ khó của/)).toBeInTheDocument()
   })
 })
+
+describe('ExtraWorkFields area expansion', () => {
+  it('seeds the drawing with the current area, offers area tools and shows the hectare change', () => {
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mở rộng vùng giám sát' }))
+    expect(screen.getByRole('toolbar').querySelectorAll('button.ms-mode')).toHaveLength(3)
+    expect(screen.getByText(/Diện tích: (\S+) ha → \1 ha/)).toBeInTheDocument()
+    expect(screen.getByText('Khu vực mới phải rộng hơn khu vực hiện tại.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mở rộng vùng giám sát' }))
+    expect(screen.queryByText(/Diện tích:/)).not.toBeInTheDocument()
+  })
+})

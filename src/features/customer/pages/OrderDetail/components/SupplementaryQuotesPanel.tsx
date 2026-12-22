@@ -12,7 +12,7 @@ import { supplementaryError, CONFLICT_CODE } from '../../../../supplementary/err
 import {
   emptyExtraWork,
   isExtraWorkValid,
-  toSupplementaryItems,
+  toSupplementaryWork,
 } from '../../../../supplementary/extraWork'
 import { ExtraWorkFields } from '../../../../supplementary/ExtraWorkFields'
 import { QuoteCard } from '../../../../supplementary/QuoteCard'
@@ -249,7 +249,7 @@ function RequestForm({
             onSubmit({
               reason: reason.trim(),
               changeCategory: 'CUSTOMER_REQUEST',
-              items: toSupplementaryItems(work, false),
+              ...toSupplementaryWork(work, false),
             })
           }
         >

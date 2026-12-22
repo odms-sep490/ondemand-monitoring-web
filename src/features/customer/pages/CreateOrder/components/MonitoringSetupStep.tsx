@@ -72,6 +72,10 @@ type Props = {
   disabled?: boolean
   /** Only pin / outline new items inside a fixed area: no location search, area tools or live quotation. */
   itemsOnly?: boolean
+  /** With `itemsOnly`: the area itself may be redrawn too (area expansion). */
+  areaEditing?: boolean
+  /** Outline shown under the drawing, e.g. the area being expanded. */
+  referenceArea?: FormState['coverageArea']
 }
 
 type Notice = { kind: 'error' | 'info'; text: string } | null
@@ -89,9 +93,10 @@ export function MonitoringSetupStep(p: Props) {
   const editor = useLocationEditor(p.form, p.update)
   const { interactionMode: mode, setInteractionMode } = editor
   const area = p.form.coverageArea
+  const canEditArea = !p.itemsOnly || Boolean(p.areaEditing)
   useEffect(() => {
-    if (p.itemsOnly) setInteractionMode('pin')
-  }, [p.itemsOnly, setInteractionMode])
+    if (p.itemsOnly) setInteractionMode(p.areaEditing ? 'area' : 'pin')
+  }, [p.itemsOnly, p.areaEditing, setInteractionMode])
   const areaReady = editor.areaValid && Boolean(area)
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -267,7 +272,7 @@ export function MonitoringSetupStep(p: Props) {
     { id: 'area', label: t.modeArea, needsArea: false, icon: <BorderOutlined aria-hidden="true" /> },
     { id: 'pin', label: t.modePin, needsArea: true, icon: <AimOutlined aria-hidden="true" /> },
     { id: 'footprint', label: t.modeFootprint, needsArea: true, icon: <BorderOutlined aria-hidden="true" /> },
-  ].filter((entry) => !p.itemsOnly || entry.needsArea) as Array<{ id: MapInteractionMode; label: string; needsArea: boolean; icon: ReactNode }>
+  ].filter((entry) => !p.itemsOnly || entry.needsArea || (entry.id === 'area' && canEditArea)) as Array<{ id: MapInteractionMode; label: string; needsArea: boolean; icon: ReactNode }>
 
   // Roving tabindex: one tab stop for the whole toolbar, arrow keys / Home / End move between the tools.
   const activeModeIndex = Math.max(0, modes.findIndex((entry) => entry.id === mode))
@@ -402,13 +407,14 @@ export function MonitoringSetupStep(p: Props) {
               deleteAreaLabel={editor.t.deleteArea}
               canUndo={editor.history.current.undo.length > 0}
               canRedo={editor.history.current.redo.length > 0}
-              canDeleteArea={!p.itemsOnly && Boolean(area)}
+              canDeleteArea={canEditArea && Boolean(area)}
+              referenceArea={p.referenceArea}
               onPickLocation={(lat, lng) => {
                 setInteractionMode('location')
                 void editor.reverseGeocode(lat, lng)
               }}
               onAreaChange={(next, nextCenter) =>
-                !p.itemsOnly && editor.commitArea({
+                canEditArea && editor.commitArea({
                   ...editor.snapshot(),
                   area: next,
                   center: nextCenter === undefined ? p.form.coverageAreaCenter : nextCenter,
@@ -419,7 +425,7 @@ export function MonitoringSetupStep(p: Props) {
               onUndo={editor.undoArea}
               onRedo={editor.redoArea}
               onDeleteArea={() => {
-                if (!p.itemsOnly) editor.commitArea({ ...editor.snapshot(), area: null, center: null })
+                if (canEditArea) editor.commitArea({ ...editor.snapshot(), area: null, center: null })
               }}
               itemLayer={itemLayer}
             />

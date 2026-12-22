@@ -14,3 +14,4 @@
 .sup-increment { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--color-border, #e6ecf5); }
 .sup-clip { display: flex; gap: 6px; align-items: center; }
 .sup-clip input { max-width: 140px; }
+.sup-toggle { display: flex; align-items: center; gap: 8px; }
