@@ -263,6 +263,8 @@ export type Payment = {
   transactionReference: string
   providerTransactionId: string | null
   paidAt: string | null
+  orderId?: string | null
+  supplementaryQuoteId?: string | null
 }
 
 export type MissionPaymentMilestoneStatus =

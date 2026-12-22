@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { CreditCardOutlined, GlobalOutlined } from '@ant-design/icons'
 import { PortalUserMenu } from '../../../shared/components/portal/PortalUserMenu'
 import { financeApi } from '../api'
+import { supplementaryApi } from '../../supplementary/api'
 import type { Payment } from '../types'
 import '../finance.css'
 import './payment-result.css'
@@ -12,7 +13,7 @@ export function PaymentResultPage({
 }: {
   cancelled?: boolean
 }) {
-  const transactionReference = readTransactionReference()
+  const transactionReference = readReturnParameter('transactionReference') ?? readReturnParameter('vnp_TxnRef')
   const [payment, setPayment] = useState<Payment | null>(null)
   const [checking, setChecking] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -45,11 +46,25 @@ export function PaymentResultPage({
     void check()
   }, [check])
 
+  // The server's answer wins; the return URL only fills in what it leaves out.
+  const orderId = payment?.orderId ?? readReturnParameter('orderId')
+  const paymentType = payment?.type ?? readReturnParameter('paymentType')
+  const quoteId = payment?.supplementaryQuoteId ?? readReturnParameter('supplementaryQuoteId')
+  const quoteTarget = paymentType === 'SUPPLEMENTARY' && orderId && quoteId ? { orderId, quoteId } : null
+
   async function retryPayment() {
     if (!payment) return
     setChecking(true)
     setError(null)
     try {
+      if (quoteTarget) {
+        const result = await supplementaryApi.pay(quoteTarget.orderId, quoteTarget.quoteId)
+        if (!result.payment?.paymentUrl) {
+          throw new Error('Không thể tạo liên kết thanh toán mới. Vui lòng thử lại sau.')
+        }
+        window.location.assign(result.payment.paymentUrl)
+        return
+      }
       const next =
         payment.type === 'MISSION_PAYMENT'
           ? payment.missionPaymentMilestoneId
@@ -118,6 +133,8 @@ export function PaymentResultPage({
           error={error}
           check={check}
           retryPayment={retryPayment}
+          orderId={orderId}
+          canPayQuote={Boolean(quoteTarget)}
         />
       </main>
       <footer className="payment-result-footer">
@@ -131,10 +148,9 @@ export function PaymentResultPage({
   )
 }
 
-function readTransactionReference() {
+function readReturnParameter(name: string) {
   const query = window.location.hash.split('?')[1] ?? ''
-  const parameters = new URLSearchParams(query)
-  const value =
-    parameters.get('transactionReference') ?? parameters.get('vnp_TxnRef')
-  return value && /^[A-Za-z0-9]{1,100}$/.test(value) ? value : null
+  const value = new URLSearchParams(query).get(name)
+  // Return parameters are untrusted: only plain ids reach links and requests.
+  return value && /^[A-Za-z0-9_-]{1,100}$/.test(value) ? value : null
 }

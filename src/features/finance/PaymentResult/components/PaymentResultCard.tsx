@@ -14,6 +14,7 @@ import {
   WalletOutlined,
 } from '@ant-design/icons'
 import { formatVnd } from '../../../../shared/lib/formatVnd'
+import { customerHref } from '../../../customer/routes'
 import type { Payment } from '../../types'
 
 type ResultState =
@@ -34,6 +35,8 @@ export function PaymentResultCard({
   error,
   check,
   retryPayment,
+  orderId,
+  canPayQuote = false,
 }: {
   success: boolean
   cancelled: boolean
@@ -42,6 +45,9 @@ export function PaymentResultCard({
   error: string | null
   check: () => Promise<void>
   retryPayment: () => Promise<void>
+  orderId?: string | null
+  /** A supplementary quote payment whose order and quote are known. */
+  canPayQuote?: boolean
 }) {
   const [copied, setCopied] = useState(false)
   const failed = payment?.status === 'FAILED'
@@ -68,10 +74,12 @@ export function PaymentResultCard({
   const canRetry = Boolean(
     payment &&
     !success &&
-    (payment.type === 'DEPOSIT' || payment.type === 'MISSION_PAYMENT') &&
+    (payment.type === 'DEPOSIT' ||
+      payment.type === 'MISSION_PAYMENT' ||
+      (payment.type === 'SUPPLEMENTARY' && canPayQuote)) &&
     (payment.status === 'FAILED' || payment.status === 'CANCELLED'),
   )
-  const details = getResultCopy(state, payment)
+  const details = getResultCopy(state, payment, canPayQuote)
   const Icon =
     state === 'success' || state === 'refunded'
       ? CheckCircleFilled
@@ -192,7 +200,7 @@ export function PaymentResultCard({
             loading={checking}
             onClick={() => void retryPayment()}
           >
-            Thử thanh toán lại
+            {payment?.type === 'SUPPLEMENTARY' ? 'Thanh toán lại' : 'Thử thanh toán lại'}
           </Button>
         ) : null}
         {!success && state !== 'refunded' && !checking ? (
@@ -202,6 +210,17 @@ export function PaymentResultCard({
             onClick={() => void check()}
           >
             Kiểm tra lại trạng thái
+          </Button>
+        ) : null}
+        {orderId ? (
+          <Button
+            icon={<FileTextOutlined />}
+            href={
+              customerHref({ screen: 'orderDetail', orderId }) +
+              (payment?.type === 'SUPPLEMENTARY' ? '?tab=monitoring' : '')
+            }
+          >
+            Về đơn hàng
           </Button>
         ) : null}
         <Button
@@ -220,7 +239,7 @@ export function PaymentResultCard({
   )
 }
 
-function getResultCopy(state: ResultState, payment: Payment | null) {
+function getResultCopy(state: ResultState, payment: Payment | null, canPayQuote: boolean) {
   if (state === 'success') {
     return {
       statusLabel: 'Thanh toán thành công',
@@ -250,7 +269,7 @@ function getResultCopy(state: ResultState, payment: Payment | null) {
       statusLabel: 'Thanh toán thất bại',
       title: 'Thanh toán chưa thành công',
       description:
-        payment?.type === 'SUPPLEMENTARY'
+        payment?.type === 'SUPPLEMENTARY' && !canPayQuote
           ? 'Giao dịch chưa được ghi nhận. Hãy mở đơn hàng và chọn “Thanh toán lại” ở báo giá bổ sung.'
           : 'Giao dịch chưa được ghi nhận. Bạn có thể thử thanh toán lại hoặc kiểm tra trạng thái.',
       notice: 'Chưa ghi nhận khoản thanh toán này',

@@ -23,6 +23,12 @@ export const supplementaryApi = {
       `${base(orderId)}/${id(quoteId)}/accept?platform=WEB`,
       { method: 'POST' },
     ),
+  /** A link for an accepted, unpaid quote: the active one, or a new one after a failed attempt. */
+  pay: (orderId: string, quoteId: string) =>
+    apiRequest<{ quote: SupplementaryQuote; payment: Payment | null }>(
+      `${base(orderId)}/${id(quoteId)}/pay?platform=WEB`,
+      { method: 'POST' },
+    ),
   reject: (orderId: string, quoteId: string, reason?: string) =>
     apiRequest<SupplementaryQuote>(`${base(orderId)}/${id(quoteId)}/reject`, {
       method: 'POST',
