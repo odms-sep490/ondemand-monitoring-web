@@ -390,7 +390,7 @@ describe('CreateOrderPage wizard', () => {
     expect(within(quote).getByText('Không có chi phí ẩn')).toBeInTheDocument()
     const request = vi.mocked(itemPricingApi.preview).mock.calls.at(-1)![0]
     expect(request.items).toEqual([
-      { observationTypeCode: 'TOWER', heightM: 12, photoCount: 3, clipSeconds: [] },
+      { observationTypeCode: 'TOWER', heightM: 12, photoCount: 3, clips: [] },
     ])
     expect(request.areaPolygon?.type).toBe('Polygon')
     expect(request.areaPolygon?.coordinates[0].length).toBeGreaterThanOrEqual(4)
@@ -457,7 +457,7 @@ describe('CreateOrderPage wizard', () => {
         observationTypeCode: 'TOWER',
         heightM: 12,
         photoCount: 3,
-        clipSeconds: [],
+        clips: [],
         monitoringDescription: 'Chụp cận cảnh sứ cách điện',
         pinLatitude: expect.any(Number),
         pinLongitude: expect.any(Number),

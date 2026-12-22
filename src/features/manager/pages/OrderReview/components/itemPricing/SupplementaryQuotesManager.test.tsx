@@ -49,7 +49,7 @@ const draft = (over: Partial<SupplementaryQuote> = {}): SupplementaryQuote => ({
 })
 
 const withItem = draft({
-  items: [{ position: 1, kind: 'ITEM_INCREMENT', newItem: null, difficultyCode: null, difficultyReason: null, targetItemId: 'srv-1', addPhotoCount: 2, addClipSeconds: [], amount: 80_000 }],
+  items: [{ position: 1, kind: 'ITEM_INCREMENT', newItem: null, difficultyCode: null, difficultyReason: null, targetItemId: 'srv-1', addPhotoCount: 2, addClipSeconds: [], addClips: [], amount: 80_000 }],
   total: 80_000,
 })
 
@@ -83,7 +83,7 @@ describe('SupplementaryQuotesManager', () => {
       expect(update).toHaveBeenCalledWith('o-1', 'q-1', {
         reason: 'Khách cần thêm ảnh',
         changeCategory: 'COMPANY_FAULT',
-        items: [{ kind: 'ITEM_INCREMENT', targetItemId: 'srv-1', addPhotoCount: 3, addClipSeconds: [] }],
+        items: [{ kind: 'ITEM_INCREMENT', targetItemId: 'srv-1', addPhotoCount: 3, addClips: [] }],
       }),
     )
   })

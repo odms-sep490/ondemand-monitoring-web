@@ -1,5 +1,6 @@
 import type { UpdateMonitoringPayload } from '../../api/customerApi'
 import type { ItemPricingCatalog } from '../../api/itemPricingApi'
+import { toClips } from '../createOrder/clips'
 import { isValidCoverageArea } from '../createOrder/coverageGeometry'
 import {
   ITEM_LIMITS,
@@ -55,7 +56,7 @@ export function toItemDrafts(order: OrderDetailView): MonitoringItemDraft[] {
       monitoringDescription: item.monitoringDescription ?? '',
       referenceImageUrl: item.referenceImageUrl ?? '',
       photoCount: item.photoCount,
-      clipSeconds: [...item.clipSeconds],
+      clips: toClips(item.clips, item.clipSeconds),
     }))
 }
 

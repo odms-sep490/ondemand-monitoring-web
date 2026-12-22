@@ -64,7 +64,7 @@ const items: MonitoringItemDraft[] = [
     monitoringDescription: 'Chụp sứ cách điện',
     referenceImageUrl: '',
     photoCount: 3,
-    clipSeconds: [20, 40],
+    clips: [{ seconds: 20, description: '' }, { seconds: 40, description: '' }],
   },
 ]
 

@@ -1,9 +1,11 @@
+import { toClips } from './clips'
 import { todayPlus } from './format'
 import { DEFAULT_ORDER_RADIUS_M } from '../../../../shared/lib/orderAreaDefaults'
 import {
   RETENTION_DAYS,
   type RetentionDays,
   type FormState,
+  type MonitoringItemDraft,
   type Step,
   type StoredCreateOrderDraft,
 } from './types'
@@ -66,6 +68,8 @@ export function isStep(value: unknown): value is Step {
   )
 }
 
+type StoredItem = MonitoringItemDraft & { clipSeconds?: number[] }
+
 export function readStoredDraft(): StoredCreateOrderDraft | null {
   if (typeof window === 'undefined') return null
   try {
@@ -91,8 +95,10 @@ export function readStoredDraft(): StoredCreateOrderDraft | null {
             : (draft.form.flightPurpose ?? 'SURVEY_MONITORING'),
         otherFlightPurpose: draft.form.otherFlightPurpose ?? '',
         monitoringItems: Array.isArray(draft.form.monitoringItems)
-          ? draft.form.monitoringItems.map((item) => ({
+          ? (draft.form.monitoringItems as StoredItem[]).map(({ clipSeconds, ...item }) => ({
               ...item,
+              // Drafts saved before clip descriptions only have the durations.
+              clips: toClips(item.clips, clipSeconds),
               // Drafts saved before footprints existed only have a pin.
               footprint: item.footprint ?? null,
               pin: item.pin ?? null,

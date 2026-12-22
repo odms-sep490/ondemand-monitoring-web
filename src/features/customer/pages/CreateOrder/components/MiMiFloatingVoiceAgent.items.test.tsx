@@ -57,7 +57,7 @@ const EXISTING: MonitoringItemDraft = {
   monitoringDescription: '',
   referenceImageUrl: '',
   photoCount: 3,
-  clipSeconds: [],
+  clips: [],
 }
 
 function Harness({ quote, initialItems = [] }: { quote: MimiQuoteSnapshot; initialItems?: MonitoringItemDraft[] }) {

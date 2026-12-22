@@ -1,0 +1,22 @@
+.clip-description {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.clip-description textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.clip-description small {
+  align-self: flex-end;
+  opacity: 0.65;
+}
+
+.clip-description-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}

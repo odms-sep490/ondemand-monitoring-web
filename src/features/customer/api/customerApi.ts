@@ -28,7 +28,9 @@ export type MonitoringItemPayload = {
   monitoringDescription?: string
   referenceImageUrl?: string
   photoCount: number
-  clipSeconds: number[]
+  /** Requests send `clips`; `clipSeconds` only comes back in responses. */
+  clips?: import('../lib/createOrder/clips').Clip[]
+  clipSeconds?: number[]
 }
 
 /** `PUT /api/orders/{id}/monitoring`: the full list; omitted items are deleted, kept items carry their `id`. */

@@ -121,3 +121,22 @@ describe('create-order location draft', () => {
     expect(saved.form).not.toHaveProperty('agentChecklistItems')
   })
 })
+
+describe('clips in stored drafts', () => {
+  afterEach(() => window.localStorage.clear())
+
+  it('turns durations saved before descriptions into clips', () => {
+    const form = { ...createDefaultForm(), monitoringItems: [{ id: 'a', clipSeconds: [30, 45] }] }
+    window.localStorage.setItem(CREATE_ORDER_DRAFT_STORAGE_KEY, JSON.stringify({ step: 2, form }))
+    const item = readStoredDraft()!.form!.monitoringItems![0]
+    expect(item.clips).toEqual([{ seconds: 30, description: '' }, { seconds: 45, description: '' }])
+    expect(item).not.toHaveProperty('clipSeconds')
+  })
+
+  it('keeps the descriptions of a current draft', () => {
+    const clips = [{ seconds: 30, description: 'quay mái' }]
+    const form = { ...createDefaultForm(), monitoringItems: [{ id: 'a', clips }] }
+    window.localStorage.setItem(CREATE_ORDER_DRAFT_STORAGE_KEY, JSON.stringify({ step: 2, form }))
+    expect(readStoredDraft()!.form!.monitoringItems![0].clips).toEqual(clips)
+  })
+})

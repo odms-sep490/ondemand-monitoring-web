@@ -31,7 +31,7 @@ describe('monitoring edit', () => {
     expect(body.monitoringArea).toEqual({ name: 'Khu A', polygon })
     expect(body.monitoringItems[0]).toEqual({
       id: 'srv-2', name: 'B', observationTypeCode: 'T', heightM: 5, pinLatitude: 10.705, pinLongitude: 106.705,
-      footprint: undefined, monitoringDescription: 'b', referenceImageUrl: undefined, photoCount: 3, clipSeconds: [10],
+      footprint: undefined, monitoringDescription: 'b', referenceImageUrl: undefined, photoCount: 3, clips: [{ seconds: 10, description: '' }],
     })
     expect(body.monitoringItems[1]).not.toHaveProperty('id')
   })

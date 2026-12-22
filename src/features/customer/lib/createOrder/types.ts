@@ -1,3 +1,4 @@
+import type { Clip } from './clips'
 export type Step = 1 | 2 | 3 | 4 | 5 | 6
 /** Screens the customer walks through; id 3 (items only) was merged into step 2, see `steps.ts`. */
 export const STEPS: readonly Step[] = [1, 2, 4, 5, 6]
@@ -77,8 +78,8 @@ export type MonitoringItemDraft = {
   monitoringDescription: string
   referenceImageUrl: string
   photoCount: number
-  /** One entry per requested clip, in seconds. */
-  clipSeconds: number[]
+  /** One entry per requested clip. */
+  clips: Clip[]
 }
 
 export type FormState = {

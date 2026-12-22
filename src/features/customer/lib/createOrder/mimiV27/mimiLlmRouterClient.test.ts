@@ -28,7 +28,7 @@ describe('MiMi LLM router client', () => {
         ...createDefaultForm(),
         monitoringItems: [{
           id: 'i1', name: 'Mái kho A', observationTypeCode: 'ROOF', heightM: 10, pin: null, footprint: null,
-          monitoringDescription: '', referenceImageUrl: '', photoCount: 3, clipSeconds: [30],
+          monitoringDescription: '', referenceImageUrl: '', photoCount: 3, clips: [{ seconds: 30, description: '' }],
         }],
       },
       services: [],
@@ -37,7 +37,7 @@ describe('MiMi LLM router client', () => {
     })
     const body = (request.mock.calls[0][1] as { body: Record<string, unknown> }).body
     expect(body.items).toEqual([
-      { itemIndex: 1, name: 'Mái kho A', observationTypeCode: 'ROOF', heightM: 10, photoCount: 3, clipSeconds: [30], monitoringDescription: '' },
+      { itemIndex: 1, name: 'Mái kho A', observationTypeCode: 'ROOF', heightM: 10, photoCount: 3, clips: [{ seconds: 30, description: '' }], monitoringDescription: '' },
     ])
     expect(body).not.toHaveProperty('checklistItems')
   })

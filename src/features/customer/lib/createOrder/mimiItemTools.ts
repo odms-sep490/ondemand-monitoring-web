@@ -13,6 +13,7 @@ import type {
   ObservationTypeInfo,
 } from '../../api/itemPricingApi'
 import { getLanguage, type Language } from '../../../../shared/i18n'
+import { toClips } from './clips'
 import { createItemDraft, formatQuantity, formatVnd, ITEM_LIMITS, validateItem } from './itemPricing'
 import { mimiItemMessages } from './mimiItemTools.messages'
 import type { FormState, MonitoringItemDraft } from './types'
@@ -318,7 +319,7 @@ function applyFields(
   }
   if (fields.clipSeconds !== undefined) {
     if (fields.clipSeconds.length > ITEM_LIMITS.clipsMax || !fields.clipSeconds.every((s) => Number.isInteger(s) && s >= 1 && s <= ITEM_LIMITS.clipSecondsMax)) return { ok: false, message: m.clipInvalid }
-    patch.clipSeconds = [...fields.clipSeconds]
+    patch.clips = toClips(null, fields.clipSeconds)
     changes.push(m.changeLabels.clips(fields.clipSeconds.map((s) => `${s}s`).join(', ')))
   }
   if (fields.description) {

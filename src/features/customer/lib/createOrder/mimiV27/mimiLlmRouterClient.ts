@@ -111,7 +111,7 @@ export async function routeWithMimiLlm(input: MimiLlmRouteInput): Promise<MimiLl
           observationTypeCode: item.observationTypeCode,
           heightM: item.heightM,
           photoCount: item.photoCount,
-          clipSeconds: item.clipSeconds,
+          clips: item.clips,
           monitoringDescription: item.monitoringDescription.slice(0, 120),
         })),
         history: input.history.slice(-8),

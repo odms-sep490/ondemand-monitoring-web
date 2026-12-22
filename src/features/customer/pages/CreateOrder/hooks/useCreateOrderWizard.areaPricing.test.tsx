@@ -39,7 +39,7 @@ function item(patch: Partial<MonitoringItemDraft> = {}): MonitoringItemDraft {
     monitoringDescription: 'Kiểm tra',
     referenceImageUrl: '',
     photoCount: 2,
-    clipSeconds: [],
+    clips: [],
     ...patch,
   }
 }
@@ -220,7 +220,7 @@ describe('item pricing in the customer wizard', () => {
     // Same polygon the create payload sends as monitoringArea.polygon; the server measures it.
     expect(request.areaPolygon).toEqual(result.current.f.form.coverageArea)
     expect(request.areaHa).toBeUndefined()
-    expect(request.items).toEqual([{ observationTypeCode: 'TOWER', heightM: 10, photoCount: 2, clipSeconds: [] }])
+    expect(request.items).toEqual([{ observationTypeCode: 'TOWER', heightM: 10, photoCount: 2, clips: [] }])
   })
 
   it('debounces rapid edits into a single preview request', async () => {

@@ -29,7 +29,7 @@ const CATALOG: ItemPricingCatalog = {
 /** Pinned inside the area but without a description: one spoken sentence makes it valid. */
 const ALMOST_VALID: MonitoringItemDraft = {
   id: 'i1', name: 'Mái kho A', observationTypeCode: 'ROOF', heightM: 10, pin: center, footprint: null,
-  monitoringDescription: '', referenceImageUrl: '', photoCount: 3, clipSeconds: [],
+  monitoringDescription: '', referenceImageUrl: '', photoCount: 3, clips: [],
 }
 
 function Harness() {

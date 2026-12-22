@@ -168,8 +168,8 @@ export function QuotationPanel({ quote, items, catalog, hasArea, variant = 'full
                 <strong>{item.name.trim() || t.itemFallback(index + 1)}</strong>
                 <ul>
                   {item.photoCount > 0 && <li>{t.deliverablePhotos(item.photoCount)}</li>}
-                  {item.clipSeconds.length > 0 && <li>{t.deliverableClips(item.clipSeconds)}</li>}
-                  {item.photoCount === 0 && item.clipSeconds.length === 0 && (
+                  {item.clips.length > 0 && <li>{t.deliverableClips(item.clips.map((clip) => clip.seconds))}</li>}
+                  {item.photoCount === 0 && item.clips.length === 0 && (
                     <li>{t.deliverableNoMedia}</li>
                   )}
                   {item.footprint && (

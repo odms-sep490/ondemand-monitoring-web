@@ -15,7 +15,7 @@ const catalog = {
 
 const item: MonitoringItemDraft = {
   id: 'a', name: 'Cột 1', observationTypeCode: '', heightM: null, pin: null, footprint: null,
-  monitoringDescription: '', referenceImageUrl: '', photoCount: 1, clipSeconds: [],
+  monitoringDescription: '', referenceImageUrl: '', photoCount: 1, clips: [],
 }
 
 function renderEditor(extra: Partial<React.ComponentProps<typeof ItemEditor>> = {}) {

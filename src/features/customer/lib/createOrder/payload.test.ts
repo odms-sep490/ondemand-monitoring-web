@@ -178,7 +178,7 @@ describe('buildOrderPayload item pricing', () => {
             monitoringDescription: 'Chụp sứ',
             referenceImageUrl: '',
             photoCount: 3,
-            clipSeconds: [20, 40],
+            clips: [{ seconds: 20, description: '' }, { seconds: 40, description: '' }],
           },
         ],
       },
@@ -196,7 +196,7 @@ describe('buildOrderPayload item pricing', () => {
         monitoringDescription: 'Chụp sứ',
         referenceImageUrl: undefined,
         photoCount: 3,
-        clipSeconds: [20, 40],
+        clips: [{ seconds: 20, description: '' }, { seconds: 40, description: '' }],
       },
     ])
     expect(payload).not.toHaveProperty('checklistItems')
@@ -224,7 +224,7 @@ describe('buildOrderPayload item pricing', () => {
             monitoringDescription: 'Toàn cảnh',
             referenceImageUrl: '',
             photoCount: 2,
-            clipSeconds: [],
+            clips: [],
           },
         ],
       },

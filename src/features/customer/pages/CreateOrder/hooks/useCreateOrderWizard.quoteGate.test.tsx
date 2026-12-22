@@ -22,7 +22,7 @@ const catalog: ItemPricingCatalog = {
 const center: [number, number] = [106.6912, 10.6402]
 const item = (patch: Partial<MonitoringItemDraft> = {}): MonitoringItemDraft => ({
   id: 'item-1', name: 'Cột 1', observationTypeCode: 'TOWER', heightM: 10, pin: center, footprint: null,
-  monitoringDescription: 'Kiểm tra', referenceImageUrl: '', photoCount: 2, clipSeconds: [], ...patch,
+  monitoringDescription: 'Kiểm tra', referenceImageUrl: '', photoCount: 2, clips: [], ...patch,
 })
 const breakdown = (subtotal: number) => ({
   configVersion: 1, currency: 'VND', lines: [], orderLevelSubtotal: 0, itemSubtotals: [],

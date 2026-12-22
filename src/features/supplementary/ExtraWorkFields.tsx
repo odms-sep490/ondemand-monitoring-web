@@ -3,10 +3,12 @@ import { useMemo, useState } from 'react'
 
 import { useI18n } from '../../shared/i18n'
 import type { ItemPricingCatalog } from '../customer/api/itemPricingApi'
+import { toClips } from '../customer/lib/createOrder/clips'
 import { createDefaultForm } from '../customer/lib/createOrder/draftStorage'
 import { areaToHectares, formatQuantity } from '../customer/lib/createOrder/itemPricing'
 import { pricingConfigMessages } from '../customer/lib/createOrder/pricingConfig'
 import type { CoverageAreaGeometry, FormState, UpdateField } from '../customer/lib/createOrder/types'
+import { ClipDescriptionInput } from '../customer/pages/CreateOrder/components/ClipDescriptionInput'
 import { MonitoringSetupStep } from '../customer/pages/CreateOrder/components/MonitoringSetupStep'
 import type { ItemQuoteState } from '../customer/pages/CreateOrder/hooks/useItemQuote'
 import '../customer/pages/CreateOrder/CreateOrder.css'
@@ -116,7 +118,7 @@ export function ExtraWorkFields({
             return (
               <div key={item.id} className="sup-increment">
                 <strong>{name}</strong>
-                <span className="sup-muted">{t.currentQuantity(item.photoCount, item.clipSeconds.length)}</span>
+                <span className="sup-muted">{t.currentQuantity(item.photoCount, toClips(item.clips, item.clipSeconds).length)}</span>
                 <label className="sup-field">
                   <span>{t.photosFor(name)}</span>
                   <input
@@ -130,7 +132,7 @@ export function ExtraWorkFields({
                     }
                   />
                 </label>
-                {value.clips.map((seconds, index) => (
+                {value.clips.map(({ seconds, description }, index) => (
                   <div key={index} className="sup-clip">
                     <input
                       type="number"
@@ -141,7 +143,7 @@ export function ExtraWorkFields({
                       onChange={(e) =>
                         setIncrement(item.id, {
                           ...value,
-                          clips: value.clips.map((old, i) => (i === index ? Number(e.target.value) : old)),
+                          clips: value.clips.map((old, i) => (i === index ? { ...old, seconds: Number(e.target.value) } : old)),
                         })
                       }
                     />
@@ -152,6 +154,17 @@ export function ExtraWorkFields({
                     >
                       ×
                     </Button>
+                    <ClipDescriptionInput
+                      number={index + 1}
+                      owner={name}
+                      value={description}
+                      onChange={(text) =>
+                        setIncrement(item.id, {
+                          ...value,
+                          clips: value.clips.map((old, i) => (i === index ? { ...old, description: text } : old)),
+                        })
+                      }
+                    />
                   </div>
                 ))}
                 <div>
@@ -160,7 +173,10 @@ export function ExtraWorkFields({
                     aria-label={t.addClip(name)}
                     disabled={disabled || !catalog || value.clips.length >= 20}
                     onClick={() =>
-                      setIncrement(item.id, { ...value, clips: [...value.clips, catalog!.parameters.clipBlockSeconds] })
+                      setIncrement(item.id, {
+                        ...value,
+                        clips: [...value.clips, { seconds: catalog!.parameters.clipBlockSeconds, description: '' }],
+                      })
                     }
                   >
                     {t.addClipShort}

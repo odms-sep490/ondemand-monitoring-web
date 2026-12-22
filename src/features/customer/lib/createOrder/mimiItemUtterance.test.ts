@@ -45,7 +45,7 @@ function item(patch: Partial<MonitoringItemDraft> = {}): MonitoringItemDraft {
     monitoringDescription: '',
     referenceImageUrl: '',
     photoCount: 3,
-    clipSeconds: [],
+    clips: [],
     ...patch,
   }
 }

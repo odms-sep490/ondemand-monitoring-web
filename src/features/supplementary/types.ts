@@ -1,4 +1,5 @@
 // Supplementary quotes of item-based orders (BE `SupplementaryQuoteRequest` / `SupplementaryQuoteResponse`).
+import type { Clip } from '../customer/lib/createOrder/clips'
 import type { MonitoringItemPayload } from '../customer/api/customerApi'
 import type { CoverageAreaGeometry } from '../customer/lib/createOrder/types'
 import type { ItemPricingLine } from '../manager/types/itemPricing'
@@ -22,7 +23,7 @@ export type SupplementaryItemRequest = {
   difficultyReason?: string
   targetItemId?: string
   addPhotoCount?: number
-  addClipSeconds?: number[]
+  addClips?: Clip[]
 }
 
 export type SupplementaryQuoteRequest = {
@@ -51,6 +52,7 @@ export type SupplementaryQuoteItem = {
   targetItemId: string | null
   addPhotoCount: number | null
   addClipSeconds: number[] | null
+  addClips?: Clip[] | null
   amount: number
 }
 

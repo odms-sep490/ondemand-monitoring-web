@@ -64,3 +64,16 @@ describe('area expansion', () => {
     expect(isExtraWorkValid(work, square(0.003), null, false)).toBe(false)
   })
 })
+
+describe('clip descriptions', () => {
+  it('reads descriptions from a draft and sends them back', () => {
+    const clip = { seconds: 30, description: 'quay mái' }
+    const work = toExtraWork([
+      { ...stored, newItem: { ...stored.newItem, clips: [clip] } },
+      { ...stored, position: 2, kind: 'ITEM_INCREMENT' as const, newItem: null, targetItemId: 'a', addPhotoCount: 0, addClipSeconds: [30], addClips: [clip] },
+    ])
+    const [added, increment] = toSupplementaryItems(work, false)
+    expect(added.newItem?.clips).toEqual([clip])
+    expect(increment.addClips).toEqual([clip])
+  })
+})

@@ -6,6 +6,7 @@ import type {
   FootprintPolygon,
   PreviewRequest,
 } from '../../api/itemPricingApi'
+import { CLIP_DESCRIPTION_MAX, toClipPayload } from './clips'
 import { coverageAreaMetrics } from './coverageGeometry'
 import {
   footprintToGeoJson,
@@ -84,9 +85,13 @@ export function isItemPriceable(item: MonitoringItemDraft): boolean {
     Number.isInteger(item.photoCount) &&
     item.photoCount >= 0 &&
     item.photoCount <= ITEM_LIMITS.photoMax &&
-    item.clipSeconds.length <= ITEM_LIMITS.clipsMax &&
-    item.clipSeconds.every(
-      (s) => Number.isInteger(s) && s >= 1 && s <= ITEM_LIMITS.clipSecondsMax,
+    item.clips.length <= ITEM_LIMITS.clipsMax &&
+    item.clips.every(
+      ({ seconds, description }) =>
+        Number.isInteger(seconds) &&
+        seconds >= 1 &&
+        seconds <= ITEM_LIMITS.clipSecondsMax &&
+        description.trim().length <= CLIP_DESCRIPTION_MAX,
     )
   )
 }
@@ -123,7 +128,7 @@ export function buildPreviewPlan(
         observationTypeCode: item.observationTypeCode,
         heightM: item.heightM as number,
         photoCount: item.photoCount,
-        clipSeconds: [...item.clipSeconds],
+        clips: toClipPayload(item.clips),
         // Only a well-formed footprint inside the area is sent; an invalid one is shown as an error instead.
         ...(item.footprint &&
         isValidFootprint(item.footprint) &&
@@ -151,6 +156,7 @@ export type ItemIssue =
   | 'clip'
   | 'clipMax'
   | 'clipCount'
+  | 'clipDescriptionTooLong'
   | 'description'
   | 'descriptionTooLong'
 
@@ -183,11 +189,13 @@ export function validateItem(
   if (catalog && item.photoCount < catalog.parameters.photoMin)
     issues.push('photoMin')
   if (item.photoCount > ITEM_LIMITS.photoMax) issues.push('photoMax')
-  if (item.clipSeconds.length > ITEM_LIMITS.clipsMax) issues.push('clipCount')
-  if (item.clipSeconds.some((s) => !Number.isInteger(s) || s < 1))
+  if (item.clips.length > ITEM_LIMITS.clipsMax) issues.push('clipCount')
+  if (item.clips.some(({ seconds }) => !Number.isInteger(seconds) || seconds < 1))
     issues.push('clip')
-  if (item.clipSeconds.some((s) => Number.isInteger(s) && s > ITEM_LIMITS.clipSecondsMax))
+  if (item.clips.some(({ seconds }) => Number.isInteger(seconds) && seconds > ITEM_LIMITS.clipSecondsMax))
     issues.push('clipMax')
+  if (item.clips.some(({ description }) => description.trim().length > CLIP_DESCRIPTION_MAX))
+    issues.push('clipDescriptionTooLong')
   if (!item.monitoringDescription.trim()) issues.push('description')
   else if (item.monitoringDescription.trim().length > ITEM_LIMITS.descriptionMax)
     issues.push('descriptionTooLong')
@@ -261,7 +269,7 @@ export function areItemsValid(
 export function itemMediaTotals(items: MonitoringItemDraft[]) {
   return {
     images: items.reduce((sum, item) => sum + item.photoCount, 0),
-    videos: items.reduce((sum, item) => sum + item.clipSeconds.length, 0),
+    videos: items.reduce((sum, item) => sum + item.clips.length, 0),
   }
 }
 
@@ -284,7 +292,7 @@ export function createItemDraft(
     monitoringDescription: '',
     referenceImageUrl: '',
     photoCount: catalog?.parameters.photoMin ?? 0,
-    clipSeconds: [],
+    clips: [],
   }
 }
 
@@ -303,7 +311,7 @@ export function toOrderItems(items: MonitoringItemDraft[]) {
       monitoringDescription: item.monitoringDescription.trim() || undefined,
       referenceImageUrl: item.referenceImageUrl.trim() || undefined,
       photoCount: item.photoCount,
-      clipSeconds: [...item.clipSeconds],
+      clips: toClipPayload(item.clips),
     }
   })
 }

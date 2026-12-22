@@ -48,7 +48,7 @@
 .iq-type__name { font-weight: 700; color: var(--ui-text, #0f1b3d); }
 .iq-type__desc { font-size: 12px; color: var(--ui-muted, #64748b); }
 .iq-type__price { font-size: 12.5px; color: #1565e8; }
-.iq-clip { display: flex; align-items: flex-end; gap: 8px; }
+.iq-clip { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .iq-clip label { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 .iq-clip em { font-style: normal; color: var(--ui-muted, #64748b); }
 .iq-pinrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

@@ -39,6 +39,8 @@ export type MonitoringItemInfo = {
   referenceImageUrl: string | null
   photoCount: number
   clipSeconds: number[]
+  /** Absent on responses from before clip descriptions. */
+  clips?: import('../../customer/lib/createOrder/clips').Clip[]
   difficultyCode: string
   difficultyReason: string | null
   lines: ItemPricingLine[]

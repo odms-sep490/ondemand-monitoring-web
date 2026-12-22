@@ -42,7 +42,7 @@ const catalog: ItemPricingCatalog = {
 function item(patch: Partial<MonitoringItemDraft> = {}): MonitoringItemDraft {
   return {
     id: 'a', name: 'Cột 1', observationTypeCode: 'TOWER', heightM: 10, pin: [106.005, 10.005], footprint: null,
-    monitoringDescription: 'Kiểm tra', referenceImageUrl: '', photoCount: 2, clipSeconds: [30], ...patch,
+    monitoringDescription: 'Kiểm tra', referenceImageUrl: '', photoCount: 2, clips: [{ seconds: 30, description: '' }], ...patch,
   }
 }
 
@@ -78,7 +78,7 @@ describe('ItemEditor limits', () => {
         name: 'x'.repeat(201),
         monitoringDescription: 'y'.repeat(2001),
         photoCount: 1001,
-        clipSeconds: [3601],
+        clips: [{ seconds: 3601, description: '' }],
       }),
     ])
     expect(screen.getByText('Tên item tối đa 200 ký tự.')).toBeInTheDocument()
@@ -88,7 +88,7 @@ describe('ItemEditor limits', () => {
   })
 
   it('shows the clip-count message and stops adding clips at 20', () => {
-    const { onPatch } = renderEditor([item({ clipSeconds: Array(20).fill(10) })])
+    const { onPatch } = renderEditor([item({ clips: Array(20).fill({ seconds: 10, description: '' }) })])
     fireEvent.click(screen.getByRole('button', { name: /Thêm clip/ }))
     expect(onPatch).not.toHaveBeenCalled()
     expect(screen.getByText(/Xoá bớt clip trước khi thêm/)).toBeInTheDocument()
@@ -96,7 +96,7 @@ describe('ItemEditor limits', () => {
   })
 
   it('flags 21 clips', () => {
-    renderEditor([item({ clipSeconds: Array(21).fill(10) })])
+    renderEditor([item({ clips: Array(21).fill({ seconds: 10, description: '' }) })])
     expect(screen.getByText('Mỗi item tối đa 20 clip.')).toBeInTheDocument()
   })
 
@@ -163,5 +163,17 @@ describe('no price list yet', () => {
     fireEvent.click(screen.getByRole('button', { name: /Thêm/ }))
     expect(onAddItem).not.toHaveBeenCalled()
     expect(screen.getAllByText(message).length).toBeGreaterThan(1)
+  })
+})
+
+describe('clip descriptions', () => {
+  it('edits the description of one clip and counts its characters', () => {
+    const { onPatch } = renderEditor([item({ clips: [{ seconds: 30, description: 'mái' }] })])
+    const input = screen.getByRole('textbox', { name: 'Mô tả clip 1' })
+    expect(input).toHaveAttribute('maxlength', '500')
+    expect(input).toHaveAttribute('placeholder', 'Mô tả nội dung cần quay, ví dụ: quay toàn cảnh mái từ hướng Bắc')
+    expect(screen.getByText('3/500')).toBeInTheDocument()
+    fireEvent.change(input, { target: { value: 'quay toàn cảnh mái' } })
+    expect(onPatch).toHaveBeenCalledWith('a', { clips: [{ seconds: 30, description: 'quay toàn cảnh mái' }] })
   })
 })

@@ -34,6 +34,7 @@ import type {
   GeoPosition,
   MonitoringItemDraft,
 } from '../../../lib/createOrder/types'
+import { ClipDescriptionInput } from './ClipDescriptionInput'
 import { useGuide } from './guidance'
 import { guidanceMessages } from './guidance.messages'
 import { itemQuoteStepMessages } from './ItemQuoteStep.messages'
@@ -264,8 +265,8 @@ export function ItemEditor(p: Props) {
 
                     <fieldset className="iq-field">
                       <legend>{t.fieldClips}</legend>
-                      {item.clipSeconds.length === 0 && <p className="iq-hint">{t.noClips}</p>}
-                      {item.clipSeconds.map((seconds, clipIndex) => (
+                      {item.clips.length === 0 && <p className="iq-hint">{t.noClips}</p>}
+                      {item.clips.map(({ seconds, description }, clipIndex) => (
                         <div className="iq-clip" key={clipIndex}>
                           <label>
                             <span>{t.clipItem(clipIndex + 1)}</span>
@@ -279,8 +280,8 @@ export function ItemEditor(p: Props) {
                               value={Number.isFinite(seconds) ? seconds : ''}
                               onChange={(e) =>
                                 p.onPatch(item.id, {
-                                  clipSeconds: item.clipSeconds.map((value, i) =>
-                                    i === clipIndex ? Math.floor(Number(e.target.value) || 0) : value,
+                                  clips: item.clips.map((clip, i) =>
+                                    i === clipIndex ? { ...clip, seconds: Math.floor(Number(e.target.value) || 0) } : clip,
                                   ),
                                 })
                               }
@@ -293,7 +294,16 @@ export function ItemEditor(p: Props) {
                             aria-label={`${t.removeClip} ${clipIndex + 1}`}
                             icon={<DeleteOutlined />}
                             onClick={() =>
-                              p.onPatch(item.id, { clipSeconds: item.clipSeconds.filter((_, i) => i !== clipIndex) })
+                              p.onPatch(item.id, { clips: item.clips.filter((_, i) => i !== clipIndex) })
+                            }
+                          />
+                          <ClipDescriptionInput
+                            number={clipIndex + 1}
+                            value={description}
+                            onChange={(text) =>
+                              p.onPatch(item.id, {
+                                clips: item.clips.map((clip, i) => (i === clipIndex ? { ...clip, description: text } : clip)),
+                              })
                             }
                           />
                         </div>
@@ -301,14 +311,15 @@ export function ItemEditor(p: Props) {
                       <FieldError show={visible.includes('clip')} text={t.issues.clip} />
                       <FieldError show={visible.includes('clipMax')} text={t.issues.clipMax} />
                       <FieldError show={visible.includes('clipCount')} text={t.issues.clipCount} />
+                      <FieldError show={visible.includes('clipDescriptionTooLong')} text={t.issues.clipDescriptionTooLong} />
                       <Button
                         size="small"
                         icon={<PlusOutlined />}
                         onClick={() =>
-                          item.clipSeconds.length >= ITEM_LIMITS.clipsMax
+                          item.clips.length >= ITEM_LIMITS.clipsMax
                             ? guide(g.maxClips)
                             : p.onPatch(item.id, {
-                                clipSeconds: [...item.clipSeconds, catalog.parameters.clipBlockSeconds],
+                                clips: [...item.clips, { seconds: catalog.parameters.clipBlockSeconds, description: '' }],
                               })
                         }
                       >
@@ -541,6 +552,7 @@ const ALWAYS_VISIBLE: ItemIssue[] = [
   'photoMax',
   'clipMax',
   'clipCount',
+  'clipDescriptionTooLong',
   'descriptionTooLong',
 ]
 

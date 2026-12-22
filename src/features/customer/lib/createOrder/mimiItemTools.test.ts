@@ -55,7 +55,7 @@ function draft(patch: Partial<MonitoringItemDraft>): MonitoringItemDraft {
     monitoringDescription: '',
     referenceImageUrl: '',
     photoCount: 3,
-    clipSeconds: [],
+    clips: [],
     ...patch,
   }
 }
@@ -96,13 +96,13 @@ describe('item tools', () => {
       observationTypeCode: 'ROOF',
       heightM: 12,
       photoCount: 5,
-      clipSeconds: [20],
+      clips: [{ seconds: 20, description: '' }],
       monitoringDescription: 'Kiểm tra vết nứt',
       pin: null,
       footprint: null,
     })
     expect(Object.keys(item).sort()).toEqual(
-      ['clipSeconds', 'footprint', 'heightM', 'id', 'monitoringDescription', 'name', 'observationTypeCode', 'photoCount', 'pin', 'referenceImageUrl'].sort(),
+      ['clips', 'footprint', 'heightM', 'id', 'monitoringDescription', 'name', 'observationTypeCode', 'photoCount', 'pin', 'referenceImageUrl'].sort(),
     )
     // The customer still places the pin / outline on the map themselves.
     expect(result.message).toContain('Ghim điểm')

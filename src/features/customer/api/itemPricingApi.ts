@@ -1,3 +1,4 @@
+import type { Clip } from '../lib/createOrder/clips'
 import { apiRequest } from '../../../shared/api/httpClient'
 
 /** Customer item-based pricing contract (BE `ItemPricingCatalogDto`). Amounts are whole VND. */
@@ -48,7 +49,7 @@ export type PreviewItem = {
   observationTypeCode: string
   heightM: number
   photoCount: number
-  clipSeconds: number[]
+  clips: Clip[]
   /** Optional outline inside the area; informational, never changes the price. */
   footprint?: FootprintPolygon
 }

@@ -20,7 +20,7 @@ const area: CoverageAreaGeometry = {
 function item(patch: Partial<MonitoringItemDraft> = {}): MonitoringItemDraft {
   return {
     id: 'a', name: 'Cột', observationTypeCode: 'TOWER', heightM: 10, pin: [106.005, 10.005], footprint: null,
-    monitoringDescription: 'x', referenceImageUrl: '', photoCount: 2, clipSeconds: [], ...patch,
+    monitoringDescription: 'x', referenceImageUrl: '', photoCount: 2, clips: [], ...patch,
   }
 }
 

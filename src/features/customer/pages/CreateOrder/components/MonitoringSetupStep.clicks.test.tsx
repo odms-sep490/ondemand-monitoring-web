@@ -118,6 +118,6 @@ describe('buttons pressed too early say what to do', () => {
     for (let i = 0; i < 20; i += 1) click(/Thêm clip/)
     click(/Thêm clip/)
     expect(toast()).toContain('tối đa 20 clip')
-    expect(items[0].clipSeconds).toHaveLength(20)
+    expect(items[0].clips).toHaveLength(20)
   })
 })

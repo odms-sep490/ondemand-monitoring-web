@@ -1,4 +1,5 @@
 // Editable form state of a supplementary quote and its conversion to / from the API shape.
+import { CLIP_DESCRIPTION_MAX, toClipPayload, toClips, type Clip } from '../customer/lib/createOrder/clips'
 import { isValidCoverageArea } from '../customer/lib/createOrder/coverageGeometry'
 import { isFootprintInsideArea } from '../customer/lib/createOrder/footprint'
 import { areaToHectares, ITEM_LIMITS, toOrderItems, validateItem } from '../customer/lib/createOrder/itemPricing'
@@ -14,7 +15,7 @@ import type {
 export const DEFAULT_DIFFICULTY = 'BASIC'
 
 export type Difficulty = { code: string; reason: string }
-export type Increment = { photos: number; clips: number[] }
+export type Increment = { photos: number; clips: Clip[] }
 
 export type ExtraWork = {
   items: MonitoringItemDraft[]
@@ -75,7 +76,13 @@ export function isExtraWorkValid(
     (value) =>
       value.photos <= ITEM_LIMITS.photoMax &&
       value.clips.length <= ITEM_LIMITS.clipsMax &&
-      value.clips.every((s) => Number.isInteger(s) && s >= 1 && s <= ITEM_LIMITS.clipSecondsMax),
+      value.clips.every(
+        ({ seconds, description }) =>
+          Number.isInteger(seconds) &&
+          seconds >= 1 &&
+          seconds <= ITEM_LIMITS.clipSecondsMax &&
+          description.trim().length <= CLIP_DESCRIPTION_MAX,
+      ),
   )
 }
 
@@ -92,7 +99,7 @@ export function toSupplementaryItems(work: ExtraWork, withDifficulty: boolean): 
       kind: 'ITEM_INCREMENT',
       targetItemId,
       addPhotoCount: value.photos,
-      addClipSeconds: [...value.clips],
+      addClips: toClipPayload(value.clips),
     }))
   return [...added, ...increments]
 }
@@ -131,7 +138,7 @@ export function toExtraWork(
         monitoringDescription: source.monitoringDescription ?? '',
         referenceImageUrl: source.referenceImageUrl ?? '',
         photoCount: source.photoCount,
-        clipSeconds: [...(source.clipSeconds ?? [])],
+        clips: toClips(source.clips, source.clipSeconds),
       })
       work.difficulty[draftId] = {
         code: item.difficultyCode ?? DEFAULT_DIFFICULTY,
@@ -140,7 +147,7 @@ export function toExtraWork(
     } else if (item.targetItemId) {
       work.increments[item.targetItemId] = {
         photos: item.addPhotoCount ?? 0,
-        clips: [...(item.addClipSeconds ?? [])],
+        clips: toClips(item.addClips, item.addClipSeconds),
       }
     }
   }

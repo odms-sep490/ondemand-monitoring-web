@@ -1388,7 +1388,7 @@ function buildScenarios(): EvalScenario[] {
     monitoringDescription: '',
     referenceImageUrl: '',
     photoCount: 3,
-    clipSeconds: [],
+    clips: [],
   }
   for (const text of ['Xóa hạng mục thứ nhất', 'Bỏ hạng mục 1', 'Xoá hạng mục mái kho a', 'xoa hang muc thu nhat', 'bo hang muc 1', 'Xóa hạng mục Mái kho A']) {
     add({

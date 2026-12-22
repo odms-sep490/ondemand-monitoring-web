@@ -42,7 +42,7 @@ const quote = (over: Partial<SupplementaryQuote> = {}): SupplementaryQuote => ({
   total: 120_000,
   currency: 'VND',
   lines: [{ code: 'PHOTO', labelVi: 'Ảnh bổ sung', labelEn: 'Extra photos', spec: '3 ảnh', quantity: 3, unit: 'ảnh', unitPrice: 40_000, amount: 120_000, level: 'ITEM', itemIndex: 1 }],
-  items: [{ position: 1, kind: 'ITEM_INCREMENT', newItem: null, difficultyCode: null, difficultyReason: null, targetItemId: 'srv-1', addPhotoCount: 3, addClipSeconds: [], amount: 120_000 }],
+  items: [{ position: 1, kind: 'ITEM_INCREMENT', newItem: null, difficultyCode: null, difficultyReason: null, targetItemId: 'srv-1', addPhotoCount: 3, addClipSeconds: [], addClips: [], amount: 120_000 }],
   paymentStatus: null,
   awaitingPayment: false,
   applied: false,
@@ -159,7 +159,7 @@ describe('SupplementaryQuotesPanel', () => {
       expect(request).toHaveBeenCalledWith('o-1', {
         reason: 'Thêm ảnh mái',
         changeCategory: 'CUSTOMER_REQUEST',
-        items: [{ kind: 'ITEM_INCREMENT', targetItemId: 'srv-1', addPhotoCount: 4, addClipSeconds: [] }],
+        items: [{ kind: 'ITEM_INCREMENT', targetItemId: 'srv-1', addPhotoCount: 4, addClips: [] }],
       }),
     )
     expect(await screen.findByText(/Đã gửi yêu cầu/)).toBeInTheDocument()
@@ -179,7 +179,7 @@ describe('SupplementaryQuotesPanel', () => {
     expect(screen.getByText('Bổ sung cho: Mái kho')).toBeInTheDocument()
     expect(preview).toHaveBeenCalledWith(
       'o-1',
-      { changeCategory: 'CUSTOMER_REQUEST', items: [{ kind: 'ITEM_INCREMENT', targetItemId: 'srv-1', addPhotoCount: 4, addClipSeconds: [] }] },
+      { changeCategory: 'CUSTOMER_REQUEST', items: [{ kind: 'ITEM_INCREMENT', targetItemId: 'srv-1', addPhotoCount: 4, addClips: [] }] },
       expect.any(AbortSignal),
     )
 
