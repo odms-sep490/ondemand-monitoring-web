@@ -117,7 +117,7 @@ function translateRawPlanningMessage(raw: string): string | null {
 }
 
 export function translateBackendError(error: unknown): string {
-  if (isExpandedAreaError(error)) return expandedAreaText()
+  if (isExpandedAreaError(error)) return expandedAreaText(error)
   if (resourceAssignmentConflict(error))
     return planningBlocker(
       error instanceof ApiError && error.code === 'STAFF_BUSY_IN_SLOT'
@@ -180,7 +180,7 @@ function localizeFinalizeDetail(raw: string, error: ApiError): string {
 }
 
 export function finalizeError(error: unknown): string {
-  if (isExpandedAreaError(error)) return expandedAreaText()
+  if (isExpandedAreaError(error)) return expandedAreaText(error)
   if (error instanceof ApiError) {
     const raw = error.message?.trim()
     const genericMessages = new Set([

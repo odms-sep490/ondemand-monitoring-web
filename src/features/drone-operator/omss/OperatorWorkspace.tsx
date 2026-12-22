@@ -575,7 +575,7 @@ export default function OperatorWorkspace() {
     } catch (cause) {
       setMissionsError(
         isExpandedAreaError(cause)
-          ? expandedAreaText()
+          ? expandedAreaText(cause)
           : cause instanceof Error ? cause.message : t.errors.missionStartFailed,
       )
     }

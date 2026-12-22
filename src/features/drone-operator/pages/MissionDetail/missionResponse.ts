@@ -18,7 +18,7 @@ export function actionErrorMessage(
   flightPermitNotApprovedMessage = 'Giấy phép bay chưa được phê duyệt. Vui lòng phê duyệt giấy phép bay trước khi bắt đầu nhiệm vụ.',
   weatherAfterPermitRequiredMessage = 'Giấy phép bay đã được duyệt. Vui lòng kiểm tra lại thời tiết trước khi bắt đầu nhiệm vụ.',
 ) {
-  if (isExpandedAreaError(error)) return expandedAreaText()
+  if (isExpandedAreaError(error)) return expandedAreaText(error)
   if (error instanceof ApiError) {
     const normalizedMessage = error.message
       .trim()

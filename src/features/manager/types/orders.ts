@@ -139,6 +139,10 @@ export type OrderDetail = {
   flightAreaReviewedAt?: string | null
   /** True while an area expanded by a supplementary quote still needs legal review. */
   expansionReviewPending?: boolean | null
+  /** True while the reviewed expanded area still waits for its flight permit. */
+  expansionPermitPending?: boolean | null
+  /** True when the expanded area was rejected, by the review or by the permit. */
+  expansionRejected?: boolean | null
   updatedAt?: string | null
   /** Item-based pricing; absent on legacy checklist-priced orders. */
   monitoringArea?: MonitoringAreaInfo | null
@@ -280,6 +284,8 @@ export type OrderCreateResponse = {
   flightAreaReviewedByName?: string | null
   flightAreaReviewedAt?: string | null
   expansionReviewPending?: boolean | null
+  expansionPermitPending?: boolean | null
+  expansionRejected?: boolean | null
   deliverables: OrderDeliverableResponse[]
   createdAt: string
   updatedAt: string

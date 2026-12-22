@@ -67,16 +67,32 @@ describe('ExpandedAreaReviewSection', () => {
     const reviewed = vi.fn()
     render(
       <ExpandedAreaReviewSection
-        order={{ ...order, expansionReviewPending: null, legalReviewStatus: 'PENDING_PERMIT' }}
+        order={{ ...order, expansionReviewPending: null, expansionPermitPending: true, legalReviewStatus: 'PENDING_PERMIT' }}
         onReviewed={reviewed}
       />,
     )
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Vùng mở rộng đang chờ giấy phép bay')
 
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đã được cấp phép' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Xác nhận đã được cấp phép' }))
 
     await waitFor(() => expect(reviewed).toHaveBeenCalled())
     expect(resolve).toHaveBeenCalledWith('ord-1', 'APPROVED', undefined)
+  })
+})
+
+describe('ExpandedAreaReviewSection after a rejection', () => {
+  it('shows the rejection and offers no permit result', () => {
+    render(
+      <ExpandedAreaReviewSection
+        order={{ ...order, expansionReviewPending: null, expansionRejected: true, legalReviewStatus: 'REJECTED' }}
+        onReviewed={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Vùng mở rộng bị từ chối')
+    expect(screen.queryByRole('button', { name: 'Xác nhận đã được cấp phép' })).toBeNull()
   })
 })
 
@@ -96,6 +112,19 @@ describe('expanded area gate message', () => {
     const href = screen.getByRole('link').getAttribute('href')!
     expect(href).toBe('#portal/manager/orders/ord-1?focus=area-review')
     expect(isAreaReviewFocus(href)).toBe(true)
+  })
+
+  it.each([
+    ['Vùng mở rộng đang chờ giấy phép bay', /waiting for a flight permit/],
+    ['Vùng mở rộng bị từ chối — không thể lập mission cho vùng này', /was rejected/],
+  ])('keeps the server variant "%s" and links to the review', (server, expected) => {
+    setLanguage('en')
+    const message = planningError(
+      new ApiError(server, { status: 409, code: 'EXPANDED_AREA_NOT_REVIEWED', method: 'POST', path: '/api/missions' }),
+    )
+    expect(message).toMatch(expected)
+    render(<ExpandedAreaReviewLink message={message} orderId="ord-1" />)
+    expect(screen.getByRole('link')).toBeVisible()
   })
 
   it('adds no link to other messages', () => {

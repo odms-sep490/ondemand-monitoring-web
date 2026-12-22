@@ -169,6 +169,8 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
     flightAreaReviewedByName: order.flightAreaReviewedByName ?? null,
     flightAreaReviewedAt: order.flightAreaReviewedAt ?? null,
     expansionReviewPending: order.expansionReviewPending ?? null,
+    expansionPermitPending: order.expansionPermitPending ?? null,
+    expansionRejected: order.expansionRejected ?? null,
     updatedAt: order.updatedAt ?? null,
     monitoringArea: order.monitoringArea ?? null,
     monitoringItems: order.monitoringItems ?? null,

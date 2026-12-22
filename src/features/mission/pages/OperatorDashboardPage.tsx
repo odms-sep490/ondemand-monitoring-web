@@ -362,7 +362,7 @@ export function OperatorDashboardPage() {
         await missionApi.getPermissions(updated.id).catch(() => null),
       )
     } catch (err) {
-      alert(`${t.apiStartMissionError} ${isExpandedAreaError(err) ? expandedAreaText() : (err as Error).message}`)
+      alert(`${t.apiStartMissionError} ${isExpandedAreaError(err) ? expandedAreaText(err) : (err as Error).message}`)
     }
   }
 

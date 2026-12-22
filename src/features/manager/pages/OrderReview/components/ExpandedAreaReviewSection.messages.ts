@@ -4,6 +4,8 @@ export const expandedAreaReviewMessages = defineMessages({
   vi: {
     section: 'Duyệt pháp lý vùng giám sát',
     banner: 'Vùng giám sát đã mở rộng qua báo giá bổ sung — cần duyệt pháp lý trước khi lập/bắt đầu mission mới',
+    permitBanner: 'Vùng mở rộng đang chờ giấy phép bay — chưa thể lập/bắt đầu mission mới cho đến khi được cấp phép',
+    rejectedBanner: 'Vùng mở rộng bị từ chối — không thể lập mission cho vùng này',
     permitTitle: 'Đang chờ xác minh giấy phép cho vùng giám sát',
     permitNote: 'Ghi chú xác minh',
     permitApprove: 'Xác nhận đã được cấp phép',
@@ -19,6 +21,8 @@ export const expandedAreaReviewMessages = defineMessages({
   en: {
     section: 'Monitoring area legal review',
     banner: 'The monitoring area was expanded by a supplementary quote — a legal review is required before planning or starting a new mission',
+    permitBanner: 'The expanded area is waiting for a flight permit — no new mission can be planned or started until it is granted',
+    rejectedBanner: 'The expanded area was rejected — no mission can be planned for it',
     permitTitle: 'Waiting for permit verification of the monitoring area',
     permitNote: 'Verification note',
     permitApprove: 'Confirm permit granted',

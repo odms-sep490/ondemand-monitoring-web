@@ -33,11 +33,20 @@ export function ExpandedAreaReviewSection({
     return () => window.removeEventListener('hashchange', focus)
   }, [])
 
+  // A rejection wins: the server also keeps the review open when the review itself rejected the area.
+  const banner = order.expansionRejected
+    ? t.rejectedBanner
+    : order.expansionReviewPending
+      ? t.banner
+      : order.expansionPermitPending
+        ? t.permitBanner
+        : null
+
   return (
     <section ref={ref} id="area-legal-review" aria-label={t.section}>
-      {order.expansionReviewPending ? (
+      {banner ? (
         <div className="odm-planning-notice" role="alert">
-          <strong>{t.banner}</strong>
+          <strong>{banner}</strong>
           <AreaChange orderId={order.id} />
         </div>
       ) : null}
