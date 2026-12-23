@@ -448,7 +448,7 @@ function Routes() {
     return (
       <RoleRoute role="ADMIN">
         <RouteContent>
-          <AdminApp />
+          {hash === '#portal/admin/profile' ? <UserProfilePage /> : <AdminApp />}
         </RouteContent>
       </RoleRoute>
     )

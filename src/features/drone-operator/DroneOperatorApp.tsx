@@ -87,6 +87,7 @@ export function DroneOperatorApp() {
   const notificationFeed = useNotifications()
 
   if (guardedRoute) return null
+  if (route.screen === 'profile') return <UserProfilePage />
 
   // Buồng lái renders full-screen without the shell, same as OMSS.
   if (route.screen === 'flight') {
@@ -181,7 +182,6 @@ function renderScreen(
         <PostflightPage missionId={route.missionId} />
       </MissionActionGuard>
     )
-  if (route.screen === 'profile') return <UserProfilePage />
   if (route.screen === 'support') return <StaffSupportDashboardPage />
   if (route.screen === 'technical') return <SystemOperatorOverview />
   if (route.screen === 'devices') return <SystemOperatorDevicesScreen />
