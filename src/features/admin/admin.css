@@ -1908,11 +1908,6 @@
     min-height: 40px;
   }
 
-  .odm-adm .mgr-lang-toggle button {
-    min-height: 36px;
-    min-width: 40px;
-  }
-
   .odm-adm .adm-list-link {
     display: inline-flex;
     align-items: center;

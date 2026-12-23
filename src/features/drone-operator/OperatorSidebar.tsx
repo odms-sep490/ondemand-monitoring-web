@@ -7,7 +7,6 @@ import {
 } from '@ant-design/icons'
 import type { ReactNode } from 'react'
 
-import { authSession } from '../auth/api/authApi'
 import { RoleSidebar } from '../../shared/components/RoleSidebar'
 import { useI18n } from '../../shared/i18n'
 import type { Language } from '../../shared/i18n/languageStore'
@@ -127,7 +126,6 @@ export function OperatorSidebar({
   collapsed?: boolean
   onNavigate?: () => void
 }) {
-  const user = authSession.getUser()
   const { t } = useI18n(operatorSidebarMessages)
   const activeScreen = activeNavScreen[route.screen]
   const groups = buildGroups(pendingCount, notificationCount)
@@ -152,11 +150,6 @@ export function OperatorSidebar({
             onClick: onNavigate,
           })),
         }))}
-        profile={{
-          name: user?.fullName ?? t.pilotFallback,
-          description: t.pilotFallback,
-          href: operatorHref({ screen: 'profile' }),
-        }}
         onBrandClick={onNavigate}
       />
     </div>
