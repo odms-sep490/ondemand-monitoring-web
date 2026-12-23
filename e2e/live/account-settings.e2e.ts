@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 const base = 'http://127.0.0.1:18241/api'
 const dir = process.env.AS20_FIXTURES
-test.skip(!dir, 'Start AccountSettingsDevTest first')
+test.skip(!dir, 'Start AccountSettingsDevHarness first')
 for (const role of ['CUSTOMER', 'MANAGER', 'STAFF', 'ADMIN']) {
   test(
     role +

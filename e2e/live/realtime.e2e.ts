@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const dir = process.env.RT03_FIXTURES
-test.skip(!dir, 'Run RealtimeDevTest with a disposable database')
+test.skip(!dir, 'Run RealtimeDevHarness with a disposable database')
 test('customer order realtime, real STOMP and read-only DB with stubbed order REST', async ({
   page,
   browser,
