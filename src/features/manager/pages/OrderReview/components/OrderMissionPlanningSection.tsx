@@ -1,3 +1,4 @@
+import { useRealtimeReload } from '../../../../notifications/useRealtimeReload'
 import { subscribeNotificationRefresh } from '../../../../notifications/notificationRealtime'
 import { shouldRefreshOrder } from '../../../../notifications/orderNotificationRefresh'
 import { isExecutableOrderChecklist } from '../../../lib/orderChecklistSnapshot'
@@ -396,9 +397,14 @@ function OrderPlanningWorkspace({
     })
   }, [data, depositPaid, isFinalized])
 
+  const reloadFromSocket = useRealtimeReload(
+    orderId,
+    query.loading || busy || creating || Boolean(editingMission) || reasonModalState.isOpen || checkingPayment,
+    query.reload,
+  )
   useEffect(() => subscribeNotificationRefresh((notification, replay) => {
-    if (!replay && shouldRefreshOrder(notification, orderId)) query.reload()
-  }), [orderId, query.reload])
+    if (!replay && shouldRefreshOrder(notification, orderId)) reloadFromSocket()
+  }, { orderId, payments: true, planning: true }), [orderId, reloadFromSocket])
 
   // Automatically collapse sidebar when plan is finalized/ready
   useEffect(() => {

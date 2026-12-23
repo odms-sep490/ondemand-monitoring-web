@@ -149,6 +149,8 @@ export const financeApi = {
       `/api/invoices/${encodeURIComponent(invoiceId)}/payments/test-deposit`,
       { method: 'POST' },
     ),
+  getPaymentByReference: (reference: string, signal?: AbortSignal) =>
+    apiRequest<Payment>(`/api/payments/by-reference/${encodeURIComponent(reference)}`, { signal }),
   refreshPaymentByReference: (transactionReference: string) =>
     apiRequest<Payment>(
       `/api/payments/by-reference/${encodeURIComponent(transactionReference)}/refresh`,

@@ -1,9 +1,10 @@
+import { useRealtimeReload } from '../../notifications/useRealtimeReload'
 import { shouldRefreshOrder } from '../../notifications/orderNotificationRefresh'
 import { subscribeNotificationRefresh } from '../../notifications/notificationRealtime'
 import { Alert, Button, Skeleton } from 'antd'
 import { ApiError } from '../../../shared/api/httpClient'
 import { guidanceMessages } from '../ManagerPricing/guidance.messages'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../../shared/i18n'
 import { financeApi } from '../api'
 import { customerFinancePanelMessages } from './CustomerFinancePanel.messages'
@@ -91,7 +92,9 @@ export function CustomerFinancePanel({
     [orderId, t],
   )
 
+  const revision = useRef(0)
   const load = useCallback(async () => {
+    const request = ++revision.current
     setLoading(true)
     setQuoteStale(false)
     setError(null)
@@ -104,6 +107,7 @@ export function CustomerFinancePanel({
         refundApi.getCustomerOrderRefund(orderId),
       ],
     )
+    if (revision.current !== request) return
     if (quoteResult.status === 'fulfilled') setQuote(quoteResult.value)
     else if (isNotFound(quoteResult.reason)) setQuote(null)
     else {
@@ -118,17 +122,18 @@ export function CustomerFinancePanel({
       setMissionPaymentsLoading(true)
       setMissionPaymentsError(null)
       try {
-        setMissionPayments(
-          await financeApi.getCustomerMissionPaymentAllocations(orderId),
-        )
+        const allocation = await financeApi.getCustomerMissionPaymentAllocations(orderId)
+        if (revision.current !== request) return
+        setMissionPayments(allocation)
       } catch (cause) {
+        if (revision.current !== request) return
         if (isNotFound(cause)) setMissionPayments(null)
         else {
           setMissionPayments(null)
           setMissionPaymentsError(messageOf(cause, t))
         }
       } finally {
-        setMissionPaymentsLoading(false)
+        if (revision.current === request) setMissionPaymentsLoading(false)
       }
     } else {
       setMissionPayments(null)
@@ -147,11 +152,13 @@ export function CustomerFinancePanel({
 
   useEffect(() => {
     void load()
+    return () => { revision.current++ }
   }, [load])
 
+  const reloadFromSocket = useRealtimeReload(orderId, loading, load)
   useEffect(() => subscribeNotificationRefresh((notification, replay) => {
-    if (!replay && shouldRefreshOrder(notification, orderId)) void load()
-  }), [load, orderId])
+    if (!replay && shouldRefreshOrder(notification, orderId)) reloadFromSocket()
+  }, { orderId, finance: true }), [reloadFromSocket, orderId])
 
   useEffect(() => {
     if (!active || !invoice) return
