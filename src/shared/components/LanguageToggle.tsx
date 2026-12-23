@@ -21,7 +21,7 @@ export function LanguageToggle({ className }: { className?: string }) {
         type="button"
         aria-pressed={lang === 'vi'}
         aria-label="Tiếng Việt"
-        title="Tiếng Việt"
+        title={lang === 'en' ? 'Vietnamese' : 'Tiếng Việt'}
         onClick={() => setLang('vi')}
       >
         VI
@@ -30,7 +30,7 @@ export function LanguageToggle({ className }: { className?: string }) {
         type="button"
         aria-pressed={lang === 'en'}
         aria-label="English"
-        title="English"
+        title={lang === 'vi' ? 'Tiếng Anh' : 'English'}
         onClick={() => setLang('en')}
       >
         EN

@@ -14,7 +14,9 @@ export function announceProfileChange() {
 export function useProfileSync(refresh?: () => void) {
   useEffect(() => {
     let controller: AbortController | undefined
+    let lastRefresh = Date.now()
     function update() {
+      lastRefresh = Date.now()
       if (refresh) {
         refresh()
         return
@@ -38,16 +40,16 @@ export function useProfileSync(refresh?: () => void) {
       if (e.key === key) update()
     }
     if (!refresh) update()
-    const timer = window.setInterval(
-      () => {
-        if (authSession.getUser()?.avatarUrl) update()
-      },
-      12 * 60 * 1000,
-    )
+    // Refresh the signed avatar URL on return, never poll a mounted screen.
+    function onVisible() {
+      if (document.visibilityState === 'visible' && Date.now() - lastRefresh >= 12 * 60 * 1000 &&
+          authSession.getUser()?.avatarUrl) update()
+    }
+    document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('storage', onStorage)
     return () => {
       controller?.abort()
-      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('storage', onStorage)
     }
   }, [refresh])
