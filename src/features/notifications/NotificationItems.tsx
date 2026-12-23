@@ -27,6 +27,7 @@ const iconByType = {
   ORDER_DEPOSIT_PAID: DollarCircleOutlined,
   ORDER_DEPOSIT_REQUIRED: DollarCircleOutlined,
   ORDER_RESULT_AVAILABLE: FileTextOutlined,
+  ORDER_DEPOSIT_REFUND_CHANGED: DollarCircleOutlined,
   ORDER_QUOTE_APPROVED: CheckCircleOutlined,
   ORDER_FINAL_PAYMENT_REQUIRED: AlertOutlined,
   MISSION_ASSIGNED: TeamOutlined,
@@ -76,6 +77,7 @@ export function notificationCopy(
       t.depositRequiredDescription,
     ],
     ORDER_RESULT_AVAILABLE: [t.resultAvailableTitle, t.resultAvailableDescription],
+    ORDER_DEPOSIT_REFUND_CHANGED: [t.refundChangedTitle, t.refundChangedDescription],
     ORDER_QUOTE_APPROVED: [t.quoteApprovedTitle, t.quoteApprovedDescription],
     ORDER_FINAL_PAYMENT_REQUIRED: [
       t.finalPaymentTitle,
