@@ -90,6 +90,7 @@ const activeNavScreen: Record<OperatorScreen, OperatorScreen | null> = {
   handover: null,
   preflight: null,
   flight: null,
+  execution: null,
   upload: null,
   checklist: null,
   postflight: null,

@@ -30,6 +30,7 @@ export function useLocalMediaList({
   items,
   statuses,
   setChecklistRevision,
+  serverOnly = false,
   autoRefresh = true,
 }: {
   missionId: string | null
@@ -55,6 +56,7 @@ export function useLocalMediaList({
   items: LocalMedia[]
   statuses: Record<string, string>
   setChecklistRevision: Dispatch<SetStateAction<number>>
+  serverOnly?: boolean
   autoRefresh?: boolean
 }) {
   const { t } = useI18n(uploadMediaPageMessages)
@@ -71,7 +73,7 @@ export function useLocalMediaList({
         const deviceId = mission?.deviceId
         const binding = `${missionId}:${deviceId}`
         if (
-          deviceId &&
+          !serverOnly && deviceId &&
           !options?.background &&
           boundSession.current !== binding
         ) {
@@ -82,7 +84,9 @@ export function useLocalMediaList({
             })
             .catch(() => undefined)
         }
-        const media = await operatorMediaApi.reviewItems(
+        const media = serverOnly
+          ? await operatorMediaApi.workspaceLibrary(missionId)
+          : await operatorMediaApi.reviewItems(
           missionId,
           mission?.missionCode ? [mission.missionCode] : [],
         )
@@ -165,6 +169,7 @@ export function useLocalMediaList({
       }
     },
     [
+      serverOnly,
       activeMission.data?.deviceId,
       activeMission.data?.missionCode,
       missionId,
