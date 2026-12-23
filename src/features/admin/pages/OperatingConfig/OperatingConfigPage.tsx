@@ -13,9 +13,8 @@ import { CustomerAddedChecklistPricingTab } from './components/CustomerAddedChec
 import { baseChecklistPricingApi } from '../../api/baseChecklistPricingApi'
 import { operatingConfigPageMessages } from './OperatingConfigPage.messages'
 
-import { ContractTemplateTab } from './components/ContractTemplateTab'
 
-type Tab = 'templates' | 'policy' | 'pricing' | 'customPricing' | 'criteria' | 'schedule' | 'operatingAreas'
+type Tab = 'policy' | 'pricing' | 'customPricing' | 'criteria' | 'schedule' | 'operatingAreas'
 
 export function OperatingConfigPage() {
   const { t, lang } = useI18n(operatingConfigPageMessages)
@@ -33,7 +32,6 @@ export function OperatingConfigPage() {
     { key: 'operatingAreas', label: lang === 'vi' ? 'Vùng hoạt động' : 'Operating areas' },
     { key: 'pricing', label: 'Định giá' },
     { key: 'customPricing', label: t.customPricingTab },
-    { key: 'templates', label: lang === 'vi' ? 'Mẫu hợp đồng' : 'Contract templates' },
   ]
 
   return (
@@ -62,7 +60,6 @@ export function OperatingConfigPage() {
           </button>
         ))}
       </div>
-      {tab === 'templates' && <ContractTemplateTab />}
       {tab === 'criteria' && <OrderCriteriaTab />}
       {tab === 'policy' && <PolicyTab />}
       {tab === 'schedule' && <FlightScheduleTab />}

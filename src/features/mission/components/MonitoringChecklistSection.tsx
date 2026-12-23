@@ -1,4 +1,5 @@
-import { InfoCircleOutlined } from '@ant-design/icons'
+import { Button, Space } from 'antd'
+import { CheckOutlined, EditOutlined, ExclamationCircleOutlined, InfoCircleOutlined } from '@ant-design/icons'
 import { monitoringChecklistMessages } from './MonitoringChecklistSection.messages'
 import type {
   ChecklistEvidenceRejections, EvidenceCandidateLoader } from '../types/checklistExecution'
@@ -36,7 +37,7 @@ const statuses: Record<
     PENDING: 'Chưa thực hiện',
     IN_PROGRESS: 'Đang thực hiện',
     COMPLETED: 'Đã thực hiện',
-    UNABLE_TO_VERIFY: 'Không thể xác minh',
+    UNABLE_TO_VERIFY: 'Không thể thực hiện',
   },
   en: {
     PENDING: 'Not started',
@@ -53,7 +54,7 @@ const executionBadges: Record<
     PENDING: { label: 'Cần làm', className: 'is-todo' },
     IN_PROGRESS: { label: 'Đang làm', className: 'is-active' },
     COMPLETED: { label: 'Hoàn thành', className: 'is-done' },
-    UNABLE_TO_VERIFY: { label: 'Không xác minh', className: 'is-danger' },
+    UNABLE_TO_VERIFY: { label: 'Không thể thực hiện', className: 'is-danger' },
   },
   en: {
     PENDING: { label: 'To do', className: 'is-todo' },
@@ -120,13 +121,7 @@ export function allowedExecutionStatuses(
     'UNABLE_TO_VERIFY',
   ]
   if (terminal(status)) return rejected ? all : [status]
-  return all.filter(
-    (next) =>
-      next === status ||
-      next === 'COMPLETED' ||
-      next === 'UNABLE_TO_VERIFY' ||
-      (status === 'PENDING' && next === 'IN_PROGRESS'),
-  )
+  return status === 'PENDING' ? ['PENDING', 'IN_PROGRESS'] : all.slice(1)
 }
 
 export function monitoringErrorMessage(error: unknown) {
@@ -321,7 +316,7 @@ function MonitoringChecklistContent({
   } : row).sort(
     (a, b) => a.displayOrder - b.displayOrder || a.id.localeCompare(b.id),
   )
-  const displayStatus = (row: MissionChecklistExecution): ChecklistExecutionStatus => evidenceStage && evidenceShortfalls.has(row.orderChecklistItemId)
+  const displayStatus = (row: MissionChecklistExecution): ChecklistExecutionStatus => evidenceStage && row.executionStatus === 'COMPLETED' && evidenceShortfalls.has(row.orderChecklistItemId)
     ? 'IN_PROGRESS' : completionReadiness
     ? completionReadiness[row.id] === true && row.evidenceReady === true && row.executionStatus === 'COMPLETED'
       ? 'COMPLETED' : 'IN_PROGRESS'
@@ -533,7 +528,7 @@ function MonitoringChecklistContent({
                         missionId={missionId}
                         item={item}
                         canAttach={
-                          canAttach && !item.fulfilledByMissionId &&
+                          canAttach && (!evidenceStage || item.executionStatus !== 'PENDING') && !item.fulfilledByMissionId &&
                           resultKnown &&
                           !locked
                         }
@@ -805,7 +800,7 @@ function MonitoringChecklistContent({
                       missionId={missionId}
                       item={item}
                       canAttach={
-                        canAttach && !item.fulfilledByMissionId &&
+                        canAttach && (!evidenceStage || item.executionStatus !== 'PENDING') && !item.fulfilledByMissionId &&
                         resultKnown &&
                         !locked
                       }
@@ -933,13 +928,37 @@ function ChecklistExecutionItem({
     setConflict(false)
     setError(null)
   }
-  async function save() {
-    if (!editable || busy || conflict) return
+  const vi = lang === 'vi'
+  const actionNames = {
+    PENDING: vi ? 'Đặt lại' : 'Reset',
+    IN_PROGRESS: item.executionStatus === 'PENDING' ? (vi ? 'Bắt đầu' : 'Start') : (vi ? 'Tiếp tục thực hiện' : 'Resume'),
+    COMPLETED: vi ? 'Hoàn thành' : 'Complete',
+    UNABLE_TO_VERIFY: vi ? 'Báo cáo không thể thực hiện' : 'Report unable to perform',
+  }
+  const executionActions = canExecute && visibleStatusOptions.length > 1 && (
+    <Space wrap>
+      {visibleStatusOptions.map(value => (
+        <Button key={value} htmlType="button" aria-pressed={status === value}
+          type={status === value ? 'primary' : 'default'}
+          disabled={value === 'COMPLETED' && !item.evidenceRequirementSatisfied}
+          onClick={() => {
+            setStatus(value)
+            setError(null)
+            if (value !== 'UNABLE_TO_VERIFY') setReason('')
+          }}>{value === base.executionStatus ? statusLabel(value) : actionNames[value]}</Button>
+      ))}
+    </Space>
+  )
+  async function save(quick?: 'IN_PROGRESS' | 'COMPLETED') {
+    const target = quick ?? status
+    const current = quick ? item : base
+    if (canExecute && target === 'COMPLETED' && !item.evidenceRequirementSatisfied) return
+    if (!editable || busy || (!quick && conflict)) return
     if (canAssess && assessment === 'NON_COMPLIANT' && !assessmentNote.trim()) {
       setError('assessmentReasonRequired')
       return
     }
-    if (canExecute && status === 'UNABLE_TO_VERIFY' && !reason.trim()) {
+    if (canExecute && target === 'UNABLE_TO_VERIFY' && !reason.trim()) {
       setError('reasonRequired')
       return
     }
@@ -957,25 +976,25 @@ function ChecklistExecutionItem({
       const assessedExecutionStatus =
         completeOnAssessment &&
         assessment !== 'NOT_ASSESSED' &&
-        base.executionStatus !== 'UNABLE_TO_VERIFY' &&
-        !terminal(base.executionStatus)
+        current.executionStatus !== 'UNABLE_TO_VERIFY' &&
+        !terminal(current.executionStatus)
           ? 'COMPLETED'
-          : base.executionStatus
+          : current.executionStatus
       const updated =
         await checklistExecutionApi.updateMissionChecklistExecution(
           missionId,
           item.id,
           {
-            expectedVersion: base.version,
-            executionStatus: canExecute ? status : assessedExecutionStatus,
+            expectedVersion: current.version,
+            executionStatus: canExecute ? target : assessedExecutionStatus,
             ...(canAssess ? { assessmentNote: assessmentNote.trim() } : {}),
-            assessmentStatus: canAssess ? assessment : base.assessmentStatus,
-            observation: canExecute ? observation.trim() : base.observation,
+            assessmentStatus: canAssess ? assessment : current.assessmentStatus,
+            observation: canExecute && !quick ? observation.trim() : current.observation,
             unableToVerifyReason: canExecute
-              ? status === 'UNABLE_TO_VERIFY'
+              ? target === 'UNABLE_TO_VERIFY'
                 ? reason.trim()
                 : null
-              : base.unableToVerifyReason,
+              : current.unableToVerifyReason,
           },
         )
       setBase(updated)
@@ -994,6 +1013,38 @@ function ChecklistExecutionItem({
       setBusy(false)
     }
   }
+  const notesOnly = compact && canExecute && !canAssess && !completionOnly && !assessmentOnly &&
+    item.executionStatus === 'COMPLETED' && !canChangeStatus
+  const noteAction = item.observation?.trim()
+    ? (vi ? 'Sửa ghi chú' : 'Edit note')
+    : (vi ? 'Thêm ghi chú' : 'Add note')
+  const staffActions = canExecute && !canAssess && !completionOnly && !terminal(item.executionStatus) && (
+    <div className="mc-staff-actions">
+      {item.executionStatus === 'IN_PROGRESS' && !item.evidenceRequirementSatisfied && (
+        <span>{vi ? 'Gắn đủ bằng chứng theo yêu cầu để hoàn thành mục này.' : 'Attach the required evidence to finish this item.'}</span>
+      )}
+      <div className="mc-staff-toolbar">
+        {item.executionStatus === 'IN_PROGRESS' && (
+          <Button type="text" danger icon={<ExclamationCircleOutlined />} disabled={busy}
+            onClick={() => {
+              reset()
+              setStatus('UNABLE_TO_VERIFY')
+              setEditing(true)
+            }}>{actionNames.UNABLE_TO_VERIFY}</Button>
+        )}
+        {compact && (
+          <Button icon={<EditOutlined />} disabled={busy} onClick={() => {
+            reset()
+            setEditing(true)
+          }}>{vi ? 'Ghi chú' : 'Notes'}</Button>
+        )}
+        {item.executionStatus === 'PENDING'
+          ? <Button type="primary" loading={busy} onClick={() => save('IN_PROGRESS')}>{actionNames.IN_PROGRESS}</Button>
+          : <Button type="primary" icon={<CheckOutlined />} loading={busy} disabled={!item.evidenceRequirementSatisfied}
+              onClick={() => save('COMPLETED')}>{actionNames.COMPLETED}</Button>}
+      </div>
+    </div>
+  )
   if (compact) {
     if (assessmentOnly && !editable && !editing && !savedNote && !error) {
       return null
@@ -1018,11 +1069,22 @@ function ChecklistExecutionItem({
               : monitoringErrorMessage(error.cause)}
           </p>
         )}
+        {notesOnly && (
+          <div className="mc-completed-report">
+            <span className="mc-completed-status"><CheckOutlined aria-hidden /> {statusLabel(item.executionStatus)}</span>
+            {!editing && (
+              <Button type="link" aria-label={noteAction} icon={<EditOutlined aria-hidden />} onClick={() => {
+                reset()
+                setEditing(true)
+              }}>{noteAction}</Button>
+            )}
+          </div>
+        )}
         {!editing ? (
           <>
             {!hideAssessment && savedNote}
             <dl className="mc-fields">
-              {!assessmentOnly && (
+              {!assessmentOnly && !notesOnly && (
                 <div>
                   <dt>{t.status}</dt>
                   <dd>{statusLabel(item.executionStatus)}</dd>
@@ -1049,7 +1111,8 @@ function ChecklistExecutionItem({
                   </div>
                 )}
             </dl>
-            {editable && (
+            {staffActions}
+            {editable && !staffActions && !notesOnly && (
               <button
                 type="button"
                 className="mc-edit"
@@ -1081,25 +1144,7 @@ function ChecklistExecutionItem({
             }}
           >
             <fieldset disabled={!editable || busy}>
-              {canExecute && (
-                <label>
-                  {t.executionStatus}{' '}
-                  <select
-                    value={status}
-                    onChange={(event) => {
-                      setStatus(event.target.value as ChecklistExecutionStatus)
-                      if (event.target.value !== 'UNABLE_TO_VERIFY')
-                        setReason('')
-                    }}
-                  >
-                    {visibleStatusOptions.map((value) => (
-                      <option key={value} value={value}>
-                        {statusLabel(value)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+              {executionActions}
               {canAssess && (
                 <label>
                   {lang === 'vi' ? t.inspectionAssessment : 'Work acceptance'}
@@ -1124,7 +1169,7 @@ function ChecklistExecutionItem({
               {noteEditor}
               {canExecute && !completionOnly && (
                 <label>
-                  {t.observation}{' '}
+                  {notesOnly ? t.note : t.observation}{' '}
                   <textarea
                     maxLength={2000}
                     placeholder={t.observationPlaceholder}
@@ -1173,7 +1218,7 @@ function ChecklistExecutionItem({
                   type="submit"
                   disabled={conflict || busy}
                 >
-                  {lang === 'vi' ? t.save : 'Save'}
+                  {notesOnly ? (vi ? 'Lưu ghi chú' : 'Save note') : t.save}
                 </button>
               </div>
             </fieldset>
@@ -1226,6 +1271,7 @@ function ChecklistExecutionItem({
             : monitoringErrorMessage(error.cause)}
         </p>
       )}
+      {!editing && staffActions}
       {editable && !editing && (
         <button
           type="button"
@@ -1246,24 +1292,7 @@ function ChecklistExecutionItem({
           }}
         >
           <fieldset disabled={!editable || busy}>
-            {canExecute && !completionOnly && (
-              <label>
-                {t.executionStatus}{' '}
-                <select
-                  value={status}
-                  onChange={(event) => {
-                    setStatus(event.target.value as ChecklistExecutionStatus)
-                    if (event.target.value !== 'UNABLE_TO_VERIFY') setReason('')
-                  }}
-                >
-                  {visibleStatusOptions.map((value) => (
-                    <option key={value} value={value}>
-                      {statusLabel(value)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+            {executionActions}
             {canAssess && (
               <label>
                 {lang === 'vi' ? t.inspectionAssessment : 'Work acceptance'}

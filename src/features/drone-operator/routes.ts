@@ -11,6 +11,7 @@ export type OperatorRoute =
   | { screen: 'upload'; missionId?: string }
   | { screen: 'checklist'; missionId?: string }
   | { screen: 'postflight'; missionId?: string }
+  | { screen: 'execution'; missionId: string }
   | { screen: 'inspection'; missionId: string }
   | { screen: 'corrections'; missionId: string }
   | { screen: 'technical' }
@@ -102,6 +103,8 @@ export function parseOperatorRoute(hash: string): OperatorRoute {
       return { screen: 'upload', missionId: tail[0] }
     case 'checklist':
       return { screen: 'checklist', missionId: tail[0] }
+    case 'execution':
+      return tail[0] ? { screen: 'execution', missionId: tail[0] } : { screen: 'missions' }
     case 'inspection':
       return tail[0] ? { screen: 'inspection', missionId: tail[0] } : { screen: 'missions' }
     case 'corrections':
@@ -161,6 +164,7 @@ export function operatorHref(route: OperatorRoute): string {
       return route.missionId
         ? `${OPERATOR_ROOT}/upload/${encodeURIComponent(route.missionId)}`
         : `${OPERATOR_ROOT}/upload`
+    case 'execution':
     case 'inspection':
     case 'corrections':
       return `${OPERATOR_ROOT}/${route.screen}/${encodeURIComponent(route.missionId)}`

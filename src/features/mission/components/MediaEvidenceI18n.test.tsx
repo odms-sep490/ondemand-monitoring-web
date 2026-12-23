@@ -143,11 +143,11 @@ it('keeps unsaved observations and translates an existing validation error witho
   setLanguage('en')
   const update = vi.spyOn(checklistExecutionApi, 'updateMissionChecklistExecution')
   const view = render(<MonitoringChecklistSection missionId="mission" loading={false} canExecute
-    data={{ missionId: 'mission', legacySnapshot: false, readyForSubmission: false, executions: [item] }} refresh={vi.fn()} />)
+    data={{ missionId: 'mission', legacySnapshot: false, readyForSubmission: false, executions: [{ ...item, executionStatus: 'IN_PROGRESS' }] }} refresh={vi.fn()} />)
   fireEvent.click(view.container.querySelector('.mc-row')!)
   fireEvent.click(screen.getByRole('button', { name: 'Edit item' }))
   fireEvent.change(screen.getByLabelText('Work observations'), { target: { value: 'Ghi chú chưa lưu của nhân viên' } })
-  fireEvent.change(screen.getByLabelText('Execution status'), { target: { value: 'UNABLE_TO_VERIFY' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Report unable to perform' }))
   fireEvent.click(screen.getByRole('button', { name: 'Save item' }))
   expect(await screen.findByRole('alert')).toHaveTextContent(monitor.en.reasonRequired)
   act(() => setLanguage('vi'))

@@ -20,7 +20,7 @@ import { OrderHeader } from './components/OrderHeader'
 import { OrderInfoCard } from './components/OrderInfoCard'
 import { OrderOverviewVisualCard } from './components/OrderOverviewVisualCard'
 import { ReviewNotice } from './components/ReviewNotice'
-import { OrderCancellationNotice } from '../../../contract/OrderCancellationNotice'
+import { OrderCancellationNotice } from '../../../finance/OrderCancellationNotice'
 import { OrderFeedbackCard } from './components/OrderFeedbackCard'
 import { CardTitle } from './components/CardTitle'
 import { useOrderDetail } from './hooks/useOrderDetail'
@@ -31,7 +31,7 @@ import { env } from '../../../../config/env'
 import './OrderDetail.css'
 
 type DetailTab =
-  'order' | 'monitoring' | 'finance' | 'contract' | 'support' | 'results'
+  'order' | 'monitoring' | 'finance' | 'support' | 'results'
 type CachedDeliveryState = {
   orderId: string
   delivery: Delivery | null
@@ -94,9 +94,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       const tab = new URLSearchParams(window.location.hash.split('?')[1]).get(
         'tab',
       )
-      if (tab === 'contract') {
-        setSelectedTab({ orderId, tab: 'contract' })
-      } else if (tab === 'finance' || tab === 'payment' || tab === 'quote') {
+      if (tab === 'finance' || tab === 'payment' || tab === 'quote' || tab === 'contract') {
         setSelectedTab({ orderId, tab: 'finance' })
       } else if (
         tab === 'order' ||
@@ -305,18 +303,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         orderId={order.id}
         legalStatus={order.legalReviewStatus}
         active={activeTab === 'finance'}
-        section={activeTab === 'contract' ? 'contract' : 'all'}
-        onQuoteAccepted={(invoice) =>
-          setSelectedTab({
-            orderId,
-            tab:
-              invoice.contractRequired && !invoice.contractConfirmedAt
-                ? 'contract'
-                : 'finance',
-          })
-        }
-        onOpenContract={() => setSelectedTab({ orderId, tab: 'contract' })}
-        onOpenPayment={() => handleTabChange('finance')}
+        onQuoteAccepted={() => setSelectedTab({ orderId, tab: 'finance' })}
         onStateChange={updateFinance}
         refreshKey={`${order.status}:${order.checklistRevision}:${financeRefreshVersion}`}
       />
@@ -427,18 +414,13 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
                 children: null,
               },
               {
-                key: 'contract',
-                label: t.tabContract,
-                children: null,
-              },
-              {
                 key: 'support',
                 label: t.tabSupport,
                 children: activeTab === 'support' ? supportContent : null,
               },
             ]}
           />
-          <div hidden={activeTab !== 'finance' && activeTab !== 'contract'}>
+          <div hidden={activeTab !== 'finance'}>
             {financeContent}
           </div>
         </div>

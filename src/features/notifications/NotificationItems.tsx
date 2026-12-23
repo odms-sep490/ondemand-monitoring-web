@@ -15,10 +15,6 @@ import type { AppNotification } from './types'
 
 const iconByType = {
   MANAGER_MISSION_ACTION_REQUIRED: AlertOutlined,
-  ORDER_CONTRACT_ISSUED: FileTextOutlined,
-  ORDER_CONTRACT_SUBMITTED: FileTextOutlined,
-  ORDER_CONTRACT_CHANGES_REQUESTED: AlertOutlined,
-  ORDER_CONTRACT_CONFIRMED: CheckCircleOutlined,
   ORDER_CREATED: CalendarOutlined,
   ORDER_INFORMATION_SUBMITTED: FileTextOutlined,
   ORDER_UNDER_REVIEW: FileTextOutlined,
@@ -62,19 +58,6 @@ export function notificationCopy(
     description: t.missionActionDescription.replace('{reference}', reference),
   }
   const copy = {
-    ORDER_CONTRACT_ISSUED: [t.contractIssuedTitle, t.contractIssuedDescription],
-    ORDER_CONTRACT_SUBMITTED: [
-      t.contractSubmittedTitle,
-      t.contractSubmittedDescription,
-    ],
-    ORDER_CONTRACT_CHANGES_REQUESTED: [
-      t.contractChangesTitle,
-      t.contractChangesDescription,
-    ],
-    ORDER_CONTRACT_CONFIRMED: [
-      t.contractConfirmedTitle,
-      t.contractConfirmedDescription,
-    ],
     ORDER_CREATED: [t.orderTitle, t.orderDescription],
     ORDER_INFORMATION_SUBMITTED: [
       t.informationSubmittedTitle,
