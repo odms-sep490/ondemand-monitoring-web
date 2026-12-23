@@ -44,7 +44,7 @@ beforeEach(() => {
     deviceId: 'device-1',
   } as never)
   vi.mocked(uploadStaffMediaBatch).mockResolvedValue({
-    submitted: 1,
+    submitted: 1, failedIndexes: [],
     failures: [],
   })
 })
@@ -103,7 +103,7 @@ describe('Cockpit manual upload', () => {
   })
   it('shows transfer failures without automatic resubmission', async () => {
     vi.mocked(uploadStaffMediaBatch).mockResolvedValue({
-      submitted: 0,
+      submitted: 0, failedIndexes: [0],
       failures: ['drone.jpg: Mất kết nối'],
     })
     render(

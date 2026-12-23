@@ -19,7 +19,7 @@ export async function uploadStaffMediaBatch({
   onPrepared?: (mediaId: string, item: LocalMedia) => Promise<void>
   onFileStart?: (index: number) => void
 }) {
-  const failures: string[] = []
+  const failed = new Map<number, string>()
   let nextIndex = 0
   const worker = async () => {
     while (nextIndex < files.length) {
@@ -40,7 +40,9 @@ export async function uploadStaffMediaBatch({
       } catch (cause) {
         const english = getLanguage() === 'en'
         const message =
-          cause instanceof ApiError && cause.code === 'MEDIA_REMOVED'
+          cause instanceof ApiError && cause.code === 'MEDIA_DUPLICATE_CONTENT'
+            ? 'Duplicate content'
+            : cause instanceof ApiError && cause.code === 'MEDIA_REMOVED'
             ? english
               ? 'The previous upload was removed. Select the file again to start a new upload.'
               : 'Lần tải trước của tệp này đã được gỡ. Hãy chọn lại tệp để bắt đầu lần tải mới.'
@@ -53,10 +55,15 @@ export async function uploadStaffMediaBatch({
                 : english
                   ? 'Unable to upload this file.'
                   : 'Không thể tải tệp lên.'
-        failures.push(`${file.name}: ${message}`)
+        failed.set(index, `${file.name}: ${message}`)
       }
     }
   }
   await Promise.all(Array.from({ length: Math.min(2, files.length) }, worker))
-  return { failures, submitted: files.length - failures.length }
+  const failedIndexes = [...failed.keys()].sort((a, b) => a - b)
+  return {
+    failedIndexes,
+    failures: failedIndexes.map(index => failed.get(index)!),
+    submitted: files.length - failed.size,
+  }
 }

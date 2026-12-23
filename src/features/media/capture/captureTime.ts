@@ -1,6 +1,6 @@
 export type CaptureTimeMetadata = { instant: string; zone: string }
 export type CaptureTimeDeclaration = {
-  captureTimeSource: 'METADATA' | 'STAFF_CONFIRMED'
+  captureTimeSource: 'METADATA' | 'STAFF_CONFIRMED' | 'STAFF_ESTIMATED' | 'STAFF_ENTERED'
   captureTimeZone: string
   captureTimeConfirmationReason?: string
 }
