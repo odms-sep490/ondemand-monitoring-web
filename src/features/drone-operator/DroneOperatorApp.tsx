@@ -23,6 +23,7 @@ import { HandoverPage } from './pages/Handover'
 import { PostflightPage } from './pages/Postflight'
 import { PreflightPage } from './pages/Preflight'
 import { MissionCorrectionPage } from '../mission/inspection/MissionCorrectionPage'
+import { MissionExecutionPage } from '../mission/execution/MissionExecutionPage'
 import { UploadMediaPage } from './pages/UploadMedia'
 import { MaintenancePage } from './pages/Maintenance'
 import { operatorActiveLabel } from './OperatorSidebar'
@@ -142,17 +143,17 @@ function renderScreen(
         <HandoverPage missionId={route.missionId} />
       </MissionActionGuard>
     )
-  if (route.screen === 'upload' || route.screen === 'checklist')
+  if (route.screen === 'execution' || route.screen === 'upload' || route.screen === 'checklist')
     return (
       <MissionActionGuard
         key={`${route.missionId}:${route.screen}`}
         missionId={route.missionId}
         action="upload"
       >
-        <UploadMediaPage
-          missionId={route.missionId}
-          mode={route.screen === 'checklist' ? 'checklist' : 'media'}
-        />
+        {route.missionId ? (
+          <MissionExecutionPage missionId={route.missionId}
+            initialStep={route.screen === 'execution' ? 'overview' : route.screen === 'upload' ? 'media' : 'evidence'} />
+        ) : <UploadMediaPage mode={route.screen === 'checklist' ? 'checklist' : 'media'} />}
       </MissionActionGuard>
     )
   if (route.screen === 'corrections')

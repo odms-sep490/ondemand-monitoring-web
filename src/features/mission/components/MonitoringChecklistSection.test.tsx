@@ -62,6 +62,21 @@ const props = {
 afterEach(() => vi.restoreAllMocks())
 
 describe('MonitoringChecklistSection', () => {
+  it.each([[null, 'Thêm ghi chú'], ['Đã kiểm tra', 'Sửa ghi chú']] as const)(
+    'labels completed staff notes explicitly (%s)', async (observation, label) => {
+      const completed = { ...item, observation, executionStatus: 'COMPLETED' as const, evidenceRequirementSatisfied: true }
+      const save = vi.spyOn(checklistExecutionApi, 'updateMissionChecklistExecution').mockResolvedValue(completed)
+      render(<MonitoringChecklistSection {...props} compact hideAssessment
+        data={{ ...data, executions: [completed] }} />)
+      expect(screen.queryByRole('button', { name: 'Chỉnh sửa' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: label }))
+      expect(screen.queryByRole('button', { name: 'Hoàn thành' })).toBeNull()
+      fireEvent.change(screen.getByRole('textbox', { name: 'Ghi chú' }), { target: { value: 'Đã quay đủ' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Lưu ghi chú' }))
+      await waitFor(() => expect(save).toHaveBeenCalledWith('m', 'e',
+        expect.objectContaining({ executionStatus: 'COMPLETED', observation: 'Đã quay đủ' })))
+    },
+  )
   it.each([true, false])('only shows the initial loading message without existing data (compact=%s)', (compact) => {
     const view = render(<MonitoringChecklistSection {...props} compact={compact} loading data={undefined} />)
     expect(screen.getByText(/Đang tải danh sách kiểm tra/)).toBeInTheDocument()
@@ -156,9 +171,7 @@ describe('MonitoringChecklistSection', () => {
       .mockResolvedValue(updated)
     const { rerender } = render(<MonitoringChecklistSection {...props} />)
     fireEvent.click(screen.getByText('Cập nhật mục'))
-    fireEvent.change(screen.getByLabelText('Trạng thái thực hiện'), {
-      target: { value: 'IN_PROGRESS' },
-    })
+    fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }))
     fireEvent.click(screen.getByText('Lưu mục'))
     await screen.findByText('Cập nhật mục')
     rerender(
@@ -198,9 +211,7 @@ describe('MonitoringChecklistSection', () => {
       />,
     )
     fireEvent.click(screen.getByText('Cập nhật mục'))
-    fireEvent.change(screen.getByLabelText('Trạng thái thực hiện'), {
-      target: { value: 'PENDING' },
-    })
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt lại' }))
     expect(screen.queryByLabelText('Lý do không thể xác minh')).toBeNull()
     fireEvent.click(screen.getByText('Lưu mục'))
     await waitFor(() =>
@@ -520,16 +531,14 @@ describe('MonitoringChecklistSection', () => {
     expect(screen.getByText('Chưa sẵn sàng nghiệm thu')).toBeInTheDocument()
   })
   it.each(['IN_PROGRESS', 'COMPLETED'] as const)(
-    'saves PENDING → %s with expectedVersion and optional assessment',
+    'saves the transition to %s with expectedVersion and optional assessment',
     async (executionStatus) => {
       const save = vi
         .spyOn(checklistExecutionApi, 'updateMissionChecklistExecution')
         .mockResolvedValue({ ...item, executionStatus, version: 8 })
-      render(<MonitoringChecklistSection {...props} />)
+      render(<MonitoringChecklistSection {...props} data={executionStatus === 'IN_PROGRESS' ? data : { ...data, executions: [{ ...item, executionStatus: 'IN_PROGRESS', evidenceRequirementSatisfied: true }] }} />)
       fireEvent.click(screen.getByText('Cập nhật mục'))
-      fireEvent.change(screen.getByLabelText('Trạng thái thực hiện'), {
-        target: { value: executionStatus },
-      })
+      fireEvent.click(screen.getByRole('button', { name: executionStatus === 'IN_PROGRESS' ? 'Bắt đầu' : 'Hoàn thành' }))
       fireEvent.click(screen.getByText('Lưu mục'))
       await waitFor(() =>
         expect(save).toHaveBeenCalledWith('m', 'e', {
@@ -547,11 +556,9 @@ describe('MonitoringChecklistSection', () => {
     const save = vi
       .spyOn(checklistExecutionApi, 'updateMissionChecklistExecution')
       .mockResolvedValue({ ...item, version: 8 })
-    render(<MonitoringChecklistSection {...props} canAssess />)
+    render(<MonitoringChecklistSection {...props} canAssess data={{ ...data, executions: [{ ...item, executionStatus: 'IN_PROGRESS', evidenceRequirementSatisfied: true }] }} />)
     fireEvent.click(screen.getByText('Cập nhật mục'))
-    fireEvent.change(screen.getByLabelText('Trạng thái thực hiện'), {
-      target: { value: 'COMPLETED' },
-    })
+    fireEvent.click(screen.getByRole('button', { name: 'Hoàn thành' }))
     fireEvent.change(screen.getByLabelText('Ghi nhận thực hiện'), {
       target: { value: 'Reported by assigned operator' },
     })
@@ -657,11 +664,9 @@ describe('MonitoringChecklistSection', () => {
     const save = vi
       .spyOn(checklistExecutionApi, 'updateMissionChecklistExecution')
       .mockResolvedValue({ ...item, version: 8 })
-    render(<MonitoringChecklistSection {...props} />)
+    render(<MonitoringChecklistSection {...props} data={{ ...data, executions: [{ ...item, executionStatus: 'IN_PROGRESS', evidenceRequirementSatisfied: true }] }} />)
     fireEvent.click(screen.getByText('Cập nhật mục'))
-    fireEvent.change(screen.getByLabelText('Trạng thái thực hiện'), {
-      target: { value: 'UNABLE_TO_VERIFY' },
-    })
+    fireEvent.click(screen.getByRole('button', { name: 'Báo cáo không thể thực hiện' }))
     fireEvent.change(screen.getByLabelText('Lý do không thể xác minh'), {
       target: { value: '   ' },
     })

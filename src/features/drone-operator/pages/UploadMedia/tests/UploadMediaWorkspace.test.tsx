@@ -12,6 +12,7 @@ import {
 } from '@testing-library/react'
 import { ConfigProvider } from 'antd'
 import type { ReactNode } from 'react'
+import { MissionExecutionPage } from '../../../../mission/execution/MissionExecutionPage'
 import { UploadMediaPage } from '../UploadMediaPage'
 import { missionApi } from '../../../../mission/api/missionApi'
 import { checklistExecutionApi } from '../../../../mission/api/checklistExecutionApi'
@@ -89,6 +90,7 @@ beforeEach(() => {
   vi.spyOn(missionApi, 'getPermissions').mockResolvedValue(permissions)
   vi.spyOn(missionApi, 'getMissionResult').mockResolvedValue(null)
   vi.spyOn(flightControlApi, 'bindSession').mockResolvedValue({} as never)
+  vi.spyOn(operatorMediaApi, 'workspaceLibrary').mockResolvedValue([])
   vi.spyOn(operatorMediaApi, 'reviewItems').mockResolvedValue([media])
   vi.spyOn(operatorMediaApi, 'status').mockResolvedValue({
     status: 'VALIDATING',
@@ -151,7 +153,7 @@ describe('Upload media and monitoring workspace', () => {
     render(<UploadMediaPage missionId="m" inspectionCorrectionId={inspectionCorrectionId} />)
 
     const picker = await screen.findByLabelText(
-      'Thêm ảnh/video từ thẻ nhớ drone',
+      'Chọn ảnh/video từ máy tính',
     )
     fireEvent.change(picker, {
       target: {
@@ -160,7 +162,11 @@ describe('Upload media and monitoring workspace', () => {
     })
 
     fireEvent.change(await screen.findByLabelText('Thời gian chụp/quay — giờ Việt Nam (UTC+7): capture.jpg'), { target: { value: '2026-10-05T07:00' } })
-    fireEvent.change(screen.getByLabelText('Lý do xác nhận hoặc điều chỉnh thời gian: capture.jpg'), { target: { value: 'Xác nhận từ nhật ký drone' } })
+    if (inspectionCorrectionId) {
+      fireEvent.change(screen.getByLabelText('Lý do xác nhận hoặc điều chỉnh thời gian: capture.jpg'), { target: { value: 'Xác nhận từ nhật ký drone' } })
+    } else {
+      fireEvent.click(screen.getByText('Xác nhận thời gian'))
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Tải lên các tệp đã xác nhận' }))
     await waitFor(() =>
       expect(uploadStaffFile).toHaveBeenCalledWith(
@@ -169,7 +175,7 @@ describe('Upload media and monitoring workspace', () => {
         expect.any(File),
         '2026-10-05T00:00:00.000Z',
         expect.any(Function),
-        expect.objectContaining({ captureTimeSource: 'STAFF_CONFIRMED' }),
+        expect.objectContaining({ captureTimeSource: inspectionCorrectionId ? 'STAFF_CONFIRMED' : 'STAFF_ENTERED' }),
         expect.any(String),
         inspectionCorrectionId,
       ),
@@ -480,7 +486,7 @@ describe('Upload media and monitoring workspace', () => {
         await screen.findByRole('button', { name: /Quan sát hàng rào/ }),
       )
     fireEvent.click(await screen.findByText('Cập nhật mục'))
-    expect(screen.getByLabelText('Trạng thái thực hiện')).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Bắt đầu' })).toBeEnabled()
     expect(screen.queryByLabelText('Đánh giá nghiệm thu')).toBeNull()
   })
   it('lets only the Inspector edit the acceptance assessment', async () => {
@@ -505,6 +511,10 @@ describe('Upload media and monitoring workspace', () => {
   })
   it('saves a checklist item directly on upload screen with expectedVersion', async () => {
     active.status = 'COMPLETED'
+    const baseline = await checklistExecutionApi.getMissionChecklistExecutions('m')
+    vi.mocked(checklistExecutionApi.getMissionChecklistExecutions).mockResolvedValue({ ...baseline,
+      executions: baseline.executions.map(row => ({ ...row, executionStatus: 'IN_PROGRESS', evidenceRequirementSatisfied: true })),
+    })
     vi.mocked(missionApi.getPermissions).mockResolvedValue({
       ...permissions,
       canSubmitMissionResult: true,
@@ -529,9 +539,7 @@ describe('Upload media and monitoring workspace', () => {
         await screen.findByRole('button', { name: /Quan sát hàng rào/ }),
       )
     fireEvent.click(await screen.findByText('Cập nhật mục'))
-    fireEvent.change(screen.getByLabelText('Trạng thái thực hiện'), {
-      target: { value: 'COMPLETED' },
-    })
+    fireEvent.click(screen.getByRole('button', { name: 'Hoàn thành' }))
     fireEvent.click(screen.getByText('Lưu mục'))
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith(
@@ -744,11 +752,13 @@ it('redirects reporting Staff away from the retired dossier screen', async () =>
 })
 
 it('shows import and the open media library without task or recovery panels in the correction upload step', async () => {
-  vi.mocked(operatorMediaApi.reviewItems).mockResolvedValue([{ ...media, backendMediaId: 'uploaded-capture' }])
+  vi.mocked(operatorMediaApi.workspaceLibrary).mockResolvedValue([{ ...media, backendMediaId: 'uploaded-capture' }])
   vi.mocked(missionApi.getPermissions).mockResolvedValue({ ...permissions, canUploadMedia: true })
   const view = render(<UploadMediaPage missionId="m" mode="media" embedded correctionStage="evidence" />)
-  expect(await screen.findByLabelText('Thêm ảnh/video từ thẻ nhớ drone')).toBeInTheDocument()
+  expect(await screen.findByLabelText('Chọn ảnh/video từ máy tính')).toBeInTheDocument()
   expect(await screen.findByTitle('capture.jpg')).toBeVisible()
+  expect(flightControlApi.bindSession).not.toHaveBeenCalled()
+  expect(operatorMediaApi.reviewItems).not.toHaveBeenCalled()
   expect(view.container.querySelector('.upload-media-page')).toHaveClass('is-correction-upload')
   expect(view.container.querySelector('.upload-media-correction-library')).not.toBeNull()
   expect(view.container.querySelector('.upload-media-transfer')).toBeNull()
@@ -759,7 +769,7 @@ it('shows import and the open media library without task or recovery panels in t
 it('uses remote previews, hides controller controls and offers removal for uploaded drone files during correction', async () => {
   vi.mocked(missionApi.getPermissions).mockResolvedValue({ ...permissions, canUploadMedia: true })
   vi.mocked(operatorMediaApi.status).mockResolvedValue({ status: 'AVAILABLE', attemptNumber: 1 } as never)
-  vi.mocked(operatorMediaApi.reviewItems).mockResolvedValue([
+  vi.mocked(operatorMediaApi.workspaceLibrary).mockResolvedValue([
     { ...media, backendMediaId: 'server-image', version: 3, status: 'AVAILABLE', staffCreated: false,
       uploadChannel: 'FLIGHT_CONTROLLER', localPreviewUrl: 'http://controller/local.jpg',
       previewUrl: 'https://example.test/server-preview.jpg', thumbnailUrl: 'https://example.test/server-thumb.jpg' },
@@ -779,7 +789,7 @@ it('uses remote previews, hides controller controls and offers removal for uploa
   expect(screen.getByRole('button', { name: 'Xem video clip.mp4' }).querySelector('img')).toHaveAttribute('src', 'https://example.test/server-poster.jpg')
 })
 it('does not restore a removed server asset from the old controller manifest', async () => {
-  vi.mocked(operatorMediaApi.reviewItems).mockResolvedValue([{ ...media, backendMediaId: 'removed', status: 'AVAILABLE' }])
+  vi.mocked(operatorMediaApi.workspaceLibrary).mockResolvedValue([{ ...media, backendMediaId: 'removed', status: 'AVAILABLE' }])
   vi.mocked(operatorMediaApi.status).mockResolvedValue({ status: 'REMOVED', attemptNumber: 1 } as never)
   const view = render(<UploadMediaPage missionId="m" mode="media" embedded correctionStage="evidence" />)
   await waitFor(() => expect(operatorMediaApi.status).toHaveBeenCalledWith('removed'))
@@ -792,9 +802,9 @@ it('reserves the upload section before permissions arrive while keeping the medi
   vi.mocked(missionApi.getPermissions).mockReturnValue(pending)
   render(<UploadMediaPage missionId="m" mode="media" embedded correctionStage="evidence" />)
   expect(screen.getByRole('status', { name: 'Đang chuẩn bị khu vực tải tệp…' })).toBeInTheDocument()
-  expect(screen.queryByLabelText('Thêm ảnh/video từ thẻ nhớ drone')).toBeNull()
+  expect(screen.queryByLabelText('Chọn ảnh/video từ máy tính')).toBeNull()
   await act(async () => { resolvePermissions({ ...permissions, canUploadMedia: true }) })
-  expect(await screen.findByLabelText('Thêm ảnh/video từ thẻ nhớ drone')).toBeInTheDocument()
+  expect(await screen.findByLabelText('Chọn ảnh/video từ máy tính')).toBeInTheDocument()
   expect(screen.queryByRole('status', { name: 'Đang chuẩn bị khu vực tải tệp…' })).toBeNull()
 })
 
@@ -827,4 +837,80 @@ it('keeps the Pilot upload library free of the redundant mission quantity banner
   render(<UploadMediaPage missionId="m" mode="media" />)
   await waitFor(() => expect(checklistExecutionApi.getMissionChecklistExecutions).toHaveBeenCalled())
   expect(screen.queryByText(/Đã gắn 4\/5 ảnh/)).toBeNull()
+})
+
+describe('Laptop execution workspace', () => {
+  function setup() {
+    active.status = 'IN_PROGRESS'
+    vi.spyOn(missionApi, 'getMissionById').mockResolvedValue({ id: 'm', status: 'IN_PROGRESS', missionCode: 'MS-1' } as never)
+    vi.mocked(missionApi.getPermissions).mockResolvedValue({ ...permissions, canControlFlight: true, canUploadMedia: true })
+    vi.spyOn(missionApi, 'markReturning').mockResolvedValue({} as never)
+    vi.spyOn(missionApi, 'startPostflight').mockResolvedValue({} as never)
+  }
+
+  it('starts only pending items with their own version', async () => {
+    setup()
+    const baseline = await checklistExecutionApi.getMissionChecklistExecutions('m')
+    const first = baseline.executions[0]
+    vi.mocked(checklistExecutionApi.getMissionChecklistExecutions).mockResolvedValue({
+      ...baseline, executions: [
+        first,
+        { ...first, id: 'second', version: 8 },
+        { ...first, id: 'active', executionStatus: 'IN_PROGRESS' },
+        { ...first, id: 'fulfilled', fulfilledByMissionId: 'previous' },
+      ],
+    })
+    const update = vi.spyOn(checklistExecutionApi, 'updateMissionChecklistExecution')
+      .mockResolvedValue({ ...first, executionStatus: 'IN_PROGRESS' })
+    render(<MissionExecutionPage missionId="m" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Bắt đầu tất cả (2)' }))
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(2))
+    expect(update).toHaveBeenNthCalledWith(1, 'm', first.id,
+      expect.objectContaining({ executionStatus: 'IN_PROGRESS', expectedVersion: first.version }))
+    expect(update).toHaveBeenNthCalledWith(2, 'm', 'second',
+      expect.objectContaining({ executionStatus: 'IN_PROGRESS', expectedVersion: 8 }))
+  })
+
+  it('opens the four steps without a controller and blocks incomplete evidence', async () => {
+    setup()
+    render(<MissionExecutionPage missionId="m" />)
+    await screen.findByText(/Quan sát hàng rào/)
+    expect(screen.queryByRole('button', { name: 'Quay lại' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Tải ảnh/video' }))
+    await screen.findByLabelText('Chọn ảnh/video từ máy tính')
+    expect(screen.getByRole('button', { name: 'Quay lại' })).toBeEnabled()
+    expect(operatorMediaApi.workspaceLibrary).toHaveBeenCalledWith('m')
+    expect(operatorMediaApi.reviewItems).not.toHaveBeenCalled()
+    expect(flightControlApi.bindSession).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Gắn bằng chứng' }))
+    await screen.findByText(/Quan sát hàng rào/)
+    fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra kết quả' }))
+    expect(await screen.findByRole('button', { name: 'Hoàn thành bay' })).toBeDisabled()
+    expect(missionApi.markReturning).not.toHaveBeenCalled()
+  })
+
+  it('rechecks evidence before returning and only retries postflight after return succeeded', async () => {
+    setup()
+    const get = vi.mocked(checklistExecutionApi.getMissionChecklistExecutions)
+    const ready = { ...await get('m'), readyForSubmission: true }
+    get.mockResolvedValue(ready)
+    render(<MissionExecutionPage missionId="m" initialStep="submit" />)
+    const button = await screen.findByRole('button', { name: 'Hoàn thành bay' })
+    await waitFor(() => expect(button).toBeEnabled())
+    expect(screen.queryByText('Đã đủ')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    get.mockResolvedValueOnce({ ...ready, readyForSubmission: false })
+    fireEvent.click(button)
+    await screen.findByRole('alert')
+    expect(missionApi.markReturning).not.toHaveBeenCalled()
+    await waitFor(() => expect(button).toBeEnabled())
+    vi.mocked(missionApi.startPostflight).mockRejectedValueOnce(new Error('offline'))
+    vi.mocked(missionApi.getMissionById).mockResolvedValue({ id: 'm', status: 'IN_PROGRESS',
+      deviceAssignments: [{deviceRole:'MAIN', status:'RETURNING'}] } as never)
+    fireEvent.click(button)
+    fireEvent.click(await screen.findByRole('button', { name: 'Kiểm tra sau bay' }))
+    await waitFor(() => expect(window.location.hash).toBe('#portal/staff/postflight/m'))
+    expect(missionApi.markReturning).toHaveBeenCalledTimes(1)
+    expect(missionApi.startPostflight).toHaveBeenCalledTimes(2)
+  })
 })

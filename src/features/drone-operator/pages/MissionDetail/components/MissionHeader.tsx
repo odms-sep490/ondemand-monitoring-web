@@ -221,6 +221,12 @@ export function MissionHeader({
         ) : backendStatus === 'IN_PROGRESS' ||
           mission.status === 'IN_FLIGHT' ? (
           <>
+            {access?.canUploadMedia && !hasMissionFlightEnded(mission) &&
+              !['RETURNING', 'POSTFLIGHT_CHECKING', 'COMPLETED'].includes(deviceState) && (
+              <a className="odm-btn odm-btn-p" href={operatorHref({ screen: 'execution', missionId: mission.id })}>
+                {t.executeChecklist}
+              </a>
+            )}
             {access?.canControlFlight && !hasMissionFlightEnded(mission) && (
               <a
                 className="odm-btn odm-btn-p"

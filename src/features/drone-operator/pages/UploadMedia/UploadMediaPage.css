@@ -564,10 +564,10 @@
   }
   .upload-media-tools {
     width: 100%;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    flex-wrap: wrap;
   }
   .upload-media-tools select {
+    flex: 1 0 auto;
     min-width: 0;
     max-width: 100%;
   }

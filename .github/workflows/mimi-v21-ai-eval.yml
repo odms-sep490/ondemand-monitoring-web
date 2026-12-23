@@ -29,10 +29,20 @@ jobs:
       - name: Run MiMi V15+V16+V18+V19 Regression Smoke Suite
         run: npm run ai:regression
       - name: Run MiMi V21 Autonomous Evaluation & Bug Discovery
-        run: npm run ai:evaluate -- --max-scenarios=${{ github.event.inputs.max_scenarios || 500 }}
+        env:
+          MIMI_V21_MAX_SCENARIOS: ${{ inputs.max_scenarios || '500' }}
+        run: npm run ai:evaluate
+      - name: Collect evaluation reports in the workspace
+        if: always()
+        run: |
+          reports=../on-demand-monitoring-system/mimi-ai/v21/artifacts
+          if [ -d "$reports" ]; then
+            mkdir -p mimi-v21-reports
+            cp "$reports"/{eval_report,discovered_bugs}.json mimi-v21-reports/
+          fi
       - name: Upload V21 Evaluation Report Artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mimi-v21-eval-report
-          path: ../on-demand-monitoring-system/mimi-ai/v21/artifacts/
+          path: mimi-v21-reports/

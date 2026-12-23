@@ -1,4 +1,3 @@
-import { isContractDepositReady } from '../../contractPaymentEligibility'
 import { useState } from 'react'
 import { isFinanceCancelled } from '../customerFinanceHelpers'
 import { Button } from 'antd'
@@ -105,7 +104,7 @@ export function InvoiceSection({
     null,
   )
   const deadlineKey = `${invoice.id}:${invoice.depositExpiresAt ?? ''}`
-  const depositStartAt = invoice.contractConfirmedAt ?? invoice.issuedAt
+  const depositStartAt = invoice.issuedAt
   const depositExpiresAt = invoice.depositExpiresAt
     ? Date.parse(invoice.depositExpiresAt)
     : Number.NaN
@@ -118,7 +117,6 @@ export function InvoiceSection({
     depositReachedDeadline ||
     expiredDeadlineKey === deadlineKey
   if (isFinanceCancelled(invoice)) return null
- if (!isContractDepositReady(invoice)) return null
   if (invoice.status === 'PAID') {
     return (
       <div className="customer-invoice customer-invoice-actions">
@@ -271,9 +269,7 @@ export function InvoiceSection({
         <div className="customer-deposit-notice">
           <b>{t.awaitingDeposit}</b>
           <span>
-            {invoice.contractRequired
-              ? t.awaitingDepositContractBody
-              : t.awaitingDepositBody}
+            {t.awaitingDepositBody}
           </span>
         </div>
       ) : handedOverCount > 0 ? (

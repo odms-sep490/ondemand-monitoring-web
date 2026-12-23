@@ -26,9 +26,7 @@ export function notificationHref(
           screen: 'orderDetail',
           orderId: notification.entityId,
         }) +
-        (notification.type.startsWith('ORDER_CONTRACT_')
-          ? '?tab=contract'
-          : notification.type === 'ORDER_DEPOSIT_REQUIRED'
+        (notification.type === 'ORDER_DEPOSIT_REQUIRED'
             ? '?tab=payment'
             : ['ORDER_FEEDBACK_REQUESTED', 'ORDER_RESULT_AVAILABLE'].includes(notification.type)
               ? '?tab=results'
