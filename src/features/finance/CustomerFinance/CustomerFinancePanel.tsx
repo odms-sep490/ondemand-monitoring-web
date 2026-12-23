@@ -1,7 +1,5 @@
 import { shouldRefreshOrder } from '../../notifications/orderNotificationRefresh'
-import { isContractDepositReady } from '../contractPaymentEligibility'
 import { subscribeNotificationRefresh } from '../../notifications/notificationRealtime'
-import { OrderContractPanel } from '../../contract/OrderContractPanel'
 import { Alert, Button, Skeleton } from 'antd'
 import { ApiError } from '../../../shared/api/httpClient'
 import { guidanceMessages } from '../ManagerPricing/guidance.messages'
@@ -39,14 +37,10 @@ export function CustomerFinancePanel({
   refreshKey,
   section = 'all',
   onQuoteAccepted,
-  onOpenContract,
-  onOpenPayment,
 }: {
   orderId: string
-  section?: 'all' | 'quote' | 'payment' | 'contract'
+  section?: 'all' | 'quote' | 'payment'
   onQuoteAccepted?: (invoice: Invoice) => void
-  onOpenContract?: () => void
-  onOpenPayment?: () => void
   legalStatus?:
     'NOT_REVIEWED' | 'NOT_REQUIRED' | 'PENDING_PERMIT' | 'APPROVED' | 'REJECTED'
   active?: boolean
@@ -203,7 +197,7 @@ export function CustomerFinancePanel({
 
   // The payment type is part of InvoiceSection's onPay contract; only deposits exist today.
   async function pay(_type: 'deposit') {
-    if (!invoice || !isContractDepositReady(invoice))
+    if (!invoice)
       return
     setBusy(true)
     setError(null)
@@ -218,7 +212,7 @@ export function CustomerFinancePanel({
   }
 
   async function completeTestPayment() {
-    if (!invoice || !isContractDepositReady(invoice))
+    if (!invoice)
       return
     setBusy(true)
     setError(null)
@@ -287,18 +281,6 @@ export function CustomerFinancePanel({
     <Alert type="info" showIcon message={t.orderCancelled} description={t.cancelledPaymentBody} />
   ) : (
     <>
-      {!isContractDepositReady(invoice) && onOpenContract ? (
-        <div className="customer-contract-gate-box">
-          <Alert
-            type="info"
-            showIcon
-            message={t.contractRequiredForPayment}
-          />
-          <Button block onClick={onOpenContract}>
-            {t.openContract}
-          </Button>
-        </div>
-      ) : null}
       <InvoiceSection
         invoice={invoice}
         legalReady={legalReady}
@@ -316,38 +298,6 @@ export function CustomerFinancePanel({
     </>
   ) : null
 
-  if (section === 'contract') {
-    const hasOutstandingDeposit =
-      invoice &&
-      (invoice.status === 'ISSUED' || invoice.status === 'PARTIALLY_PAID') &&
-      !invoice.orderCancellationReason &&
-      invoice.depositStatus !== 'DEPOSIT_PAID' &&
-      invoice.paidAmount < invoice.depositAmount
-    const proceedToPayment = legalReady && hasOutstandingDeposit && onOpenPayment
-      ? () => {
-          void load()
-          onOpenPayment()
-        }
-      : undefined
-    return (
-      <CardComponent title={t.contractTitle}>
-        {loading && !invoice ? <Skeleton active paragraph={{ rows: 3 }} /> : (
-          invoice?.contractRequired ? (
-            <OrderContractPanel
-              orderId={orderId}
-              mode="customer"
-              onProceedToPayment={proceedToPayment}
-              onUpdated={() => void load()}
-              onConfirmed={invoice.contractConfirmedAt ? undefined : () => void load()}
-            />
-          ) : (
-            <EmptyState title={invoice ? t.contractNotRequired : t.contractPending} />
-          )
-        )}
-        {error ? <Alert type="error" showIcon message={error} action={<Button onClick={() => void load()}>{t.retry}</Button>} /> : null}
-      </CardComponent>
-    )
-  }
 
   if (loading && !quote && !invoice)
     return (

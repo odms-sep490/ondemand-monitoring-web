@@ -2,7 +2,6 @@ import {
   AuditOutlined,
   DollarOutlined,
   ExclamationCircleOutlined,
-  FileProtectOutlined,
   ScheduleOutlined,
 } from '@ant-design/icons'
 import { Badge, Button, Tag } from 'antd'
@@ -35,8 +34,6 @@ function taskTypeIcon(type: string): ReactNode {
     case 'ADDITIONAL_CHECKLIST_PRICING':
     case 'QUOTE_READY':
       return <DollarOutlined />
-    case 'CONTRACT_REVIEW':
-      return <FileProtectOutlined />
     case 'RESULT_REVIEW':
       return <AuditOutlined />
     case 'RESOURCE_MISSING':
@@ -215,7 +212,6 @@ export function ActionListCard({
                           {[
                             'ORDER_PLANNING',
                             'MISSION_PLANNING',
-                            'CONTRACT_REVIEW',
                             'RESULT_REVIEW',
                             'RESOURCE_MISSING',
                           ].includes(item.type)

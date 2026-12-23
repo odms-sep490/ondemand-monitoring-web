@@ -1,8 +1,8 @@
 import type { OrderPolicyCatalog } from '../../../api/orderPolicyApi'
 
 export const orderPolicyFixture: OrderPolicyCatalog = {
-  version: '2026-12-06',
-  effectiveDate: '2026-12-06',
+  version: '2026-12-23',
+  effectiveDate: '2026-12-23',
   retentionDays: 30,
   translations: {
     vi: {
@@ -12,7 +12,7 @@ export const orderPolicyFixture: OrderPolicyCatalog = {
           {
             heading: '1. Phạm vi dịch vụ',
             paragraphs: [
-              'OnDemand Monitor hỗ trợ tiếp nhận yêu cầu giám sát bằng drone, lập và thực hiện nhiệm vụ, nghiệm thu và bàn giao kết quả theo đơn hàng. Phạm vi thực hiện được xác định bằng checklist, báo giá và hợp đồng của đơn hàng.',
+              'OnDemand Monitor hỗ trợ tiếp nhận yêu cầu giám sát bằng drone, lập và thực hiện nhiệm vụ, nghiệm thu và bàn giao kết quả theo đơn hàng. Phạm vi thực hiện được xác định bằng checklist và báo giá đã duyệt.',
             ],
           },
         ],
@@ -37,7 +37,7 @@ export const orderPolicyFixture: OrderPolicyCatalog = {
           {
             heading: '1. Service scope',
             paragraphs: [
-              'OnDemand Monitor supports drone monitoring requests, mission execution, acceptance and delivery. The order checklist, approved quotation and service contract define the agreed scope.',
+              'OnDemand Monitor supports drone monitoring requests, mission execution, acceptance and delivery. The order checklist and approved quotation define the agreed scope.',
             ],
           },
         ],

@@ -8,7 +8,7 @@ export const missionCreatePageMessages = defineMessages({
     internalTitle: 'Kế hoạch bổ sung kết quả',
     internalCreate: 'Tạo nhiệm vụ bổ sung',
     internalDescription:
-      'Lập lịch, phân công và chốt kế hoạch. Sau đó mở nhiệm vụ để cập nhật ghi chú và giấy phép bay trong mục Hợp đồng & giấy phép bay.',
+      'Lập lịch, phân công và chốt kế hoạch. Sau đó mở nhiệm vụ để cập nhật ghi chú và giấy phép bay trong mục Giấy phép bay.',
     internalScope: 'Bổ sung theo yêu cầu nghiệm thu',
     internalUnavailable:
       'Yêu cầu bổ sung không còn hợp lệ. Hãy tải lại nhiệm vụ gốc.',
@@ -131,7 +131,7 @@ export const missionCreatePageMessages = defineMessages({
     internalTitle: 'Result correction planning',
     internalCreate: 'Create supplemental Mission',
     internalDescription:
-      'Schedule, assign resources and finalize the plan. Then open the mission to update notes and the permit under Contract & flight permit.',
+      'Schedule, assign resources and finalize the plan. Then open the mission to update notes and the permit under Flight permit.',
     internalScope: 'Inspector correction scope',
     internalUnavailable:
       'The correction request is no longer available. Reload the original Mission.',

@@ -136,7 +136,7 @@ describe('OrderDetailPage', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('unifies quote review and payment in one tab while keeping contract separate', async () => {
+  it('unifies quote review and payment in one tab without a contract tab', async () => {
     vi.spyOn(financeApi, 'getQuote').mockResolvedValue(payableQuote)
     vi.spyOn(financeApi, 'getInvoice').mockResolvedValue(payableInvoice)
     render(<OrderDetailPage orderId="cus-ord-003" />)
@@ -151,12 +151,7 @@ describe('OrderDetailPage', () => {
       document.querySelector('.customer-quote-payment-content'),
     ).toBeVisible()
     expect(screen.getByRole('region', { name: 'Hóa đơn INV-LIVE' })).toBeVisible()
-    fireEvent.click(screen.getByRole('tab', { name: 'Hợp đồng' }))
-    expect(
-      await screen.findByText('Đơn hàng này không yêu cầu hợp đồng.'),
-    ).toBeVisible()
-    expect(document.querySelector('.customer-invoice-summary')).toBeNull()
-    expect(document.querySelector('.customer-quote-body')).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'Hợp đồng' })).toBeNull()
   })
 
   it('routes legacy ?tab=payment deep links to the unified quote and payment tab', async () => {

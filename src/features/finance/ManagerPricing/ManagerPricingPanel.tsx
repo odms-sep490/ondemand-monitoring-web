@@ -1,6 +1,4 @@
 import { Button, Modal } from 'antd'
-import { QuoteContractPreparation } from '../../contract/QuoteContractPreparation'
-import type { Quote } from '../types'
 import { ChecklistGuidanceEditor } from './components/ChecklistGuidanceEditor'
 import { guidanceMessages } from './guidance.messages'
 import { needsGuidance } from './guidanceHelpers'
@@ -41,8 +39,6 @@ export function ManagerPricingPanel({
   readOnly = false,
   onApproved,
   onChecklistReviewChanged,
-  onPreparationChange,
-  editRequest = 0,
   approveBlockedReason,
 }: {
   orderId: string
@@ -50,8 +46,6 @@ export function ManagerPricingPanel({
   readOnly?: boolean
   onApproved?: () => void
   onChecklistReviewChanged?: () => void
-  onPreparationChange?: (preparing: boolean) => void
-  editRequest?: number
   /** Why approving is not allowed yet (approval criteria not met); null/undefined = allowed. */
   approveBlockedReason?: string | null
 }) {
@@ -78,34 +72,14 @@ export function ManagerPricingPanel({
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [approvalSucceeded, setApprovalSucceeded] = useState(false)
-  const [preparedQuote, setPreparedQuote] = useState<Quote | null>(null)
-  const [editingQuote, setEditingQuote] = useState(false)
-  useEffect(() => {
-    if (editRequest > 0) {
-      setEditingQuote(true)
-      setPreparedQuote(null)
-    }
-  }, [editRequest])
   const isClosedOrder = orderStatus === 'CANCELLED' || orderStatus === 'REJECTED'
   const isReadOnly = readOnly || isClosedOrder
-  const activeQuote = preparedQuote ?? query.data?.currentQuote
-  const preparingContract = Boolean(
-    !isClosedOrder &&
-    !editingQuote &&
-    activeQuote &&
-    ['DRAFT', 'APPROVED'].includes(activeQuote.status),
-  )
-  useEffect(() => {
-    onPreparationChange?.(preparingContract)
-  }, [onPreparationChange, preparingContract])
   const dirtyPriceIds = useRef(new Set<string>())
   const dirtyPriceReasonIds = useRef(new Set<string>())
   const initializedQuoteKey = useRef<string | null>(null)
 
   useEffect(() => {
     setApprovalSucceeded(false)
-    setPreparedQuote(null)
-    setEditingQuote(false)
     setGuidanceItem(null)
     dirtyPriceIds.current.clear()
     dirtyPriceReasonIds.current.clear()
@@ -307,8 +281,12 @@ export function ManagerPricingPanel({
     }
   }
 
-  async function prepareQuote() {
-    if (!query.data || busy) return
+  async function prepareQuote(send = true) {
+    if (!query.data || busy || isReadOnly || approvalSucceeded || query.data.currentQuote?.status === 'APPROVED') return
+    if (approveBlockedReason) {
+      setError(approveBlockedReason)
+      return
+    }
     if (missingGuidance.length) {
       setError(g.pending)
       return
@@ -359,8 +337,13 @@ export function ManagerPricingPanel({
       })
       dirtyPriceIds.current.clear()
       dirtyPriceReasonIds.current.clear()
-      setPreparedQuote(quote)
-      setEditingQuote(false)
+      if (send && quote.status === 'DRAFT') {
+        await financeApi.approveQuote(orderId, quote.id)
+        setApprovalSucceeded(true)
+        setMessage(t.approveSuccess)
+        toast.success(fb.quoteApproved)
+        onApproved?.()
+      }
       query.reload()
     } catch (cause) {
       setError(errorMessage(cause))
@@ -387,36 +370,6 @@ export function ManagerPricingPanel({
 
   if (query.loading && !query.data) return <PricingLoading />
   if (!query.data) return <PricingLoadError query={query} />
-  const preparationQuote = preparedQuote ?? query.data.currentQuote
-  if (
-    !editingQuote &&
-    preparationQuote &&
-    ['DRAFT', 'APPROVED'].includes(preparationQuote.status)
-  ) {
-    return (
-      <QuoteContractPreparation
-        hideEditAction={Boolean(onPreparationChange)}
-        key={preparationQuote.id}
-        orderId={orderId}
-        quote={preparationQuote}
-        blockedReason={
-          missingGuidance.length ? g.pending : approveBlockedReason
-        }
-        onEdit={() => {
-          setEditingQuote(true)
-          setPreparedQuote(null)
-        }}
-        onSent={() => {
-          setPreparedQuote({ ...preparationQuote, status: 'APPROVED' })
-          setApprovalSucceeded(true)
-          setMessage(t.approveSuccess)
-          toast.success(fb.quoteApproved)
-          onApproved?.()
-          query.reload()
-        }}
-      />
-    )
-  }
   const approved =
     approvalSucceeded || query.data.currentQuote?.status === 'APPROVED'
   const accepted = query.data.currentQuote?.status === 'ACCEPTED_BY_CUSTOMER'
@@ -491,7 +444,7 @@ export function ManagerPricingPanel({
         data={query.data}
       />
       <div className="finance-sidebar">
-        {rejectedItems.length > 0 && !accepted ? (
+        {rejectedItems.length > 0 && !accepted && !approved && !isReadOnly ? (
           <div className="odm-or-card finance-rejected-actions" role="status">
             <strong>
               {lang === 'en'
@@ -507,7 +460,7 @@ export function ManagerPricingPanel({
               <Button
                 type="primary"
                 loading={busy}
-                onClick={() => void prepareQuote()}
+                onClick={() => void prepareQuote(false)}
               >
                 {lang === 'en' ? 'Update quote' : 'Cập nhật báo giá'}
               </Button>
@@ -555,7 +508,7 @@ export function ManagerPricingPanel({
           approveBlockedReason={
             missingGuidance.length ? g.pending : approveBlockedReason
           }
-          approve={prepareQuote}
+          approve={() => prepareQuote()}
           data={query.data}
         />
       </div>
