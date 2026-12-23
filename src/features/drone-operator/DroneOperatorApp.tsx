@@ -1,3 +1,5 @@
+import { useSocketRead } from '../notifications/useSocketRead'
+import { usePlanningReload } from '../notifications/usePlanningReload'
 import { UserProfilePage } from '../user/pages/UserProfilePage'
 import { StaffSupportDashboardPage } from '../support/pages/StaffSupportDashboardPage'
 import { SystemOperatorOverview } from '../system-operator/SystemOperatorOverview'
@@ -70,10 +72,12 @@ export function DroneOperatorApp() {
     markActiveMissionFlowStep(route.missionId, step)
   }, [guardedRoute, route])
 
+  const socket = useSocketRead()
   const missionsQuery = useApiQuery(
-    (signal) => operatorApi.listMissions(undefined, signal),
+    (signal) => socket.read('mine', signal, (shared) => operatorApi.listMissions(undefined, shared)),
     [],
   )
+  usePlanningReload('my-missions', { loading: missionsQuery.loading, reload: () => socket.reload(missionsQuery.reload) })
   const now = demoNow()
   const pendingCount = missionsByTab(
     missionsQuery.data?.items ?? [],
