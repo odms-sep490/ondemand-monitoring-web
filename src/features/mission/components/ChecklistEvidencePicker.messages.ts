@@ -8,6 +8,8 @@ export const checklistEvidencePickerMessages = defineMessages({
     search: 'Tìm theo tên tệp…',
     evidence: 'Loại ảnh/video',
     all: 'Tất cả',
+    imagesOnly: 'Chỉ chọn ảnh',
+    videosOnly: 'Chỉ chọn video',
     image: 'Ảnh',
     video: 'Video',
     previewUnavailable: 'Không xem trước được ảnh',
@@ -23,7 +25,7 @@ export const checklistEvidencePickerMessages = defineMessages({
     attachError:
       'Chưa tải lên hoặc gắn được ảnh/video. Tệp đã chọn vẫn được giữ lại; hãy thử lại.',
     uploadHint:
-      'Chọn ảnh/video rồi xác nhận. Tệp mới sẽ tự tải lên; cửa sổ giữ mở đến khi gắn xong.',
+      'Chọn tệp phù hợp với yêu cầu của hạng mục rồi xác nhận để gắn bằng chứng.',
   },
   en: {
     owned: 'Attached',
@@ -33,6 +35,8 @@ export const checklistEvidencePickerMessages = defineMessages({
     search: 'Search file names…',
     evidence: 'Media type',
     all: 'All',
+    imagesOnly: 'Images only',
+    videosOnly: 'Videos only',
     image: 'Image',
     video: 'Video',
     previewUnavailable: 'Image preview unavailable',
@@ -48,6 +52,6 @@ export const checklistEvidencePickerMessages = defineMessages({
     attachError:
       'Could not upload or attach the media. Your selection is preserved; try again.',
     uploadHint:
-      'Select images or videos and confirm. New files upload automatically; the dialog stays open until attached.',
+      'Select files that meet the item requirements and confirm to attach them as evidence.',
   },
 })

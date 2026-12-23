@@ -582,7 +582,7 @@ function MissionEvidencePanel({
           disabled={refreshing}
           requiredType={item.requiredEvidenceType}
           executionId={item.id}
-          executions={selectionRows}
+          executions={selectionRows ?? [item]}
           alreadyAttached={(item.evidence ?? []).map((link) => link.mediaId)}
           loadCandidates={loadCandidates}
           onClose={closePicker}
