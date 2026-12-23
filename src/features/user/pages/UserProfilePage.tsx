@@ -1,11 +1,19 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { AvatarActions } from './AvatarActions'
+import { Modal } from 'antd'
+import { announceProfileChange, useProfileSync } from '../api/profileSync'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  CalendarOutlined,
+  ArrowLeftOutlined,
+  BellOutlined,
+  RightOutlined,
+  BgColorsOutlined,
+  SunOutlined,
+  MoonOutlined,
   EditOutlined,
   ClockCircleOutlined,
   LockOutlined,
-  MailOutlined,
-  PhoneOutlined,
+  DesktopOutlined,
+  LogoutOutlined,
   ShopOutlined,
   UserOutlined,
 } from '@ant-design/icons'
@@ -21,6 +29,9 @@ import { useLanguage } from '../../../shared/i18n'
 import { authApi, authSession } from '../../auth/api/authApi'
 import { PasswordField } from '../../auth/components/PasswordField'
 import { getRoleHomePath } from '../../auth/routing'
+import { notificationsHref } from '../../notifications/routes'
+import { logout } from '../../auth/api/logout'
+import { initialsOf } from '../../../shared/components/portal/initialsOf'
 import './UserProfilePage.css'
 
 function formatDate(value: string | undefined, vi: boolean): string {
@@ -31,19 +42,6 @@ function formatDate(value: string | undefined, vi: boolean): string {
     dateStyle: 'medium',
     timeStyle: 'short',
   })
-}
-
-function initials(name: string | undefined): string {
-  return (
-    name
-      ?.trim()
-      .split(/\s+/)
-      .map((word) => word[0])
-      .filter(Boolean)
-      .slice(-2)
-      .join('')
-      .toUpperCase() || 'U'
-  )
 }
 
 function SectionCard({
@@ -125,34 +123,6 @@ function Field({
   )
 }
 
-function ContactRow({
-  icon,
-  label,
-  value,
-  empty,
-}: {
-  icon: ReactNode
-  label: string
-  value?: string
-  empty: string
-}) {
-  return (
-    <li className="up-contact-row">
-      <span className="up-contact-icon" aria-hidden="true">
-        {icon}
-      </span>
-      <div>
-        <span className="up-contact-label">{label}</span>
-        <span
-          className={value ? 'up-contact-value' : 'up-contact-value is-empty'}
-        >
-          {value || empty}
-        </span>
-      </div>
-    </li>
-  )
-}
-
 type UserProfileForm = Required<UserProfileUpdateRequest>
 
 function toForm(data: CurrentUserProfile): UserProfileForm {
@@ -222,16 +192,58 @@ function Avatar({ data }: { data: CurrentUserProfile }) {
     )
   return (
     <span className="up-avatar" aria-hidden="true">
-      {initials(data.fullName)}
+      {initialsOf(data.fullName)}
     </span>
   )
 }
 
 export function UserProfilePage() {
-  const { lang } = useLanguage()
+  const { lang, setLang } = useLanguage()
+  const [section, setSection] = useState<'account' | 'security' | 'display'>(
+    'account',
+  )
+  const [dark, setDark] = useState(
+    () => document.documentElement.dataset.theme === 'dark',
+  )
+  function changeTheme(next: boolean) {
+    document.documentElement.dataset.theme = next ? 'dark' : 'light'
+    setDark(next)
+  }
   const vi = lang === 'vi'
   const empty = vi ? 'Chưa cập nhật' : 'Not provided'
   const profile = useApiQuery((signal) => userProfileApi.getCurrent(signal), [])
+  useProfileSync(profile.reload)
+  useEffect(() => {
+    if (profile.data) authSession.updateProfile(profile.data)
+  }, [profile.data])
+  const [confirmLogout, setConfirmLogout] = useState(false)
+  const [ending, setEnding] = useState(false)
+  async function logoutEverywhere() {
+    if (ending) return
+    setEnding(true)
+    const stamp = authSession.capture()
+    try {
+      const outcome = await userProfileApi.logoutAll()
+      if (!authSession.isCurrent(stamp)) return
+      if (!outcome.providerConfirmed)
+        toast.error(
+          vi
+            ? 'Chưa thể xác nhận đăng xuất trên mọi thiết bị. Vui lòng đăng nhập lại và thử lại.'
+            : 'Sign-out on all devices could not be confirmed. Please sign in and try again.',
+        )
+      authSession.clear()
+      window.location.hash = '#auth/login'
+    } catch {
+      if (authSession.isCurrent(stamp))
+        toast.error(
+          vi
+            ? 'Chưa xác nhận được đăng xuất. Vui lòng thử lại.'
+            : 'Unable to confirm sign-out. Please try again.',
+        )
+    } finally {
+      setEnding(false)
+    }
+  }
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [busy, setBusy] = useState(false)
@@ -287,6 +299,7 @@ export function UserProfilePage() {
     setSaveError('')
     try {
       await userProfileApi.update(payload)
+      announceProfileChange()
       profile.reload()
       setEditing(false)
       toast.success(vi ? 'Đã cập nhật hồ sơ.' : 'Profile updated.')
@@ -369,255 +382,442 @@ export function UserProfilePage() {
         }
       : undefined
 
+  const roles = vi
+    ? {
+        CUSTOMER: 'Khách hàng',
+        MANAGER: 'Quản lý',
+        STAFF: 'Nhân viên',
+        ADMIN: 'Quản trị viên',
+      }
+    : {
+        CUSTOMER: 'Customer',
+        MANAGER: 'Manager',
+        STAFF: 'Staff',
+        ADMIN: 'Administrator',
+      }
+  const notifications =
+    data && data.role !== 'ADMIN' ? notificationsHref(data.role) : undefined
+  const sections = [
+    {
+      id: 'account',
+      icon: <UserOutlined />,
+      name: vi ? 'Tài khoản' : 'Account',
+      hint: vi ? 'Thông tin cá nhân' : 'Personal information',
+    },
+    {
+      id: 'security',
+      icon: <LockOutlined />,
+      name: vi ? 'Bảo mật' : 'Security',
+      hint: vi ? 'Đăng nhập và phiên hiện tại' : 'Sign-in and current session',
+    },
+    {
+      id: 'display',
+      icon: <BgColorsOutlined />,
+      name: vi ? 'Hiển thị' : 'Display',
+      hint: vi ? 'Ngôn ngữ và giao diện' : 'Language and theme',
+    },
+  ] as const
   return (
     <main className="user-profile-page">
-      <a className="user-profile-back" href={getRoleHomePath(data?.role)}>
-        ← {vi ? 'Về trang chính' : 'Back to workspace'}
-      </a>
-      <header className="up-page-heading">
-        <h1 className="up-title">{vi ? 'Hồ sơ cá nhân' : 'My profile'}</h1>
-        <p>
-          {vi
-            ? 'Quản lý thông tin cá nhân và thông tin liên hệ của bạn.'
-            : 'Manage your personal details and contact information.'}
-        </p>
-      </header>
-
-      {data && (
-        <>
-          <section
-            className="up-hero"
-            aria-label={vi ? 'Tổng quan tài khoản' : 'Account overview'}
-          >
-            <div className="up-identity">
-              <Avatar data={data} />
-              <div className="up-identity-text">
-                <h2>{data.fullName}</h2>
-                <p>{data.email}</p>
-              </div>
-              <div className="up-badges">
-                {data.emailVerified !== undefined && (
-                  <span
-                    className={`up-badge ${data.emailVerified ? 'is-ok' : 'is-warn'}`}
-                  >
-                    {data.emailVerified
-                      ? vi
-                        ? 'Email đã xác minh'
-                        : 'Email verified'
-                      : vi
-                        ? 'Email chưa xác minh'
-                        : 'Email not verified'}
-                  </span>
-                )}
-              </div>
-              {!editing && (
-                <button
-                  type="button"
-                  className="up-edit-btn"
-                  onClick={startEdit}
-                >
-                  <EditOutlined /> {vi ? 'Chỉnh sửa hồ sơ' : 'Edit profile'}
-                </button>
-              )}
-            </div>
-          </section>
-
+      <div className="up-shell">
+        <a className="user-profile-back" href={getRoleHomePath(data?.role)}>
+          <ArrowLeftOutlined aria-hidden="true" />{' '}
+          {vi ? 'Về trang chính' : 'Back to workspace'}
+        </a>
+        <h1>{vi ? 'Hồ sơ cá nhân' : 'My profile'}</h1>
+        {data && (
           <div className="up-layout">
-            <aside className="up-card up-summary">
-              <h3 className="up-summary-title">{vi ? 'Liên hệ' : 'Contact'}</h3>
-              <ul className="up-contact">
-                <ContactRow
-                  icon={<MailOutlined />}
-                  label="Email"
-                  value={data.email}
-                  empty={empty}
-                />
-                {!isCustomer && (
-                  <ContactRow
-                    icon={<PhoneOutlined />}
-                    label={vi ? 'Số điện thoại' : 'Phone number'}
-                    value={phone}
-                    empty={empty}
-                  />
-                )}
-              </ul>
-              <div className="up-summary-divider" />
-              <ul className="up-contact">
-                <ContactRow
-                  icon={<CalendarOutlined />}
-                  label={vi ? 'Ngày tham gia' : 'Member since'}
-                  value={formatDate(data.createdAt, vi)}
-                  empty={empty}
-                />
-                <ContactRow
-                  icon={<ClockCircleOutlined />}
-                  label={vi ? 'Đăng nhập gần nhất' : 'Last sign-in'}
-                  value={formatDate(data.lastLoginAt, vi)}
-                  empty={empty}
-                />
-              </ul>
-            </aside>
-
-            <div className="up-main">
-              <form className="up-edit-form" onSubmit={saveProfile} noValidate>
-                <SectionCard
-                  icon={<UserOutlined />}
-                  title={vi ? 'Thông tin cá nhân' : 'Personal information'}
+            <nav
+              className="up-nav"
+              aria-label={vi ? 'Cài đặt cá nhân' : 'Profile settings'}
+            >
+              {sections.map((item) => (
+                <button
+                  key={item.id}
+                  aria-label={item.name}
+                  aria-pressed={section === item.id}
+                  disabled={busy || saving}
+                  onClick={() => {
+                    if (section === 'security' && item.id !== section) {
+                      setPassword('')
+                      setConfirmation('')
+                      setError('')
+                    }
+                    setSection(item.id)
+                  }}
                 >
-                  <Field
-                    label={vi ? 'Họ và tên' : 'Full name'}
-                    value={data.fullName}
-                    empty={empty}
-                    wide={!isCustomer || editing}
-                    edit={edit('fullName', { maxLength: 100 })}
-                  />
-                  {isCustomer && (
-                    <Field
-                      label={vi ? 'Số điện thoại' : 'Phone number'}
-                      value={phone}
-                      empty={empty}
-                      edit={edit('phoneNumber', {
-                        maxLength: 20,
-                        inputMode: 'tel',
-                      })}
-                    />
-                  )}
-                  {isCustomer && (
-                    <Field
-                      label={vi ? 'Số CCCD' : 'Citizen ID number'}
-                      value={data.customerProfile?.citizenIdentificationNumber}
-                      empty={empty}
-                      edit={edit('citizenIdentificationNumber', {
-                        maxLength: 12,
-                        inputMode: 'numeric',
-                      })}
-                    />
-                  )}
-                  {isCustomer && (
-                    <Field
-                      label={vi ? 'Địa chỉ liên hệ' : 'Contact address'}
-                      value={data.customerProfile?.address}
-                      empty={empty}
-                      wide
-                      edit={edit('address', { maxLength: 500 })}
-                    />
-                  )}
-                </SectionCard>
+                  {item.icon}
+                  <span>
+                    {item.name}
+                    <small>{item.hint}</small>
+                  </span>
+                </button>
+              ))}
+              {notifications && (
+                <a href={notifications}>
+                  <BellOutlined aria-hidden="true" />
+                  <span>{vi ? 'Thông báo' : 'Alerts'}</span>
+                  <RightOutlined aria-hidden="true" />
+                </a>
+              )}
+            </nav>
+            <div className="up-main">
+              {section === 'account' && (
+                <>
+                  <section
+                    className="up-hero"
+                    aria-label={vi ? 'Tổng quan tài khoản' : 'Account overview'}
+                  >
+                    <div className="up-identity">
+                      <AvatarActions
+                        vi={vi}
+                        hasImage={!!data.avatarUrl}
+                        onSaved={() => {
+                          announceProfileChange()
+                          profile.reload()
+                          toast.success(
+                            vi
+                              ? 'Đã cập nhật ảnh đại diện.'
+                              : 'Profile photo updated.',
+                          )
+                        }}
+                      >
+                        <Avatar key={data.avatarUrl} data={data} />
+                      </AvatarActions>
+                      <div className="up-identity-text">
+                        <h2>{data.fullName}</h2>
+                        <p>{data.email}</p>
+                      </div>
+                      <div className="up-badges">
+                        <span className="up-badge">{roles[data.role]}</span>
+                        {data.emailVerified !== undefined && (
+                          <span
+                            className={`up-badge ${data.emailVerified ? 'is-ok' : 'is-warn'}`}
+                          >
+                            {data.emailVerified
+                              ? vi
+                                ? 'Email đã xác minh'
+                                : 'Email verified'
+                              : vi
+                                ? 'Email chưa xác minh'
+                                : 'Email not verified'}
+                          </span>
+                        )}
+                      </div>
+                      {!editing && (
+                        <button
+                          type="button"
+                          className="up-edit-btn"
+                          onClick={startEdit}
+                        >
+                          <EditOutlined aria-hidden="true" />{' '}
+                          {vi ? 'Chỉnh sửa hồ sơ' : 'Edit profile'}
+                        </button>
+                      )}
+                    </div>
+                  </section>
 
-                {isCustomer && (
+                  <form
+                    className="up-edit-form"
+                    onSubmit={saveProfile}
+                    noValidate
+                  >
+                    <SectionCard
+                      icon={<UserOutlined />}
+                      title={vi ? 'Thông tin cá nhân' : 'Personal information'}
+                    >
+                      <Field
+                        label={vi ? 'Họ và tên' : 'Full name'}
+                        value={data.fullName}
+                        empty={empty}
+                        wide={isCustomer}
+                        edit={edit('fullName', { maxLength: 100 })}
+                      />
+                      {!isCustomer && (
+                        <Field
+                          label={vi ? 'Số điện thoại' : 'Phone number'}
+                          value={phone}
+                          empty={empty}
+                        />
+                      )}
+                      {isCustomer && (
+                        <Field
+                          label={vi ? 'Số điện thoại' : 'Phone number'}
+                          value={phone}
+                          empty={empty}
+                          edit={edit('phoneNumber', {
+                            maxLength: 20,
+                            inputMode: 'tel',
+                          })}
+                        />
+                      )}
+                      {isCustomer && (
+                        <Field
+                          label={vi ? 'Số CCCD' : 'Citizen ID number'}
+                          value={
+                            data.customerProfile?.citizenIdentificationNumber
+                          }
+                          empty={empty}
+                          edit={edit('citizenIdentificationNumber', {
+                            maxLength: 12,
+                            inputMode: 'numeric',
+                          })}
+                        />
+                      )}
+                      {isCustomer && (
+                        <Field
+                          label={vi ? 'Địa chỉ liên hệ' : 'Contact address'}
+                          value={data.customerProfile?.address}
+                          empty={empty}
+                          wide
+                          edit={edit('address', { maxLength: 500 })}
+                        />
+                      )}
+                    </SectionCard>
+
+                    {isCustomer && (
+                      <SectionCard
+                        icon={<ShopOutlined />}
+                        title={
+                          vi ? 'Công ty / tổ chức' : 'Company / organization'
+                        }
+                      >
+                        <Field
+                          label={vi ? 'Tên công ty' : 'Company name'}
+                          value={data.customerProfile?.companyName}
+                          empty={empty}
+                          edit={edit('companyName', { maxLength: 200 })}
+                        />
+                        <Field
+                          label={vi ? 'Mã số thuế' : 'Tax code'}
+                          value={data.customerProfile?.companyTaxCode}
+                          empty={empty}
+                          edit={edit('companyTaxCode', { maxLength: 14 })}
+                        />
+                      </SectionCard>
+                    )}
+
+                    {editing && (
+                      <div className="up-actionbar">
+                        {saveError && (
+                          <p className="user-profile-error" role="alert">
+                            {saveError}
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          className="up-btn-ghost"
+                          onClick={cancelEdit}
+                          disabled={saving}
+                        >
+                          {vi ? 'Hủy' : 'Cancel'}
+                        </button>
+                        <button
+                          type="submit"
+                          className="user-profile-button"
+                          disabled={saving}
+                        >
+                          {saving
+                            ? vi
+                              ? 'Đang lưu…'
+                              : 'Saving…'
+                            : vi
+                              ? 'Lưu thay đổi'
+                              : 'Save changes'}
+                        </button>
+                      </div>
+                    )}
+                  </form>
+                </>
+              )}
+              {section === 'security' && (
+                <>
                   <SectionCard
-                    icon={<ShopOutlined />}
-                    title={vi ? 'Công ty / tổ chức' : 'Company / organization'}
+                    title={vi ? 'Hoạt động tài khoản' : 'Account activity'}
+                    icon={<ClockCircleOutlined />}
                   >
                     <Field
-                      label={vi ? 'Tên công ty' : 'Company name'}
-                      value={data.customerProfile?.companyName}
+                      label={vi ? 'Ngày tham gia' : 'Member since'}
+                      value={formatDate(data.createdAt, vi)}
                       empty={empty}
-                      edit={edit('companyName', { maxLength: 200 })}
                     />
                     <Field
-                      label={vi ? 'Mã số thuế' : 'Tax code'}
-                      value={data.customerProfile?.companyTaxCode}
+                      label={vi ? 'Đăng nhập gần nhất' : 'Last sign-in'}
+                      value={formatDate(data.lastLoginAt, vi)}
                       empty={empty}
-                      edit={edit('companyTaxCode', { maxLength: 14 })}
                     />
                   </SectionCard>
-                )}
-
-                {editing && (
-                  <div className="up-actionbar">
-                    {saveError && (
-                      <p className="user-profile-error" role="alert">
-                        {saveError}
-                      </p>
-                    )}
-                    <button
-                      type="button"
-                      className="up-btn-ghost"
-                      onClick={cancelEdit}
-                      disabled={saving}
-                    >
-                      {vi ? 'Hủy' : 'Cancel'}
-                    </button>
-                    <button
-                      type="submit"
-                      className="user-profile-button"
-                      disabled={saving}
-                    >
-                      {saving
-                        ? vi
-                          ? 'Đang lưu…'
-                          : 'Saving…'
-                        : vi
-                          ? 'Lưu thay đổi'
-                          : 'Save changes'}
-                    </button>
-                  </div>
-                )}
-              </form>
-
-
-              {linked && (
-                <p className="user-profile-success" role="status">
-                  {vi
-                    ? 'Đã đặt mật khẩu. Bạn có thể đăng nhập bằng email và mật khẩu.'
-                    : 'Password set. You can now sign in with email and password.'}
-                </p>
-              )}
-
-              {!linked && canSetLocalPassword(data) && (
-                <section className="up-card">
-                  <header className="up-card-head">
-                    <span className="up-card-icon" aria-hidden="true">
-                      <LockOutlined />
-                    </span>
-                    <h3>{vi ? 'Tạo mật khẩu' : 'Create a password'}</h3>
-                  </header>
-                  <form onSubmit={submit}>
-                    <p className="user-profile-help">
+                  {linked && (
+                    <p className="user-profile-success" role="status">
                       {vi
-                        ? 'Bạn đang đăng nhập bằng Google. Tạo mật khẩu để có thêm lựa chọn đăng nhập bằng email; đăng nhập Google vẫn được giữ nguyên.'
-                        : 'You currently sign in with Google. Create a password to also sign in with email. Google sign-in will remain available.'}
+                        ? 'Đã đặt mật khẩu. Bạn có thể đăng nhập bằng email và mật khẩu.'
+                        : 'Password set. You can now sign in with email and password.'}
                     </p>
-                    <div className="user-profile-passwords">
-                      <PasswordField
-                        id="local-password"
-                        label={vi ? 'Mật khẩu mới' : 'New password'}
-                        value={password}
-                        onChange={setPassword}
-                      />
-                      <PasswordField
-                        id="local-confirmation"
-                        label={vi ? 'Xác nhận mật khẩu' : 'Confirm password'}
-                        value={confirmation}
-                        onChange={setConfirmation}
-                      />
+                  )}
+
+                  {!linked && canSetLocalPassword(data) && (
+                    <section className="up-card">
+                      <header className="up-card-head">
+                        <span className="up-card-icon" aria-hidden="true">
+                          <LockOutlined />
+                        </span>
+                        <h3>{vi ? 'Tạo mật khẩu' : 'Create a password'}</h3>
+                      </header>
+                      <form onSubmit={submit}>
+                        <p className="user-profile-help">
+                          {vi
+                            ? 'Bạn đang đăng nhập bằng Google. Tạo mật khẩu để có thêm lựa chọn đăng nhập bằng email. Đăng nhập Google vẫn được giữ nguyên.'
+                            : 'You currently sign in with Google. Create a password to also sign in with email. Google sign-in will remain available.'}
+                        </p>
+                        <div className="user-profile-passwords">
+                          <PasswordField
+                            id="local-password"
+                            label={vi ? 'Mật khẩu mới' : 'New password'}
+                            value={password}
+                            onChange={setPassword}
+                          />
+                          <PasswordField
+                            id="local-confirmation"
+                            label={
+                              vi ? 'Xác nhận mật khẩu' : 'Confirm password'
+                            }
+                            value={confirmation}
+                            onChange={setConfirmation}
+                          />
+                        </div>
+                        {error && (
+                          <p className="user-profile-error" role="alert">
+                            {error}
+                          </p>
+                        )}
+                        <button
+                          className="user-profile-button"
+                          type="submit"
+                          disabled={busy}
+                        >
+                          {busy
+                            ? vi
+                              ? 'Đang lưu…'
+                              : 'Saving…'
+                            : vi
+                              ? 'Đặt mật khẩu'
+                              : 'Set password'}
+                        </button>
+                      </form>
+                    </section>
+                  )}
+                  <section className="up-card up-sessions">
+                    <header className="up-card-head">
+                      <span className="up-card-icon" aria-hidden="true">
+                        <DesktopOutlined />
+                      </span>
+                      <h3>{vi ? 'Phiên đăng nhập' : 'Sign-in sessions'}</h3>
+                    </header>
+                    <div className="up-row">
+                      <div>
+                        <strong>
+                          {vi ? 'Phiên đăng nhập hiện tại' : 'Current session'}
+                        </strong>
+                        <p>
+                          {vi
+                            ? 'Đăng xuất khỏi trình duyệt này.'
+                            : 'Sign out of this browser.'}
+                        </p>
+                      </div>
+                      <button
+                        className="up-btn-ghost"
+                        disabled={busy}
+                        onClick={() => void logout()}
+                      >
+                        <LogoutOutlined aria-hidden="true" />
+                        {vi ? 'Đăng xuất' : 'Sign out'}
+                      </button>
                     </div>
-                    {error && (
-                      <p className="user-profile-error" role="alert">
-                        {error}
-                      </p>
-                    )}
-                    <button
-                      className="user-profile-button"
-                      type="submit"
-                      disabled={busy}
+                    <div className="up-row">
+                      <div>
+                        <strong>
+                          {vi ? 'Tất cả thiết bị' : 'All devices'}
+                        </strong>
+                        <p>
+                          {vi
+                            ? 'Đăng xuất trên thiết bị này và các thiết bị khác.'
+                            : 'End every session, including this one.'}
+                        </p>
+                      </div>
+                      <button
+                        className="up-btn-ghost up-danger"
+                        disabled={busy}
+                        onClick={() => setConfirmLogout(true)}
+                      >
+                        <LogoutOutlined aria-hidden="true" />
+                        {vi ? 'Đăng xuất mọi thiết bị' : 'Sign out everywhere'}
+                      </button>
+                    </div>
+                    <Modal
+                      title={
+                        vi
+                          ? 'Đăng xuất khỏi mọi thiết bị?'
+                          : 'Sign out everywhere?'
+                      }
+                      open={confirmLogout}
+                      onCancel={() => {
+                        if (!ending) setConfirmLogout(false)
+                      }}
+                      confirmLoading={ending}
+                      closable={!ending}
+                      cancelButtonProps={{ disabled: ending }}
+                      okButtonProps={{ danger: true }}
+                      onOk={() => void logoutEverywhere()}
+                      cancelText={vi ? 'Hủy' : 'Cancel'}
+                      okText={
+                        vi ? 'Đăng xuất mọi thiết bị' : 'Sign out everywhere'
+                      }
                     >
-                      {busy
-                        ? vi
-                          ? 'Đang lưu…'
-                          : 'Saving…'
-                        : vi
-                          ? 'Đặt mật khẩu'
-                          : 'Set password'}
-                    </button>
-                  </form>
+                      {vi
+                        ? 'Bạn sẽ đăng xuất tại đây ngay. Các thiết bị khác có thể tiếp tục truy cập đến khi phiên hiện tại hết hạn. Sau đó bạn cần đăng nhập lại.'
+                        : 'You will sign out here immediately. Other devices may retain access until their current access token expires, then require a new sign-in.'}
+                    </Modal>
+                  </section>
+                </>
+              )}
+              {section === 'display' && (
+                <section className="up-card">
+                  <div className="up-row">
+                    <h3>{vi ? 'Ngôn ngữ' : 'Language'}</h3>
+                    <div className="up-options">
+                      <button aria-pressed={vi} onClick={() => setLang('vi')}>
+                        Tiếng Việt
+                      </button>
+                      <button aria-pressed={!vi} onClick={() => setLang('en')}>
+                        English
+                      </button>
+                    </div>
+                  </div>
+                  <div className="up-row">
+                    <h3>{vi ? 'Giao diện' : 'Theme'}</h3>
+                    <div className="up-options">
+                      <button
+                        aria-pressed={!dark}
+                        onClick={() => changeTheme(false)}
+                      >
+                        <SunOutlined aria-hidden="true" />
+                        {vi ? 'Sáng' : 'Light'}
+                      </button>
+                      <button
+                        aria-pressed={dark}
+                        onClick={() => changeTheme(true)}
+                      >
+                        <MoonOutlined aria-hidden="true" />
+                        {vi ? 'Tối' : 'Dark'}
+                      </button>
+                    </div>
+                  </div>
                 </section>
               )}
             </div>
           </div>
-        </>
-      )}
+        )}
+      </div>
     </main>
   )
 }

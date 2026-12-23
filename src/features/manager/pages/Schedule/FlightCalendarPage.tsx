@@ -1,3 +1,5 @@
+import { useSocketRead } from '../../../notifications/useSocketRead'
+import { usePlanningReload } from '../../../notifications/usePlanningReload'
 import { useMemo, useState } from 'react'
 import { Button, DatePicker, Segmented, Spin, Alert } from 'antd'
 import { LeftOutlined, ReloadOutlined, RightOutlined } from '@ant-design/icons'
@@ -25,8 +27,9 @@ export function FlightCalendarPage() {
   const { t, lang } = useI18n(schedulePageMessages)
   const [date, setDate] = useState(new Date())
   const [view, setView] = useState<'week' | 'day'>('week')
+  const socket = useSocketRead()
   const query = useApiQuery(
-    (signal) => missionsApi.listMissions({ signal }),
+    (signal) => socket.read('all', signal, (shared) => missionsApi.listMissions({ signal: shared })),
     [],
   )
   const move = (direction: number) =>
@@ -43,6 +46,7 @@ export function FlightCalendarPage() {
     const start = addDays(day, -((day.getDay() + 6) % 7))
     return { start, end: addDays(start, 7) }
   }, [date, view])
+  usePlanningReload(String(range.start.getTime()), { loading: query.loading, reload: () => socket.reload(query.reload) }, range)
   const counts = useMemo(() => {
     const result = Object.fromEntries(
       MISSION_STATUS_GROUPS.map((group) => [group, 0]),

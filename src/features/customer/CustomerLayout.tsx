@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { mgrPopupContainer } from '../../shared/components/antd'
 import { RoleSidebar } from '../../shared/components/RoleSidebar'
 import { useI18n } from '../../shared/i18n'
-import { authSession } from '../auth/api/authApi'
 import {
   APP_SIDER_RAIL_WIDTH,
   APP_SIDER_WIDTH,
@@ -108,11 +107,6 @@ export function CustomerLayout({
                     onClick: () => broken && setCollapsed(true),
                   })),
                 }))}
-                profile={{
-                  name: authSession.getUser()?.fullName ?? t.customer,
-                  description: t.customer,
-                  href: '#profile',
-                }}
                 collapsed={rail}
               />
             </Sider>

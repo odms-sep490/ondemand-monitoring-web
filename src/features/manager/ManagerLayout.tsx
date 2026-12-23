@@ -15,7 +15,6 @@ import {
 
 import { RoleSidebar } from '../../shared/components/RoleSidebar'
 import { useI18n } from '../../shared/i18n'
-import { authSession } from '../auth/api/authApi'
 import { managerHref, type ManagerRoute } from './routes'
 import { ManagerHeader } from './components/layout/ManagerHeader'
 import { ManagerIcon } from './components/common/ManagerIcon'
@@ -131,11 +130,6 @@ export function ManagerLayout({
                   }
                 }),
               }))}
-              profile={{
-                name: authSession.getUser()?.fullName ?? t.manager,
-                description: t.manager,
-                href: '#profile',
-              }}
               collapsed={rail}
             />
           </Sider>

@@ -15,6 +15,7 @@ export type NotificationType =
   | 'ORDER_DEPOSIT_PAID'
   | 'ORDER_DEPOSIT_REQUIRED'
   | 'ORDER_RESULT_AVAILABLE'
+  | 'ORDER_DEPOSIT_REFUND_CHANGED'
   | 'ORDER_QUOTE_APPROVED'
   | 'ORDER_FINAL_PAYMENT_REQUIRED'
   | 'MISSION_ASSIGNED'
@@ -41,6 +42,10 @@ export type AppNotification = {
   type: NotificationType
   entityId: string
   relatedEntityId?: string
+  quoteId?: string
+  invoiceId?: string
+  refundId?: string
+  eventId?: string
   reference: string
   createdAt: string
   actorName?: string | null

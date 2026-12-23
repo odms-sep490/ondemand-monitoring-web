@@ -1,18 +1,15 @@
-import { LogoutOutlined } from '@ant-design/icons'
+import { initialsOf } from './initialsOf'
+import { DownOutlined, LogoutOutlined, SlidersOutlined } from '@ant-design/icons'
 import { Avatar, Button, Divider, Dropdown, theme } from 'antd'
 import { useState } from 'react'
 
 import { useI18n } from '../../i18n'
-import { authSession } from '../../../features/auth/api/authApi'
+import { useAuthSession } from '../../../features/auth/hooks/useAuthSession'
+import { useProfileSync } from '../../../features/user/api/profileSync'
 import { logout } from '../../../features/auth/api/logout'
 import { logoutButtonMessages } from '../../../features/auth/components/LogoutButton.messages'
 
-function initialsOf(fullName: string | undefined): string {
-  if (!fullName) return '?'
-  const words = fullName.trim().split(/\s+/)
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase()
-  return (words[0][0] + words[words.length - 1][0]).toUpperCase()
-}
+import './portalUserMenu.css'
 
 /** Shared avatar menu for the customer, manager and staff portal headers. */
 export function PortalUserMenu({
@@ -25,7 +22,10 @@ export function PortalUserMenu({
   const { t } = useI18n(logoutButtonMessages)
   const { token } = theme.useToken()
   const [pending, setPending] = useState(false)
-  const user = authSession.getUser()
+  const [open, setOpen] = useState(false)
+  const {user} = useAuthSession()
+  useProfileSync()
+  const name = user?.fullName?.trim() || fallbackName
 
   const handleLogout = async () => {
     setPending(true)
@@ -40,51 +40,65 @@ export function PortalUserMenu({
     <Dropdown
       trigger={['click']}
       placement="bottomRight"
+      open={open}
+      onOpenChange={setOpen}
+      autoFocus
       popupRender={() => (
         <div
+          className="portal-account-panel"
           style={{
             background: token.colorBgElevated,
             color: token.colorText,
-            border: `1px solid ${token.colorBorderSecondary}`,
-            borderRadius: token.borderRadiusLG,
+            borderColor: token.colorBorderSecondary,
             boxShadow: token.boxShadowSecondary,
-            overflow: 'hidden',
-            minWidth: 240,
           }}
         >
-          <a
-            href={profileHref}
-            className="mgr-user-info"
-            style={{ color: 'inherit', textDecoration: 'none' }}
-          >
-            <p className="mgr-user-name">{user?.fullName ?? fallbackName}</p>
-            <p className="mgr-user-email">{user?.email ?? ''}</p>
-          </a>
-          <Divider style={{ margin: 0, borderColor: token.colorBorderSecondary }} />
-          <div style={{ padding: 8 }}>
-            <Button
-              type="primary"
-              danger
-              block
-              icon={<LogoutOutlined />}
-              loading={pending}
-              onClick={handleLogout}
-              className="font-bold"
-            >
-              {pending ? t.loggingOut : t.logout}
-            </Button>
+          <div className="portal-account-info">
+            <strong>{name}</strong>
+            {user?.email && <span style={{ color: token.colorTextSecondary }}>{user.email}</span>}
           </div>
+          <Divider style={{ margin: '4px 0 6px' }} />
+          <Button
+            type="text"
+            block
+            href={profileHref}
+            icon={<SlidersOutlined style={{ color: 'var(--account-accent)' }} />}
+            onClick={() => setOpen(false)}
+          >
+            {t.settings}
+          </Button>
+          <Button
+            type="text"
+            block
+            icon={<LogoutOutlined style={{ color: 'var(--account-danger)' }} />}
+            loading={pending}
+            onClick={handleLogout}
+          >
+            {pending ? t.loggingOut : t.logout}
+          </Button>
         </div>
       )}
     >
       <button
         type="button"
-        className="mgr-avatar-btn"
-        aria-label={user?.fullName ?? fallbackName}
+        className="portal-account-trigger"
+        aria-label={name}
+        aria-expanded={open}
+        style={{
+          color: token.colorText,
+          '--account-hover': token.colorFillTertiary,
+          '--account-focus': token.colorPrimary,
+        } as React.CSSProperties}
       >
-        <Avatar size={34} className="mgr-avatar">
-          {initialsOf(user?.fullName)}
+        <Avatar
+          size={36}
+          src={user?.avatarUrl}
+          style={{ color: 'var(--account-accent)', background: token.colorPrimaryBg, fontWeight: 600 }}
+        >
+          {initialsOf(name)}
         </Avatar>
+        <span className="portal-account-name" title={name}>{name}</span>
+        <DownOutlined aria-hidden="true" style={{ color: token.colorTextSecondary }} />
       </button>
     </Dropdown>
   )

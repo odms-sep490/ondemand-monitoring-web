@@ -1,3 +1,5 @@
+import { subscribeNotificationRefresh } from '../../../notifications/notificationRealtime'
+import { useOrderRefresh } from '../../../notifications/useOrderRefresh'
 import { OrderCancellationNotice } from '../../../finance/OrderCancellationNotice'
 import { CancelledOrderRefundStatus } from './components/CancelledOrderRefundStatus'
 import { useEffect, useRef, useState } from 'react'
@@ -169,6 +171,14 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
     [orderId],
   )
 
+  const { refresh, onChangeCapture } = useOrderRefresh(
+    orderId, orderQuery.loading || readinessQuery.loading,
+    () => {
+      orderQuery.reload()
+      readinessQuery.reload()
+    },
+  )
+  useEffect(() => subscribeNotificationRefresh(refresh, { orderId, orders: true }), [orderId, refresh])
   const [navigateHome, setNavigateHome] = useState(false)
   const [assignStep, setAssignStep] = useState<6 | 7 | 8 | 9>(6)
   const [savedReviewStep, setReviewStepState] = useState<ReviewStep>(
@@ -357,7 +367,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
     ).length ?? 0
 
   return (
-    <div className="odm-or odm-or-review-page mgr-view mgr-or" ref={pageRef}>
+    <div className="odm-or odm-or-review-page mgr-view mgr-or" ref={pageRef} onChangeCapture={onChangeCapture}>
       <ReviewTop
         showExecutionPlan={showExecutionPlan}
         stepperProgress={stepperProgress}

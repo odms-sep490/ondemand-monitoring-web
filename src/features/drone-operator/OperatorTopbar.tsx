@@ -6,8 +6,7 @@ import {
 } from '@ant-design/icons'
 import { Breadcrumb, Button, Input, Layout } from 'antd'
 
-import { Icon } from '../../shared/components/Icon'
-import { LanguageToggle } from '../../shared/components/LanguageToggle'
+import { PortalPreferences } from '../../shared/components/portal/PortalPreferences'
 import { PortalUserMenu } from '../../shared/components/portal/PortalUserMenu'
 import { useI18n } from '../../shared/i18n'
 import { operatorHref } from './routes'
@@ -96,13 +95,10 @@ export function OperatorTopbar({
           role="STAFF"
           className="cus-header-notifications"
         />
-        <LanguageToggle className="mgr-lang-toggle" />
-        <Button
-          type="text"
-          className="mgr-icon-btn"
-          aria-label={t.toggleTheme}
-          onClick={onToggleDark}
-          icon={<Icon name={dark ? 'sun' : 'moon'} width={18} height={18} />}
+        <PortalPreferences
+          dark={dark}
+          label={t.toggleTheme}
+          onToggle={onToggleDark}
         />
         <div className="cus-header-user">
           <PortalUserMenu

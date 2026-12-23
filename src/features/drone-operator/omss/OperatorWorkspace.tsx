@@ -356,7 +356,11 @@ export default function OperatorWorkspace() {
     if (screen !== 'mission-list' && screen !== 'operator-overview') return
     let cancelled = false
 
+    let loading = false
+    let pending = false
     async function loadAllMissions(initialLoad = false) {
+      if (loading) { pending = true; return }
+      loading = true
       if (initialLoad) {
         setMissionsLoading(true)
         setMissionsError(null)
@@ -379,11 +383,16 @@ export default function OperatorWorkspace() {
         }
       } finally {
         if (!cancelled && initialLoad) setMissionsLoading(false)
+        loading = false
+        if (pending && !cancelled) {
+          pending = false
+          void loadAllMissions()
+        }
       }
     }
 
     void loadAllMissions(true)
-    const unsubscribe = onScreenRefresh((_, replay) => { if (!replay) void loadAllMissions(false) })
+    const unsubscribe = onScreenRefresh((_, replay) => { if (!replay) void loadAllMissions(false) }, { planning: true })
 
     return () => {
       cancelled = true

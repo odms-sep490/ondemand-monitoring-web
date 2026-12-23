@@ -1,3 +1,5 @@
+import { useSocketRead } from '../../../notifications/useSocketRead'
+import { usePlanningReload } from '../../../notifications/usePlanningReload'
 import { useMemo, useState } from 'react'
 import {
   EmptyState,
@@ -24,10 +26,12 @@ export function MissionListPage({ searchQuery }: { searchQuery: string }) {
     (signal) => operatorApi.getProfile(signal),
     [],
   )
+  const socket = useSocketRead()
   const missionsQuery = useApiQuery(
-    (signal) => operatorApi.listMissions(undefined, signal),
+    (signal) => socket.read('mine', signal, (shared) => operatorApi.listMissions(undefined, shared)),
     [],
   )
+  usePlanningReload('my-missions', { loading: missionsQuery.loading, reload: () => socket.reload(missionsQuery.reload) })
 
   const allMissions = missionsQuery.data?.items ?? []
   const filtered = useMemo(

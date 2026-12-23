@@ -1,3 +1,5 @@
+import { useSocketRead } from '../../../../notifications/useSocketRead'
+import { usePlanningReload } from '../../../../notifications/usePlanningReload'
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Empty, Select, Skeleton } from 'antd'
 
@@ -54,8 +56,9 @@ export function DroneMissionAssignmentTab({
 }) {
   const isEnglish = lang === 'en'
   const copy = isEnglish ? COPY.en : COPY.vi
+  const socket = useSocketRead()
   const missionQuery = useApiQuery(
-    (signal) => missionsApi.listMissions({ signal }),
+    (signal) => socket.read('all', signal, (shared) => missionsApi.listMissions({ signal: shared })),
     [],
   )
   const [selectedMissionId, setSelectedMissionId] = useState<string | undefined>(
@@ -68,6 +71,12 @@ export function DroneMissionAssignmentTab({
       (missionQuery.data?.items ?? []).filter(canAssignMissionDrone),
     [missionQuery.data?.items],
   )
+  usePlanningReload('devices', {
+    loading: missionQuery.loading || Boolean(selectedMissionId),
+    reload: () => {
+      socket.reload(missionQuery.reload)
+    },
+  })
   useEffect(() => {
     if (
       assignmentMissionId &&

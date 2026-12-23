@@ -13,7 +13,6 @@ import {
 } from '../../shared/theme/appTheme'
 import '../../shared/styles/app-shell/layout.scss'
 import '../../shared/styles/app-shell/popups.scss'
-import { authSession } from '../auth/api/authApi'
 import { SystemOperatorHeader } from './components/layout/SystemOperatorHeader'
 import './sysop.css'
 import { systemOperatorLayoutMessages } from './SystemOperatorLayout.messages'
@@ -56,7 +55,6 @@ export function SystemOperatorLayout({
   )
   const [collapsed, setCollapsed] = useState(false)
   const [broken, setBroken] = useState(false)
-  const user = authSession.getUser()
   const active = activeKey(hash)
   const themeConfig = useMemo(() => buildAppTheme(dark), [dark])
 
@@ -117,10 +115,6 @@ export function SystemOperatorLayout({
                   })),
                 },
               ]}
-              profile={{
-                name: user?.fullName ?? t.userFallback,
-                description: user?.email,
-              }}
               collapsed={rail}
             />
           </Sider>

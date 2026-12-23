@@ -91,10 +91,11 @@ describe('ManagerLayout', () => {
         <div>content</div>
       </ManagerLayout>,
     )
-    expect(screen.getAllByText('LH').length).toBeGreaterThan(0)
+    expect(screen.getByText('LH')).toBeInTheDocument()
+    expect(screen.getByText('Lê Thị Thanh Hằng').closest('button')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Lê Thị Thanh Hằng' }))
     expect(await screen.findByText('hang.le@odms.vn')).toBeInTheDocument()
-    expect(screen.getAllByText('Lê Thị Thanh Hằng').length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: /Cài đặt/ })).toHaveAttribute('href', '#profile')
     expect(
       screen.getByRole('button', { name: /Đăng xuất/ }),
     ).toBeInTheDocument()
