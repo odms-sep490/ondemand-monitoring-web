@@ -1,5 +1,6 @@
+import { useOrderRefresh } from '../../../notifications/useOrderRefresh'
 import { Badge, Tabs } from 'antd'
-import { Client } from '@stomp/stompjs'
+import { subscribeNotificationRefresh } from '../../../notifications/notificationRealtime'
 import { useCallback, useEffect, useState } from 'react'
 
 import { ErrorState, LoadingState } from '../../components/common/StateView'
@@ -26,8 +27,6 @@ import { CardTitle } from './components/CardTitle'
 import { useOrderDetail } from './hooks/useOrderDetail'
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import { orderDetailPageMessages } from './OrderDetailPage.messages'
-import { authSession, getReadyAccessToken } from '../../../auth/api/authApi'
-import { env } from '../../../../config/env'
 import './OrderDetail.css'
 
 type DetailTab =
@@ -35,13 +34,6 @@ type DetailTab =
 type CachedDeliveryState = {
   orderId: string
   delivery: Delivery | null
-}
-
-type CustomerOrderEvent = {
-  eventType: string
-  orderId: string
-  quoteId?: string | null
-  occurredAt?: string
 }
 
 function quoteSeenStorageKey(orderId: string) {
@@ -120,70 +112,15 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
     setFinance(state)
   }, [])
 
-  useEffect(() => {
-    if (env.useMockApi) return
-
-    const token = authSession.getAccessToken()
-    if (!token) return
-    const stamp = authSession.capture()
-
-    const brokerUrl = new URL('/ws', env.apiBaseUrl)
-    brokerUrl.protocol = brokerUrl.protocol === 'https:' ? 'wss:' : 'ws:'
-
-    const client = new Client({
-      brokerURL: brokerUrl.toString(),
-      connectHeaders: { Authorization: `Bearer ${token}` },
-      reconnectDelay: 3_000,
-      beforeConnect: async () => {
-        try {
-          const readyToken = await getReadyAccessToken()
-          if (!authSession.isCurrent(stamp) || !readyToken) {
-            void client.deactivate()
-            return
-          }
-          client.connectHeaders = { Authorization: `Bearer ${readyToken}` }
-        } catch {
-          void client.deactivate()
-        }
-      },
-      heartbeatIncoming: 10_000,
-      heartbeatOutgoing: 10_000,
-      debug: () => undefined,
-    })
-
-    client.onConnect = () => {
-      client.subscribe('/user/queue/order-events', (message) => {
-        let event: CustomerOrderEvent
-        try {
-          event = JSON.parse(message.body) as CustomerOrderEvent
-        } catch {
-          return
-        }
-        if (event.orderId !== orderId) return
-
-        if (event.eventType === 'QUOTE_APPROVED' && event.quoteId) {
-          if (getSeenQuoteId(orderId) !== event.quoteId)
-            setUnreadQuoteId(event.quoteId)
-          setFinanceRefreshVersion((version) => version + 1)
-          detail.reload()
-          return
-        }
-      })
+  const { refresh: reloadFromSocket, onChangeCapture } = useOrderRefresh(orderId, detail.loading, detail.reload)
+  useEffect(() => subscribeNotificationRefresh((event, replay) => {
+    if (replay) return
+    if (event?.quoteId && getSeenQuoteId(orderId) !== event.quoteId) {
+      setUnreadQuoteId(event.quoteId)
     }
-
-    const unsubscribeAuth = authSession.subscribe(() => {
-      if (!authSession.isCurrent(stamp) || !authSession.getAccessToken()) {
-        void client.deactivate()
-      } else if (!client.active) {
-        client.activate()
-      }
-    })
-    client.activate()
-    return () => {
-      unsubscribeAuth()
-      void client.deactivate()
-    }
-  }, [detail.reload, orderId])
+    // CustomerFinancePanel owns the finance refresh for this same batch.
+    reloadFromSocket()
+  }, { orderId, quotesOnly: true, orders: true }), [reloadFromSocket, orderId])
 
   useEffect(() => {
     const quote = finance.quote
@@ -233,6 +170,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
     requestedTab && (requestedTab !== 'results' || hasResults)
       ? requestedTab
       : defaultTab
+
 
   if (detail.loading && !order) return <LoadingState />
   if (!order || detail.error) {
@@ -328,7 +266,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
   )
 
   return (
-    <div className="cus-page od-page">
+    <div className="cus-page od-page" onChangeCapture={onChangeCapture}>
       <OrderHeader
         order={order}
         onUpdated={detail.reload}

@@ -1,3 +1,5 @@
+import { useSocketRead } from '../../../notifications/useSocketRead'
+import { useRealtimeReload } from '../../../notifications/useRealtimeReload'
 import { missionActionsApi } from '../../api/missionActionsApi'
 import { subscribeNotificationRefresh } from '../../../notifications/notificationRealtime'
 import './missionsBanner.css'
@@ -45,10 +47,12 @@ export function MissionsPage(_props: MissionsListPageProps = {}) {
     { value: 'CREATED', label: t.statusChips.CREATED },
   ]
 
+  const socket = useSocketRead()
   const query = useApiQuery(
     async (signal) => {
       const [result, actions] = await Promise.all([
-        missionsApi.listMissions({ status: statusFilter === 'ALL' || statusFilter === 'ACTION_REQUIRED' ? undefined : statusFilter, signal }),
+        socket.read(statusFilter === 'ALL' || statusFilter === 'ACTION_REQUIRED' ? 'all' : statusFilter,
+          signal, (shared) => missionsApi.listMissions({ status: statusFilter === 'ALL' || statusFilter === 'ACTION_REQUIRED' ? undefined : statusFilter, signal: shared })),
         missionActionsApi.list(signal),
       ])
       const actionable = new Set(actions.map(action => action.missionId))
@@ -66,7 +70,8 @@ export function MissionsPage(_props: MissionsListPageProps = {}) {
     },
     [statusFilter],
   )
-  useEffect(() => subscribeNotificationRefresh((_, replay) => { if (!replay) query.reload() }), [query.reload])
+  const reloadFromSocket = useRealtimeReload(statusFilter, query.loading, () => socket.reload(query.reload))
+  useEffect(() => subscribeNotificationRefresh((_, replay) => { if (!replay) reloadFromSocket() }, { planning: true }), [reloadFromSocket])
   const actions = useMemo(() => query.data?.actions ?? [], [query.data?.actions])
   const missions = useMemo(
     () => dedupeById(query.data?.items ?? []),

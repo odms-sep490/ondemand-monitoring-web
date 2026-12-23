@@ -1,3 +1,5 @@
+import { useSocketRead } from '../notifications/useSocketRead'
+import { usePlanningReload } from '../notifications/usePlanningReload'
 import { UserProfilePage } from '../user/pages/UserProfilePage'
 import { StaffSupportDashboardPage } from '../support/pages/StaffSupportDashboardPage'
 import { SystemOperatorOverview } from '../system-operator/SystemOperatorOverview'
@@ -70,10 +72,12 @@ export function DroneOperatorApp() {
     markActiveMissionFlowStep(route.missionId, step)
   }, [guardedRoute, route])
 
+  const socket = useSocketRead()
   const missionsQuery = useApiQuery(
-    (signal) => operatorApi.listMissions(undefined, signal),
+    (signal) => socket.read('mine', signal, (shared) => operatorApi.listMissions(undefined, shared)),
     [],
   )
+  usePlanningReload('my-missions', { loading: missionsQuery.loading, reload: () => socket.reload(missionsQuery.reload) })
   const now = demoNow()
   const pendingCount = missionsByTab(
     missionsQuery.data?.items ?? [],
@@ -83,6 +87,7 @@ export function DroneOperatorApp() {
   const notificationFeed = useNotifications()
 
   if (guardedRoute) return null
+  if (route.screen === 'profile') return <UserProfilePage />
 
   // Buồng lái renders full-screen without the shell, same as OMSS.
   if (route.screen === 'flight') {
@@ -177,7 +182,6 @@ function renderScreen(
         <PostflightPage missionId={route.missionId} />
       </MissionActionGuard>
     )
-  if (route.screen === 'profile') return <UserProfilePage />
   if (route.screen === 'support') return <StaffSupportDashboardPage />
   if (route.screen === 'technical') return <SystemOperatorOverview />
   if (route.screen === 'devices') return <SystemOperatorDevicesScreen />

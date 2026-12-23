@@ -1,8 +1,7 @@
 import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons'
 import { Breadcrumb, Button, Layout } from 'antd'
 
-import { Icon } from '../../../../shared/components/Icon'
-import { LanguageToggle } from '../../../../shared/components/LanguageToggle'
+import { PortalPreferences } from '../../../../shared/components/portal/PortalPreferences'
 import { useI18n } from '../../../../shared/i18n'
 import { systemOperatorLayoutMessages } from '../../SystemOperatorLayout.messages'
 import { SystemOperatorUserMenu } from './SystemOperatorUserMenu'
@@ -43,13 +42,10 @@ export function SystemOperatorHeader({
         />
       </div>
       <div className="mgr-header-right">
-        <LanguageToggle className="mgr-lang-toggle" />
-        <Button
-          type="text"
-          className="mgr-icon-btn"
-          aria-label={t.toggleTheme}
-          icon={<Icon name={dark ? 'sun' : 'moon'} width={18} height={18} />}
-          onClick={onToggleTheme}
+        <PortalPreferences
+          dark={dark}
+          label={t.toggleTheme}
+          onToggle={onToggleTheme}
         />
         <SystemOperatorUserMenu />
       </div>

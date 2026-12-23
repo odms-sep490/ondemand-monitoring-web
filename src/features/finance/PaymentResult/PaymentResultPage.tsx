@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CreditCardOutlined, GlobalOutlined } from '@ant-design/icons'
 import { PortalUserMenu } from '../../../shared/components/portal/PortalUserMenu'
+import { usePendingPayment } from './usePendingPayment'
 import { financeApi } from '../api'
 import type { Payment } from '../types'
 import '../finance.css'
@@ -16,6 +17,8 @@ export function PaymentResultPage({
   const [payment, setPayment] = useState<Payment | null>(null)
   const [checking, setChecking] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  usePendingPayment(transactionReference, checking ? null : payment, setPayment)
 
   const check = useCallback(async () => {
     if (!transactionReference) {
@@ -42,7 +45,8 @@ export function PaymentResultPage({
   }, [transactionReference])
 
   useEffect(() => {
-    void check()
+    const id = setTimeout(() => void check(), 0)
+    return () => clearTimeout(id)
   }, [check])
 
   async function retryPayment() {

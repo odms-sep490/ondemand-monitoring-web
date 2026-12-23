@@ -1,3 +1,6 @@
+import { readPendingOrders } from '../../api/readPendingOrders'
+import { subscribeNotificationRefresh } from '../../../notifications/notificationRealtime'
+import { useRealtimeReload } from '../../../notifications/useRealtimeReload'
 import './orderQueueBanner.css'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -40,7 +43,7 @@ export function OrderQueuePage() {
 
   const query = useApiQuery(async (signal) => {
     const [pending, approved] = await Promise.all([
-      ordersApi.getQueue(signal),
+      readPendingOrders(),
       ordersApi.getApproved(signal),
     ])
     const invoices = (
@@ -121,16 +124,18 @@ export function OrderQueuePage() {
     return { orders, started }
   }, [])
 
+  const refresh = useRealtimeReload('queue', query.loading || allQuery.loading, () => {
+    query.reload()
+    allQuery.reload()
+  })
   useEffect(() => {
-    const refresh = () => {
-      query.reload()
-      allQuery.reload()
-    }
+    const unsubscribe = subscribeNotificationRefresh(refresh, { orders: true })
     window.addEventListener('focus', refresh)
     return () => {
+      unsubscribe()
       window.removeEventListener('focus', refresh)
     }
-  }, [query.reload, allQuery.reload])
+  }, [refresh])
 
   const pendingOrders = query.data?.pending ?? []
   const approvedOrders = query.data?.approved ?? []

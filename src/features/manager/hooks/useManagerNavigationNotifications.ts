@@ -1,10 +1,12 @@
+import { useSocketRead } from '../../notifications/useSocketRead'
+import { useRealtimeReload } from '../../notifications/useRealtimeReload'
 import { subscribeNotificationRefresh as onScreenRefresh } from '../../notifications/notificationRealtime'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { authSession } from '../../auth/api/authApi'
 import { useApiQuery } from '../../../shared/hooks/useApiQuery'
 import { missionsApi } from '../api/missionsApi'
-import { ordersApi } from '../api/ordersApi'
+import { readPendingOrders } from '../api/readPendingOrders'
 import type { ManagerRoute } from '../routes'
 import type { MissionStaffAssignmentResponse } from '../types/missions'
 
@@ -134,9 +136,10 @@ export function useManagerNotificationReadState(managerId: string) {
 export function useManagerNavigationNotifications(route: ManagerRoute) {
   const managerId = authSession.getUser()?.id ?? 'manager'
   const { readState, markRead } = useManagerNotificationReadState(managerId)
-  const orders = useApiQuery((signal) => ordersApi.getQueue(signal), [])
+  const orders = useApiQuery(readPendingOrders, [])
+  const socket = useSocketRead()
   const missions = useApiQuery(
-    (signal) => missionsApi.listMissions({ signal }),
+    (signal) => socket.read('all', signal, (shared) => missionsApi.listMissions({ signal: shared })),
     [],
   )
 
@@ -194,13 +197,11 @@ export function useManagerNavigationNotifications(route: ManagerRoute) {
     else if (orderRouteId) markRead('orders', [orderRouteId])
   }, [markRead, orderIds, orderRouteId, orders.data, route.screen])
 
-  const refresh = useCallback(() => {
-    if (document.visibilityState === 'hidden') return
-    orders.reload()
-    missions.reload()
-  }, [missions.reload, orders.reload])
+  const refreshOrders = useRealtimeReload(managerId, orders.loading, orders.reload)
+  useEffect(() => onScreenRefresh(refreshOrders, { orders: true, includeBroadcast: true }), [refreshOrders])
+  const refresh = useRealtimeReload(managerId, missions.loading, () => socket.reload(missions.reload))
 
-  useEffect(() => onScreenRefresh((_, replay) => { if (!replay) refresh() }), [refresh])
+  useEffect(() => onScreenRefresh((_, replay) => { if (!replay) refresh() }, { planning: true }), [refresh])
 
   return {
     missionsLoaded: missions.data !== undefined,

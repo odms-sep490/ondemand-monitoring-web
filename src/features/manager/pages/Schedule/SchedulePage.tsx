@@ -1,3 +1,5 @@
+import { useSocketRead } from '../../../notifications/useSocketRead'
+import { useRealtimeReload } from '../../../notifications/useRealtimeReload'
 import { subscribeNotificationRefresh as onScreenRefresh } from '../../../notifications/notificationRealtime'
 import {
   lazy,
@@ -71,8 +73,9 @@ export function SchedulePage({
     [assignmentMissionId],
     sameOperatorRoster,
   )
+  const socket = useSocketRead()
   const missionQuery = useApiQuery(
-    (signal) => missionsApi.listMissions({ signal }),
+    (signal) => socket.read('all', signal, (shared) => missionsApi.listMissions({ signal: shared })),
     [],
   )
   const assignmentMissionQuery = useApiQuery(
@@ -137,7 +140,15 @@ export function SchedulePage({
     if (assignmentMissionId) assignmentCandidatesQuery.reload()
   }, [assignmentMissionId, assignmentCandidatesQuery.reload, staffQuery.reload])
 
-  useEffect(() => onScreenRefresh((_, replay) => { if (!replay) reloadStaff() }), [reloadStaff])
+  const refresh = useRealtimeReload('schedule',
+    (import.meta.env.VITE_REALTIME_PLANNING === 'true' && Boolean(assignmentMissionId)) ||
+      missionQuery.loading || assignmentMissionQuery.loading || staffQuery.loading || assignmentCandidatesQuery.loading,
+    () => {
+      reloadStaff()
+      if (import.meta.env.VITE_REALTIME_PLANNING !== 'true') return
+      socket.reload(missionQuery.reload)
+    })
+  useEffect(() => onScreenRefresh(refresh, { planning: true }), [refresh])
 
   const missingScheduleForAssignment = Boolean(
     assignmentMissionId &&
