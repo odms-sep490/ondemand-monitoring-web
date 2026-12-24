@@ -25,9 +25,9 @@ try {
     page.setDefaultTimeout(15000)
     await page.addInitScript(
       ({ role, id, token, origin }) => {
-        if (location.origin !== origin) return
-        sessionStorage.setItem('fieldwise.accessToken', token)
-        sessionStorage.setItem(
+        if (globalThis.location.origin !== origin) return
+        globalThis.sessionStorage.setItem('fieldwise.accessToken', token)
+        globalThis.sessionStorage.setItem(
           'fieldwise.user',
           JSON.stringify({
             role,
@@ -113,7 +113,7 @@ try {
                 (el) =>
                   el.scrollWidth <= el.clientWidth &&
                   el.getBoundingClientRect().left >= 0 &&
-                  el.getBoundingClientRect().right <= innerWidth,
+                  el.getBoundingClientRect().right <= globalThis.innerWidth,
               ),
             )
             .toBe(true)
@@ -150,7 +150,9 @@ try {
     assert(
       await page
         .locator('.gs-panel')
-        .evaluate((el) => el.getBoundingClientRect().right <= innerWidth),
+        .evaluate(
+          (el) => el.getBoundingClientRect().right <= globalThis.innerWidth,
+        ),
     )
     if (process.env.GS_SHOTS)
       await page.screenshot({
