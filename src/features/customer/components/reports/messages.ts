@@ -46,6 +46,8 @@ export const customerReportMessages = defineMessages({
     files: 'tệp',
     noMedia: 'Chưa có ảnh/video được công bố.',
     mediaNote: 'Ảnh/video được công bố độc lập với báo cáo.',
+    passedItems: 'hạng mục đạt yêu cầu',
+    flightDetails: 'Chi tiết phiên bay',
     resultSummary: 'Tóm tắt kết quả',
     noSummary: 'Không có nội dung tóm tắt.',
     statuses: {
@@ -113,6 +115,8 @@ export const customerReportMessages = defineMessages({
     files: 'files',
     noMedia: 'No published photos or videos yet.',
     mediaNote: 'Photos and videos are published independently from the report.',
+    passedItems: 'items met requirements',
+    flightDetails: 'Flight details',
     resultSummary: 'Result summary',
     noSummary: 'No summary provided.',
     statuses: {
