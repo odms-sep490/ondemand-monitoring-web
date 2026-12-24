@@ -81,8 +81,10 @@ export function WizardFooter({
             aria-describedby={blockedReason ? 'co-footer-blocked' : undefined}
             aria-label={`${t.continueTo} ${nextLabel}`}
           >
-            {t.continue}
-            <span className="co-footer-next-label">: {nextLabel}</span>
+            <span>
+              {t.continue}
+              <span className="co-footer-next-label">: {nextLabel}</span>
+            </span>
           </Button>
         ) : (
           <Button

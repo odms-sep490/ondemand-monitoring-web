@@ -1830,3 +1830,8 @@
   width: 100%;
   box-sizing: border-box;
 }
+
+/* Let the order title use the banner width instead of wrapping early. */
+.od-order-banner .mgr-page-head-title {
+  max-width: none;
+}
