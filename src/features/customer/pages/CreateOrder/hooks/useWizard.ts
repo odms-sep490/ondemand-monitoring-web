@@ -26,7 +26,6 @@ type Options = {
 }
 
 const errorFieldIds: Partial<Record<keyof FormErrors, string>> = {
-  serviceId: 'co-service',
   monitoringItems: 'co-items',
   flightPurpose: 'co-flight-purpose',
   otherFlightPurpose: 'co-other-flight-purpose',
@@ -82,7 +81,7 @@ const stepFourErrors: Array<keyof FormErrors> = [
 ]
 
 function firstInvalidStep(errors: FormErrors): Step {
-  if (errors.serviceId || errors.flightPurpose || errors.otherFlightPurpose) return 1
+  if (errors.flightPurpose || errors.otherFlightPurpose) return 1
   if (
     errors.monitoringItems ||
     stepTwoErrors.some((key) => Boolean(errors[key]))

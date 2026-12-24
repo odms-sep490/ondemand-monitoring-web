@@ -29,7 +29,6 @@ import { CREATE_ORDER_DRAFT_STORAGE_KEY } from '../../../lib/createOrder/draftSt
 import { customPreferredTimeOption } from '../../../lib/createOrder/customPreferredTime'
 
 const formFields = new Set<keyof FormState>([
-  'serviceId',
   'address',
   'latitude',
   'longitude',
@@ -56,8 +55,7 @@ export function useCreateOrderWizard() {
   const stored = useMemo(readStoredDraft, [])
   const f = useCreateOrderForm(stored)
   const { form, step } = f
-  const meta = useCreateOrderMeta(form.serviceId, f.setForm)
-  const service = meta.services.find((s) => s.id === form.serviceId)
+  const meta = useCreateOrderMeta('', f.setForm, { itemBased: true })
   const catalogQuery = useItemPricingCatalog()
   const catalog = catalogQuery.data ?? null
   const monitoringItems = useMemo(
@@ -247,7 +245,6 @@ export function useCreateOrderWizard() {
     wizard,
     submit,
     score,
-    service,
     time: customPreferredTimeOption(form.preferredTimeId) ?? meta.preferredTimes.find((x) => x.id === form.preferredTimeId),
     deliverable: meta.deliverables.find(
       (d) => d.deliverableTypeId === form.deliverableTypeId,

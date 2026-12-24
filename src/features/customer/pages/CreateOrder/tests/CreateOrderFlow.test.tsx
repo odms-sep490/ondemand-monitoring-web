@@ -106,19 +106,8 @@ async function renderWizard() {
 
 const STEP2 = 'Khu vực & hạng mục'
 
-/** The first service card on step 1. */
-const firstServiceCard = () =>
-  waitFor(() => {
-    const card = document.querySelector<HTMLButtonElement>('.co-service-grid button')
-    expect(card).not.toBeNull()
-    return card!
-  })
-
-/** Step 1: pick a service card (required, nothing is picked for the customer) and the purpose -> step 2. */
-async function fillService() {
-  const card = await firstServiceCard()
-  expect(card).toHaveAttribute('aria-pressed', 'false')
-  fireEvent.click(card)
+/** Step 1: there is no service to choose, the purpose is enough -> step 2. */
+async function fillPurpose() {
   fireEvent.change(screen.getByLabelText(/Mục đích chuyến bay/), {
     target: { value: 'CONSTRUCTION_MONITORING' },
   })
@@ -239,31 +228,26 @@ async function fillLocation(
 }
 
 describe('CreateOrderPage wizard', () => {
-  it('starts on the service step: cards with no checklist price, next to the purpose', async () => {
+  it('has no service selection step: the wizard starts with the purpose and description', async () => {
+    const services = vi.spyOn(customerApi, 'listServices')
     await renderWizard()
-    const card = await firstServiceCard()
-    expect(screen.getByRole('heading', { name: 'Chọn dịch vụ giám sát' })).toBeInTheDocument()
     expect(screen.getByLabelText(/Mục đích chuyến bay/)).toBeInTheDocument()
-    expect(screen.getByText('Giá tính theo hạng mục ở bước sau.')).toBeInTheDocument()
-    expect(card).toHaveTextContent(/\S/)
-    const grid = document.querySelector('.co-service-grid')!
-    expect(grid.textContent).not.toMatch(/₫|VND|Chưa cấu hình giá|giá từ/i)
+    expect(document.querySelector('.co-service-grid')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Chọn dịch vụ giám sát' })).toBeNull()
+    expect(screen.queryByLabelText(/^Dịch vụ/)).toBeNull()
+    expect(services).not.toHaveBeenCalled()
   })
 
-  it('does not continue past the service step without a service', async () => {
+  it('does not continue past the purpose step without a purpose', async () => {
     await renderWizard()
-    await firstServiceCard()
-    fireEvent.change(screen.getByLabelText(/Mục đích chuyến bay/), {
-      target: { value: 'CONSTRUCTION_MONITORING' },
-    })
     next(STEP2)
-    expect(await screen.findByText('Chọn dịch vụ giám sát.')).toBeInTheDocument()
+    expect(await screen.findByText(/Chọn mục đích chuyến bay/, { selector: '.ui-field-error' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Bản đồ chọn vị trí và khu vực giám sát' })).toBeNull()
   })
 
   it('merges area and items on one screen without a second service choice', async () => {
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     expect(screen.queryByLabelText(/^Dịch vụ/)).toBeNull()
     expect(screen.getByLabelText(/Địa chỉ hoặc khu vực/)).toBeInTheDocument()
     for (const name of ['Chọn vị trí', 'Vẽ vùng giám sát', 'Ghim điểm', 'Khoanh item']) {
@@ -285,14 +269,14 @@ describe('CreateOrderPage wizard', () => {
     await renderWizard()
     expect(screen.queryByRole('button', { name: /Vị trí & vùng giám sát/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Hạng mục & báo giá/ })).toBeNull()
-    await fillService()
+    await fillPurpose()
     expect(screen.getByRole('button', { name: 'Quay lại' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Tiếp tục: Chi tiết & quyền giám sát' })).toBeInTheDocument()
   })
 
   it('requires a confirmed location and a coverage area', async () => {
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục: Chi tiết & quyền giám sát' }))
     expect(
       await screen.findByText(
@@ -303,7 +287,7 @@ describe('CreateOrderPage wizard', () => {
 
   it('blocks continuing until an item is valid', async () => {
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await drawArea()
     expect(screen.getByText(/Chưa có item nào/)).toBeInTheDocument()
     fireEvent.click(
@@ -315,7 +299,7 @@ describe('CreateOrderPage wizard', () => {
 
   it('names the invalid item and the reason when continue is blocked, instead of doing nothing', async () => {
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await drawArea()
     toolbar('Ghim điểm')
     clickMap(0, 0)
@@ -328,7 +312,7 @@ describe('CreateOrderPage wizard', () => {
 
   it('rejects a pin clicked outside the monitoring area, then accepts one inside', async () => {
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await drawArea()
     toolbar('Ghim điểm')
     clickMap(330, 0)
@@ -341,7 +325,7 @@ describe('CreateOrderPage wizard', () => {
 
   it('outlines an item footprint inside the area, shows its area live and sends it with the quote', async () => {
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await drawArea()
     toolbar('Khoanh item')
     clickMap(-40, -30)
@@ -364,7 +348,7 @@ describe('CreateOrderPage wizard', () => {
 
   it('rejects an outline corner outside the monitoring area', async () => {
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await drawArea()
     toolbar('Khoanh item')
     clickMap(330, 0)
@@ -375,7 +359,7 @@ describe('CreateOrderPage wizard', () => {
 
   it('prices live through the preview API and explains every cost from the catalog', async () => {
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await drawArea()
     await fillItem()
     const quote = await screen.findByRole('region', { name: 'Báo giá tạm tính' })
@@ -400,7 +384,7 @@ describe('CreateOrderPage wizard', () => {
   it('shows an error with retry when the quotation cannot be calculated', async () => {
     vi.mocked(itemPricingApi.preview).mockRejectedValue(new Error('boom'))
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await drawArea()
     await fillItem()
     expect(await screen.findByText('Không tính được báo giá lúc này.')).toBeInTheDocument()
@@ -414,14 +398,14 @@ describe('CreateOrderPage wizard', () => {
 
   it('continues from the items step to schedule with a valid item', async () => {
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await fillLocation()
     expect(await screen.findByLabelText(/Ngày sớm nhất/)).toBeInTheDocument()
   })
 
   it('draws a suggested polygon by tapping points and closing the first point', async () => {
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await fillLocation('Đa giác')
     expect(await screen.findByLabelText(/Ngày sớm nhất/)).toBeInTheDocument()
   })
@@ -429,7 +413,7 @@ describe('CreateOrderPage wizard', () => {
   it('walks through all steps and submits monitoringArea and monitoringItems without totals', async () => {
     const create = vi.spyOn(customerApi, 'createOrder')
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await fillLocation()
 
     next('Kết quả bàn giao & xác nhận')
@@ -464,6 +448,8 @@ describe('CreateOrderPage wizard', () => {
       }),
     ])
     expect(payload).not.toHaveProperty('checklistItems')
+    expect(payload).not.toHaveProperty('serviceId')
+    expect(payload.deliverables).toEqual([expect.objectContaining({ deliverableTypeId: expect.any(String) })])
     const serialized = JSON.stringify(payload)
     expect(serialized).not.toMatch(/total|subtotal|unitPrice|amount/i)
     expect(
@@ -474,7 +460,7 @@ describe('CreateOrderPage wizard', () => {
   it('submits an outlined item with its footprint, the first corner as its pin and no checklistItems, and shows its area in review', async () => {
     const create = vi.spyOn(customerApi, 'createOrder')
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await fillLocation('Tự vẽ vùng', 'footprint')
     next('Kết quả bàn giao & xác nhận')
     await waitFor(() => expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull())
@@ -500,7 +486,7 @@ describe('CreateOrderPage wizard', () => {
   /** Fills the whole wizard up to the confirm dialog. */
   async function openConfirmDialog() {
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await fillLocation()
     next('Kết quả bàn giao & xác nhận')
     await waitFor(() =>
@@ -551,7 +537,7 @@ describe('CreateOrderPage wizard', () => {
       ),
     )
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await fillLocation()
     next('Kết quả bàn giao & xác nhận')
     await waitFor(() =>
@@ -576,7 +562,7 @@ describe('CreateOrderPage wizard', () => {
 
   it('asks the customer to choose a time window instead of picking one for them', async () => {
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await fillLocation()
     const time = screen.getByLabelText(/Khung giờ/) as HTMLSelectElement
     fireEvent.change(time, { target: { value: '' } })
@@ -591,7 +577,7 @@ describe('CreateOrderPage wizard', () => {
 
   it('blocks submit until the terms and security commitment are accepted', async () => {
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await fillLocation()
     next('Kết quả bàn giao & xác nhận')
     await waitFor(() =>
@@ -611,7 +597,7 @@ describe('CreateOrderPage wizard', () => {
   it('sends fixed download delivery, retention and formats derived from the checklist', async () => {
     const create = vi.spyOn(customerApi, 'createOrder')
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await fillLocation()
     next('Kết quả bàn giao & xác nhận')
     await waitFor(() => expect(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/)).not.toBeDisabled())
@@ -629,7 +615,7 @@ describe('CreateOrderPage wizard', () => {
 
   it('closes the confirm dialog with Escape without submitting', async () => {
     await renderWizard()
-    await fillService()
+    await fillPurpose()
     await fillLocation()
     next('Kết quả bàn giao & xác nhận')
     await waitFor(() =>

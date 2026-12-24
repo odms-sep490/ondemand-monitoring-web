@@ -1,6 +1,5 @@
 import type {
   PreferredTimeOption,
-  ServiceOption,
   ServiceDeliverableOption,
 } from '../../../api/customerApi'
 import type { ItemPricingCatalog } from '../../../api/itemPricingApi'
@@ -23,7 +22,6 @@ type Props = {
   errors: FormErrors
   update: UpdateField
   time?: PreferredTimeOption
-  service?: ServiceOption
   deliverables: ServiceDeliverableOption[]
   deliverablesLoading: boolean
   deliverablesError?: unknown
@@ -46,7 +44,6 @@ export function ReviewStep(p: Props) {
           mediaTotals={p.mediaTotals}
           form={p.form}
           time={p.time}
-          service={p.service}
           itemSummary={{
             count: p.items.length,
             names: p.items.map((item) => {

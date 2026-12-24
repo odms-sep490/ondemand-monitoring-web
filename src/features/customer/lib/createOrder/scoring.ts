@@ -3,7 +3,6 @@ import type { ReadinessScore, FormState } from './types'
 
 export type ScoreNotes = {
   missingAddress: string
-  missingService: string
   missingDeliverable: string
   missingSchedule: string
   largeRadius: string
@@ -18,10 +17,6 @@ export function scoreRequest(form: FormState, notesT: ScoreNotes): ReadinessScor
   if (!form.address.trim()) {
     score -= 18
     notes.push(notesT.missingAddress)
-  }
-  if (!form.serviceId) {
-    score -= 20
-    notes.push(notesT.missingService)
   }
   if (!form.deliverableTypeId) {
     score -= 14

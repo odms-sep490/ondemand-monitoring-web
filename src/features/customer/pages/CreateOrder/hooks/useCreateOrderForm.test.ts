@@ -28,17 +28,21 @@ describe('policy consent in restored order drafts', () => {
 })
 
 describe('restored draft step', () => {
-  const restore = (serviceId: string) =>
+  const restore = (flightPurpose: 'AREA_MONITORING' | '') =>
     renderHook(() =>
       useCreateOrderForm({
         step: 2,
-        form: { ...createDefaultForm(), serviceId },
+        form: { ...createDefaultForm(), serviceId: 'svc-old', flightPurpose },
         mapPoint: { x: 50, y: 50 },
       }),
-    ).result.current.step
+    ).result.current
 
-  it('returns to the service step when a later-step draft has no service', () => {
-    expect(restore('')).toBe(1)
-    expect(restore('svc-1')).toBe(2)
+  it('returns to the purpose step when a later-step draft has no purpose', () => {
+    expect(restore('').step).toBe(1)
+    expect(restore('AREA_MONITORING').step).toBe(2)
+  })
+
+  it('ignores the service saved in an older draft', () => {
+    expect(restore('AREA_MONITORING').form.serviceId).toBe('')
   })
 })

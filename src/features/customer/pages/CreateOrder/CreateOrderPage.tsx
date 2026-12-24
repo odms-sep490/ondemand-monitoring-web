@@ -13,7 +13,7 @@ import { CreatedSuccess } from './components/CreatedSuccess'
 import { MonitoringSetupStep } from './components/MonitoringSetupStep'
 import { ReviewStep } from './components/ReviewStep'
 import { ScheduleStep } from './components/ScheduleStep'
-import { ServiceStep } from './components/ServiceStep'
+import { RequestInfoPanel } from './components/RequestInfoPanel'
 import { MiMiFloatingVoiceAgent } from './components/MiMiFloatingVoiceAgent'
 import { validateStep } from '../../lib/createOrder/validators'
 import { nextStep } from '../../lib/createOrder/steps'
@@ -31,7 +31,7 @@ import {
 } from '../../lib/createOrder/coverageGeometry'
 import type { Step } from '../../lib/createOrder/types'
 
-/** Customer wizard: service + purpose, area + items with live quotation, site details, schedule, then confirmation. */
+/** Customer wizard: purpose, area + items with live quotation, site details, schedule, then confirmation. */
 export function CreateOrderPage() {
   const [draftVersion, setDraftVersion] = useState(0)
 
@@ -51,7 +51,7 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
   const { t } = useI18n(createOrderPageMessages)
   const { t: g } = useI18n(guidanceMessages)
   const { guide, toast } = useGuide()
-  const { f, meta, wizard, submit, service, time, items } = useCreateOrderWizard()
+  const { f, meta, wizard, submit, time, items } = useCreateOrderWizard()
   const { form, step } = f
   const areaMetrics = isValidCoverageArea(form.coverageArea)
     ? coverageAreaMetrics(form.coverageArea)
@@ -189,13 +189,9 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
 
   function renderOrderStep(step: Step) { return <>
       {step === 1 && (
-        <ServiceStep
-          form={form}
-          errors={f.errors}
-          update={f.update}
-          services={meta.services}
-          servicesLoading={meta.loading}
-        />
+        <div className="co-purpose">
+          <RequestInfoPanel form={form} errors={f.errors} update={f.update} />
+        </div>
       )}
       {step === 2 && (
         <MonitoringSetupStep
@@ -229,7 +225,6 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
           errors={f.errors}
           update={f.update}
           preferredTimes={meta.preferredTimes}
-          service={service}
           time={time}
         />
       )}
@@ -239,7 +234,6 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
           errors={f.errors}
           update={f.update}
           time={time}
-          service={service}
           deliverables={meta.deliverables}
           deliverablesLoading={meta.deliverablesLoading}
           deliverablesError={meta.deliverablesError}
@@ -256,14 +250,14 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
   return (
     <div
       ref={pageRef}
-      className={`cus-page co-page${step === 1 ? ' is-service-selection' : ''}${step === 2 ? ' is-content-step' : ''}${step === 6 ? ' is-review-step' : ''}`}
+      className={`cus-page co-page${step === 1 ? ' is-purpose-step' : ''}${step === 2 ? ' is-content-step' : ''}${step === 6 ? ' is-review-step' : ''}`}
       data-confirming-order={submit.confirmOpen || undefined}
     >
       <h1 className="odm-visually-hidden">
         {step === 6 ? t.reviewTitle : t.pageTitle}
       </h1>
 
-      {meta.loading && !meta.services.length && <LoadingState />}
+      {meta.loading && !meta.preferredTimes.length && <LoadingState />}
       {Boolean(meta.error) && (
         <ErrorState
           title={t.metaErrorTitle}

@@ -132,7 +132,8 @@ export function buildOrderPayload(input: {
         }
       : {}),
     description: form.description.trim() || undefined,
-    serviceId: form.serviceId,
+    // Item-based orders have no service choice: the server assigns its default service.
+    ...(!hasMonitoring && form.serviceId ? { serviceId: form.serviceId } : {}),
     flightPurpose: form.flightPurpose === 'OTHER'
       ? form.otherFlightPurpose.trim()
       : form.flightPurpose,

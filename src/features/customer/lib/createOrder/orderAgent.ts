@@ -125,7 +125,6 @@ export function canonicalDraftToFormState(
   )
     throw new Error('Hãy xác nhận khu vực trên bản đồ trước khi mở xem lại.')
   if (
-    !draft.serviceId ||
     !draft.deliverables.length ||
     !draft.termsAccepted ||
     !draft.monitoringAuthorizationConfirmed ||
@@ -138,7 +137,7 @@ export function canonicalDraftToFormState(
   const requirement = first.requirement
   return {
     ...current,
-    serviceId: draft.serviceId,
+    serviceId: draft.serviceId ?? '',
     description: draft.description ?? '',
     flightPurpose: member(
       draft.flightPurpose,

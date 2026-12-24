@@ -16,7 +16,6 @@ export type ValidationMessages = {
   locationOutsideCoverage?: string
   locationUnconfirmed: string
   outsideZone: string
-  serviceId: string
   flightPurpose: string
   preferredDateFrom: string
   preferredDateTooSoon: string
@@ -48,7 +47,7 @@ export type LocationCheck = {
 
 /**
  * Cumulative validation: step N also checks every earlier step.
- * Steps: 1 service + purpose, 2 location + area (the items on it are validated by the item
+ * Steps: 1 purpose, 2 location + area (the items on it are validated by the item
  * quote hook; id 3 is retired), 4 site details and authorization, 5 schedule, 6 deliverables.
  */
 export function validateStep(
@@ -70,7 +69,6 @@ export function validateStep(
     Math.abs(longitude) <= 180
 
   if (targetStep >= 1) {
-    if (!form.serviceId) errors.serviceId = msg.serviceId
     if (!form.flightPurpose) errors.flightPurpose = msg.flightPurpose
     if (form.flightPurpose === 'OTHER' && !form.otherFlightPurpose.trim()) {
       errors.otherFlightPurpose = msg.otherFlightPurpose

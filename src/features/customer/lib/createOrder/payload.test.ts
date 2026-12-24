@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createDefaultForm } from './draftStorage'
 import { rectangleCoverageArea } from './coverageGeometry'
 import { footprintFromVertices } from './footprint'
+import { createItemDraft } from './itemPricing'
 import { buildCoverageArea, buildOrderPayload, calcArea } from './payload'
 import { truncateText } from './format'
 
@@ -162,6 +163,12 @@ describe('buildOrderPayload item pricing', () => {
     coverageArea: area,
   }
   const score = { score: 90, level: 'good' as const, notes: [] }
+
+  it('omits serviceId for item-based orders: the server assigns its default service', () => {
+    const payload = buildOrderPayload({ form: { ...base, monitoringItems: [createItemDraft(1, null, 'Item')] }, score })
+    expect(payload.monitoringItems).toHaveLength(1)
+    expect(payload).not.toHaveProperty('serviceId')
+  })
 
   it('sends the polygon and quantity-only items, never prices or totals', () => {
     const payload = buildOrderPayload({

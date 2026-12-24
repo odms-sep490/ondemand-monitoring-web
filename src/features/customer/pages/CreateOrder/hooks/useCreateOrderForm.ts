@@ -15,9 +15,9 @@ import type {
 
 /** Wizard form state (fields, errors, step, map point) seeded from a stored draft. */
 export function useCreateOrderForm(stored: StoredCreateOrderDraft | null) {
-  // A draft saved past step 1 without a service (the service used to be chosen later) restarts on the service step.
+  // A draft saved past step 1 without a purpose restarts on the purpose step.
   const [step, setRawStep] = useState<Step>(
-    isStep(stored?.step) && stored.form?.serviceId ? normalizeStep(stored.step) : 1,
+    isStep(stored?.step) && stored.form?.flightPurpose ? normalizeStep(stored.step) : 1,
   )
   // The retired "items" screen (id 3) lives inside step 2 now; anything that still opens it lands there.
   const setStep: Dispatch<SetStateAction<Step>> = useCallback(
@@ -30,6 +30,8 @@ export function useCreateOrderForm(stored: StoredCreateOrderDraft | null) {
   const [form, setForm] = useState<FormState>(() => ({
     ...createDefaultForm(),
     ...(stored?.form ?? {}),
+    // Customers no longer choose a service: one saved in an older draft is ignored.
+    serviceId: '',
     // Consent must be an explicit action in this request session, never restored from a draft.
     termsAccepted: false,
     policyConsent: undefined,

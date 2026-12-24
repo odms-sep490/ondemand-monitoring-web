@@ -401,9 +401,6 @@ export function validateDraftSmart(
   const issues: DraftIssue[] = []
   const minDate = addDaysIso(options.today, BUSINESS_RULES.minScheduleLeadDays)
 
-  if (!form.serviceId) {
-    issues.push({ field: 'serviceId', step: 1, severity: 'missing', message: 'chọn dịch vụ' })
-  }
   if (!form.flightPurpose) {
     issues.push({ field: 'flightPurpose', step: 1, severity: 'missing', message: 'mục đích bay' })
   }

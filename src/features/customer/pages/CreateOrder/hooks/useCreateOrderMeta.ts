@@ -1,9 +1,21 @@
 import { useEffect, type Dispatch, type SetStateAction } from 'react'
 
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
-import { customerApi } from '../../../api/customerApi'
+import { customerApi, type ServiceDeliverableOption } from '../../../api/customerApi'
 import { todayPlus } from '../../../lib/createOrder/format'
 import type { FormState } from '../../../lib/createOrder/types'
+
+/**
+ * One entry per deliverable type across all services, the most widely shared first, so the types picked for an
+ * order without a chosen service are the ones any default service offers.
+ */
+export function sharedDeliverables(links: ServiceDeliverableOption[]) {
+  const uses = new Map<string, number>()
+  for (const link of links) uses.set(link.deliverableTypeId, (uses.get(link.deliverableTypeId) ?? 0) + 1)
+  return links
+    .filter((link, index) => links.findIndex((other) => other.deliverableTypeId === link.deliverableTypeId) === index)
+    .sort((a, b) => uses.get(b.deliverableTypeId)! - uses.get(a.deliverableTypeId)!)
+}
 
 /**
  * Loads reference data from the BE: services + preferred times (once), the
@@ -14,11 +26,13 @@ import type { FormState } from '../../../lib/createOrder/types'
 export function useCreateOrderMeta(
   serviceId: string,
   setForm: Dispatch<SetStateAction<FormState>>,
+  /** Item-based orders pick no service: services are not loaded and deliverable types come from all services. */
+  { itemBased = false }: { itemBased?: boolean } = {},
 ) {
   const base = useApiQuery(
     (signal) =>
       Promise.all([
-        customerApi.listServices(signal),
+        itemBased ? Promise.resolve([]) : customerApi.listServices(signal),
         customerApi.listPreferredTimes(signal),
       ]).then(([services, times]) => ({ services, times })),
     [],
@@ -48,19 +62,22 @@ export function useCreateOrderMeta(
 
   const deliverablesQuery = useApiQuery(
     (signal) =>
-      serviceId
-        ? customerApi.listServiceDeliverables(serviceId, signal)
-        : Promise.resolve([]),
-    [serviceId],
+      itemBased
+        ? customerApi.listServiceDeliverables(undefined, signal).then(sharedDeliverables)
+        : serviceId
+          ? customerApi.listServiceDeliverables(serviceId, signal)
+          : Promise.resolve([]),
+    [serviceId, itemBased],
   )
-  const deliverables = serviceId ? (deliverablesQuery.data ?? []) : []
+  const hasDeliverableSource = itemBased || Boolean(serviceId)
+  const deliverables = hasDeliverableSource ? (deliverablesQuery.data ?? []) : []
 
   useEffect(() => {
     if (!base.data) return
     setForm((current) => ({
       ...current,
       // Keep a saved service id that is still active; otherwise clear it and let the customer pick.
-      serviceId: base.data!.services.some((service) => service.id === current.serviceId)
+      serviceId: !itemBased && base.data!.services.some((service) => service.id === current.serviceId)
         ? current.serviceId
         : '',
       // The customer picks the time window themselves (step 4 asks for it). Only a saved id that no longer exists is cleared.
@@ -68,10 +85,10 @@ export function useCreateOrderMeta(
         ? current.preferredTimeId
         : '',
     }))
-  }, [base.data, setForm])
+  }, [base.data, itemBased, setForm])
 
   useEffect(() => {
-    if (!serviceId || !deliverablesQuery.data) return
+    if (!hasDeliverableSource || !deliverablesQuery.data) return
     const items = deliverablesQuery.data
     setForm((current) => {
       const valid = items.some(
@@ -81,7 +98,7 @@ export function useCreateOrderMeta(
         ? current
         : { ...current, deliverableTypeId: items[0]?.deliverableTypeId || '' }
     })
-  }, [deliverablesQuery.data, serviceId, setForm])
+  }, [deliverablesQuery.data, hasDeliverableSource, setForm])
 
   return {
     services,
@@ -89,8 +106,8 @@ export function useCreateOrderMeta(
     deliverables,
     pricingEstimate: null,
     pricingLoading: false,
-    deliverablesLoading: Boolean(serviceId) && deliverablesQuery.loading,
-    deliverablesError: serviceId ? deliverablesQuery.error : undefined,
+    deliverablesLoading: hasDeliverableSource && deliverablesQuery.loading,
+    deliverablesError: hasDeliverableSource ? deliverablesQuery.error : undefined,
     reloadDeliverables: deliverablesQuery.reload,
     loading: base.loading,
     error: base.error,

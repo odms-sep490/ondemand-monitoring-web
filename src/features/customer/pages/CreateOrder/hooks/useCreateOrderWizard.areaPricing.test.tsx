@@ -87,8 +87,6 @@ it('applies all validated data once and opens the existing Review without callin
   vi.mocked(customerApi.listServiceDeliverables).mockResolvedValue([{id:'link',serviceId:'construction',deliverableTypeId:'photo',deliverableTypeName:'Photo'}])
   const create=vi.spyOn(customerApi,'createOrder')
   const {result}=renderHook(useCreateOrderWizard)
-  await waitFor(()=>expect(result.current.meta.services).toHaveLength(2))
-  act(()=>result.current.f.update('serviceId','construction'))
   await waitFor(()=>expect(result.current.meta.deliverables).toHaveLength(1))
   act(()=>result.current.f.setForm(current=>({...current,
     ...circleArea(1),latitude:'10.6402',longitude:'106.6912',locationStatus:'confirmed',locationConfirmedAt:'confirmed',
@@ -124,8 +122,6 @@ it('sends the customer to step 2 to add items when the server draft has none (ch
   vi.mocked(customerApi.listPreferredTimes).mockResolvedValue([{id:'CUSTOM:07:00-11:00',code:'MORNING',name:'Morning',startTime:'07:00',endTime:'11:00'}])
   vi.mocked(customerApi.listServiceDeliverables).mockResolvedValue([{id:'link',serviceId:'construction',deliverableTypeId:'photo',deliverableTypeName:'Photo'}])
   const {result}=renderHook(useCreateOrderWizard)
-  await waitFor(()=>expect(result.current.meta.services).toHaveLength(2))
-  act(()=>result.current.f.update('serviceId','construction'))
   await waitFor(()=>expect(result.current.meta.deliverables).toHaveLength(1))
   act(()=>result.current.f.setForm(current=>({...current,
     ...circleArea(1),latitude:'10.6402',longitude:'106.6912',locationStatus:'confirmed',locationConfirmedAt:'confirmed',
@@ -150,16 +146,14 @@ it('sends the customer to step 2 to add items when the server draft has none (ch
 })
 
 describe('item pricing in the customer wizard', () => {
-  it('does not pick a service for the customer: the dropdown starts empty and the service is required', async () => {
+  it('asks for no service: the purpose alone is required before the area step', () => {
     const { result } = renderHook(useCreateOrderWizard)
-    await waitFor(() => expect(result.current.meta.services).toHaveLength(2))
     expect(result.current.f.form.serviceId).toBe('')
-    let valid = true
     act(() => {
-      valid = result.current.wizard.validate(2)
+      result.current.wizard.validate(2)
     })
-    expect(valid).toBe(false)
-    expect(result.current.f.errors.serviceId).toBeTruthy()
+    expect(result.current.f.errors.flightPurpose).toBeTruthy()
+    expect(result.current.f.errors.serviceId).toBeUndefined()
   })
 
   it('walks five steps: next and back skip the retired items id 3', () => {
@@ -178,7 +172,7 @@ describe('item pricing in the customer wizard', () => {
   it('opens a saved step-3 draft on the merged step 2', async () => {
     localStorage.setItem(
       CREATE_ORDER_DRAFT_STORAGE_KEY,
-      JSON.stringify({ step: 3, form: { ...createDefaultForm(), serviceId: 'other-service' } }),
+      JSON.stringify({ step: 3, form: { ...createDefaultForm(), flightPurpose: 'AREA_MONITORING' } }),
     )
     const { result } = renderHook(useCreateOrderWizard)
     expect(result.current.f.step).toBe(2)
@@ -194,15 +188,16 @@ describe('item pricing in the customer wizard', () => {
     expect(result.current.items.list[0].footprint).toBeNull()
   })
 
-  it('keeps a saved service that is still active', async () => {
-    localStorage.setItem(
-      CREATE_ORDER_DRAFT_STORAGE_KEY,
-      JSON.stringify({ step: 1, form: { ...createDefaultForm(), serviceId: 'other-service' } }),
-    )
+  it('offers each deliverable type once, the ones every service shares first', async () => {
+    vi.mocked(customerApi.listServiceDeliverables).mockResolvedValue([
+      { id: '1', serviceId: 'a', deliverableTypeId: 'report', deliverableTypeName: 'Report' },
+      { id: '2', serviceId: 'a', deliverableTypeId: 'photo', deliverableTypeName: 'Photo' },
+      { id: '3', serviceId: 'b', deliverableTypeId: 'photo', deliverableTypeName: 'Photo' },
+    ])
     const { result } = renderHook(useCreateOrderWizard)
-    await waitFor(() => expect(customerApi.listServices).toHaveBeenCalled())
-    await waitFor(() => expect(result.current.meta.services).toHaveLength(2))
-    expect(result.current.f.form.serviceId).toBe('other-service')
+    await waitFor(() => expect(result.current.meta.deliverables).toHaveLength(2))
+    expect(result.current.meta.deliverables.map((d) => d.deliverableTypeId)).toEqual(['photo', 'report'])
+    expect(result.current.f.form.deliverableTypeId).toBe('photo')
   })
 
   it('previews the confirmed area and priceable items, and clears when they are removed', async () => {

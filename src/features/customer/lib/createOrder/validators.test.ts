@@ -25,7 +25,6 @@ const msg: ValidationMessages = {
   locationUnconfirmed: 'locationUnconfirmed',
   coverageArea: 'coverageArea',
   outsideZone: 'outside',
-  serviceId: 'service',
   flightPurpose: 'flightPurpose',
   otherFlightPurpose: 'otherFlightPurpose',
   preferredDateFrom: 'from',
@@ -68,22 +67,13 @@ const withService = {
 }
 
 describe('validateStep', () => {
-  it('step 1 requires the service and the purpose', () => {
+  it('step 1 requires the purpose only: there is no service to choose', () => {
     expect(validateStep(1, { ...createDefaultForm(), flightPurpose: '' }, okLocation, msg)).toEqual({
-      serviceId: 'service',
       flightPurpose: 'flightPurpose',
     })
     expect(validateStep(1, withService, okLocation, msg)).toEqual({})
-    expect(validateStep(1, { ...withService, serviceId: '' }, okLocation, msg)).toEqual({
-      serviceId: 'service',
-    })
-  })
-
-  it('later steps stay blocked without a service', () => {
-    expect(validateStep(2, { ...withService, serviceId: '' }, okLocation, msg)).toEqual({
-      serviceId: 'service',
-    })
-    expect(validateStep(2, withService, okLocation, msg)).toEqual({})
+    expect(validateStep(1, { ...withService, serviceId: '' }, okLocation, msg)).toEqual({})
+    expect(validateStep(2, { ...withService, serviceId: '' }, okLocation, msg)).toEqual({})
   })
 
   it('requires details for each selected Other option', () => {
@@ -118,8 +108,7 @@ describe('validateStep', () => {
   it('step 2 accepts a confirmed coordinate-only location and requires a valid area', () => {
     expect(validateStep(2, withService, okLocation, msg)).toEqual({})
     expect(validateStep(2, createDefaultForm(), okLocation, msg)).toEqual({
-      serviceId: 'service',
-          address: 'locationUnconfirmed',
+      address: 'locationUnconfirmed',
       coverageArea: 'coverageArea',
     })
   })

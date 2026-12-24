@@ -44,7 +44,8 @@ export type CreateOrderPayload = {
   monitoringArea?: MonitoringAreaPayload
   monitoringItems?: MonitoringItemPayload[]
   description?: string
-  serviceId: string
+  /** Omitted for item-based orders: the server assigns its default service. */
+  serviceId?: string
   address?: string
   longitude: number
   latitude: number
@@ -362,9 +363,10 @@ export const customerApi = {
       signal,
     }),
 
-  listServiceDeliverables: (serviceId: string, signal?: AbortSignal) =>
+  /** Without a service id the server returns every service-deliverable link. */
+  listServiceDeliverables: (serviceId?: string, signal?: AbortSignal) =>
     apiRequest<ServiceDeliverableOption[]>('/api/service-deliverables', {
-      query: { serviceId },
+      query: serviceId ? { serviceId } : {},
       signal,
     }),
 
