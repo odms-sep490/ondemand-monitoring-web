@@ -661,11 +661,14 @@ describe('Inspector weather-to-start workflow', () => {
     expect(await screen.findByText('1.0 / 2.0 m/s')).toBeInTheDocument()
     expect(start).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'Bắt đầu nhiệm vụ' })).not.toBeInTheDocument()
-    fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận quyết định bay' }))
-    await waitFor(() => expect(accept).toHaveBeenCalledWith('m', 'weather-qa'))
-    const startButton = await screen.findByRole('button', { name: 'Bắt đầu nhiệm vụ' })
+    const confirm = await screen.findByRole('button', { name: 'Xác nhận quyết định bay' })
+    // Accepting the weather refreshes permissions and can remount the Start button.
+    await act(async () => { fireEvent.click(confirm) })
+    expect(accept).toHaveBeenCalledWith('m', 'weather-qa')
+    const startButton = () => screen.getByRole('button', { name: 'Bắt đầu nhiệm vụ' })
+    await waitFor(() => expect(startButton()).toBeEnabled())
     expect(start).not.toHaveBeenCalled()
-    fireEvent.click(startButton)
+    fireEvent.click(startButton())
     await waitFor(() => expect(start).toHaveBeenCalledExactlyOnceWith('m'))
   })
 

@@ -1,3 +1,4 @@
+import { HeaderSearch } from '../../../../shared/components/portal/GlobalSearch'
 import {
   CustomerServiceOutlined,
   MenuFoldOutlined,
@@ -51,13 +52,15 @@ export function ManagerHeader({
         />
       </div>
       <div className="mgr-header-right">
-        <Input
-          className="mgr-search"
-          allowClear
-          prefix={<SearchOutlined />}
-          placeholder={t.searchPlaceholder}
-          aria-label={t.searchPlaceholder}
-        />
+        <HeaderSearch>
+          <Input
+            className="mgr-search"
+            allowClear
+            prefix={<SearchOutlined />}
+            placeholder={t.searchPlaceholder}
+            aria-label={t.searchPlaceholder}
+          />
+        </HeaderSearch>
         <Button
           href="#portal/manager/support"
           type="default"

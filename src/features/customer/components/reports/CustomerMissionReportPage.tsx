@@ -1,6 +1,6 @@
 import { InspectionReportEntry } from '../../../inspection-report/ReportStudio'
 import { AI_REPORTS_ENABLED } from '../../../inspection-report/aiReportsFeature'
-import { FileDoneOutlined, ProfileOutlined, UnorderedListOutlined } from '@ant-design/icons'
+import { CalendarOutlined, CheckCircleFilled, ClockCircleOutlined, EnvironmentOutlined, FileDoneOutlined, FieldTimeOutlined, ProfileOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import { useI18n } from '../../../../shared/i18n'
 import { ReloadOutlined } from '@ant-design/icons'
@@ -13,6 +13,8 @@ import { customerHref } from '../../routes'
 import { CustomerMissionMediaGallery } from './CustomerMissionMediaGallery'
 import { customerReportMessages } from './messages'
 import './reports.css'
+import { MissionResultSummary } from './MissionResultSummary'
+import './reportPage.css'
 
 export function CustomerMissionReportPage({
   orderId,
@@ -57,6 +59,7 @@ export function CustomerMissionReportContent({
         : Promise.resolve([]),
     [orderId, Boolean(report)],
   )
+  const standalone = showMedia && !inline && !historyView
   const published = report?.reportAvailable === true && Boolean(report.result)
   const status = report
     ? getMissionStatusMeta(
@@ -83,7 +86,7 @@ export function CustomerMissionReportContent({
     return `${date(first)} · ${time(first)}${last ? (date(first) === date(last) ? `–${time(last)}` : ` → ${date(last)} · ${time(last)}`) : ''}`
   }
   return (
-    <div className={`${inline ? 'cr-inline-report' : 'cus-page'} cr-report ${historyView ? 'cr-history-report' : ''}`}>
+    <div className={`${inline ? 'cr-inline-report' : 'cus-page'} cr-report ${standalone ? 'cr-standalone' : ''} ${historyView ? 'cr-history-report' : ''}`}>
       {showMedia && !inline ? (
         <PageHeader
           crumb={
@@ -98,7 +101,7 @@ export function CustomerMissionReportContent({
               <span className="cr-report-identity">
                 <span className="odm-mono">{report.mission.missionCode}</span>
                 {status && <StatusTag tone={status.tone}>{status.label}</StatusTag>}
-                {report.mission.scopeLabel && <span>{report.mission.scopeLabel}</span>}
+                {published && <span className="cr-published"><CheckCircleFilled aria-hidden />{t.publicationPublished}</span>}
               </span>
             ) : undefined
           }
@@ -141,11 +144,11 @@ export function CustomerMissionReportContent({
           {!historyView && <CardComponent className="cr-overview" icon={inline ? undefined : <ProfileOutlined />} title={inline ? undefined : t.overview} role="region" aria-label={t.overview}>
             <dl className="cr-summary-grid">
               <div>
-                <dt>{t.scope}</dt>
+                <dt>{standalone && <EnvironmentOutlined aria-hidden />}{t.scope}</dt>
                 <dd>{report.mission.scopeLabel || '—'}</dd>
               </div>
               <div>
-                <dt>{t.schedule}</dt>
+                <dt>{standalone && <CalendarOutlined aria-hidden />}{t.schedule}</dt>
                 <dd>
                   {formatPeriod(
                     report.mission.scheduledStartAt,
@@ -153,14 +156,14 @@ export function CustomerMissionReportContent({
                   )}
                 </dd>
               </div>
-              <div>
+              {!standalone && <div>
                 <dt>{t.publicationStatus}</dt>
                 <dd>{published ? t.publishedLabel : t.unpublishedLabel}</dd>
-              </div>
+              </div>}
               {published && report.result && (
                 <>
                   <div className="cr-actual-period">
-                    <dt>{t.actualPeriod}</dt>
+                    <dt>{standalone && <FieldTimeOutlined aria-hidden />}{t.actualPeriod}</dt>
                     <dd>
                       {formatPeriod(
                         report.result.startedAt,
@@ -170,7 +173,7 @@ export function CustomerMissionReportContent({
                   </div>
                   {report.result.durationSeconds != null && (
                     <div>
-                      <dt>{t.duration}</dt>
+                      <dt>{standalone && <ClockCircleOutlined aria-hidden />}{t.duration}</dt>
                       <dd>
                         {t.minutes(
                           Math.ceil(report.result.durationSeconds / 60),
@@ -205,7 +208,7 @@ export function CustomerMissionReportContent({
                   </p>
                 ))}
           </CardComponent>}
-          {((!historyView && !inline) || !published) && <section
+          {((!standalone && !historyView && !inline) || !published) && <section
             className={`cr-publication ${published ? 'is-published' : ''}`}
             role="status"
           >
@@ -224,13 +227,15 @@ export function CustomerMissionReportContent({
             </div>
           </section>}
           {published && report.result ? (
-            <>
-              {!historyView && <CardComponent icon={<FileDoneOutlined />} title={t.monitoringResult}>
-                <p className="cr-copy">
-                  {report.result.summary || t.noSummary}
-                </p>
+            <ResultLayout standalone={standalone}>
+              {!historyView && <CardComponent className="cr-result" icon={<FileDoneOutlined />} title={standalone ? t.resultSummary : t.monitoringResult}>
+                {standalone ? (
+                  <MissionResultSummary items={report.checklistItems} summary={report.result.summary} />
+                ) : (
+                  <p className="cr-copy">{report.result.summary || t.noSummary}</p>
+                )}
               </CardComponent>}
-              <CardComponent icon={<UnorderedListOutlined />} title={t.checklist} role="region" aria-label={t.checklist}>
+              <CardComponent className="cr-items" extra={standalone ? <span className="cr-total">{report.checklistItems.length}</span> : undefined} icon={<UnorderedListOutlined />} title={t.checklist} role="region" aria-label={t.checklist}>
                 {report.checklistItems.length === 0 ? (
                   <p>{t.emptyChecklist}</p>
                 ) : (
@@ -242,7 +247,7 @@ export function CustomerMissionReportContent({
                           a.executionId.localeCompare(b.executionId),
                       )
                       .map((item) => (
-                        <li key={item.executionId}>
+                        <li key={item.executionId} data-status={item.status} data-assessment={item.assessment}>
                           <div className="cr-checklist-title">
                             <span
                               aria-hidden="true"
@@ -278,13 +283,14 @@ export function CustomerMissionReportContent({
                   </ol>
                 )}
               </CardComponent>
-            </>
+            </ResultLayout>
           ) : null}
           {AI_REPORTS_ENABLED && <InspectionReportEntry missionId={missionId} customer/>}
           {showMedia && (!inline || published) && (
             <CustomerMissionMediaGallery
               key={missionId}
               missionId={missionId}
+              standalone={standalone}
               missionCode={report.mission.missionCode}
             />
           )}
@@ -292,4 +298,8 @@ export function CustomerMissionReportContent({
       )}
     </div>
   )
+}
+
+function ResultLayout({standalone,children}: { standalone: boolean; children: React.ReactNode }) {
+  return standalone ? <div className="cr-result-layout">{children}</div> : <>{children}</>
 }

@@ -18,6 +18,21 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
+it.each([
+  ['vi', 'Cài đặt', ['Tài khoản', 'Bảo mật', 'Hiển thị']],
+  ['en', 'Settings', ['Account', 'Security', 'Display']],
+] as const)('keeps the settings heading across sections in %s', async (lang, title, sections) => {
+  setLanguage(lang)
+  vi.spyOn(userProfileApi, 'getCurrent').mockResolvedValue(user)
+  render(<UserProfilePage />)
+  for (const name of sections) {
+    const button = await screen.findByRole('button', { name })
+    fireEvent.click(button)
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeVisible()
+  }
+})
+
 describe('profile local password setup', () => {
   it('shows customer contact profile without technical role and provider labels', async () => {
     vi.spyOn(userProfileApi, 'getCurrent').mockResolvedValue({

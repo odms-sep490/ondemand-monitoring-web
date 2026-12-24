@@ -1,3 +1,4 @@
+import { HeaderSearch } from '../../../../shared/components/portal/GlobalSearch'
 import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
@@ -65,13 +66,15 @@ export function CustomerHeader({
         />
       </div>
       <div className="cus-header-actions">
-        <Input
-          className="mgr-search"
-          allowClear
-          prefix={<SearchOutlined aria-hidden="true" aria-label={undefined} />}
-          placeholder={t.searchPlaceholder}
-          aria-label={t.searchPlaceholder}
-        />
+        <HeaderSearch>
+          <Input
+            className="mgr-search"
+            allowClear
+            prefix={<SearchOutlined aria-hidden="true" aria-label={undefined} />}
+            placeholder={t.searchPlaceholder}
+            aria-label={t.searchPlaceholder}
+          />
+        </HeaderSearch>
         <span className="cus-header-divider" aria-hidden="true" />
         <Button
           href="#help"

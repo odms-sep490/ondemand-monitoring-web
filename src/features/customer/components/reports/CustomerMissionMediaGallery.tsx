@@ -15,8 +15,10 @@ import { customerReportMessages } from './messages'
 export function CustomerMissionMediaGallery({
   missionId,
   missionCode,
+  standalone = false,
 }: {
   missionId: string
+  standalone?: boolean
   missionCode: string
 }) {
   const { t } = useI18n(customerReportMessages)
@@ -48,7 +50,7 @@ export function CustomerMissionMediaGallery({
           {!query.loading && !query.error && query.data ? (
             <span className="cr-media-count">{query.data.totalItems}</span>
           ) : null}
-          <Button
+          {(!standalone || Boolean(query.error)) && <Button
             disabled={query.loading}
             onClick={() => {
               setPreview(null)
@@ -56,7 +58,7 @@ export function CustomerMissionMediaGallery({
             }}
           >
             {t.retry}
-          </Button>
+          </Button>}
         </span>
       }
     >
