@@ -42,6 +42,8 @@ describe('submitIssues', () => {
 
   it('turns every server field error into an issue on its step', () => {
     const error = new ApiError('Mỗi ảnh và clip phải có mô tả', {
+      method: 'POST',
+      path: '/api/orders',
       status: 400,
       code: 'VALIDATION_ERROR',
       errors: { 'monitoringItems[0].photos[1].description': 'Cần mô tả', endTime: 'must not be null' },
@@ -53,11 +55,11 @@ describe('submitIssues', () => {
   })
 
   it("keeps the server's own message when it gives no field map, and never invents one for outages", () => {
-    const conflict = new ApiError('Chưa có dịch vụ đang hoạt động', { status: 409, code: 'ITEM_ORDER_SERVICE_UNAVAILABLE' })
+    const conflict = new ApiError('Chưa có dịch vụ đang hoạt động', { status: 409, code: 'ITEM_ORDER_SERVICE_UNAVAILABLE', method: 'POST', path: '/api/orders' })
     expect(issuesFromServerError(conflict, [], labels)).toEqual([
       { key: 'server:ITEM_ORDER_SERVICE_UNAVAILABLE', step: 6, message: 'Chưa có dịch vụ đang hoạt động', fixable: false },
     ])
-    expect(issuesFromServerError(new ApiError('boom', { status: 500 }), [], labels)).toEqual([])
+    expect(issuesFromServerError(new ApiError('boom', { status: 500, method: 'POST', path: '/api/orders' }), [], labels)).toEqual([])
     expect(issuesFromServerError(new Error('x'), [], labels)).toEqual([])
   })
 
@@ -70,7 +72,7 @@ describe('submitIssues', () => {
 
 describe('submitIssues recovery flows', () => {
   it('leaves conflicts that have their own recovery flow alone', () => {
-    const stale = new ApiError('internal detail', { status: 409, code: 'ORDER_CHECKLIST_TEMPLATE_CHANGED' })
+    const stale = new ApiError('internal detail', { status: 409, code: 'ORDER_CHECKLIST_TEMPLATE_CHANGED', method: 'POST', path: '/api/orders' })
     expect(issuesFromServerError(stale, [], labels)).toEqual([])
   })
 })
