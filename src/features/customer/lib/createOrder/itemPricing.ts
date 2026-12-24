@@ -7,6 +7,7 @@ import type {
   PreviewRequest,
 } from '../../api/itemPricingApi'
 import { CLIP_DESCRIPTION_MAX, toClipPayload } from './clips'
+import { PHOTO_DESCRIPTION_MAX, photoDescriptionsOf, toPhotoPayload } from './photos'
 import { coverageAreaMetrics } from './coverageGeometry'
 import {
   footprintToGeoJson,
@@ -128,6 +129,7 @@ export function buildPreviewPlan(
         observationTypeCode: item.observationTypeCode,
         heightM: item.heightM as number,
         photoCount: item.photoCount,
+        photos: toPhotoPayload(item),
         clips: toClipPayload(item.clips),
         // Only a well-formed footprint inside the area is sent; an invalid one is shown as an error instead.
         ...(item.footprint &&
@@ -157,6 +159,9 @@ export type ItemIssue =
   | 'clipMax'
   | 'clipCount'
   | 'clipDescriptionTooLong'
+  | 'clipDescription'
+  | 'photoDescription'
+  | 'photoDescriptionTooLong'
   | 'description'
   | 'descriptionTooLong'
 
@@ -199,6 +204,11 @@ export function validateItem(
   if (!item.monitoringDescription.trim()) issues.push('description')
   else if (item.monitoringDescription.trim().length > ITEM_LIMITS.descriptionMax)
     issues.push('descriptionTooLong')
+  if (item.clips.some(({ description }) => !description.trim())) issues.push('clipDescription')
+  const photoTexts = photoDescriptionsOf(item)
+  if (photoTexts.some((text) => !text.trim())) issues.push('photoDescription')
+  if (photoTexts.some((text) => text.trim().length > PHOTO_DESCRIPTION_MAX))
+    issues.push('photoDescriptionTooLong')
   return issues
 }
 
@@ -311,6 +321,7 @@ export function toOrderItems(items: MonitoringItemDraft[]) {
       monitoringDescription: item.monitoringDescription.trim() || undefined,
       referenceImageUrl: item.referenceImageUrl.trim() || undefined,
       photoCount: item.photoCount,
+      photos: toPhotoPayload(item),
       clips: toClipPayload(item.clips),
     }
   })

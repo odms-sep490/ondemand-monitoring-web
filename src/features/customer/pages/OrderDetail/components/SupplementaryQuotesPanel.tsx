@@ -249,8 +249,9 @@ function RequestForm({
   const [reason, setReason] = useState('')
   const [work, setWork] = useState(emptyExtraWork)
   const valid = isExtraWorkValid(work, area, catalog, false)
+  const priceable = isExtraWorkValid(work, area, catalog, false, { requireDescriptions: false })
   const previewRequest =
-    valid && extraWorkCount(work) > 0
+    priceable && extraWorkCount(work) > 0
       ? { changeCategory: 'CUSTOMER_REQUEST' as const, ...toSupplementaryWork(work, false) }
       : null
   const preview = useSupplementaryPreview(previewRequest, (body, signal) =>

@@ -38,6 +38,8 @@ export type MonitoringItemInfo = {
   monitoringDescription: string | null
   referenceImageUrl: string | null
   photoCount: number
+  /** Absent on responses from before photo descriptions. */
+  photos?: Array<{ id?: string; description?: string | null }>
   clipSeconds: number[]
   /** Absent on responses from before clip descriptions. */
   clips?: import('../../customer/lib/createOrder/clips').Clip[]

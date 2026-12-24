@@ -23,6 +23,8 @@ export type SupplementaryItemRequest = {
   difficultyReason?: string
   targetItemId?: string
   addPhotoCount?: number
+  /** One entry per extra photo with what to shoot; required by the server when saving. */
+  addPhotos?: Array<{ description: string }>
   addClips?: Clip[]
 }
 
@@ -51,6 +53,7 @@ export type SupplementaryQuoteItem = {
   difficultyReason: string | null
   targetItemId: string | null
   addPhotoCount: number | null
+  addPhotos?: Array<{ id?: string; description?: string | null }> | null
   addClipSeconds: number[] | null
   addClips?: Clip[] | null
   amount: number

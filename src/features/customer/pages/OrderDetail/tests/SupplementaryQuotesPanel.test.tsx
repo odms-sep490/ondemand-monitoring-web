@@ -153,13 +153,25 @@ describe('SupplementaryQuotesPanel', () => {
     const submit = screen.getByRole('button', { name: 'Gửi yêu cầu' })
     expect(submit).toBeDisabled()
     fireEvent.change(screen.getByLabelText('Bạn cần bổ sung gì và vì sao?'), { target: { value: 'Thêm ảnh mái' } })
-    fireEvent.change(screen.getByLabelText('Số ảnh thêm cho Mái kho'), { target: { value: '4' } })
+    fireEvent.change(screen.getByLabelText('Số ảnh thêm cho Mái kho'), { target: { value: '2' } })
+    // Saving needs a description for every extra photo.
+    expect(submit).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Mô tả ảnh thêm 1 của Mái kho'), { target: { value: 'Góc Đông' } })
+    fireEvent.change(screen.getByLabelText('Mô tả ảnh thêm 2 của Mái kho'), { target: { value: 'Góc Tây' } })
     fireEvent.click(submit)
     await waitFor(() =>
       expect(request).toHaveBeenCalledWith('o-1', {
         reason: 'Thêm ảnh mái',
         changeCategory: 'CUSTOMER_REQUEST',
-        items: [{ kind: 'ITEM_INCREMENT', targetItemId: 'srv-1', addPhotoCount: 4, addClips: [] }],
+        items: [
+          {
+            kind: 'ITEM_INCREMENT',
+            targetItemId: 'srv-1',
+            addPhotoCount: 2,
+            addPhotos: [{ description: 'Góc Đông' }, { description: 'Góc Tây' }],
+            addClips: [],
+          },
+        ],
       }),
     )
     expect(await screen.findByText(/Đã gửi yêu cầu/)).toBeInTheDocument()
@@ -179,7 +191,19 @@ describe('SupplementaryQuotesPanel', () => {
     expect(screen.getByText('Bổ sung cho: Mái kho')).toBeInTheDocument()
     expect(preview).toHaveBeenCalledWith(
       'o-1',
-      { changeCategory: 'CUSTOMER_REQUEST', items: [{ kind: 'ITEM_INCREMENT', targetItemId: 'srv-1', addPhotoCount: 4, addClips: [] }] },
+      {
+        changeCategory: 'CUSTOMER_REQUEST',
+        items: [
+          {
+            kind: 'ITEM_INCREMENT',
+            targetItemId: 'srv-1',
+            addPhotoCount: 4,
+            // The price is shown before the descriptions are typed; they are only required to send.
+            addPhotos: Array(4).fill({ description: '' }),
+            addClips: [],
+          },
+        ],
+      },
       expect.any(AbortSignal),
     )
 

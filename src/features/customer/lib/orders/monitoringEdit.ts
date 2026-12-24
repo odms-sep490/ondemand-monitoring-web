@@ -1,5 +1,6 @@
 import type { UpdateMonitoringPayload } from '../../api/customerApi'
 import type { ItemPricingCatalog } from '../../api/itemPricingApi'
+import { fromStoredPhotos } from '../createOrder/photos'
 import { toClips } from '../createOrder/clips'
 import { isValidCoverageArea } from '../createOrder/coverageGeometry'
 import {
@@ -56,6 +57,7 @@ export function toItemDrafts(order: OrderDetailView): MonitoringItemDraft[] {
       monitoringDescription: item.monitoringDescription ?? '',
       referenceImageUrl: item.referenceImageUrl ?? '',
       photoCount: item.photoCount,
+      photoDescriptions: fromStoredPhotos(item.photos, item.photoCount),
       clips: toClips(item.clips, item.clipSeconds),
     }))
 }

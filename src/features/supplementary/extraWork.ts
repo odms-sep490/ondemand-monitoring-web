@@ -1,4 +1,5 @@
 // Editable form state of a supplementary quote and its conversion to / from the API shape.
+import { PHOTO_DESCRIPTION_MAX, fromStoredPhotos, resizePhotoDescriptions } from '../customer/lib/createOrder/photos'
 import { CLIP_DESCRIPTION_MAX, toClipPayload, toClips, type Clip } from '../customer/lib/createOrder/clips'
 import { isValidCoverageArea } from '../customer/lib/createOrder/coverageGeometry'
 import { isFootprintInsideArea } from '../customer/lib/createOrder/footprint'
@@ -15,7 +16,7 @@ import type {
 export const DEFAULT_DIFFICULTY = 'BASIC'
 
 export type Difficulty = { code: string; reason: string }
-export type Increment = { photos: number; clips: Clip[] }
+export type Increment = { photos: number; photoDescriptions?: string[]; clips: Clip[] }
 
 export type ExtraWork = {
   items: MonitoringItemDraft[]
@@ -58,12 +59,17 @@ export function isExtraWorkValid(
   area: CoverageAreaGeometry | null,
   catalog: ItemPricingCatalog | null,
   withDifficulty: boolean,
+  /** A live price preview runs before descriptions are typed; they are required only when saving. */
+  options: { requireDescriptions?: boolean } = {},
 ): boolean {
+  const requireDescriptions = options.requireDescriptions ?? true
+  const blocking = (issues: string[]) =>
+    requireDescriptions ? issues : issues.filter((issue) => issue !== 'photoDescription' && issue !== 'clipDescription')
   if (work.expansion && (!area || expansionIssue(area, work.expansion.polygon))) return false
   if (work.items.length > 0) {
     const target = effectiveArea(work, area)
     if (!catalog || !target || !isValidCoverageArea(target)) return false
-    if (work.items.some((item) => validateItem(item, target, catalog).length > 0)) return false
+    if (work.items.some((item) => blocking(validateItem(item, target, catalog)).length > 0)) return false
   }
   if (withDifficulty) {
     const unexplained = work.items.some((item) => {
@@ -75,12 +81,16 @@ export function isExtraWorkValid(
   return Object.values(work.increments).every(
     (value) =>
       value.photos <= ITEM_LIMITS.photoMax &&
+      resizePhotoDescriptions(value.photoDescriptions ?? [], value.photos).every(
+        (text) => (!requireDescriptions || text.trim().length > 0) && text.trim().length <= PHOTO_DESCRIPTION_MAX,
+      ) &&
       value.clips.length <= ITEM_LIMITS.clipsMax &&
       value.clips.every(
         ({ seconds, description }) =>
           Number.isInteger(seconds) &&
           seconds >= 1 &&
           seconds <= ITEM_LIMITS.clipSecondsMax &&
+          (!requireDescriptions || description.trim().length > 0) &&
           description.trim().length <= CLIP_DESCRIPTION_MAX,
       ),
   )
@@ -99,6 +109,9 @@ export function toSupplementaryItems(work: ExtraWork, withDifficulty: boolean): 
       kind: 'ITEM_INCREMENT',
       targetItemId,
       addPhotoCount: value.photos,
+      addPhotos: resizePhotoDescriptions(value.photoDescriptions ?? [], value.photos).map((description) => ({
+        description: description.trim(),
+      })),
       addClips: toClipPayload(value.clips),
     }))
   return [...added, ...increments]
@@ -138,6 +151,7 @@ export function toExtraWork(
         monitoringDescription: source.monitoringDescription ?? '',
         referenceImageUrl: source.referenceImageUrl ?? '',
         photoCount: source.photoCount,
+        photoDescriptions: fromStoredPhotos(source.photos, source.photoCount),
         clips: toClips(source.clips, source.clipSeconds),
       })
       work.difficulty[draftId] = {
@@ -147,6 +161,7 @@ export function toExtraWork(
     } else if (item.targetItemId) {
       work.increments[item.targetItemId] = {
         photos: item.addPhotoCount ?? 0,
+        photoDescriptions: fromStoredPhotos(item.addPhotos, item.addPhotoCount ?? 0),
         clips: toClips(item.addClips, item.addClipSeconds),
       }
     }

@@ -1,3 +1,4 @@
+import { resizePhotoDescriptions } from '../customer/lib/createOrder/photos'
 import { Button } from 'antd'
 import { useMemo, useState } from 'react'
 
@@ -128,10 +129,35 @@ export function ExtraWorkFields({
                     step={1}
                     value={value.photos}
                     onChange={(e) =>
-                      setIncrement(item.id, { ...value, photos: Math.max(0, Math.floor(Number(e.target.value) || 0)) })
+                      setIncrement(item.id, {
+                        ...value,
+                        photos: Math.max(0, Math.floor(Number(e.target.value) || 0)),
+                        photoDescriptions: resizePhotoDescriptions(
+                          value.photoDescriptions ?? [],
+                          Math.max(0, Math.floor(Number(e.target.value) || 0)),
+                        ),
+                      })
                     }
                   />
                 </label>
+                {resizePhotoDescriptions(value.photoDescriptions ?? [], value.photos).map((text, photoIndex) => (
+                  <label key={`photo-${photoIndex}`} className="sup-field">
+                    <span>{t.photoDescription(name, photoIndex + 1)}</span>
+                    <input
+                      maxLength={500}
+                      placeholder={t.photoDescriptionPlaceholder}
+                      value={text}
+                      onChange={(e) =>
+                        setIncrement(item.id, {
+                          ...value,
+                          photoDescriptions: resizePhotoDescriptions(value.photoDescriptions ?? [], value.photos).map(
+                            (old, i) => (i === photoIndex ? e.target.value : old),
+                          ),
+                        })
+                      }
+                    />
+                  </label>
+                ))}
                 {value.clips.map(({ seconds, description }, index) => (
                   <div key={index} className="sup-clip">
                     <input

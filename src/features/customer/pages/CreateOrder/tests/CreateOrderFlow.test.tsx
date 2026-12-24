@@ -148,6 +148,10 @@ async function fillItem(geometry: 'pin' | 'footprint' = 'pin') {
   fireEvent.change(screen.getByLabelText('Cần giám sát như thế nào?'), {
     target: { value: 'Chụp cận cảnh sứ cách điện' },
   })
+  // Every requested photo needs its own description.
+  for (const input of screen.queryAllByPlaceholderText(/chụp cận cảnh góc mái/)) {
+    fireEvent.change(input, { target: { value: 'Cận cảnh sứ cách điện' } })
+  }
 }
 
 /** Step 2: confirm the coordinate and draw a four-vertex area. */
@@ -374,7 +378,13 @@ describe('CreateOrderPage wizard', () => {
     expect(within(quote).getByText('Không có chi phí ẩn')).toBeInTheDocument()
     const request = vi.mocked(itemPricingApi.preview).mock.calls.at(-1)![0]
     expect(request.items).toEqual([
-      { observationTypeCode: 'TOWER', heightM: 12, photoCount: 3, clips: [] },
+      {
+        observationTypeCode: 'TOWER',
+        heightM: 12,
+        photoCount: 3,
+        photos: Array(3).fill({ description: 'Cận cảnh sứ cách điện' }),
+        clips: [],
+      },
     ])
     expect(request.areaPolygon?.type).toBe('Polygon')
     expect(request.areaPolygon?.coordinates[0].length).toBeGreaterThanOrEqual(4)

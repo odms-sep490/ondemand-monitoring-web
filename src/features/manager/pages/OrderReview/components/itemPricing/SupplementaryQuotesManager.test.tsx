@@ -77,13 +77,23 @@ describe('SupplementaryQuotesManager', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Hoàn thiện / chỉnh sửa' }))
     expect(screen.getByText(/Chỉ “Khách hàng yêu cầu thêm”/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Loại phát sinh'), { target: { value: 'COMPANY_FAULT' } })
-    fireEvent.change(screen.getByLabelText('Số ảnh thêm cho Mái kho'), { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText('Số ảnh thêm cho Mái kho'), { target: { value: '2' } })
+    fireEvent.change(screen.getByLabelText('Mô tả ảnh thêm 1 của Mái kho'), { target: { value: 'Mái Bắc' } })
+    fireEvent.change(screen.getByLabelText('Mô tả ảnh thêm 2 của Mái kho'), { target: { value: 'Mái Nam' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
     await waitFor(() =>
       expect(update).toHaveBeenCalledWith('o-1', 'q-1', {
         reason: 'Khách cần thêm ảnh',
         changeCategory: 'COMPANY_FAULT',
-        items: [{ kind: 'ITEM_INCREMENT', targetItemId: 'srv-1', addPhotoCount: 3, addClips: [] }],
+        items: [
+          {
+            kind: 'ITEM_INCREMENT',
+            targetItemId: 'srv-1',
+            addPhotoCount: 2,
+            addPhotos: [{ description: 'Mái Bắc' }, { description: 'Mái Nam' }],
+            addClips: [],
+          },
+        ],
       }),
     )
   })

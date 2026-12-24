@@ -185,6 +185,7 @@ describe('buildOrderPayload item pricing', () => {
             monitoringDescription: 'Chụp sứ',
             referenceImageUrl: '',
             photoCount: 3,
+            photoDescriptions: ['mái', 'cột', 'bồn'],
             clips: [{ seconds: 20, description: '' }, { seconds: 40, description: '' }],
           },
         ],
@@ -203,6 +204,7 @@ describe('buildOrderPayload item pricing', () => {
         monitoringDescription: 'Chụp sứ',
         referenceImageUrl: undefined,
         photoCount: 3,
+        photos: [{ description: 'mái' }, { description: 'cột' }, { description: 'bồn' }],
         clips: [{ seconds: 20, description: '' }, { seconds: 40, description: '' }],
       },
     ])

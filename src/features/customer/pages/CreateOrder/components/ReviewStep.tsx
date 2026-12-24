@@ -15,6 +15,7 @@ import { useI18n } from '../../../../../shared/i18n'
 import { QuoteBill } from '../../../components/bill/QuoteBill'
 import { quoteBillMessages } from '../../../components/bill/QuoteBill.messages'
 import { formatQuantity } from '../../../lib/createOrder/itemPricing'
+import { photoDescriptionsOf } from '../../../lib/createOrder/photos'
 import type { ItemQuoteState } from '../hooks/useItemQuote'
 import './ReviewStep.css'
 import { AgreementSection } from './AgreementSection'
@@ -63,6 +64,7 @@ export function ReviewStep(p: Props) {
               id: item.id,
               name: item.name,
               photoCount: item.photoCount,
+              photoDescriptions: photoDescriptionsOf(item),
               clips: item.clips,
             }))}
             meta={meta}

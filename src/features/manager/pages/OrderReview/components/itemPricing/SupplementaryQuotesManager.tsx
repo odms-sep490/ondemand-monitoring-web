@@ -198,8 +198,9 @@ function DraftForm({
     quote ? toExtraWork(quote.items, quote.areaExpansion) : emptyExtraWork(),
   )
   const valid = isExtraWorkValid(work, area, catalog, true)
+  const priceable = isExtraWorkValid(work, area, catalog, true, { requireDescriptions: false })
   const previewRequest =
-    valid && extraWorkCount(work) > 0 ? { changeCategory: category, ...toSupplementaryWork(work, true) } : null
+    priceable && extraWorkCount(work) > 0 ? { changeCategory: category, ...toSupplementaryWork(work, true) } : null
   const preview = useSupplementaryPreview(previewRequest, (body, signal) =>
     managerSupplementaryApi.preview(order.id, body, signal),
   )

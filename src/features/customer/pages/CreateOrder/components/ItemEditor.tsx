@@ -34,6 +34,7 @@ import type {
   GeoPosition,
   MonitoringItemDraft,
 } from '../../../lib/createOrder/types'
+import { PHOTO_DESCRIPTION_MAX, photoDescriptionsOf, resizePhotoDescriptions } from '../../../lib/createOrder/photos'
 import { ClipDescriptionInput } from './ClipDescriptionInput'
 import { useGuide } from './guidance'
 import { guidanceMessages } from './guidance.messages'
@@ -229,13 +230,46 @@ export function ItemEditor(p: Props) {
                           max={ITEM_LIMITS.photoMax}
                           step={1}
                           value={item.photoCount}
-                          onChange={(e) => p.onPatch(item.id, { photoCount: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
+                          onChange={(e) => {
+                            const photoCount = Math.max(0, Math.floor(Number(e.target.value) || 0))
+                            p.onPatch(item.id, {
+                              photoCount,
+                              photoDescriptions: resizePhotoDescriptions(photoDescriptionsOf(item), photoCount),
+                            })
+                          }}
                         />
                         <small className="iq-hint">{t.fieldPhotosHint(formatQuantity(catalog.parameters.photoMin))}</small>
                         <FieldError show={visible.includes('photoMin')} text={t.issues.photoMin} />
                         <FieldError show={visible.includes('photoMax')} text={t.issues.photoMax} />
                       </label>
                     </div>
+
+                    {item.photoCount > 0 && (
+                      <fieldset className="iq-field iq-photo-list">
+                        <legend>{t.photoListLabel}</legend>
+                        {photoDescriptionsOf(item).map((text, photoIndex) => (
+                          <label className="iq-photo" key={photoIndex}>
+                            <span>{t.photoItem(photoIndex + 1)}</span>
+                            <input
+                              className="co-input"
+                              maxLength={PHOTO_DESCRIPTION_MAX}
+                              placeholder={t.photoPlaceholder}
+                              aria-invalid={(visible.includes('photoDescription') && !text.trim()) || undefined}
+                              value={text}
+                              onChange={(e) =>
+                                p.onPatch(item.id, {
+                                  photoDescriptions: photoDescriptionsOf(item).map((value, i) =>
+                                    i === photoIndex ? e.target.value : value,
+                                  ),
+                                })
+                              }
+                            />
+                          </label>
+                        ))}
+                        <FieldError show={visible.includes('photoDescription')} text={t.issues.photoDescription} />
+                        <FieldError show={visible.includes('photoDescriptionTooLong')} text={t.issues.photoDescriptionTooLong} />
+                      </fieldset>
+                    )}
 
                     <label className="iq-field">
                       <span>{t.fieldDescription}</span>
@@ -312,6 +346,7 @@ export function ItemEditor(p: Props) {
                       <FieldError show={visible.includes('clipMax')} text={t.issues.clipMax} />
                       <FieldError show={visible.includes('clipCount')} text={t.issues.clipCount} />
                       <FieldError show={visible.includes('clipDescriptionTooLong')} text={t.issues.clipDescriptionTooLong} />
+                      <FieldError show={visible.includes('clipDescription')} text={t.issues.clipDescription} />
                       <Button
                         size="small"
                         icon={<PlusOutlined />}
@@ -553,6 +588,7 @@ const ALWAYS_VISIBLE: ItemIssue[] = [
   'clipMax',
   'clipCount',
   'clipDescriptionTooLong',
+  'photoDescriptionTooLong',
   'descriptionTooLong',
 ]
 

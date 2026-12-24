@@ -32,7 +32,7 @@ const order = {
   address: 'Khu A',
   monitoringArea: { name: 'Khu A', polygon, areaHa: 1.2 },
   monitoringItems: [
-    { id: 'srv-1', index: 1, name: 'Mái kho', observationTypeCode: 'ROOF', heightM: 8, pinLatitude: 10.705, pinLongitude: 106.705, footprint: null, footprintAreaM2: null, monitoringDescription: 'Kiểm tra mái', referenceImageUrl: null, photoCount: 2, clipSeconds: [], difficultyCode: 'HARD', difficultyReason: 'Nhiều vật cản', lines: [], subtotal: 1000 },
+    { id: 'srv-1', index: 1, name: 'Mái kho', observationTypeCode: 'ROOF', heightM: 8, pinLatitude: 10.705, pinLongitude: 106.705, footprint: null, footprintAreaM2: null, monitoringDescription: 'Kiểm tra mái', referenceImageUrl: null, photoCount: 2, photos: [{ id: 'p1', description: 'Mái Bắc' }, { id: 'p2', description: 'Mái Nam' }], clipSeconds: [], difficultyCode: 'HARD', difficultyReason: 'Nhiều vật cản', lines: [], subtotal: 1000 },
   ],
   itemPricing: {
     configVersion: 2,

@@ -78,6 +78,8 @@ export type MonitoringItemDraft = {
   monitoringDescription: string
   referenceImageUrl: string
   photoCount: number
+  /** What to shoot in each photo; kept as long as `photoCount` (see photos.ts). */
+  photoDescriptions?: string[]
   /** One entry per requested clip. */
   clips: Clip[]
 }

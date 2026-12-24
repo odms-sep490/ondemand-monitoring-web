@@ -28,6 +28,8 @@ export type MonitoringItemPayload = {
   monitoringDescription?: string
   referenceImageUrl?: string
   photoCount: number
+  /** One entry per photo with what to shoot; required by the server for new requests. */
+  photos?: Array<{ id?: string; description: string }>
   /** Requests send `clips`; `clipSeconds` only comes back in responses. */
   clips?: import('../lib/createOrder/clips').Clip[]
   clipSeconds?: number[]

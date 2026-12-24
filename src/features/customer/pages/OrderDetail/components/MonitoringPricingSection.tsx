@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useI18n } from '../../../../../shared/i18n'
 import { Card } from '../../../components/common/ui'
 import { formatQuantity, formatVnd, mapBreakdownToRows } from '../../../lib/createOrder/itemPricing'
+import { fromStoredPhotos } from '../../../lib/createOrder/photos'
 import type { OrderDetailView } from '../../../lib/orders/types'
 import { useItemPricingCatalog } from '../../CreateOrder/hooks/useItemQuote'
 import { ClipDescriptionList } from '../../CreateOrder/components/ClipDescriptionList'
@@ -146,6 +147,7 @@ export function MonitoringPricingSection({
                   id: item.id,
                   name: item.name ?? '',
                   photoCount: item.photoCount,
+                  photoDescriptions: fromStoredPhotos(item.photos, item.photoCount),
                   clips: item.clips ?? item.clipSeconds.map((seconds) => ({ seconds })),
                 }))}
                 reference={order.code}

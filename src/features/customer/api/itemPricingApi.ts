@@ -49,6 +49,7 @@ export type PreviewItem = {
   observationTypeCode: string
   heightM: number
   photoCount: number
+  photos?: Array<{ description: string }>
   clips: Clip[]
   /** Optional outline inside the area; informational, never changes the price. */
   footprint?: FootprintPolygon

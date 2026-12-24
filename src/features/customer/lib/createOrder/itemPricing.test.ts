@@ -81,8 +81,11 @@ function item(patch: Partial<MonitoringItemDraft> = {}): MonitoringItemDraft {
     monitoringDescription: 'Kiểm tra',
     referenceImageUrl: '',
     photoCount: 2,
-    clips: [{ seconds: 30, description: '' }],
+    clips: [{ seconds: 30, description: 'quay toàn cảnh' }],
     ...patch,
+    photoDescriptions:
+      patch.photoDescriptions ??
+      Array.from({ length: patch.photoCount ?? 2 }, (_, i) => `ảnh ${i + 1}`),
   }
 }
 
@@ -135,7 +138,7 @@ describe('areaToHectares / buildPreviewPlan', () => {
     const plan = buildPreviewPlan(square, [
       item({ id: 'a' }),
       item({ id: 'b', heightM: null }),
-      item({ id: 'c', clips: [{ seconds: 10, description: '' }, { seconds: 20, description: '' }] }),
+      item({ id: 'c', clips: [{ seconds: 10, description: 'quay' }, { seconds: 20, description: 'quay' }] }),
     ])
     expect(plan?.itemIds).toEqual(['a', 'c'])
     expect(plan?.request.items).toHaveLength(2)
@@ -143,7 +146,8 @@ describe('areaToHectares / buildPreviewPlan', () => {
       observationTypeCode: 'TOWER',
       heightM: 10,
       photoCount: 2,
-      clips: [{ seconds: 10, description: '' }, { seconds: 20, description: '' }],
+      photos: [{ description: 'ảnh 1' }, { description: 'ảnh 2' }],
+      clips: [{ seconds: 10, description: 'quay' }, { seconds: 20, description: 'quay' }],
     })
   })
 })
@@ -151,6 +155,17 @@ describe('areaToHectares / buildPreviewPlan', () => {
 describe('validateItem', () => {
   it('passes a complete item', () => {
     expect(validateItem(item(), square, catalog)).toEqual([])
+  })
+
+  it('requires a description for every photo and every clip', () => {
+    expect(validateItem(item({ photoDescriptions: ['mái', ' '] }), square, catalog)).toContain('photoDescription')
+    expect(validateItem(item({ photoDescriptions: ['mái'] }), square, catalog)).toContain('photoDescription')
+    expect(validateItem(item({ photoDescriptions: ['x'.repeat(501), 'y'] }), square, catalog)).toContain(
+      'photoDescriptionTooLong',
+    )
+    expect(validateItem(item({ clips: [{ seconds: 30, description: ' ' }] }), square, catalog)).toContain(
+      'clipDescription',
+    )
   })
 
   it('reports each problem', () => {
@@ -162,7 +177,7 @@ describe('validateItem', () => {
           heightM: 999,
           pin: [0, 0],
           photoCount: 1,
-          clips: [{ seconds: 0, description: '' }],
+          clips: [{ seconds: 0, description: 'quay' }],
           monitoringDescription: '',
         }),
         square,
@@ -227,7 +242,8 @@ describe('order payload helpers', () => {
       pinLongitude: 106.005,
       pinLatitude: 10.005,
       referenceImageUrl: undefined,
-      clips: [{ seconds: 30, description: '' }],
+      photos: [{ description: 'ảnh 1' }, { description: 'ảnh 2' }],
+      clips: [{ seconds: 30, description: 'quay toàn cảnh' }],
     })
   })
 
@@ -244,7 +260,7 @@ describe('order payload helpers', () => {
 
   it('totals photos and clips', () => {
     expect(
-      itemMediaTotals([item({ photoCount: 3, clips: [{ seconds: 10, description: '' }] }), item({ photoCount: 1, clips: [{ seconds: 5, description: '' }, { seconds: 6, description: '' }] })]),
+      itemMediaTotals([item({ photoCount: 3, clips: [{ seconds: 10, description: 'quay' }] }), item({ photoCount: 1, clips: [{ seconds: 5, description: 'quay' }, { seconds: 6, description: 'quay' }] })]),
     ).toEqual({ images: 4, videos: 3 })
   })
 })
@@ -317,11 +333,11 @@ describe('limits mirrored from the server', () => {
   })
 
   it('flags more than 20 clips and clips outside 1..3600 seconds', () => {
-    expect(validateItem(item({ clips: Array(20).fill({ seconds: 10, description: '' }) }), square, catalog)).toEqual([])
-    expect(validateItem(item({ clips: Array(21).fill({ seconds: 10, description: '' }) }), square, catalog)).toContain('clipCount')
-    expect(validateItem(item({ clips: [{ seconds: 3600, description: '' }] }), square, catalog)).toEqual([])
-    expect(validateItem(item({ clips: [{ seconds: 3601, description: '' }] }), square, catalog)).toContain('clipMax')
-    expect(validateItem(item({ clips: [{ seconds: 0, description: '' }] }), square, catalog)).toContain('clip')
+    expect(validateItem(item({ clips: Array(20).fill({ seconds: 10, description: 'quay' }) }), square, catalog)).toEqual([])
+    expect(validateItem(item({ clips: Array(21).fill({ seconds: 10, description: 'quay' }) }), square, catalog)).toContain('clipCount')
+    expect(validateItem(item({ clips: [{ seconds: 3600, description: 'quay' }] }), square, catalog)).toEqual([])
+    expect(validateItem(item({ clips: [{ seconds: 3601, description: 'quay' }] }), square, catalog)).toContain('clipMax')
+    expect(validateItem(item({ clips: [{ seconds: 0, description: 'quay' }] }), square, catalog)).toContain('clip')
   })
 
   it('accepts at most 100 items and never prices an out-of-range item', () => {
@@ -329,7 +345,7 @@ describe('limits mirrored from the server', () => {
     expect(areItemsValid(many(ITEM_LIMITS.maxItems), square, catalog)).toBe(true)
     expect(areItemsValid(many(ITEM_LIMITS.maxItems + 1), square, catalog)).toBe(false)
     expect(buildPreviewPlan(square, many(ITEM_LIMITS.maxItems + 1))).toBeNull()
-    expect(buildPreviewPlan(square, [item({ clips: [{ seconds: 3601, description: '' }] })])).toBeNull()
+    expect(buildPreviewPlan(square, [item({ clips: [{ seconds: 3601, description: 'quay' }] })])).toBeNull()
     expect(buildPreviewPlan(square, [item({ photoCount: 1001 })])).toBeNull()
   })
 })
