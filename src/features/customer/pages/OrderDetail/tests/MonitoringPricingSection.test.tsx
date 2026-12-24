@@ -96,6 +96,13 @@ describe('MonitoringPricingSection', () => {
     expect(screen.queryByRole('button', { name: 'Chỉnh sửa khu vực & hạng mục' })).not.toBeInTheDocument()
   })
 
+  it('opens the estimated invoice for the stored breakdown', async () => {
+    render(<MonitoringPricingSection order={order} locked onUpdated={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Xem hoá đơn tạm tính' }))
+    expect(await screen.findByRole('heading', { name: 'Hoá đơn tạm tính' })).toBeInTheDocument()
+    expect(screen.getAllByText(/Không có chi phí ẩn/).length).toBeGreaterThan(0)
+  })
+
   it('hides the edit button when the order is locked', () => {
     render(<MonitoringPricingSection order={order} locked onUpdated={vi.fn()} />)
     expect(screen.queryByRole('button', { name: 'Chỉnh sửa khu vực & hạng mục' })).not.toBeInTheDocument()

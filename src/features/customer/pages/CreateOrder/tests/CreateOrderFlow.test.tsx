@@ -416,7 +416,7 @@ describe('CreateOrderPage wizard', () => {
     await fillPurpose()
     await fillLocation()
 
-    next('Kết quả bàn giao & xác nhận')
+    next('Xem lại & hoá đơn')
     await waitFor(() =>
       expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
     )
@@ -462,7 +462,7 @@ describe('CreateOrderPage wizard', () => {
     await renderWizard()
     await fillPurpose()
     await fillLocation('Tự vẽ vùng', 'footprint')
-    next('Kết quả bàn giao & xác nhận')
+    next('Xem lại & hoá đơn')
     await waitFor(() => expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull())
     expect(await screen.findByText(/Hạng mục 1 \(\d[\d.,]* (m²|ha)\)/)).toBeInTheDocument()
     await waitFor(() => expect(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/)).not.toBeDisabled())
@@ -488,7 +488,7 @@ describe('CreateOrderPage wizard', () => {
     await renderWizard()
     await fillPurpose()
     await fillLocation()
-    next('Kết quả bàn giao & xác nhận')
+    next('Xem lại & hoá đơn')
     await waitFor(() =>
       expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
     )
@@ -539,7 +539,7 @@ describe('CreateOrderPage wizard', () => {
     await renderWizard()
     await fillPurpose()
     await fillLocation()
-    next('Kết quả bàn giao & xác nhận')
+    next('Xem lại & hoá đơn')
     await waitFor(() =>
       expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
     )
@@ -568,7 +568,7 @@ describe('CreateOrderPage wizard', () => {
     fireEvent.change(time, { target: { value: '' } })
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'Tiếp tục: Kết quả bàn giao & xác nhận',
+        name: 'Tiếp tục: Xem lại & hoá đơn',
       }),
     )
     expect(await screen.findByText('Chọn khung giờ.')).toBeInTheDocument()
@@ -579,7 +579,7 @@ describe('CreateOrderPage wizard', () => {
     await renderWizard()
     await fillPurpose()
     await fillLocation()
-    next('Kết quả bàn giao & xác nhận')
+    next('Xem lại & hoá đơn')
     await waitFor(() =>
       expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
     )
@@ -599,7 +599,7 @@ describe('CreateOrderPage wizard', () => {
     await renderWizard()
     await fillPurpose()
     await fillLocation()
-    next('Kết quả bàn giao & xác nhận')
+    next('Xem lại & hoá đơn')
     await waitFor(() => expect(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/)).not.toBeDisabled())
     fireEvent.click(screen.getByLabelText(/Tôi xác nhận mục đích giám sát/))
     fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }))
@@ -617,7 +617,7 @@ describe('CreateOrderPage wizard', () => {
     await renderWizard()
     await fillPurpose()
     await fillLocation()
-    next('Kết quả bàn giao & xác nhận')
+    next('Xem lại & hoá đơn')
     await waitFor(() =>
       expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
     )

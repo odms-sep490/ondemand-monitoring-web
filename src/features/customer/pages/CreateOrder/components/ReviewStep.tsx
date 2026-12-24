@@ -11,6 +11,10 @@ import type {
   Step,
   UpdateField,
 } from '../../../lib/createOrder/types'
+import { useI18n } from '../../../../../shared/i18n'
+import { QuoteBill } from '../../../components/bill/QuoteBill'
+import { quoteBillMessages } from '../../../components/bill/QuoteBill.messages'
+import { formatQuantity } from '../../../lib/createOrder/itemPricing'
 import type { ItemQuoteState } from '../hooks/useItemQuote'
 import './ReviewStep.css'
 import { AgreementSection } from './AgreementSection'
@@ -36,9 +40,45 @@ type Props = {
 
 /** Review the request and submit. */
 export function ReviewStep(p: Props) {
+  const { t: bill } = useI18n(quoteBillMessages)
+  const breakdown = p.quote.breakdown
+  const address = p.form.normalizedAddress || p.form.address
+  const contact = [p.form.siteContactName, p.form.siteContactPhone].filter(Boolean).join(' · ')
+  const meta = [
+    ...(address ? [{ label: bill.metaAddress, value: address }] : []),
+    ...(p.quote.areaHa !== null && p.quote.areaHa !== undefined
+      ? [{ label: bill.metaArea, value: bill.areaValue(formatQuantity(p.quote.areaHa)) }]
+      : []),
+    ...(contact ? [{ label: bill.metaContact, value: contact }] : []),
+    { label: bill.metaItems, value: String(p.items.length) },
+  ]
   return (
     <div className="co-confirm-layout">
-      <section className="co-confirm-details">
+      <section className="co-confirm-details co-confirm-bill">
+        {breakdown ? (
+          <QuoteBill
+            breakdown={breakdown}
+            itemIds={p.quote.itemIds}
+            items={p.items.map((item) => ({
+              id: item.id,
+              name: item.name,
+              photoCount: item.photoCount,
+              clips: item.clips,
+            }))}
+            meta={meta}
+            stale={p.quote.status !== 'ready'}
+          />
+        ) : (
+          <QuotationPanel
+            variant="compact"
+            quote={p.quote}
+            items={p.items}
+            catalog={p.catalog}
+            hasArea={Boolean(p.form.coverageArea)}
+          />
+        )}
+      </section>
+      <aside className="co-confirm-sidebar">
         <RequestSummaryCard
           variant="review"
           mediaTotals={p.mediaTotals}
@@ -55,15 +95,6 @@ export function ReviewStep(p: Props) {
             }),
           }}
           onEdit={p.onEdit}
-        />
-      </section>
-      <aside className="co-confirm-sidebar">
-        <QuotationPanel
-          variant="compact"
-          quote={p.quote}
-          items={p.items}
-          catalog={p.catalog}
-          hasArea={Boolean(p.form.coverageArea)}
         />
         <AgreementSection
           variant="review"

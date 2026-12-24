@@ -1,4 +1,4 @@
-import { Button, Tag } from 'antd'
+import { Button, Modal, Tag } from 'antd'
 import { useState } from 'react'
 
 import { useI18n } from '../../../../../shared/i18n'
@@ -8,6 +8,8 @@ import type { OrderDetailView } from '../../../lib/orders/types'
 import { useItemPricingCatalog } from '../../CreateOrder/hooks/useItemQuote'
 import { ClipDescriptionList } from '../../CreateOrder/components/ClipDescriptionList'
 import '../../CreateOrder/components/ItemQuoteStep.css'
+import { QuoteBill } from '../../../components/bill/QuoteBill'
+import { quoteBillMessages } from '../../../components/bill/QuoteBill.messages'
 import { CardTitle } from './CardTitle'
 import { MonitoringEditor } from './MonitoringEditor'
 import { monitoringPricingMessages } from './MonitoringPricing.messages'
@@ -29,6 +31,8 @@ export function MonitoringPricingSection({
   const [editing, setEditing] = useState(false)
   const [serverLocked, setServerLocked] = useState(false)
   const [savedTotal, setSavedTotal] = useState<number | null>(null)
+  const [billOpen, setBillOpen] = useState(false)
+  const { t: bill } = useI18n(quoteBillMessages)
   const pricing = order.itemPricing
   if (!pricing) return null
   const isLocked = locked || serverLocked
@@ -130,6 +134,34 @@ export function MonitoringPricingSection({
             </p>
           )}
           {vatNote && <p className="iq-note">{vatNote}</p>}
+          <div>
+            <Button onClick={() => setBillOpen(true)}>{bill.viewBill}</Button>
+          </div>
+          {billOpen && (
+            <Modal open title={bill.viewBill} width={900} footer={null} onCancel={() => setBillOpen(false)}>
+              <QuoteBill
+                breakdown={pricing.breakdown}
+                itemIds={items.map((item) => item.id)}
+                items={items.map((item) => ({
+                  id: item.id,
+                  name: item.name ?? '',
+                  photoCount: item.photoCount,
+                  clips: item.clips ?? item.clipSeconds.map((seconds) => ({ seconds })),
+                }))}
+                reference={order.code}
+                meta={[
+                  ...(order.address ? [{ label: bill.metaAddress, value: order.address }] : []),
+                  ...(order.monitoringArea?.areaHa != null
+                    ? [{ label: bill.metaArea, value: bill.areaValue(formatQuantity(order.monitoringArea.areaHa)) }]
+                    : []),
+                  ...(order.siteContactName
+                    ? [{ label: bill.metaContact, value: [order.siteContactName, order.siteContactPhone].filter(Boolean).join(' · ') }]
+                    : []),
+                  { label: bill.metaItems, value: String(items.length) },
+                ]}
+              />
+            </Modal>
+          )}
           {isLocked ? (
             <div>
               <p className="od-hint">{t.locked} {t.lockedHint}</p>
