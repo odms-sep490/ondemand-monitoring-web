@@ -65,7 +65,7 @@ export function InvoiceSummary({ invoice }: { invoice: Invoice }) {
           detail={
             cancelled ? undefined : depositStatus === 'DEPOSIT_PAID'
               ? t.paidIncludesDeposit(formatVnd(invoice.depositAmount))
-              : t.depositAwaitingPayment(formatVnd(invoice.depositAmount))
+              : t.depositAwaitingPayment(formatVnd(invoice.depositAmount), depositPercent(invoice))
           }
         />
       </div>
@@ -344,4 +344,11 @@ export function InvoiceSection({
       </div>
     </div>
   )
+}
+
+/** The deposit share actually set on this invoice (the Admin can change it), e.g. "30%". */
+function depositPercent(invoice: { depositAmount: number; totalAmount: number }): string | null {
+  if (!invoice.totalAmount || !invoice.depositAmount) return null
+  const percent = Math.round((invoice.depositAmount / invoice.totalAmount) * 1000) / 10
+  return `${percent.toLocaleString('vi-VN')}%`
 }

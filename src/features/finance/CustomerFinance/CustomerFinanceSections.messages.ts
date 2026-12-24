@@ -44,8 +44,8 @@ export const customerFinanceSectionsMessages = defineMessages({
     total: 'Tổng đơn hàng',
     paid: 'Đã thanh toán',
     paidIncludesDeposit: (amount: string) => `Trong đó tiền cọc: ${amount}`,
-    depositAwaitingPayment: (amount: string) =>
-      `Tiền cọc 30% cần thanh toán: ${amount}`,
+    depositAwaitingPayment: (amount: string, percent: string | null) =>
+      `Tiền cọc${percent ? ` ${percent}` : ''} cần thanh toán: ${amount}`,
     remaining: 'Còn phải thanh toán',
     awaitingDeposit: 'Chờ xác nhận cọc',
     awaitingDepositBody:
@@ -152,7 +152,8 @@ export const customerFinanceSectionsMessages = defineMessages({
     paid: 'Paid',
     paidIncludesDeposit: (amount: string) =>
       `Includes deposit: ${amount}`,
-    depositAwaitingPayment: (amount: string) => `30% deposit due: ${amount}`,
+    depositAwaitingPayment: (amount: string, percent: string | null) =>
+      `${percent ? `${percent} deposit` : 'Deposit'} due: ${amount}`,
     remaining: 'Still due',
     awaitingDeposit: 'Deposit pending',
     awaitingDepositBody:
