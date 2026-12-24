@@ -3,18 +3,30 @@
   position: fixed;
   z-index: 1100;
   left: 50%;
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
+  bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%) translateY(0);
   width: max-content;
   max-width: calc(100vw - 32px);
-  padding: 10px 16px;
+  padding: 12px 20px;
   border-radius: 10px;
-  background: #0f1b3d;
+  background: #dc2626;
   color: #fff;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
-  box-shadow: 0 8px 24px rgb(15 35 75 / 28%);
+  box-shadow: 0 8px 24px rgb(220 38 38 / 35%);
   pointer-events: none;
+  animation: co-guide-in 0.3s ease-out;
+}
+
+@keyframes co-guide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 }
 
 .co-guide-target {

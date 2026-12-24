@@ -1,4 +1,5 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { issuesFromServerError, type SubmitIssue } from '../../../lib/createOrder/submitIssues'
 
 import { useI18n } from '../../../../../shared/i18n'
 import { readStoredDraft } from '../../../lib/createOrder/draftStorage'
@@ -63,6 +64,9 @@ export function useCreateOrderWizard() {
     [form.monitoringItems],
   )
   const quote = useItemQuote(form.coverageArea, monitoringItems)
+  // Field errors the server returned on the last send; cleared as soon as the customer edits anything.
+  const [serverIssues, setServerIssues] = useState<SubmitIssue[]>([])
+  useEffect(() => setServerIssues([]), [form])
   const itemsValid = areItemsValid(monitoringItems, form.coverageArea, catalog)
   const quoteBlocker = getQuoteBlocker(itemsValid, form.coverageArea, quote.status)
   const catalogFailed = Boolean(catalogQuery.error) && !catalog
@@ -175,7 +179,12 @@ export function useCreateOrderWizard() {
         window.dispatchEvent(new Event('odms:order-policy-changed'))
         return true
       }
-      if (!(error instanceof ApiError) || error.status !== 400) return false
+      if (!(error instanceof ApiError) || (error.status !== 400 && error.status !== 409)) return false
+      const issues = issuesFromServerError(
+        error,
+        monitoringItems.map((item) => item.name),
+        t.submitIssues,
+      )
 
       const fieldErrors: FormErrors = {}
       for (const [field, message] of Object.entries(error.errors ?? {})) {
@@ -196,9 +205,11 @@ export function useCreateOrderWizard() {
         fieldErrors.preferredDateTo = t.validation.preferredDateOrder
       }
 
-      if (Object.keys(fieldErrors).length === 0) return false
+      if (Object.keys(fieldErrors).length === 0 && issues.length === 0) return false
       f.setSubmitError(null)
-      wizard.showErrors(fieldErrors)
+      setServerIssues(issues)
+      if (Object.keys(fieldErrors).length > 0) wizard.showErrors(fieldErrors)
+      else if (issues[0] && issues[0].fixable && issues[0].step !== step) f.setStep(issues[0].step)
       return true
     },
     buildPayload: () =>
@@ -240,6 +251,7 @@ export function useCreateOrderWizard() {
       return {nextStep:targetStep,needsItems:!itemsReady}
     },
     items,
+    serverIssues,
     f,
     meta,
     wizard,

@@ -20,6 +20,12 @@ import { nextStep } from '../../lib/createOrder/steps'
 import { buildStepValidity } from '../../lib/createOrder/stepValidity'
 import { SiteDetailsStep } from './components/SiteDetailsStep'
 import { StepTabs } from './components/StepTabs'
+import { SubmitIssuesPanel } from './components/SubmitIssuesPanel'
+import {
+  issuesFromFormErrors,
+  mergeIssues,
+  type SubmitIssue,
+} from '../../lib/createOrder/submitIssues'
 import { WizardFooter } from './components/WizardFooter'
 import { createOrderPageMessages } from './CreateOrderPage.messages'
 import './CreateOrder.css'
@@ -30,7 +36,7 @@ import {
   formatAreaM2,
   isValidCoverageArea,
 } from '../../lib/createOrder/coverageGeometry'
-import type { Step } from '../../lib/createOrder/types'
+import type { FormErrors, Step } from '../../lib/createOrder/types'
 
 /** Customer wizard: purpose, area + items with live quotation, site details, schedule, then confirmation. */
 export function CreateOrderPage() {
@@ -52,7 +58,9 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
   const { t } = useI18n(createOrderPageMessages)
   const { t: g } = useI18n(guidanceMessages)
   const { guide, toast } = useGuide()
-  const { f, meta, wizard, submit, time, items } = useCreateOrderWizard()
+  const { f, meta, wizard, submit, time, items, serverIssues } = useCreateOrderWizard()
+  const issuesRef = useRef<HTMLElement>(null)
+  const [submitAttempted, setSubmitAttempted] = useState(false)
   const { form, step } = f
   const areaMetrics = isValidCoverageArea(form.coverageArea)
     ? coverageAreaMetrics(form.coverageArea)
@@ -82,6 +90,51 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
   )
 
   const quoteBlocker = items.quoteBlocker
+  // Everything that still stops the order, across all steps, so the customer always sees what to complete.
+  const formIssues = issuesFromFormErrors(
+    validateStep(6, form, { monitoringValid: form.locationStatus === 'confirmed' }, t.validation),
+  ).map((issue) =>
+    issue.key === 'deliverableTypeId' && !meta.deliverablesLoading
+      ? { ...issue, message: t.submitIssues.deliverableMissing }
+      : issue,
+  ).filter((issue) => issue.key !== 'deliverableTypeId' || !meta.deliverablesLoading)
+  const itemIssues: SubmitIssue[] =
+    !items.valid || quoteBlocker
+      ? [{
+          key: 'monitoringItems',
+          step: 2,
+          message: items.blockedMessage ?? t.blockedItems,
+          fixable: items.blocker?.kind !== 'notConfigured',
+        }]
+      : []
+  const submitIssues = mergeIssues(formIssues, itemIssues, serverIssues)
+  const showIssues = submitIssues.length > 0 && (step === 6 || submitAttempted || serverIssues.length > 0)
+  const invalidSteps = [...new Set(submitIssues.map((issue) => issue.step))].filter(
+    (target) => submitAttempted || serverIssues.length > 0 || target < step,
+  )
+
+  function fixIssue(issue: SubmitIssue) {
+    if (issue.key === 'monitoringItems') {
+      f.setStep(2)
+      f.setErrors((current) => ({ ...current, monitoringItems: issue.message }))
+      return
+    }
+    if (!issue.key.startsWith('server:')) {
+      wizard.showErrors({ [issue.key]: issue.message } as FormErrors)
+      return
+    }
+    f.setStep(issue.step)
+  }
+
+  function revealIssues() {
+    setSubmitAttempted(true)
+    window.requestAnimationFrame(() => {
+      const panel = issuesRef.current
+      if (!panel) return
+      if (typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      panel.focus({ preventScroll: true })
+    })
+  }
   function goNext() {
     if (step === 2) {
       // Location and area first; then the items on that area.
@@ -111,7 +164,10 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
     // Never confirm against a total that is still being recalculated or failed to load.
     if (submit.submitting) return guide(g.submitting)
     if (meta.loading) return guide(t.blockedLoading)
-    if (!items.valid || quoteBlocker) return guide(items.blockedMessage ?? t.blockedItems)
+    if (submitIssues.length > 0) {
+      revealIssues()
+      return guide(t.submitIssues.blockedSubmit(submitIssues.length))
+    }
     const activeElement = document.activeElement
     confirmTriggerRef.current =
       activeElement instanceof HTMLElement ? activeElement : null
@@ -166,11 +222,13 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
       <WizardFooter
         step={step}
         nextLabel={t.stepLabels[nextStep(step)]}
-        submitBlocked={meta.loading || submit.submitting || !items.valid || Boolean(quoteBlocker)}
+        submitBlocked={meta.loading || submit.submitting || submitIssues.length > 0}
         submitting={submit.submitting}
         nextBlocked={step === 2 && Boolean(quoteBlocker)}
         blockedReason={
-          (step === 2 || step === 6) && items.blockedMessage
+          step === 6 && submitIssues.length > 0
+            ? t.submitIssues.blockedSubmit(submitIssues.length)
+            : (step === 2 || step === 6) && items.blockedMessage
             ? items.blockedMessage
             : step === 6 && meta.loading
               ? t.blockedLoading
@@ -274,6 +332,8 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
           labels={t.stepLabels}
           onSelect={wizard.goTo}
           onLocked={(_target, reason) => guide(reason)}
+          invalidSteps={invalidSteps}
+          invalidLabel={t.submitIssues.stepInvalid}
         />
       </div>
 
@@ -300,6 +360,15 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
         onRequestFinalConfirm={openSubmitConfirmation}
       />
       {renderOrderStep(step)}
+      {showIssues && (
+        <SubmitIssuesPanel
+          ref={issuesRef}
+          issues={submitIssues}
+          stepLabels={t.stepLabels}
+          labels={t.submitIssues}
+          onFix={fixIssue}
+        />
+      )}
       {f.submitError && !submit.confirmOpen && (
         <div className="co-notice is-danger" role="alert">
           {f.submitError}

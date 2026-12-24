@@ -604,6 +604,42 @@ describe('CreateOrderPage wizard', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
   }, 45_000)
 
+  it('lists everything still missing in red, with a fix button for each, when submit is pressed', async () => {
+    await renderWizard()
+    await fillPurpose()
+    await fillLocation()
+    next('Xem lại & hoá đơn')
+    await waitFor(() =>
+      expect(screen.queryByText(/Đang tải kết quả bàn giao/)).toBeNull(),
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Gửi yêu cầu' }))
+    const panel = await screen.findByRole('alert', { name: /cần bổ sung trước khi gửi đơn/ })
+    expect(within(panel).getByText(/Bạn cần đồng ý điều khoản/)).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: /^Sửa ở bước Xem lại & hoá đơn/ })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  }, 45_000)
+
+  it('shows server field errors per item and photo, marks the step red and jumps there', async () => {
+    vi.spyOn(customerApi, 'createOrder').mockRejectedValueOnce(
+      new ApiError('Mỗi ảnh và clip phải có mô tả', {
+        status: 400,
+        code: 'VALIDATION_ERROR',
+        method: 'POST',
+        path: '/api/orders',
+        errors: { 'monitoringItems[0].photos[0].description': 'Cần mô tả nội dung cần chụp/quay (1-500 ký tự)' },
+      }),
+    )
+    await openConfirmDialog()
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận gửi' }))
+    const panel = await screen.findByRole('alert', { name: /cần bổ sung trước khi gửi đơn/ })
+    expect(within(panel).getByText(/· Ảnh 1: Cần mô tả nội dung cần chụp\/quay/)).toBeInTheDocument()
+    fireEvent.click(within(panel).getByRole('button', { name: /^Sửa ở bước Khu vực & hạng mục/ }))
+    await waitFor(() =>
+      expect(document.querySelector('.co-tab.is-active')?.textContent).toMatch(/Khu vực/),
+    )
+    expect(document.querySelector('.co-tab.is-invalid')).not.toBeNull()
+  }, 45_000)
+
   it('sends fixed download delivery, retention and formats derived from the checklist', async () => {
     const create = vi.spyOn(customerApi, 'createOrder')
     await renderWizard()
