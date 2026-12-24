@@ -26,7 +26,10 @@ vi.mock('../../../../../shared/api/httpClient', async () => ({
   apiRequest: (...args: Parameters<typeof apiRequest>) =>
     args[0].endsWith('/speech') ? speechRequest(...args) : apiRequest(...args),
 }))
+const originalMediaDevices = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices')
 afterEach(() => {
+  if (originalMediaDevices) Object.defineProperty(navigator, 'mediaDevices', originalMediaDevices)
+  else Reflect.deleteProperty(navigator, 'mediaDevices')
   cleanup()
   apiRequest.mockReset()
   speechRequest.mockReset()
@@ -337,7 +340,9 @@ it('denied microphone permission keeps text chat usable', async () => {
   render(<OrderConversation {...props} />)
   fireEvent.click(screen.getByRole('button', { name: 'Mở trợ lý tạo yêu cầu' }))
   await screen.findByLabelText('Nội dung trao đổi')
-  fireEvent.click(screen.getByText('Nói với trợ lý'))
+  const microphone = screen.getByRole('button', { name: 'Nói với trợ lý' })
+  await waitFor(() => expect(microphone).toBeEnabled())
+  fireEvent.click(microphone)
   await screen.findByText(/Không mở được micro/)
   fireEvent.change(screen.getByLabelText('Nội dung trao đổi'), {
     target: { value: 'Tôi nhập bằng bàn phím' },
@@ -567,7 +572,9 @@ it('canceling recording stops microphone tracks without uploading audio',async()
   render(<OrderConversation {...props}/>)
   fireEvent.click(screen.getByRole('button', { name: 'Mở trợ lý tạo yêu cầu' }))
   await screen.findByLabelText('Nội dung trao đổi')
-  fireEvent.click(screen.getByText('Nói với trợ lý'))
+  const microphone = screen.getByRole('button', { name: 'Nói với trợ lý' })
+  await waitFor(() => expect(microphone).toBeEnabled())
+  fireEvent.click(microphone)
   await screen.findByText('Dừng nói')
   fireEvent.click(document.querySelector<HTMLButtonElement>('.order-chat-restored .ant-modal-close')!)
   expect(stop).toHaveBeenCalled()

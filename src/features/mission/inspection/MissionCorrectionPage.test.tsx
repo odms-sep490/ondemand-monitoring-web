@@ -236,11 +236,14 @@ it('escalates missing source data with a reason instead of restarting the origin
     .mockResolvedValue(correction)
   render(<MissionCorrectionPage missionId="m" />)
   fireEvent.click(await screen.findByText('Không có dữ liệu phù hợp?'))
-  fireEvent.change(screen.getByLabelText('Lý do cần bay bổ sung', { exact: false }), {
+  const note = await screen.findByLabelText('Lý do cần bay bổ sung', { exact: false })
+  await waitFor(() => expect(note).toBeEnabled())
+  fireEvent.change(note, {
     target: { value: 'No usable original files remain' },
   })
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Yêu cầu bay bổ sung' })).toBeEnabled())
-  fireEvent.click(screen.getByRole('button', { name: 'Yêu cầu bay bổ sung' }))
+  const send = screen.getByRole('button', { name: 'Yêu cầu bay bổ sung' })
+  await waitFor(() => expect(send).toBeEnabled())
+  fireEvent.click(send)
   await waitFor(() =>
     expect(decide).toHaveBeenCalledWith(
       'm',
@@ -466,7 +469,9 @@ it('still allows requesting a supplemental flight when no new files are availabl
   const note = await screen.findByLabelText('Lý do cần bay bổ sung', { exact: false })
   await waitFor(() => expect(note).toBeEnabled())
   fireEvent.change(note, { target: { value: 'No suitable source files remain' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Yêu cầu bay bổ sung' }))
+  const send = screen.getByRole('button', { name: 'Yêu cầu bay bổ sung' })
+  await waitFor(() => expect(send).toBeEnabled())
+  fireEvent.click(send)
   await waitFor(() => expect(decide).toHaveBeenCalledWith('m', correction, 'require-flight', 'No suitable source files remain'))
 })
 

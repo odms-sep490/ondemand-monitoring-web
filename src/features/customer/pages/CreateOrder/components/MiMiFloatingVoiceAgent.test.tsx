@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest'
 import { MiMiFloatingVoiceAgent } from './MiMiFloatingVoiceAgent'
 import { createDefaultForm } from '../../../lib/createOrder/draftStorage'
 import type { FormState, Step } from '../../../lib/createOrder/types'
@@ -47,7 +47,8 @@ function Harness({ onConfirm = vi.fn() }: { onConfirm?: () => void }) {
 
 describe('V11 MiMiFloatingVoiceAgent (Direct Autonomous UI Agent)', () => {
   beforeEach(() => {
-    vi.restoreAllMocks()
+    // Keep delayed microphone restarts on the test clock, inside jsdom.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     vi.spyOn(httpClient, 'apiRequest').mockImplementation(async (url: string) => {
       if (url === '/api/customer/order-conversations') return { id: 'sess-mimi-1' } as never
       if (url.endsWith('/speech') || url.endsWith('/speech/stream')) {
@@ -57,11 +58,17 @@ describe('V11 MiMiFloatingVoiceAgent (Direct Autonomous UI Agent)', () => {
     })
   })
 
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
   it('activates compact non-blocking overlay without opening a large modal and directly updates original form state', async () => {
     render(<Harness />)
 
     // Click MiMi launcher
-    fireEvent.click(screen.getByTestId('mimi-launcher-btn'))
+    await act(async () => { fireEvent.click(screen.getByTestId('mimi-launcher-btn')) })
     expect(screen.getByTestId('mimi-voice-overlay')).toBeTruthy()
     // No modal backdrop exists; original page state stays visible & interactive
     expect(document.querySelector('.ant-modal-mask')).toBeNull()
@@ -73,32 +80,28 @@ describe('V11 MiMiFloatingVoiceAgent (Direct Autonomous UI Agent)', () => {
 
     // 1. Price question MUST NOT mutate real form service
     fireEvent.change(input, { target: { value: 'Kiểm tra nhà xưởng giá bao nhiêu?' } })
-    fireEvent.submit(input.closest('form')!)
-    await waitFor(() => {
-      expect(screen.getByTestId('mimi-voice-overlay').textContent).toContain('4.200.000')
-    })
+    await act(async () => { fireEvent.submit(input.closest('form')!) })
+    expect(screen.getByTestId('mimi-voice-overlay').textContent).toContain('4.200.000')
     expect(screen.getByTestId('real-form-service').textContent).toBe('NONE')
 
     // 2. Direct service selection updates real form immediately
     fireEvent.change(input, { target: { value: 'Chọn kiểm tra nhà xưởng' } })
-    fireEvent.submit(input.closest('form')!)
-    await waitFor(() => {
-      expect(screen.getByTestId('real-form-service').textContent).toBe('svc-factory')
-    })
+    await act(async () => { fireEvent.submit(input.closest('form')!) })
+    expect(screen.getByTestId('real-form-service').textContent).toBe('svc-factory')
 
     // 3. Correction updates service on original UI & Undo restores previous state
     fireEvent.change(input, { target: { value: 'Đổi sang giám sát công trình đi' } })
-    fireEvent.submit(input.closest('form')!)
-    await waitFor(() => {
-      expect(screen.getByTestId('real-form-service').textContent).toBe('svc-build')
-    })
+    await act(async () => { fireEvent.submit(input.closest('form')!) })
+    expect(screen.getByTestId('real-form-service').textContent).toBe('svc-build')
 
     // 4. Greeting is handled naturally without mutating form
     fireEvent.change(input, { target: { value: 'Hello' } })
-    fireEvent.submit(input.closest('form')!)
-    await waitFor(() => {
-      expect(screen.getByTestId('mimi-voice-overlay').textContent).toContain('Chào bạn nè')
-    })
+    await act(async () => { fireEvent.submit(input.closest('form')!) })
+    expect(screen.getByTestId('mimi-voice-overlay').textContent).toContain('Chào bạn nè')
     expect(screen.getByTestId('real-form-service').textContent).toBe('svc-build')
+
+    fireEvent.click(screen.getByTestId('mimi-stop-btn'))
+    await act(async () => { await vi.runOnlyPendingTimersAsync() })
+    expect(screen.queryByTestId('mimi-voice-overlay')).not.toBeInTheDocument()
   })
 })

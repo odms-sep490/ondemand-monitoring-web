@@ -575,7 +575,9 @@ describe('Upload media and monitoring workspace', () => {
     )
     render(<UploadMediaPage missionId="m" />)
     await screen.findByAltText('capture.jpg')
-    fireEvent.click(await screen.findByText('Tải tất cả lên'))
+    const uploadAll = await screen.findByRole('button', { name: 'Tải tất cả lên' })
+    await waitFor(() => expect(uploadAll).toBeEnabled())
+    fireEvent.click(uploadAll)
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Không thể tải tệp lên kho lưu trữ. Kiểm tra kết nối rồi thử lại.',
     )
