@@ -378,13 +378,7 @@ describe('Customer portal i18n (vi -> en)', () => {
     render(<CustomerApp />)
     act(() => setLanguage('en'))
 
-    // Step 1: pick a service card, then the purpose and a description.
-    const card = await waitFor(() => {
-      const found = document.querySelector<HTMLButtonElement>('.co-service-grid button')
-      expect(found).not.toBeNull()
-      return found!
-    })
-    fireEvent.click(card)
+    // Step 1: the purpose and a description (the service is assigned by the server).
     fireEvent.change(await screen.findByLabelText(/General notes/), {
       target: { value: 'Đơn kiểm thử' },
     })
@@ -454,6 +448,9 @@ describe('Customer portal i18n (vi -> en)', () => {
     fireEvent.change(screen.getByLabelText('How should it be monitored?'), {
       target: { value: 'Close-up of insulators' },
     })
+    for (const input of screen.queryAllByPlaceholderText(/close-up of the east roof corner/)) {
+      fireEvent.change(input, { target: { value: 'Close-up of the insulator' } })
+    }
     await screen.findByText(/987\.654/)
     const siteNext = await screen.findByRole('button', {
       name: /Continue: Site details & authorization/,
