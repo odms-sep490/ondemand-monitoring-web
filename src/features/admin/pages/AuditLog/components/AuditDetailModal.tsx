@@ -67,6 +67,20 @@ export function AuditDetailModal({
         <dd>{entry.actorName}</dd>
         <dt>{t.actorId}</dt>
         <dd className="adm-cell-mono adm-wrap">{entry.actorId}</dd>
+        <dt>{t.role}</dt>
+        <dd>{entry.actorRole || t.none}</dd>
+        <dt>{t.entity}</dt>
+        <dd className="adm-cell-mono adm-wrap">
+          {entry.entityType} · {entry.entityId}
+        </dd>
+        <dt>{t.outcome}</dt>
+        <dd>{entry.outcome === 'FAILURE' ? t.failure : t.success}</dd>
+        {entry.outcome === 'FAILURE' && (
+          <>
+            <dt>{t.errorCode}</dt>
+            <dd className="adm-cell-mono adm-wrap">{entry.errorCode || t.none}</dd>
+          </>
+        )}
         <dt>{t.ip}</dt>
         <dd>{entry.ip || t.none}</dd>
         <dt>{t.userAgent}</dt>

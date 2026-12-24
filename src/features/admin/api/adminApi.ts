@@ -14,7 +14,20 @@ import type {
   UpdatePolicyPayload,
   UpdateWeightsPayload,
 } from '../types/operatingConfig'
-import type { AuditLogFilters, AuditLogPage } from '../types/auditLog'
+import type { AuditEntry, AuditLogFilters, AuditLogPage } from '../types/auditLog'
+
+function auditQuery(filters: AuditLogFilters): string {
+  const qs = new URLSearchParams()
+  const keys = ['actorId', 'actorQuery', 'action', 'entityType', 'entityId', 'actorRole', 'outcome', 'q', 'from', 'to'] as const
+  for (const key of keys) {
+    const value = filters[key]
+    if (value) qs.set(key, value)
+  }
+  if (filters.page) qs.set('page', String(filters.page))
+  if (filters.limit) qs.set('limit', String(filters.limit))
+  const query = qs.toString()
+  return query ? `?${query}` : ''
+}
 
 export const adminApi = {
   // Dashboard
@@ -99,17 +112,13 @@ export const adminApi = {
     ),
 
   // Audit Log
-  listAuditLog: (filters: AuditLogFilters = {}, signal?: AbortSignal) => {
-    const qs = new URLSearchParams()
-    if (filters.actorId) qs.set('actorId', filters.actorId)
-    if (filters.actorQuery) qs.set('actorQuery', filters.actorQuery)
-    if (filters.action) qs.set('action', filters.action)
-    if (filters.entityType) qs.set('entityType', filters.entityType)
-    if (filters.from) qs.set('from', filters.from)
-    if (filters.to) qs.set('to', filters.to)
-    if (filters.page) qs.set('page', String(filters.page))
-    if (filters.limit) qs.set('limit', String(filters.limit))
-    const query = qs.toString() ? `?${qs.toString()}` : ''
-    return apiRequest<AuditLogPage>(`/api/admin/audit-log${query}`, { signal })
-  },
+  listAuditLog: (filters: AuditLogFilters = {}, signal?: AbortSignal) =>
+    apiRequest<AuditLogPage>(`/api/admin/audit-log${auditQuery(filters)}`, { signal }),
+  getAuditEntry: (id: string, signal?: AbortSignal) =>
+    apiRequest<AuditEntry>(`/api/admin/audit-log/${encodeURIComponent(id)}`, { signal }),
+  exportAuditLog: (filters: AuditLogFilters = {}) =>
+    apiRequest<Blob>(
+      `/api/admin/audit-log/export${auditQuery({ ...filters, page: undefined, limit: undefined })}`,
+      { responseType: 'blob' },
+    ),
 }

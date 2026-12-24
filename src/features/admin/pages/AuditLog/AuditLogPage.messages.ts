@@ -2,8 +2,11 @@ import { defineMessages } from '../../../../shared/i18n'
 
 export const auditLogPageMessages = defineMessages({
   vi: {
+    exportCsv: 'Xuất CSV',
+    exporting: 'Đang xuất...',
+    exportFailed: 'Không xuất được nhật ký. Vui lòng thử lại.',
     title: 'Nhật ký hoạt động',
-    subtitle: 'Theo dõi thay đổi nghiệp vụ trên hệ thống',
+    subtitle: 'Mọi thao tác trên hệ thống, kể cả thao tác thất bại',
     totalRecords: 'Tổng bản ghi',
     refresh: 'Làm mới',
     refreshing: 'Đang tải...',
@@ -11,8 +14,11 @@ export const auditLogPageMessages = defineMessages({
     emptyDescription: 'Các thay đổi nghiệp vụ sẽ xuất hiện tại đây.',
   },
   en: {
+    exportCsv: 'Export CSV',
+    exporting: 'Exporting...',
+    exportFailed: 'Could not export the log. Please try again.',
     title: 'Activity log',
-    subtitle: 'Track business changes across the system',
+    subtitle: 'Every operation across the system, failures included',
     totalRecords: 'Total records',
     refresh: 'Refresh',
     refreshing: 'Loading...',

@@ -1971,3 +1971,8 @@
     padding: 16px;
   }
 }
+
+.adm-actor-role {
+  color: var(--odm-text-muted, #64748b);
+  font-size: 0.75rem;
+}

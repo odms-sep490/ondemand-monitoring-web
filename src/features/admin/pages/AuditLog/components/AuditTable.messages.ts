@@ -10,6 +10,9 @@ export const auditTableMessages = defineMessages({
     ip: 'IP',
     actions: 'Thao tác',
     viewDiff: 'Xem diff',
+    outcome: 'Kết quả',
+    success: 'Thành công',
+    failure: 'Thất bại',
   },
   en: {
     createdAt: 'Time',
@@ -19,6 +22,9 @@ export const auditTableMessages = defineMessages({
     entityId: 'Entity ID',
     ip: 'IP',
     actions: 'Actions',
+    outcome: 'Outcome',
+    success: 'Success',
+    failure: 'Failure',
     viewDiff: 'View diff',
   },
 })

@@ -31,6 +31,7 @@ export function AuditTable({ items, onView }: Props) {
           <th>{t.action}</th>
           <th>{t.entityType}</th>
           <th>{t.entityId}</th>
+          <th>{t.outcome}</th>
           <th>{t.ip}</th>
           <th className="adm-text-right">{t.actions}</th>
         </tr>
@@ -44,7 +45,10 @@ export function AuditTable({ items, onView }: Props) {
                 <span className="adm-avatar" aria-hidden="true">
                   {initials(entry.actorName)}
                 </span>
-                <span className="adm-wrap">{entry.actorName}</span>
+                <span className="adm-wrap">
+                  {entry.actorName}
+                  {entry.actorRole && <small className="adm-actor-role"> · {entry.actorRole}</small>}
+                </span>
               </div>
             </td>
             <td>
@@ -56,6 +60,15 @@ export function AuditTable({ items, onView }: Props) {
             <td className="adm-cell-mono adm-wrap" title={entry.entityId}>
               {entry.entityId.slice(0, 20)}
               {entry.entityId.length > 20 ? '...' : ''}
+            </td>
+            <td>
+              {entry.outcome === 'FAILURE' ? (
+                <StatusBadge tone="danger">
+                  <span title={entry.errorCode ?? undefined}>{t.failure}</span>
+                </StatusBadge>
+              ) : (
+                <StatusBadge tone="success">{t.success}</StatusBadge>
+              )}
             </td>
             <td className="adm-cell-mono">{entry.ip}</td>
             <td>

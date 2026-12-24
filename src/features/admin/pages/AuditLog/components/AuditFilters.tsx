@@ -1,5 +1,5 @@
 import { useI18n } from '../../../../../shared/i18n'
-import type { AuditAction } from '../../../types/auditLog'
+import type { AuditAction, AuditOutcome } from '../../../types/auditLog'
 import { AUDIT_ACTIONS, auditActionMessages } from '../auditActions'
 import { auditFiltersMessages } from './AuditFilters.messages'
 
@@ -9,6 +9,10 @@ export type AuditFilterState = {
   entityType: string
   from: string
   to: string
+  q: string
+  entityId: string
+  actorRole: string
+  outcome: AuditOutcome | ''
 }
 
 export const EMPTY_AUDIT_FILTERS: AuditFilterState = {
@@ -17,7 +21,13 @@ export const EMPTY_AUDIT_FILTERS: AuditFilterState = {
   entityType: '',
   from: '',
   to: '',
+  q: '',
+  entityId: '',
+  actorRole: '',
+  outcome: '',
 }
+
+export const AUDIT_ROLES = ['ADMIN', 'MANAGER', 'OPERATOR', 'CUSTOMER', 'FINANCE', 'SYSTEM'] as const
 
 type Props = {
   value: AuditFilterState
@@ -29,6 +39,14 @@ export function AuditFilters({ value, onChange }: Props) {
   const { t: actions } = useI18n(auditActionMessages)
   return (
     <div className="odm-adm-account-filters">
+      <input
+        className="odm-inp odm-adm-account-select"
+        type="search"
+        aria-label={t.searchAria}
+        placeholder={t.searchPlaceholder}
+        value={value.q}
+        onChange={(e) => onChange({ ...value, q: e.target.value })}
+      />
       <input
         className="odm-inp odm-adm-account-select"
         aria-label={t.actorAria}
@@ -60,6 +78,36 @@ export function AuditFilters({ value, onChange }: Props) {
       />
       <input
         className="odm-inp odm-adm-account-select"
+        aria-label={t.entityIdAria}
+        placeholder={t.entityIdPlaceholder}
+        value={value.entityId}
+        onChange={(e) => onChange({ ...value, entityId: e.target.value })}
+      />
+      <select
+        className="odm-inp odm-adm-account-select"
+        aria-label={t.roleAria}
+        value={value.actorRole}
+        onChange={(e) => onChange({ ...value, actorRole: e.target.value })}
+      >
+        <option value="">{t.allRoles}</option>
+        {AUDIT_ROLES.map((role) => (
+          <option key={role} value={role}>
+            {role}
+          </option>
+        ))}
+      </select>
+      <select
+        className="odm-inp odm-adm-account-select"
+        aria-label={t.outcomeAria}
+        value={value.outcome}
+        onChange={(e) => onChange({ ...value, outcome: e.target.value as AuditOutcome | '' })}
+      >
+        <option value="">{t.allOutcomes}</option>
+        <option value="SUCCESS">{t.success}</option>
+        <option value="FAILURE">{t.failure}</option>
+      </select>
+      <input
+        className="odm-inp odm-adm-account-select"
         type="date"
         aria-label={t.fromAria}
         value={value.from}
@@ -72,6 +120,14 @@ export function AuditFilters({ value, onChange }: Props) {
         value={value.to}
         onChange={(e) => onChange({ ...value, to: e.target.value })}
       />
+      <button
+        type="button"
+        className="odm-btn"
+        onClick={() => onChange(EMPTY_AUDIT_FILTERS)}
+        disabled={Object.values(value).every((v) => !v)}
+      >
+        {t.reset}
+      </button>
     </div>
   )
 }

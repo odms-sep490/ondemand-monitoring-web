@@ -13,7 +13,13 @@ export type AuditEntry = {
   userAgent: string
   before: Record<string, unknown> | null
   after: Record<string, unknown> | null
+  /** ROLE of the actor at the time (e.g. ADMIN, MANAGER) or SYSTEM. */
+  actorRole?: string | null
+  outcome?: AuditOutcome | null
+  errorCode?: string | null
 }
+
+export type AuditOutcome = 'SUCCESS' | 'FAILURE'
 
 export type AuditLogFilters = {
   actorId?: string
@@ -22,6 +28,10 @@ export type AuditLogFilters = {
   entityType?: string
   from?: string
   to?: string
+  entityId?: string
+  actorRole?: string
+  outcome?: AuditOutcome
+  q?: string
   page?: number
   limit?: number
 }
