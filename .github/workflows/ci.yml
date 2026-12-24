@@ -132,6 +132,7 @@ jobs:
           VITE_COGNITO_REDIRECT_SIGN_IN: https://odms.duckdns.org/social/callback
           VITE_FLIGHT_CONTROL_API_URL: https://odms.duckdns.org/flight-control
           VITE_USE_MOCK_API: 'false'
+          VITE_GLOBAL_SEARCH: ${{ vars.VITE_GLOBAL_SEARCH || 'false' }}
           VITE_AWS_COGNITO_DOMAIN: ${{ vars.VITE_AWS_COGNITO_DOMAIN }}
           VITE_AWS_COGNITO_CLIENT_ID: ${{ vars.VITE_AWS_COGNITO_CLIENT_ID }}
         run: |
