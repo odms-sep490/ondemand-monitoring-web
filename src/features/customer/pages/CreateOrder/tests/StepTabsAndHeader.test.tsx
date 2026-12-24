@@ -10,12 +10,12 @@ import { StepTabs } from '../components/StepTabs'
 import { CreateOrderPage } from '../CreateOrderPage'
 
 const labels = {
-  1: 'Dịch vụ & mục tiêu',
+  1: 'Mục tiêu',
   2: 'Khu vực & hạng mục',
   3: 'Hạng mục (đã gộp)',
   4: 'Chi tiết & quyền giám sát',
   5: 'Thời gian',
-  6: 'Kết quả bàn giao & xác nhận',
+  6: 'Xem lại & hoá đơn',
 } as const
 
 beforeEach(() => resetMockDb())
@@ -31,9 +31,9 @@ describe('StepTabs', () => {
     const tabs = within(nav).getAllByRole('button')
     expect(tabs).toHaveLength(5)
     // Full text is in the DOM (CSS wraps or hides it, never truncates), so the accessible names are complete.
-    expect(tabs[4].textContent).toContain('Kết quả bàn giao & xác nhận')
+    expect(tabs[4].textContent).toContain('Xem lại & hoá đơn')
     expect(
-      within(nav).getByRole('button', { name: /Kết quả bàn giao & xác nhận/ }),
+      within(nav).getByRole('button', { name: /Xem lại & hoá đơn/ }),
     ).toBeTruthy()
     expect(tabs.map((tab) => tab.getAttribute('aria-current'))).toEqual([
       null,
@@ -42,7 +42,7 @@ describe('StepTabs', () => {
       null,
       null,
     ])
-    expect(tabs.map((tab) => (tab as HTMLButtonElement).disabled)).toEqual([
+    expect(tabs.map((tab) => tab.getAttribute('aria-disabled') === 'true')).toEqual([
       false,
       false,
       false,

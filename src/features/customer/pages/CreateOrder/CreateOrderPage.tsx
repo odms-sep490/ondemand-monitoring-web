@@ -19,6 +19,7 @@ import { validateStep } from '../../lib/createOrder/validators'
 import { nextStep } from '../../lib/createOrder/steps'
 import { buildStepValidity } from '../../lib/createOrder/stepValidity'
 import { SiteDetailsStep } from './components/SiteDetailsStep'
+import { StepTabs } from './components/StepTabs'
 import { WizardFooter } from './components/WizardFooter'
 import { createOrderPageMessages } from './CreateOrderPage.messages'
 import './CreateOrder.css'
@@ -265,6 +266,16 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
           onRetry={meta.reload}
         />
       )}
+
+      <div className="co-stagebar">
+        <StepTabs
+          step={step}
+          reached={wizard.reached}
+          labels={t.stepLabels}
+          onSelect={wizard.goTo}
+          onLocked={(_target, reason) => guide(reason)}
+        />
+      </div>
 
       <MiMiFloatingVoiceAgent
         form={form}

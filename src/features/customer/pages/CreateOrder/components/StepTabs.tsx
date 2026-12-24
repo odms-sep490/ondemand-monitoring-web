@@ -9,22 +9,26 @@ type Props = {
   reached?: Step
   labels: Record<Step, string>
   onSelect: (step: Step) => void
+  /** A step past the furthest reached one was clicked; show why it cannot open yet. */
+  onLocked?: (step: Step, reason: string) => void
 }
 
 /** Wizard progress; finished steps are clickable to go back. */
-export function StepTabs({ step, reached = step, labels, onSelect }: Props) {
+export function StepTabs({ step, reached = step, labels, onSelect, onLocked }: Props) {
   const { t } = useI18n(stepTabsMessages)
   return (
     <div className="co-steps">
       {/* Keep the active title visible when the tabs collapse on phones. */}
       <p className="co-steps-progress">
         <strong>{labels[step]}</strong>
+        <span className="co-steps-count">{t.progress(STEPS.indexOf(step) + 1, STEPS.length)}</span>
       </p>
       <nav className="co-tabs" aria-label={t.ariaLabel}>
         {STEPS.map((item) => {
           const done = item < step
           const current = item === step
-          const state = current ? 'is-active' : done ? 'is-done' : 'is-upcoming'
+          const locked = item > reached
+          const state = current ? 'is-active' : done ? 'is-done' : locked ? 'is-upcoming is-locked' : 'is-upcoming'
           const stateLabel = current
             ? t.stepState.current
             : done
@@ -37,8 +41,9 @@ export function StepTabs({ step, reached = step, labels, onSelect }: Props) {
               className={`co-tab ${state}`}
               aria-label={`${labels[item]} — ${stateLabel}`}
               aria-current={current ? 'step' : undefined}
-              disabled={item > reached}
-              onClick={() => onSelect(item)}
+              aria-disabled={locked || undefined}
+              title={locked ? t.locked : undefined}
+              onClick={() => (locked ? onLocked?.(item, t.locked) : onSelect(item))}
             >
               <span className="co-tab-num">
                 {done ? (

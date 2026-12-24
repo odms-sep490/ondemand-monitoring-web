@@ -31,11 +31,11 @@ export const createOrderPageMessages = defineMessages({
     areaSummaryLabel: 'Tóm tắt vị trí và vùng giám sát',
     areaSummaryValue: 'Khu vực:',
     stepLabels: {
-      1: 'Dịch vụ & mục tiêu',
+      1: 'Mục tiêu',
       2: 'Khu vực & hạng mục',
       4: 'Chi tiết & quyền giám sát',
       5: 'Thời gian',
-      6: 'Kết quả bàn giao & xác nhận',
+      6: 'Xem lại & hoá đơn',
     } as Record<1 | 2 | 3 | 4 | 5 | 6, string>,
     metaErrorTitle: 'Không tải được dữ liệu tạo yêu cầu',
     validation: {
@@ -114,11 +114,11 @@ export const createOrderPageMessages = defineMessages({
     areaSummaryLabel: 'Location and monitoring area summary',
     areaSummaryValue: 'Area:',
     stepLabels: {
-      1: 'Service & target',
+      1: 'Goal',
       2: 'Area & items',
       4: 'Site details & authorization',
       5: 'Schedule',
-      6: 'Deliverables & confirmation',
+      6: 'Review & invoice',
     } as Record<1 | 2 | 3 | 4 | 5 | 6, string>,
     metaErrorTitle: 'Unable to load data for creating this request',
     validation: {
