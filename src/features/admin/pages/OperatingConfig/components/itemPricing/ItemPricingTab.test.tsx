@@ -22,7 +22,7 @@ describe('ItemPricingTab', () => {
   it('shows loaded parameters, history and the live example', async () => {
     mockApi()
     render(<ItemPricingTab />)
-    const deploy = await screen.findByLabelText(/Phí triển khai/)
+    const deploy = await screen.findByLabelText(/^Phí triển khai/)
     expect(deploy).toHaveValue(CONFIG_V1.deployFee)
     expect(screen.getByText('Đang áp dụng phiên bản v1')).toBeInTheDocument()
     expect(screen.getByText('Lịch sử phiên bản')).toBeInTheDocument()
@@ -31,7 +31,7 @@ describe('ItemPricingTab', () => {
     const total = screen.getByTestId('ip-example-total').textContent ?? ''
     expect(total.replace(/\D/g, '')).toBe('441')
 
-    fireEvent.change(screen.getByLabelText(/Phí triển khai/), { target: { value: '150' } })
+    fireEvent.change(screen.getByLabelText(/^Phí triển khai/), { target: { value: '150' } })
     await waitFor(() =>
       expect((screen.getByTestId('ip-example-total').textContent ?? '').replace(/\D/g, '')).toBe('491'),
     )
@@ -41,7 +41,7 @@ describe('ItemPricingTab', () => {
     mockApi()
     const create = vi.spyOn(itemPricingApi, 'createConfigVersion')
     render(<ItemPricingTab />)
-    fireEvent.change(await screen.findByLabelText(/Phí triển khai/), { target: { value: '-5' } })
+    fireEvent.change(await screen.findByLabelText(/^Phí triển khai/), { target: { value: '-5' } })
     expect(await screen.findAllByText('Phải lớn hơn hoặc bằng 0.')).not.toHaveLength(0)
     fireEvent.click(screen.getByRole('button', { name: 'Lưu phiên bản mới' }))
     expect(create).not.toHaveBeenCalled()
@@ -54,7 +54,7 @@ describe('ItemPricingTab', () => {
       .spyOn(itemPricingApi, 'createConfigVersion')
       .mockResolvedValue({ ...CONFIG_V1, configVersion: 2 })
     render(<ItemPricingTab />)
-    fireEvent.change(await screen.findByLabelText(/Phí triển khai/), { target: { value: '150' } })
+    fireEvent.change(await screen.findByLabelText(/^Phí triển khai/), { target: { value: '150' } })
     fireEvent.change(screen.getByLabelText(/Ghi chú thay đổi/), { target: { value: 'Raise fee' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu phiên bản mới' }))
 
@@ -70,6 +70,15 @@ describe('ItemPricingTab', () => {
         deployFee: 150,
         changeNote: 'Raise fee',
         lineTemplates: LINE_TEMPLATES,
+        supplementary: {
+          deployFee: null,
+          areaStepPrice: null,
+          heightPricePerM: null,
+          photoPrice: null,
+          clipPrice: null,
+          clipBlockPrice: null,
+        },
+        depositPercent: null,
       }),
     )
   })
@@ -161,7 +170,7 @@ describe('ItemPricingTab', () => {
       }),
     )
     render(<ItemPricingTab />)
-    const deploy = await screen.findByLabelText(/Phí triển khai/)
+    const deploy = await screen.findByLabelText(/^Phí triển khai/)
     fireEvent.change(deploy, { target: { value: '150' } })
     fireEvent.change(screen.getByLabelText(/Ghi chú thay đổi/), { target: { value: 'x' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu phiên bản mới' }))
@@ -204,6 +213,7 @@ describe('ItemPricingTab', () => {
         nameEn: 'Wall',
         description: null,
         basePrice: 30,
+        supplementaryBasePrice: null,
         sortOrder: null,
       }),
     )
@@ -214,5 +224,35 @@ describe('ItemPricingTab', () => {
     render(<ItemPricingTab />)
     expect(await screen.findByRole('button', { name: 'Ngừng Cơ bản' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Ngừng Khó' })).toBeEnabled()
+  })
+  it('edits supplementary rates and the deposit, shows them in the diff and sends them', async () => {
+    mockApi()
+    const create = vi
+      .spyOn(itemPricingApi, 'createConfigVersion')
+      .mockResolvedValue({ ...CONFIG_V1, configVersion: 2 })
+    render(<ItemPricingTab />)
+    const photo = await screen.findByLabelText('Giá bổ sung: Giá mỗi ảnh')
+    expect(photo.getAttribute('placeholder')).toContain('Như giá gốc')
+    fireEvent.change(photo, { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText('Giá bổ sung: Phí triển khai'), { target: { value: '40' } })
+    fireEvent.change(screen.getByLabelText(/Tỷ lệ đặt cọc/), { target: { value: '150' } })
+    expect(await screen.findByText('Phải từ 1 đến 100, tối đa 2 chữ số thập phân.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/Tỷ lệ đặt cọc/), { target: { value: '40' } })
+    fireEvent.change(screen.getByLabelText(/Ghi chú thay đổi/), { target: { value: 'Giá bổ sung' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu phiên bản mới' }))
+
+    const diff = await screen.findByTestId('ip-diff')
+    expect(within(diff).getByText('Giá bổ sung: Giá mỗi ảnh')).toBeInTheDocument()
+    expect(within(diff).getByText('Tỷ lệ đặt cọc')).toBeInTheDocument()
+    expect(within(diff).getByText('40%')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận lưu' }))
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          supplementary: expect.objectContaining({ photoPrice: 3, deployFee: 40, clipPrice: null }),
+          depositPercent: 40,
+        }),
+      ),
+    )
   })
 })

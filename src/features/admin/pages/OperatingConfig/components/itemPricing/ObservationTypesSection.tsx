@@ -138,6 +138,14 @@ export function ObservationTypesSection({ types, loading, failed, reload }: Prop
           step: '1',
         })}
       </td>
+      <td>
+        {input('supplementaryBasePrice', t.types.supplementaryBasePrice, {
+          type: 'number',
+          min: '0',
+          step: '1',
+          placeholder: t.types.sameAsBase,
+        })}
+      </td>
       <td>{input('sortOrder', t.types.sortOrder, { type: 'number', step: '1' })}</td>
       <td>{status}</td>
       <td className="adm-ip-row-actions">
@@ -184,6 +192,7 @@ export function ObservationTypesSection({ types, loading, failed, reload }: Prop
                 <th>{t.types.nameEn}</th>
                 <th>{t.types.description}</th>
                 <th>{t.types.basePrice}</th>
+                <th>{t.types.supplementaryBasePrice}</th>
                 <th>{t.types.sortOrder}</th>
                 <th>{t.types.status}</th>
                 <th>{t.types.actions}</th>
@@ -195,7 +204,7 @@ export function ObservationTypesSection({ types, loading, failed, reload }: Prop
                 : null}
               {types.length === 0 && editing !== 'new' ? (
                 <tr>
-                  <td colSpan={8} className="adm-ip-muted">
+                  <td colSpan={9} className="adm-ip-muted">
                     {t.types.empty}
                   </td>
                 </tr>
@@ -216,6 +225,13 @@ export function ObservationTypesSection({ types, loading, failed, reload }: Prop
                     <td>{type.nameEn}</td>
                     <td>{type.description ?? '—'}</td>
                     <td className="odm-mono">{formatVnd(type.basePrice)}</td>
+                    <td className="odm-mono">
+                      {type.supplementaryBasePrice == null ? (
+                        <span className="adm-ip-muted">{t.types.sameAsBase}</span>
+                      ) : (
+                        formatVnd(type.supplementaryBasePrice)
+                      )}
+                    </td>
                     <td>{type.sortOrder}</td>
                     <td>
                       <span className={`adm-ip-badge${type.active ? ' is-active' : ''}`}>

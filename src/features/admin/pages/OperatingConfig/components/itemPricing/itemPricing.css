@@ -330,3 +330,12 @@
 .adm-ip-template-diff td {
   overflow-wrap: anywhere;
 }
+
+/* Base vs supplementary rates and the deposit. */
+.adm-ip-supp-table th[scope='row'] { font-weight: 500; text-align: left; }
+.adm-ip-supp-table th[scope='row'] small { display: block; font-weight: 400; }
+.adm-ip-supp-table td { vertical-align: top; }
+.adm-ip-supp-table .adm-ip-input { min-width: 200px; }
+.adm-ip-supp-base { white-space: nowrap; color: var(--odm-text-muted, #64748b); }
+.adm-ip-subtitle { margin: 12px 0 4px; font-size: 14px; }
+.adm-ip-input-short { max-width: 260px; }

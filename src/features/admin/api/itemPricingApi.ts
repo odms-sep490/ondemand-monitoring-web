@@ -38,9 +38,25 @@ export type LineCodeInfo = {
   placeholders: { name: string; description: string }[]
 }
 
+/**
+ * Rates for work added to an approved order (supplementary quotes). `null` means "same as the base rate";
+ * for the deployment fee `null` means no extra deployment fee.
+ */
+export type SupplementaryRates = {
+  deployFee: number | null
+  areaStepPrice: number | null
+  heightPricePerM: number | null
+  photoPrice: number | null
+  clipPrice: number | null
+  clipBlockPrice: number | null
+}
+
 export type ItemPricingConfigRequest = ItemPricingParams & {
   changeNote?: string
   lineTemplates: LineTemplates
+  supplementary?: SupplementaryRates | null
+  /** Deposit taken when the invoice is issued, in percent; null uses the server default. */
+  depositPercent?: number | null
 }
 
 export type ItemPricingConfigView = ItemPricingParams & {
@@ -53,6 +69,8 @@ export type ItemPricingConfigView = ItemPricingParams & {
   changeNote: string | null
   changedBy: string | null
   lineTemplates: LineTemplates
+  supplementary?: SupplementaryRates | null
+  depositPercent?: number | null
 }
 
 export type ItemPricingConfigOverview = {
@@ -66,6 +84,8 @@ export type ObservationTypeInput = {
   description: string | null
   basePrice: number
   sortOrder: number | null
+  /** Base price of a new item of this type added by a supplementary quote; null = same as basePrice. */
+  supplementaryBasePrice?: number | null
 }
 
 export type ObservationTypeCreateRequest = ObservationTypeInput & {
@@ -81,6 +101,7 @@ export type ObservationTypeView = {
   basePrice: number
   active: boolean
   sortOrder: number
+  supplementaryBasePrice?: number | null
 }
 
 export type DifficultyLevelInput = {

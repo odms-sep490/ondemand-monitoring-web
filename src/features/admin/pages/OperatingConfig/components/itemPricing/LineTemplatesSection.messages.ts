@@ -82,6 +82,10 @@ export const lineTemplateMessages = defineMessages({
         title: 'Mở rộng vùng giám sát',
         description: 'Mở rộng vùng giám sát (báo giá bổ sung)',
       },
+      DEPLOY_EXTRA: {
+        title: 'Phí triển khai thêm',
+        description: 'Phí triển khai thêm (báo giá bổ sung, chỉ khi giá bổ sung lớn hơn 0)',
+      },
     },
     /** Only used in English; Vietnamese descriptions come from the server. */
     placeholders: {
@@ -194,6 +198,10 @@ export const lineTemplateMessages = defineMessages({
       AREA_EXPANSION: {
         title: 'Area expansion',
         description: 'Monitoring area expansion (supplementary quote)',
+      },
+      DEPLOY_EXTRA: {
+        title: 'Additional deployment fee',
+        description: 'Additional deployment fee (supplementary quote, only when its rate is above 0)',
       },
     },
     /** Only used in English; Vietnamese descriptions come from the server. */

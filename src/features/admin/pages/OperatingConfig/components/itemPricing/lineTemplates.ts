@@ -17,6 +17,7 @@ export const LINE_CODES = [
   'CLIP_DURATION',
   'CLIP_DURATION_EXTRA',
   'AREA_EXPANSION',
+  'DEPLOY_EXTRA',
 ] as const
 
 export type LineCode = (typeof LINE_CODES)[number]

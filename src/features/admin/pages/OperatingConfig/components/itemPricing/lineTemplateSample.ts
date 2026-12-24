@@ -90,6 +90,7 @@ export function sampleLine(code: LineCode, input: SampleInput): SampleLine {
 
   switch (code) {
     case 'DEPLOY':
+    case 'DEPLOY_EXTRA':
       return line(1, params.deployFee)
     case 'AREA_SURCHARGE': {
       const steps = areaSteps(areaHa)

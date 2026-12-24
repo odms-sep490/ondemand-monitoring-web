@@ -40,6 +40,17 @@ import {
 import { LineTemplatesSection } from './LineTemplatesSection'
 import { lineTemplateMessages } from './LineTemplatesSection.messages'
 import { PriceExample } from './PriceExample'
+import {
+  diffExtras,
+  extrasToForm,
+  extrasToRequest,
+  SUPP_KEYS,
+  validateExtras,
+  type ExtrasChange,
+  type ExtrasField,
+  type ExtrasForm,
+} from './supplementaryForm'
+import { SupplementaryRatesSection } from './SupplementaryRatesSection'
 
 const STEP: Record<'money' | 'decimal' | 'integer', string> = {
   money: '1',
@@ -104,6 +115,7 @@ export function ConfigSection({ types, levels }: Props) {
   const [templates, setTemplates] = useState<TemplatesForm>(() =>
     templatesToForm(undefined),
   )
+  const [extras, setExtras] = useState<ExtrasForm>(() => extrasToForm(null))
   const [confirming, setConfirming] = useState(false)
   const [saving, setSaving] = useState(false)
   const [touched, setTouched] = useState(false)
@@ -120,6 +132,7 @@ export function ConfigSection({ types, levels }: Props) {
         : emptyConfigForm(),
     )
     setTemplates(templatesToForm(query.data.current?.lineTemplates))
+    setExtras(extrasToForm(query.data.current))
     setTouched(false)
     setServerErrors({})
     // Re-seed only when the active version changes.
@@ -144,9 +157,13 @@ export function ConfigSection({ types, levels }: Props) {
   )
   const templateErrorCount = Object.keys(templateErrors).length
   const paramsRequest = form ? formToConfigRequest(form) : null
-  const request = paramsRequest && templateErrorCount === 0
-    ? { ...paramsRequest, lineTemplates: templatesToRequest(templates) }
+  const extrasErrors = validateExtras(extras)
+  const extrasRequest = extrasToRequest(extras)
+  const request = paramsRequest && templateErrorCount === 0 && extrasRequest
+    ? { ...paramsRequest, lineTemplates: templatesToRequest(templates), ...extrasRequest }
     : null
+  const extrasChanges: ExtrasChange[] = extrasRequest ? diffExtras(current, extrasRequest) : []
+  const extrasInvalid = Object.values(extrasErrors).some(Boolean)
   const templateChanges = diffTemplates(current?.lineTemplates, templates)
   const paramErrors = Object.entries(errors).some(
     ([key, code]) => key !== 'changeNote' && Boolean(code),
@@ -160,6 +177,8 @@ export function ConfigSection({ types, levels }: Props) {
     (paramErrors ||
       templateErrorCount > 0 ||
       changes.length > 0 ||
+      extrasInvalid ||
+      extrasChanges.length > 0 ||
       templateChanges.length > 0)
   const showError = (key: ParamKey | 'changeNote') =>
     serverErrors[key] ??
@@ -192,6 +211,18 @@ export function ConfigSection({ types, levels }: Props) {
     setForm((previous) => (previous ? { ...previous, [key]: value } : previous))
   }
 
+  function updateExtra(field: ExtrasField, value: string) {
+    clearServerError(field === 'depositPercent' ? field : `supplementary.${field}`)
+    setExtras((previous) => ({ ...previous, [field]: value }))
+  }
+
+  function extraError(field: ExtrasField) {
+    const rejected = serverErrors[field === 'depositPercent' ? field : `supplementary.${field}`]
+    if (rejected) return rejected
+    const code = extrasErrors[field]
+    return code ? t.errors[code] : undefined
+  }
+
   function updateTemplate(
     code: LineCode,
     field: TemplateField,
@@ -218,13 +249,17 @@ export function ConfigSection({ types, levels }: Props) {
     if (!current) return
     setForm(paramsToForm(paramsOf(current)))
     setTemplates(templatesToForm(current.lineTemplates))
+    setExtras(extrasToForm(current))
     setTouched(false)
     setServerErrors({})
   }
 
   function requestSave() {
     setTouched(true)
-    if (!request || (changes.length === 0 && templateChanges.length === 0))
+    if (
+      !request ||
+      (changes.length === 0 && templateChanges.length === 0 && extrasChanges.length === 0)
+    )
       return
     setConfirming(true)
   }
@@ -262,6 +297,17 @@ export function ConfigSection({ types, levels }: Props) {
       : UNIT[key] === 'vnd'
         ? formatVnd(value)
         : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(value)} ${t.params.units[UNIT[key]]}`
+
+  const formatExtra = (field: ExtrasField, value: number | null) =>
+    value === null
+      ? field === 'depositPercent'
+        ? t.extras.systemDefault
+        : field === 'deployFee'
+          ? t.extras.noExtraDeploy
+          : t.extras.none
+      : field === 'depositPercent'
+        ? `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)}%`
+        : formatVnd(value)
 
   function templateHistory(
     version: ItemPricingConfigView,
@@ -350,6 +396,12 @@ export function ConfigSection({ types, levels }: Props) {
                 </div>
               </fieldset>
             ))}
+            <SupplementaryRatesSection
+              base={Object.fromEntries(SUPP_KEYS.map((key) => [key, form[key]])) as Record<(typeof SUPP_KEYS)[number], string>}
+              value={extras}
+              onChange={updateExtra}
+              errorOf={extraError}
+            />
             </div>
 
             <PriceExample params={paramsNow} types={types} levels={levels} />
@@ -500,6 +552,35 @@ export function ConfigSection({ types, levels }: Props) {
                   ))}
                 </tbody>
               </table>
+            ) : null}
+            {extrasChanges.length > 0 ? (
+              <>
+                <h4>{t.extras.title}</h4>
+                <table className="adm-ip-table">
+                  <thead>
+                    <tr>
+                      <th />
+                      <th>{t.params.confirmBefore}</th>
+                      <th>{t.params.confirmAfter}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {extrasChanges.map((change) => (
+                      <tr key={change.field}>
+                        <th scope="row">
+                          {change.field === 'depositPercent'
+                            ? t.extras.diffLabels.depositPercent
+                            : `${t.extras.diffPrefix}${t.extras.labels[change.field]}`}
+                        </th>
+                        <td>{formatExtra(change.field, change.before)}</td>
+                        <td>
+                          <strong>{formatExtra(change.field, change.after)}</strong>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
             ) : null}
             {templateChanges.length > 0 ? (
               <>

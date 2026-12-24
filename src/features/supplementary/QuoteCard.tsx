@@ -38,6 +38,8 @@ export function QuoteCard({
   children?: ReactNode
 }) {
   const { t, lang } = useI18n(supplementaryMessages)
+  // Order-level charges other than the area expansion (e.g. an extra deployment fee).
+  const orderLines = quote.lines.filter((line) => line.itemIndex == null && line.code !== 'AREA_EXPANSION')
   const awaiting = quote.awaitingPayment
   const statusLabel = awaiting
     ? t.awaitingPayment
@@ -79,7 +81,7 @@ export function QuoteCard({
           {t.areaChange(formatQuantity(quote.areaExpansion.previousAreaHa), formatQuantity(quote.areaExpansion.areaHa))}
         </p>
       )}
-      {(quote.items.length > 0 || quote.areaExpansion) && (
+      {(quote.items.length > 0 || quote.areaExpansion || orderLines.length > 0) && (
         <div className="sup-table-wrap">
           <table className="sup-table" aria-label={`${t.details} · ${title}`}>
             <thead>
@@ -104,6 +106,17 @@ export function QuoteCard({
                       <td className="is-num">{formatVnd(line.amount)}</td>
                     </tr>
                   ))}
+              </tbody>
+            )}
+            {orderLines.length > 0 && (
+              <tbody>
+                {orderLines.map((line, index) => (
+                  <tr key={`${line.code}-order-${index}`} className="sup-table__group">
+                    <th scope="row">{lang === 'vi' ? line.labelVi : line.labelEn || line.labelVi}</th>
+                    <td className="sup-muted">{lineSpec(line, lang)}</td>
+                    <td className="is-num">{formatVnd(line.amount)}</td>
+                  </tr>
+                ))}
               </tbody>
             )}
             {quote.items.map((item) => (
@@ -133,7 +146,7 @@ export function QuoteCard({
           </table>
         </div>
       )}
-      {(quote.items.length > 0 || quote.areaExpansion) && (
+      {(quote.items.length > 0 || quote.areaExpansion || orderLines.length > 0) && (
         <p className="sup-total">
           <span>{t.total}</span> <strong>{formatVnd(quote.total)}</strong>
         </p>

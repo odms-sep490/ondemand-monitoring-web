@@ -131,6 +131,7 @@ describe('observation type form', () => {
       nameEn: 'Roof',
       description: null,
       basePrice: 15,
+      supplementaryBasePrice: null,
       sortOrder: null,
     })
     expect(formToTypeInput({ ...filled, description: ' d ', sortOrder: '4' })).toEqual({
@@ -138,6 +139,7 @@ describe('observation type form', () => {
       nameEn: 'Roof',
       description: 'd',
       basePrice: 15,
+      supplementaryBasePrice: null,
       sortOrder: 4,
     })
   })

@@ -32,4 +32,18 @@ describe('QuoteCard', () => {
     expect(screen.getByText('30 seconds')).toBeInTheDocument()
     expect(screen.getByText('Clip 1 (30 s): quay toàn cảnh mái')).toBeInTheDocument()
   })
+
+  it('shows an extra deployment fee as its own order-level row', () => {
+    const withDeploy = {
+      ...quote,
+      total: 150001,
+      lines: [
+        ...quote.lines,
+        { code: 'DEPLOY', labelVi: 'Phí triển khai thêm', labelEn: 'Additional deployment fee', spec: 'Một lần bay bổ sung', specEn: 'One additional flight', quantity: 1, unit: 'lần', unitPrice: 150000, amount: 150000, level: 'ORDER', itemIndex: null },
+      ],
+    } as SupplementaryQuote
+    render(<QuoteCard quote={withDeploy} itemNames={{ a: 'Mái kho' }} viewer="customer" />)
+    expect(screen.getByRole('rowheader', { name: 'Phí triển khai thêm' })).toBeInTheDocument()
+    expect(screen.getByText('Một lần bay bổ sung')).toBeInTheDocument()
+  })
 })

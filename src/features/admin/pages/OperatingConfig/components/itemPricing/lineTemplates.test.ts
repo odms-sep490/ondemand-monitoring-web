@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  LINE_CODES,
+  TEMPLATE_FIELDS,
   renderTemplate,
   templatesToForm,
   validateTemplates,
@@ -32,7 +34,7 @@ describe('line templates', () => {
 
   it('requires every field of every code', () => {
     const errors = validateTemplates(templatesToForm({}), {})
-    expect(Object.keys(errors)).toHaveLength(72)
+    expect(Object.keys(errors)).toHaveLength(LINE_CODES.length * TEMPLATE_FIELDS.length)
   })
 
   it('renders the example line of each kind from the current numbers', () => {

@@ -190,6 +190,8 @@ export type TypeFormState = {
   nameEn: string
   description: string
   basePrice: string
+  /** Empty = same as the base price. */
+  supplementaryBasePrice: string
   sortOrder: string
 }
 
@@ -201,6 +203,7 @@ export const emptyTypeForm: TypeFormState = {
   nameEn: '',
   description: '',
   basePrice: '',
+  supplementaryBasePrice: '',
   sortOrder: '',
 }
 
@@ -211,6 +214,7 @@ export function typeToForm(type: ObservationTypeView): TypeFormState {
     nameEn: type.nameEn,
     description: type.description ?? '',
     basePrice: String(type.basePrice),
+    supplementaryBasePrice: type.supplementaryBasePrice == null ? '' : String(type.supplementaryBasePrice),
     sortOrder: String(type.sortOrder),
   }
 }
@@ -264,6 +268,10 @@ export function validateTypeForm(
     const price = parseNumber(form.basePrice)
     errors.basePrice = price === null ? 'number' : checkMoney(price)
   }
+  if (form.supplementaryBasePrice.trim() !== '') {
+    const price = parseNumber(form.supplementaryBasePrice)
+    errors.supplementaryBasePrice = price === null ? 'number' : checkMoney(price)
+  }
   validateSortOrder(form.sortOrder, errors)
   return errors
 }
@@ -275,6 +283,7 @@ export function formToTypeInput(form: TypeFormState): ObservationTypeInput {
     nameEn: form.nameEn.trim(),
     description: description === '' ? null : description,
     basePrice: Number(parseNumber(form.basePrice)),
+    supplementaryBasePrice: parseNumber(form.supplementaryBasePrice),
     sortOrder: parseNumber(form.sortOrder),
   }
 }
