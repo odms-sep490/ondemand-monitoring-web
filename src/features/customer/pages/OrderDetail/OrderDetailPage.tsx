@@ -24,6 +24,7 @@ import { OrderCancellationNotice } from '../../../contract/OrderCancellationNoti
 import { OrderFeedbackCard } from './components/OrderFeedbackCard'
 import { CardTitle } from './components/CardTitle'
 import { MonitoringPricingSection } from './components/MonitoringPricingSection'
+import { ShotChecklist, shotsApi } from '../../../media/shots'
 import { SupplementaryQuotesPanel } from './components/SupplementaryQuotesPanel'
 import { isMonitoringLocked } from '../../lib/orders/monitoringEdit'
 import { useOrderDetail } from './hooks/useOrderDetail'
@@ -277,6 +278,13 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
           }
           onUpdated={handleRefreshAll}
           onContactSupport={() => handleTabChange('support')}
+        />
+      )}
+      {order.itemPricing && (
+        <ShotChecklist
+          key={`shots-${order.id}`}
+          load={(signal) => shotsApi.forOrder(order.id, signal)}
+          revision={order.id}
         />
       )}
       {order.itemPricing &&

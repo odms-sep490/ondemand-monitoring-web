@@ -1,3 +1,4 @@
+import { ShotChecklist, shotsApi } from '../../../media/shots'
 import { ContractTemplateDownload } from '../../../contract/ContractTemplateDownload'
 import { CancelledOrderContractPanel } from '../../../contract/CancelledOrderContractPanel'
 import { OrderCancellationNotice } from '../../../contract/OrderCancellationNotice'
@@ -428,6 +429,9 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
         )}
       {/* The main quote is approved: extra work goes through supplementary quotes. */}
       {showExecutionPlan && order.itemPricing && <SupplementaryQuotesManager key={order.id} order={order} />}
+      {showExecutionPlan && order.itemPricing && (
+        <ShotChecklist key={`shots-${order.id}`} load={(signal) => shotsApi.forOrder(order.id, signal)} revision={order.id} />
+      )}
       {showExecutionPlan && (
         // Stays mounted while history is open so unsaved planning drafts survive.
         <div hidden={reviewing}>

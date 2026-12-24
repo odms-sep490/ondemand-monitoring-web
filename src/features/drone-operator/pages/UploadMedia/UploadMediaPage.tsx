@@ -1,4 +1,5 @@
 import { Skeleton } from 'antd'
+import { ShotChecklist, shotsApi } from '../../../media/shots'
 import { EmptyState, LoadingState } from '../../../../shared/components/odm/StateView'
 import { hasInspectionWorkspaceAccess } from '../../../mission/types/permissions'
 import { withStaffLocalEvidence } from '../../../media/upload/staffEvidencePresentation'
@@ -464,6 +465,14 @@ function UploadMediaContent({
           backup={queue.retryBackup}
           onRefresh={refreshWorkspace}
         />}
+        {missionId && !correctionStage && (
+          <ShotChecklist
+            load={(signal) => shotsApi.forMission(missionId, signal)}
+            revision={`${missionId}:${checklistRevision}:${backend.data?.items?.length ?? 0}`}
+            mediaOptions={(backend.data?.items ?? []).map((media) => ({ id: media.mediaId, label: media.fileName || media.mediaId }))}
+            onAttach={(mediaId, shotId) => shotsApi.attach(missionId, mediaId, shotId)}
+          />
+        )}
         {missionId && activeMission.data?.purpose === 'REWORK' && !activeMission.data?.inspectionCorrectionId && (
           <ReworkMissionContextPanel missionId={missionId} />
         )}
