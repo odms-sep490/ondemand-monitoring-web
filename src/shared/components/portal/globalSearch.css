@@ -1,0 +1,122 @@
+.gs-root {
+  position: relative;
+  flex: 0 1 320px;
+  width: clamp(180px, 24vw, 320px);
+  min-width: 0;
+  line-height: 1.45;
+  text-align: left;
+}
+.gs-root .gs-trigger,
+.gs-root .gs-close {
+  display: none;
+}
+.gs-box {
+  display: flex;
+  align-items: center;
+}
+.gs-box .ant-input-affix-wrapper {
+  height: 42px;
+  border-radius: 12px;
+  background: var(--mgr-card-2);
+  border-color: var(--mgr-border);
+}
+.gs-box .ant-input-affix-wrapper:focus-within {
+  outline: 2px solid var(--mgr-primary, #2563eb);
+  outline-offset: 1px;
+}
+.gs-box .ant-input-affix-wrapper input:focus-visible {
+  outline: none;
+}
+.gs-panel {
+  position: absolute;
+  z-index: 1050;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(430px, 90vw);
+  max-height: min(62dvh, 540px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--mgr-card, #fff);
+  color: var(--mgr-text);
+  border: 1px solid var(--mgr-border);
+  box-shadow: 0 14px 40px #10234824;
+  padding: 8px;
+  border-radius: 16px;
+  white-space: normal;
+}
+.gs-status,
+.gs-label {
+  font-size: 13px;
+  padding: 7px 10px;
+  color: var(--mgr-muted);
+}
+.gs-label {
+  font-weight: 650;
+  border-top: 1px solid var(--mgr-border);
+}
+.gs-panel [role='option'] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.gs-panel [role='option'] .anticon {
+  background: #2872ff15;
+  color: var(--mgr-primary, #2970ef);
+  padding: 9px;
+  border-radius: 10px;
+}
+.gs-panel [aria-selected='true'] {
+  background: #2872ff18;
+}
+.gs-panel small {
+  display: block;
+  font-size: 13px;
+  color: var(--mgr-muted);
+}
+.gs-panel mark {
+  color: inherit;
+  background: #ffc44357;
+}
+.gs-local {
+  max-width: 360px;
+  margin-bottom: 12px;
+}
+@media (max-width: 1100px) {
+  .gs-root {
+    flex: 0 0 auto;
+    width: auto;
+  }
+  .gs-root .gs-trigger {
+    display: inline-flex;
+    width: 38px;
+    height: 38px;
+  }
+  .gs-root .gs-box {
+    display: none;
+  }
+  .gs-open .gs-box,
+  .gs-open .gs-panel {
+    position: fixed;
+    inset: 8px 8px auto;
+    width: auto;
+    background: var(--mgr-card, #fff);
+    z-index: 1050;
+  }
+  .gs-open .gs-box {
+    display: flex;
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: 0 0 0 100vmax #06173844;
+  }
+  .gs-open .gs-panel {
+    top: 66px;
+    max-height: calc(100dvh - 80px);
+  }
+  .gs-root .gs-close {
+    display: inline-flex;
+  }
+}

@@ -424,7 +424,7 @@ export function UserProfilePage() {
           <ArrowLeftOutlined aria-hidden="true" />{' '}
           {vi ? 'Về trang chính' : 'Back to workspace'}
         </a>
-        <h1>{vi ? 'Hồ sơ cá nhân' : 'My profile'}</h1>
+        <h1>{vi ? 'Cài đặt' : 'Settings'}</h1>
         {data && (
           <div className="up-layout">
             <nav

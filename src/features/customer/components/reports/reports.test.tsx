@@ -112,14 +112,32 @@ describe('Customer aggregate/report publication', () => {
     expect(screen.getByRole('region', { name: 'Tổng quan' })).toHaveTextContent(
       'Scope m1',
     )
-    expect(
-      screen.getByText('Bạn có thể xem đầy đủ kết quả và media của nhiệm vụ.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Tóm tắt kết quả')).toBeInTheDocument()
+    expect(screen.getAllByText('Scope m1')).toHaveLength(1)
+    expect(screen.queryByText('Đã được công bố')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull()
     expect(screen.getAllByText('Trạng thái')).toHaveLength(3)
     expect(screen.queryByRole('checkbox')).toBeNull()
     expect(
       screen.queryByText(/COMPLETED|NON_COMPLIANT|CUSTOMER_CUSTOM/),
     ).toBeNull()
+  })
+  it('counts only verified outcomes and keeps flight details available', async () => {
+    setLanguage('vi')
+    const data = report('m1')
+    data.checklistItems[0].assessment = 'COMPLIANT'
+    data.checklistItems[1].status = 'UNABLE_TO_VERIFY'
+    data.result!.summary = 'M1 · TP.HCM. Thời tiết: gió 1.5 m/s. Media: 3 tệp.'
+    vi.mocked(customerMissionReportApi.report).mockResolvedValue(data)
+    render(<CustomerMissionReportPage orderId="o" missionId="m1" />)
+    expect(await screen.findByText('1/3')).toBeVisible()
+    expect(screen.getByText('Không đạt yêu cầu · 1')).toBeVisible()
+    expect(screen.getByText('Không thể xác minh · 1')).toBeVisible()
+    const weather = screen.getByText('Thời tiết: gió 1.5 m/s.')
+    expect(weather).not.toBeVisible()
+    fireEvent.click(screen.getByText('Chi tiết phiên bay'))
+    expect(weather).toBeVisible()
+    expect(screen.getByText('M1 · TP.HCM.')).toBeVisible()
   })
   it('refreshes publication and exact-Mission media from the page action', async () => {
     vi.mocked(customerMissionReportApi.report)

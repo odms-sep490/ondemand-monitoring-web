@@ -1,3 +1,4 @@
+import { HeaderSearch } from '../../../../shared/components/portal/GlobalSearch'
 import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
@@ -47,13 +48,15 @@ export function AdminHeader({
         />
       </div>
       <div className="mgr-header-right">
-        <Input
-          className="mgr-search"
-          allowClear
-          prefix={<SearchOutlined aria-hidden="true" aria-label={undefined} />}
-          placeholder={t.searchPlaceholder}
-          aria-label={t.search}
-        />
+        <HeaderSearch>
+          <Input
+            className="mgr-search"
+            allowClear
+            prefix={<SearchOutlined aria-hidden="true" aria-label={undefined} />}
+            placeholder={t.searchPlaceholder}
+            aria-label={t.search}
+          />
+        </HeaderSearch>
         <PortalPreferences
           dark={dark}
           label={t.toggleTheme}
