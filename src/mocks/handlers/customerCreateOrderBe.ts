@@ -156,6 +156,9 @@ registerMockRoutes([
       if (isRealApiRoute('POST', '/api/orders')) return passThrough()
       const b = (body ?? {}) as Record<string, unknown>
       const errors: Record<string, string> = {}
+      // Like the server, an item-based order may omit the service: a default one is assigned.
+      const itemBased = Array.isArray(b.monitoringItems) && b.monitoringItems.length > 0
+      if (itemBased && !b.serviceId) b.serviceId = 'svc-construction'
       for (const key of REQUIRED) {
         const value = b[key]
         if (value === undefined || value === null || value === '')
