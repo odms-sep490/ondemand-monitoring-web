@@ -1,0 +1,164 @@
+.adm-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(14px, 2vw, 20px);
+  container-type: inline-size;
+  color: var(--adm-text);
+}
+.adm-detail .ui-page-header {
+  margin: 0;
+}
+.adm-detail .ad-avatar .ant-avatar-string {
+  color: #fff;
+}
+.adm-detail .ui-page-header-text {
+  position: relative;
+  padding-left: 84px;
+}
+.adm-detail .ad-avatar {
+  width: 64px;
+  height: 64px;
+  font-size: 22px;
+  color: #fff;
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background: linear-gradient(145deg, #3886ff, #1650da);
+  font-weight: 700;
+  box-shadow: 0 0 0 4px var(--adm-surface);
+}
+.adm-detail .ad-email {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.ad-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 10px;
+}
+.adm-detail .ui-page-actions .ant-btn,
+.ad-access .ant-btn {
+  height: 40px;
+  padding-inline: 16px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.ad-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.adm-detail .ui-card {
+  margin: 0;
+  min-width: 0;
+}
+.adm-detail .ui-card-title,
+.ad-access h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.adm-detail .ui-card-title .anticon {
+  padding: 9px;
+  border-radius: 10px;
+  background: var(--adm-primary-soft);
+  color: var(--adm-primary);
+}
+.ad-panels dl {
+  margin: 0;
+}
+.ad-panels dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.ad-panels dl > div + div {
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid var(--adm-border);
+}
+.ad-panels dt,
+.ad-access p {
+  color: var(--adm-text-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.ad-panels dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.ad-panels .ant-typography {
+  font-size: 13px;
+  color: inherit;
+  font-weight: 500;
+}
+.ad-panels .ad-dates > div {
+  display: grid;
+  justify-content: start;
+}
+.ad-dates dt .anticon {
+  margin-right: 8px;
+  color: var(--adm-primary);
+}
+.ad-dates dd {
+  padding-left: 22px;
+}
+.ad-access .ui-card-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.ad-access p {
+  margin: 6px 0 0;
+}
+@container (max-width:780px) {
+  .ad-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm-detail .ui-page-header-row,
+  .ad-access .ui-card-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .adm-detail .ui-page-actions .ant-btn {
+    width: 100%;
+  }
+}
+@container (max-width:500px) {
+  .adm-detail .ui-page-header-text {
+    padding-left: 0;
+  }
+  .adm-detail .ui-page-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 21px;
+  }
+  .adm-detail .ad-avatar {
+    position: static;
+    transform: none;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    font-size: 18px;
+  }
+  .ad-panels {
+    gap: 14px;
+  }
+  .ad-panels dl > div {
+    flex-direction: column;
+    align-items: start;
+  }
+}

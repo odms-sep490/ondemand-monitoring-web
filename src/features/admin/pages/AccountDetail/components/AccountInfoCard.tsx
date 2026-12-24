@@ -1,53 +1,94 @@
-import type { ReactNode } from 'react'
-
+import {
+  CalendarOutlined,
+  ClockCircleOutlined,
+  IdcardOutlined,
+  SafetyCertificateOutlined,
+} from '@ant-design/icons'
+import { Typography } from 'antd'
 import { useI18n } from '../../../../../shared/i18n'
-import { Card } from '../../../../../shared/components/ui'
-import { RoleBadge } from '../../../components/common/RoleBadge'
-import { StatusBadge } from '../../../../../shared/components/ui'
+import { Card, StatusBadge } from '../../../../../shared/components/ui'
 import { fmtDate, fmtDateTime } from '../../../lib/accountStatus'
 import type { AdminAccountDetail } from '../../../types/accounts'
 import { accountInfoCardMessages } from './AccountInfoCard.messages'
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="adm-field">
-      <div className="adm-field-label">{label}</div>
-      {children}
-    </div>
-  )
-}
-
 export function AccountInfoCard({ account }: { account: AdminAccountDetail }) {
   const { t, lang } = useI18n(accountInfoCardMessages)
-
   return (
-    <Card title={t.accountInfo}>
-      <div className="adm-fields">
-        <Field label={t.idLabel}>
-          <div className="adm-mono">{account.id}</div>
-        </Field>
-        <Field label={t.roleLabel}>
-          <RoleBadge role={account.role} />
-        </Field>
-        <Field label={t.emailVerification}>
-          <StatusBadge tone={account.emailVerified ? 'success' : 'warning'}>
-            {account.emailVerified ? t.verified : t.unverified}
-          </StatusBadge>
-        </Field>
-        <Field label={t.createdAt}>
-          <div className="adm-mono">{fmtDate(account.createdAt, lang)}</div>
-        </Field>
-        <Field label={t.lastLogin}>
-          <div className="adm-mono">
-            {account.lastLoginAt ? fmtDateTime(account.lastLoginAt, lang) : '—'}
+    <div className="ad-panels">
+      <Card
+        title={
+          <>
+            <IdcardOutlined aria-hidden />
+            {t.accountInfo}
+          </>
+        }
+      >
+        <dl>
+          <div>
+            <dt>{t.idLabel}</dt>
+            <dd>
+              <Typography.Text
+                copyable={{ text: account.id, tooltips: [t.copy, t.copied] }}
+              >
+                {account.id}
+              </Typography.Text>
+            </dd>
           </div>
-        </Field>
-        {account.linkedProviders.length > 0 && (
-          <Field label={t.oauth}>
-            <div>{account.linkedProviders.join(', ')}</div>
-          </Field>
-        )}
-      </div>
-    </Card>
+          <div>
+            <dt>{t.emailVerification}</dt>
+            <dd>
+              <StatusBadge tone={account.emailVerified ? 'success' : 'warning'}>
+                {account.emailVerified ? t.verified : t.unverified}
+              </StatusBadge>
+            </dd>
+          </div>
+          {account.linkedProviders.length > 0 && (
+            <div>
+              <dt>{t.provider}</dt>
+              <dd>
+                {account.linkedProviders
+                  .map((provider) =>
+                    provider === 'LOCAL'
+                      ? t.local
+                      : provider === 'GOOGLE'
+                        ? 'Google'
+                        : provider,
+                  )
+                  .join(', ')}
+              </dd>
+            </div>
+          )}
+        </dl>
+      </Card>
+      <Card
+        title={
+          <>
+            <ClockCircleOutlined aria-hidden />
+            {t.activity}
+          </>
+        }
+      >
+        <dl className="ad-dates">
+          <div>
+            <dt>
+              <CalendarOutlined aria-hidden />
+              {t.createdAt}
+            </dt>
+            <dd>{fmtDate(account.createdAt, lang)}</dd>
+          </div>
+          <div>
+            <dt>
+              <SafetyCertificateOutlined aria-hidden />
+              {t.lastLogin}
+            </dt>
+            <dd>
+              {account.lastLoginAt
+                ? fmtDateTime(account.lastLoginAt, lang)
+                : t.noLogin}
+            </dd>
+          </div>
+        </dl>
+      </Card>
+    </div>
   )
 }
