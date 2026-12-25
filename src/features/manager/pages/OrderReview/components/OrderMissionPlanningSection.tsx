@@ -8,7 +8,6 @@ import {
   type InternalCorrectionPlanningContext,
 } from '../../../../mission/inspection/inspectionCorrectionApi'
 import { scopedMissionPlanningWorkspace } from '../../../lib/scopedMissionPlanningWorkspace'
-import { CancelledOrderContractPanel } from '../../../../contract/CancelledOrderContractPanel'
 import { useEffect, useRef, useState } from 'react'
 import { ShowMoreList } from '../../../../../shared/components/antd'
 import type { OrderDetail } from '../../../types/orders'
@@ -99,7 +98,6 @@ function OrderPlanningWorkspace({
   initialOrder,
   viewingDeposit,
   onWorkflowInfo,
-  onOrderUpdated,
   activeTab = 'planning',
   onBackToPlanning,
 }: {
@@ -685,18 +683,8 @@ function OrderPlanningWorkspace({
 
       {data && !query.error && (
         <>
-          {data.order.status === 'CANCELLED' && (
-            <CancelledOrderContractPanel
-              orderId={orderId}
-              onUpdated={query.reload}
-            />
-          )}
           {!reworkCaseId && !inspectionContext && (!depositPaid || viewingDeposit) ? (
             <PlanningPaymentGate
-              onContractUpdated={() => {
-                query.reload()
-                onOrderUpdated?.()
-              }}
               checkingPayment={checkingPayment}
               depositPaid={depositPaid}
               checkPayment={checkPayment}

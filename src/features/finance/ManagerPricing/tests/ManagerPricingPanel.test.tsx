@@ -31,7 +31,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 async function sendPreparedQuote() {
   const send = await screen.findByRole('button', {
-    name: 'Gửi báo giá kèm hợp đồng',
+    name: 'Gửi báo giá',
   })
   await waitFor(() => expect(send).toBeEnabled())
   fireEvent.click(send)
@@ -114,13 +114,13 @@ describe('ManagerPricingPanel', () => {
     const onPreparationChange = vi.fn()
     render(<ManagerPricingPanel orderId="order-1" onApproved={onApproved} onPreparationChange={onPreparationChange} />)
 
-    const prepare = await screen.findByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' })
+    const prepare = await screen.findByRole('button', { name: 'Tiếp tục gửi báo giá' })
     expect(prepare).toBeEnabled()
     expect(save).not.toHaveBeenCalled()
     expect(approve).not.toHaveBeenCalled()
     fireEvent.click(prepare)
 
-    await screen.findByText('official.pdf')
+    await screen.findByRole('button', { name: 'Gửi báo giá' })
     expect(save).toHaveBeenCalledExactlyOnceWith('order-1', expect.objectContaining({
       packagePrice: 400_000,
       additionalUnitPrices: { 'additional-1': 400_000 },
@@ -129,21 +129,21 @@ describe('ManagerPricingPanel', () => {
     await waitFor(() => expect(onPreparationChange).toHaveBeenLastCalledWith(true))
     expect(approve).not.toHaveBeenCalled()
     expect(onApproved).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Gửi báo giá kèm hợp đồng' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Gửi báo giá' })).toBeInTheDocument()
   })
 
-  it('blocks contract preparation and saving when approval prerequisites are incomplete', async () => {
+  it('blocks sending and saving when approval prerequisites are incomplete', async () => {
     vi.spyOn(financeApi, 'getPricingReview').mockResolvedValue(reviewWith(400_000))
     const save = vi.spyOn(financeApi, 'saveDraft')
     const approve = vi.spyOn(financeApi, 'approveQuote')
     render(<ManagerPricingPanel orderId="order-1" approveBlockedReason="Cần kiểm tra pháp lý" />)
-    const prepare = await screen.findByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' })
+    const prepare = await screen.findByRole('button', { name: 'Tiếp tục gửi báo giá' })
     expect(prepare).toBeDisabled()
     expect(prepare).toHaveAttribute('title', 'Cần kiểm tra pháp lý')
     fireEvent.click(prepare)
     expect(save).not.toHaveBeenCalled()
     expect(approve).not.toHaveBeenCalled()
-    expect(screen.queryByRole('button', { name: 'Gửi báo giá kèm hợp đồng' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Gửi báo giá' })).toBeNull()
   })
 
   it('blocks approval for unconfirmed custom guidance and links directly to its editor', async () => {
@@ -164,7 +164,7 @@ describe('ManagerPricingPanel', () => {
     const save = vi.spyOn(financeApi, 'saveDraft')
     render(<ManagerPricingPanel orderId="order-1" />)
     expect(
-      await screen.findByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+      await screen.findByRole('button', { name: 'Tiếp tục gửi báo giá' }),
     ).toBeDisabled()
     expect(screen.getByText('Bản nháp')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Extra requirement' }))
@@ -189,7 +189,7 @@ describe('ManagerPricingPanel', () => {
     })
     render(<ManagerPricingPanel orderId="order-1" />)
     expect(
-      await screen.findByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+      await screen.findByRole('button', { name: 'Tiếp tục gửi báo giá' }),
     ).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Soạn hướng dẫn' })).toBeNull()
   })
@@ -469,7 +469,7 @@ describe('ManagerPricingPanel', () => {
     render(<ManagerPricingPanel orderId="order-1" />)
     await screen.findAllByText('Extra requirement')
     expect(
-      screen.getByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+      screen.getByRole('button', { name: 'Tiếp tục gửi báo giá' }),
     ).toBeEnabled()
     expect(screen.queryByLabelText('Giá gói (VND)')).not.toBeInTheDocument()
     expect(
@@ -500,7 +500,7 @@ describe('ManagerPricingPanel', () => {
     await screen.findAllByText('Extra requirement')
     expect(screen.getByLabelText('Giá duyệt (VND)')).toHaveValue('427570')
     fireEvent.click(
-      screen.getByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+      screen.getByRole('button', { name: 'Tiếp tục gửi báo giá' }),
     )
 
     expect(
@@ -537,7 +537,7 @@ describe('ManagerPricingPanel', () => {
     render(<ManagerPricingPanel orderId="order-1" />)
     await screen.findAllByText('Extra requirement')
     fireEvent.click(
-      screen.getByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+      screen.getByRole('button', { name: 'Tiếp tục gửi báo giá' }),
     )
     expect(
       await screen.findByText(
@@ -569,7 +569,7 @@ describe('ManagerPricingPanel', () => {
       await screen.findByText(/Ngoài khoảng đề nghị: .*300\.000.*500\.000/),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+      screen.getByRole('button', { name: 'Tiếp tục gửi báo giá' }),
     ).toBeDisabled()
     expect(save).not.toHaveBeenCalled()
 
@@ -585,7 +585,7 @@ describe('ManagerPricingPanel', () => {
       target: { value: 'Customer needs a wider inspection scope' },
     })
     expect(
-      screen.getByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+      screen.getByRole('button', { name: 'Tiếp tục gửi báo giá' }),
     ).toBeEnabled()
 
     fireEvent.change(priceInput, { target: { value: '350000' } })
@@ -639,7 +639,7 @@ describe('ManagerPricingPanel', () => {
     await screen.findByText('Requirement awaiting review')
     expect(screen.getByText('0/1 nội dung đã xem xét')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+      screen.getByRole('button', { name: 'Tiếp tục gửi báo giá' }),
     ).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Lưu nháp' })).toBeNull()
     expect(approve).not.toHaveBeenCalled()
@@ -706,13 +706,13 @@ describe('ManagerPricingPanel', () => {
     render(<ManagerPricingPanel orderId="order-1" />)
     await screen.findByText('Package requirement')
     const button = screen.getByRole('button', {
-      name: 'Tiếp tục chuẩn bị hợp đồng',
+      name: 'Tiếp tục gửi báo giá',
     })
     expect(button).toBeEnabled()
     fireEvent.click(button)
     expect(approve).not.toHaveBeenCalled()
     await sendPreparedQuote()
-    await screen.findByText('Báo giá và hợp đồng đã được gửi.')
+    await screen.findByText('Đã gửi báo giá cho khách hàng.')
     expect(reviewItem).not.toHaveBeenCalled()
     expect(approve).toHaveBeenCalledExactlyOnceWith('order-1', 'quote-1')
   })
@@ -766,15 +766,15 @@ describe('ManagerPricingPanel', () => {
     render(<ManagerPricingPanel orderId="order-1" />)
     await screen.findByText('Default requirement')
     fireEvent.click(
-      screen.getByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+      screen.getByRole('button', { name: 'Tiếp tục gửi báo giá' }),
     )
     expect(approve).not.toHaveBeenCalled()
     await sendPreparedQuote()
     expect(
-      await screen.findByText('Báo giá và hợp đồng đã được gửi.'),
+      await screen.findByText('Đã gửi báo giá cho khách hàng.'),
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Gửi báo giá kèm hợp đồng' }),
+      screen.queryByRole('button', { name: 'Gửi báo giá' }),
     ).toBeNull()
     expect(approve).toHaveBeenCalledExactlyOnceWith('order-1', 'quote-1')
   })

@@ -3,7 +3,7 @@ import { defineMessages } from '../../../shared/i18n'
 export const customerFinanceSectionsMessages = defineMessages({
   vi: {
     awaitingDepositContractBody:
-      'Nhiệm vụ chỉ được lập kế hoạch sau khi đủ cọc và hợp đồng được xác nhận.',
+      'Nhiệm vụ được lập kế hoạch sau khi đủ tiền cọc.',
     contractVerificationPending: 'Đã nhận cọc · Chờ xác minh hợp đồng',
     contractVerificationPendingBody:
       'Bạn không cần thanh toán lại. Nhiệm vụ chỉ được triển khai sau khi hợp đồng được xác nhận.',
@@ -29,7 +29,7 @@ export const customerFinanceSectionsMessages = defineMessages({
     quoteExpired: 'Báo giá đã hết hạn',
     quoteAccepted: 'Đã chấp nhận báo giá',
     orderCancelled: 'Đơn hàng đã hủy',
-    cancelledQuoteBody: 'Báo giá được lưu để đối chiếu. Đơn hàng này không tiếp tục ký hợp đồng hoặc thanh toán.',
+    cancelledQuoteBody: 'Báo giá được lưu để đối chiếu. Đơn hàng này không tiếp tục thanh toán.',
     noPaymentDue: 'Không còn khoản phải thanh toán',
     acceptedAt: (value: string) => value,
     noQuoteDeadline: 'Báo giá chưa có thời hạn chấp nhận',
@@ -107,7 +107,7 @@ export const customerFinanceSectionsMessages = defineMessages({
   },
   en: {
     awaitingDepositContractBody:
-      'Mission planning requires both sufficient deposit and contract confirmation.',
+      'Mission planning starts once the deposit is paid.',
     contractVerificationPending:
       'Deposit received · Contract verification pending',
     contractVerificationPendingBody:
@@ -135,7 +135,7 @@ export const customerFinanceSectionsMessages = defineMessages({
     quoteExpired: 'Quotation expired',
     quoteAccepted: 'Quote accepted',
     orderCancelled: 'Order cancelled',
-    cancelledQuoteBody: 'The quote is retained for reference. Contract signing and payment are closed for this order.',
+    cancelledQuoteBody: 'The quote is retained for reference. Payment is closed for this order.',
     noPaymentDue: 'No payment due',
     acceptedAt: (value: string) => value,
     noQuoteDeadline: 'No quote acceptance deadline is available',

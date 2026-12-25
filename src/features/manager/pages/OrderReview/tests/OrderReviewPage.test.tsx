@@ -223,56 +223,6 @@ describe('OrderReviewPage', () => {
     expect(await screen.findByText('Chưa có yêu cầu hoàn cọc cho đơn hàng này.')).toBeInTheDocument()
   })
 
-  it('keeps an unresolved contract cancellation actionable after a full page reload', async () => {
-    mockHappyPath()
-    mockPricing()
-    vi.mocked(ordersApi.getOrder).mockResolvedValue({
-      ...order,
-      status: 'CANCELLED',
-    })
-    vi.spyOn(contractApi, 'cancellation').mockResolvedValue({
-      id: 'case',
-      version: 2,
-      status: 'REVIEW_REQUIRED',
-      responsibility: 'UNRESOLVED',
-      reason: 'The parties cannot proceed',
-      basis: null,
-      depositPaid: 300000,
-      refundId: null,
-      requestedAt: '2026-11-14T04:00:00Z',
-      requestedBy: 'manager',
-      decidedAt: null,
-      decidedBy: null,
-    })
-    vi.mocked(contractApi.get).mockResolvedValue({
-      required: true,
-      id: 'contract',
-      version: 2,
-      invoiceId: 'invoice',
-      quoteId: 'quote',
-      quoteVersion: 1,
-      contractNumber: 'CTR-01',
-      status: 'CANCELLED',
-      issuedAt: '2026-11-14T03:00:00Z',
-      issuedBy: 'manager',
-      confirmedAt: null,
-      confirmedBy: null,
-      document: {
-        fileName: 'official.pdf',
-        byteSize: 100,
-        sha256: 'a'.repeat(64),
-      },
-      submissions: [],
-    })
-    render(<OrderReviewPage orderId={order.id} />)
-    expect(
-      await screen.findByRole('button', { name: 'Ghi nhận quyết định' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: 'Tạo thêm nhiệm vụ' }),
-    ).toBeNull()
-  })
-
   it('reuses the initial exact Order read when the planning workspace mounts', async () => {
     mockHappyPath()
     mockApprovedPlanning()
@@ -314,10 +264,10 @@ describe('OrderReviewPage', () => {
     render(<OrderReviewPage orderId={order.id} />)
     await openPricingStep()
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+      await screen.findByRole('button', { name: 'Tiếp tục gửi báo giá' }),
     )
     const send = await screen.findByRole('button', {
-      name: 'Gửi báo giá kèm hợp đồng',
+      name: 'Gửi báo giá',
     })
     await waitFor(() => expect(send).toBeEnabled())
     fireEvent.click(send)
@@ -592,10 +542,10 @@ describe('OrderReviewPage', () => {
     await openPricingStep()
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+      await screen.findByRole('button', { name: 'Tiếp tục gửi báo giá' }),
     )
     const send = await screen.findByRole('button', {
-      name: 'Gửi báo giá kèm hợp đồng',
+      name: 'Gửi báo giá',
     })
     await waitFor(() => expect(send).toBeEnabled())
     fireEvent.click(send)
@@ -625,10 +575,10 @@ describe('OrderReviewPage', () => {
     )
     await openPricingStep()
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+      await screen.findByRole('button', { name: 'Tiếp tục gửi báo giá' }),
     )
     const send = await screen.findByRole('button', {
-      name: 'Gửi báo giá kèm hợp đồng',
+      name: 'Gửi báo giá',
     })
     await waitFor(() => expect(send).toBeEnabled())
     fireEvent.click(send)
@@ -687,7 +637,7 @@ describe('OrderReviewPage', () => {
     await openPricingStep()
     // Action bar still renders without optional detail data.
     expect(
-      await screen.findByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+      await screen.findByRole('button', { name: 'Tiếp tục gửi báo giá' }),
     ).toBeInTheDocument()
   })
 
@@ -792,7 +742,7 @@ describe('OrderReviewPage', () => {
     render(<OrderReviewPage orderId={order.id} />)
 
     expect(
-      await screen.findByRole('button', { name: 'Tiếp tục chuẩn bị hợp đồng' }),
+      await screen.findByRole('button', { name: 'Tiếp tục gửi báo giá' }),
     ).toBeInTheDocument()
   })
 

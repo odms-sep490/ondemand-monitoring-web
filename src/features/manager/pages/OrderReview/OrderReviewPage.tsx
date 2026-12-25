@@ -1,6 +1,4 @@
 import { ShotChecklist, shotsApi } from '../../../media/shots'
-import { ContractTemplateDownload } from '../../../contract/ContractTemplateDownload'
-import { CancelledOrderContractPanel } from '../../../contract/CancelledOrderContractPanel'
 import { OrderCancellationNotice } from '../../../contract/OrderCancellationNotice'
 import { CancelledOrderRefundStatus } from './components/CancelledOrderRefundStatus'
 import { useEffect, useRef, useState } from 'react'
@@ -391,9 +389,6 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
           orderQuery.reload()
         }}
       />
-      {!showExecutionPlan && order.status !== 'CANCELLED' && order.status !== 'REJECTED' && (
-        <ContractTemplateDownload key={order.id} orderId={order.id} />
-      )}
       {order.status === 'CANCELLED' && (
         <>
           <OrderCancellationNotice
@@ -401,10 +396,6 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
             note={order.cancellationNote}
           />
           <CancelledOrderRefundStatus key={order.id} orderId={order.id} />
-          <CancelledOrderContractPanel
-            orderId={order.id}
-            onUpdated={orderQuery.reload}
-          />
         </>
       )}
       {waitingForCustomerInfo ? (

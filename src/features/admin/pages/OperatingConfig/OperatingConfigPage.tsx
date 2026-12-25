@@ -10,9 +10,8 @@ import { PolicyTab } from './components/PolicyTab'
 import { ItemPricingTab } from './components/itemPricing/ItemPricingTab'
 import { operatingConfigPageMessages } from './OperatingConfigPage.messages'
 
-import { ContractTemplateTab } from './components/ContractTemplateTab'
 
-type Tab = 'templates' | 'policy' | 'itemPricing' | 'criteria' | 'schedule' | 'operatingAreas'
+type Tab = 'policy' | 'itemPricing' | 'criteria' | 'schedule' | 'operatingAreas'
 
 export function OperatingConfigPage() {
   const { t, lang } = useI18n(operatingConfigPageMessages)
@@ -24,7 +23,6 @@ export function OperatingConfigPage() {
     { key: 'schedule', label: t.scheduleTab },
     { key: 'operatingAreas', label: lang === 'vi' ? 'Vùng hoạt động' : 'Operating areas' },
     { key: 'itemPricing', label: t.itemPricingTab },
-    { key: 'templates', label: lang === 'vi' ? 'Mẫu hợp đồng' : 'Contract templates' },
   ]
 
   return (
@@ -48,7 +46,6 @@ export function OperatingConfigPage() {
           </button>
         ))}
       </div>
-      {tab === 'templates' && <ContractTemplateTab />}
       {tab === 'criteria' && <OrderCriteriaTab />}
       {tab === 'policy' && <PolicyTab />}
       {tab === 'schedule' && <FlightScheduleTab />}

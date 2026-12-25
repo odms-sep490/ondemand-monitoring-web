@@ -149,7 +149,8 @@ export function deriveMissionDetailView({
           : '—',
     },
   ]
-  const activeTab: MissionDetailTab = tab === 'resources' ? 'plan' : tab
+  // The contract tab is retired: old links open the flight permit tab.
+  const activeTab: MissionDetailTab = tab === 'resources' ? 'plan' : tab === 'contract' ? 'permit' : tab
   const tabs: Array<{ id: MissionDetailTab; label: string }> = [
     { id: 'result', label: t.tabs.result },
     ...(AI_REPORTS_ENABLED ? [{ id: 'reports' as const, label: t.tabs.reports }] : []),
@@ -157,7 +158,7 @@ export function deriveMissionDetailView({
     { id: 'checklist', label: t.tabs.checklist },
     { id: 'route', label: t.tabs.route },
     { id: 'plan', label: t.tabs.plan },
-    { id: 'contract', label: t.tabs.contract },
+    { id: 'permit', label: t.tabs.permit },
     { id: 'checks', label: t.tabs.checks },
     { id: 'finance', label: t.tabs.finance },
   ]

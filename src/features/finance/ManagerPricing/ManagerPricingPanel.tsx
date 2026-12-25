@@ -1,5 +1,5 @@
 import { Button, Modal } from 'antd'
-import { QuoteContractPreparation } from '../../contract/QuoteContractPreparation'
+import { QuoteSendPanel } from './QuoteSendPanel'
 import type { Quote } from '../types'
 import { ChecklistGuidanceEditor } from './components/ChecklistGuidanceEditor'
 import { guidanceMessages } from './guidance.messages'
@@ -407,7 +407,7 @@ export function ManagerPricingPanel({
     ['DRAFT', 'APPROVED'].includes(preparationQuote.status)
   ) {
     return (
-      <QuoteContractPreparation
+      <QuoteSendPanel
         hideEditAction={Boolean(onPreparationChange)}
         key={preparationQuote.id}
         orderId={orderId}

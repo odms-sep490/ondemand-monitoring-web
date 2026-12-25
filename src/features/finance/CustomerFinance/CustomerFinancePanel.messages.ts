@@ -5,7 +5,7 @@ export const customerFinancePanelMessages = defineMessages({
     quoteTitle: 'Duyệt & báo giá',
     contractTitle: 'Hợp đồng',
     orderCancelled: 'Đơn hàng đã hủy',
-    cancelledPaymentBody: 'Đơn hàng đã dừng xử lý. Không cần ký hợp đồng hoặc thanh toán thêm cho đơn hàng này.',
+    cancelledPaymentBody: 'Đơn hàng đã dừng xử lý. Không cần thanh toán thêm cho đơn hàng này.',
     contractRequiredForPayment:
       'Chờ quản lý xác nhận hợp đồng trước khi thanh toán tiền cọc.',
     openContract: 'Xem hợp đồng',
@@ -14,7 +14,7 @@ export const customerFinancePanelMessages = defineMessages({
     paymentTitle: 'Thanh toán',
     paymentPending: 'Chưa có thông tin thanh toán',
     paymentDescription:
-      'Chấp nhận báo giá, chờ quản lý xác nhận hợp đồng rồi thanh toán cọc. Nhiệm vụ chỉ được triển khai khi hợp đồng được xác nhận và đã đủ cọc.',
+      'Chấp nhận báo giá rồi thanh toán tiền cọc. Nhiệm vụ được triển khai khi đã đủ cọc.',
     title: 'Báo giá và thanh toán',
     description: 'Giá do quản lý xác nhận theo nội dung đơn hàng.',
     loading: 'Đang tải báo giá...',
@@ -47,7 +47,7 @@ export const customerFinancePanelMessages = defineMessages({
     quoteTitle: 'Quote',
     contractTitle: 'Contract',
     orderCancelled: 'Order cancelled',
-    cancelledPaymentBody: 'This order is closed. No further contract signing or payment is required.',
+    cancelledPaymentBody: 'This order is closed. No further payment is required.',
     contractRequiredForPayment:
       'Wait for manager confirmation of the contract before paying the deposit.',
     openContract: 'View contract',
@@ -56,7 +56,7 @@ export const customerFinancePanelMessages = defineMessages({
     paymentTitle: 'Payment',
     paymentPending: 'No payment information yet',
     paymentDescription:
-      'Accept the quote, submit the signed contract and pay the deposit. Mission deployment requires both contract confirmation and sufficient deposit.',
+      'Accept the quote, then pay the deposit. The mission is deployed once the deposit is paid.',
     title: 'Quote and payment',
     description: 'Pricing is confirmed for the items in this order.',
     loading: 'Loading quote…',

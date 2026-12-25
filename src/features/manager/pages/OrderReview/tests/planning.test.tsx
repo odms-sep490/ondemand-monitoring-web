@@ -1,5 +1,4 @@
 import * as notificationRealtime from '../../../../notifications/notificationRealtime'
-import { contractApi } from '../../../../contract/contractApi'
 import {
   act,
   fireEvent,
@@ -117,49 +116,6 @@ describe('Manager multi-Mission planning', () => {
       expect(container.querySelector('.odm-planning-split-layout')).not.toBeNull(),
     )
     expect(container.querySelector('.mgr-plan-gate')).toBeNull()
-  })
-
-  it('keeps contract verification reachable after the deposit is paid', async () => {
-    vi.mocked(financeApi.getManagerInvoice).mockResolvedValue({
-      id: 'invoice',
-      status: 'PARTIALLY_PAID',
-      paidAmount: 500,
-      depositAmount: 500,
-      remainingAmount: 500,
-      contractRequired: true,
-      contractSubmittedAt: '2026-11-14T04:00:00Z',
-      contractConfirmedAt: null,
-    } as Invoice)
-    vi.spyOn(contractApi, 'get').mockResolvedValue({
-      required: true,
-      id: 'contract',
-      version: 1,
-      invoiceId: 'invoice',
-      status: 'PENDING_VERIFICATION',
-      document: null,
-      submissions: [
-        {
-          id: 'signed',
-          status: 'PENDING',
-          submissionNumber: 1,
-          submittedAt: '2026-11-14T04:00:00Z',
-          document: {
-            fileName: 'signed.pdf',
-            byteSize: 100,
-            sha256: 'a'.repeat(64),
-          },
-        },
-      ],
-    } as never)
-    vi.spyOn(contractApi, 'cancellation').mockResolvedValue(null)
-    render(<OrderMissionPlanningSection orderId="o" />)
-    expect(
-      await screen.findByRole('button', { name: 'Xác nhận hợp đồng' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: 'Tạo thêm nhiệm vụ' }),
-    ).toBeNull()
-    expect(screen.getByText('Chờ xác nhận hợp đồng')).toBeInTheDocument()
   })
 
   it('reads existing Mission allocations without recalculating payments when viewing a finalized plan', async () => {
