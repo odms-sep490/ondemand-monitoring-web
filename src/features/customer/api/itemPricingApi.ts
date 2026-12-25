@@ -115,7 +115,34 @@ export type PreviewResponse = {
   itemFootprints?: ItemFootprintArea[]
 }
 
+/** A named OpenStreetMap object inside the drawn area, offered as a ready-made item. */
+export type AreaSuggestion = {
+  key: string
+  name: string
+  category: string
+  categoryLabelVi: string
+  categoryLabelEn: string
+  /** Suggested by the Admin mapping; null when the Admin left this kind unmapped. */
+  observationTypeCode: string | null
+  /** GeoJSON Polygon cut to the drawn area; null for point objects (towers, masts...). */
+  footprint: { type: 'Polygon'; coordinates: [number, number][][] } | null
+  pinLatitude: number | null
+  pinLongitude: number | null
+  areaM2: number | null
+  heightM: number | null
+}
+
+export type AreaSuggestionStatus = 'OK' | 'DISABLED' | 'AREA_TOO_LARGE' | 'UNAVAILABLE'
+
+export type AreaSuggestionResult = { status: AreaSuggestionStatus; items: AreaSuggestion[] }
+
 export const itemPricingApi = {
+  areaSuggestions: (areaPolygon: unknown, signal?: AbortSignal) =>
+    apiRequest<AreaSuggestionResult>('/api/item-pricing/area-suggestions', {
+      method: 'POST',
+      body: { areaPolygon },
+      signal,
+    }),
   catalog: (signal?: AbortSignal) =>
     apiRequest<ItemPricingCatalog>('/api/item-pricing/catalog', { signal }),
   preview: (body: PreviewRequest, signal?: AbortSignal) =>

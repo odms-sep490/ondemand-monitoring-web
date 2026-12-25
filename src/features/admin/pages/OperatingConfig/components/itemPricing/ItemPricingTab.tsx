@@ -1,6 +1,7 @@
 import { useApiQuery } from '../../../../../../shared/hooks/useApiQuery'
 import { useI18n } from '../../../../../../shared/i18n'
 import { itemPricingApi } from '../../../../api/itemPricingApi'
+import { AreaSuggestionSettingsSection } from './AreaSuggestionSettingsSection'
 import { ConfigSection } from './ConfigSection'
 import { DifficultyLevelsSection } from './DifficultyLevelsSection'
 import { ObservationTypesSection } from './ObservationTypesSection'
@@ -31,6 +32,7 @@ export function ItemPricingTab() {
         failed={Boolean(levels.error)}
         reload={levels.reload}
       />
+      <AreaSuggestionSettingsSection types={types.data ?? []} />
     </div>
   )
 }

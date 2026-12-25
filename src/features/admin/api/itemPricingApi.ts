@@ -130,7 +130,20 @@ const post = <T>(path: string, body?: unknown) =>
 
 const segment = (id: string) => encodeURIComponent(id)
 
+/** OpenStreetMap suggestions on the create-order map: on/off and the observation type per object kind. */
+export type AreaSuggestionSettings = {
+  enabled: boolean
+  /** OSM category -> observation type code (null = let the customer choose). */
+  mapping: Record<string, string | null>
+}
+
 export const itemPricingApi = {
+  getAreaSuggestionSettings(signal?: AbortSignal) {
+    return apiRequest<AreaSuggestionSettings>(`${BASE}/area-suggestions/settings`, { signal })
+  },
+  updateAreaSuggestionSettings(body: AreaSuggestionSettings) {
+    return apiRequest<AreaSuggestionSettings>(`${BASE}/area-suggestions/settings`, { method: 'PUT', body })
+  },
   getConfig(signal?: AbortSignal) {
     return apiRequest<ItemPricingConfigOverview>(`${BASE}/config`, { signal })
   },

@@ -51,7 +51,11 @@ import { ItemEditor } from './ItemEditor'
 import { useGuide } from './guidance'
 import { guidanceMessages } from './guidance.messages'
 import { itemQuoteStepMessages } from './ItemQuoteStep.messages'
-import { MonitoringAreaMap, type MapInteractionMode } from './MonitoringAreaMap'
+import { MonitoringAreaMap, type MapInteractionMode, type MapSuggestionLayer } from './MonitoringAreaMap'
+import { AreaSuggestionsPanel } from './AreaSuggestionsPanel'
+import { useAreaSuggestions } from '../hooks/useAreaSuggestions'
+import { itemFromSuggestion } from '../../../lib/createOrder/areaSuggestions'
+import type { AreaSuggestion } from '../../../api/itemPricingApi'
 import { QuotationPanel } from './QuotationPanel'
 import './ItemQuoteStep.css'
 import './MonitoringSetupStep.css'
@@ -286,6 +290,39 @@ export function MonitoringSetupStep(p: Props) {
     setInteractionMode('pin')
   }
 
+  // Named OpenStreetMap objects inside the area, offered as ready-made items.
+  const suggestions = useAreaSuggestions(area, areaReady)
+  const takenKeys = useMemo(
+    () => new Set(p.items.map((item) => item.osmKey).filter((key): key is string => Boolean(key))),
+    [p.items],
+  )
+  const suggestionItems = suggestions.state.kind === 'ready' ? suggestions.state.result.items : []
+
+  function addSuggestion(suggestion: AreaSuggestion) {
+    if (p.disabled || takenKeys.has(suggestion.key)) return
+    const created = itemFromSuggestion(suggestion, p.items.length + 1, p.catalog, t.itemDefaultName)
+    p.onItemsChange([...p.items, created])
+    setSelectedId(created.id)
+    setNotice(null)
+  }
+
+  const suggestionLayer: MapSuggestionLayer | undefined = suggestionItems.length
+    ? {
+        items: suggestionItems.map((s) => ({
+          key: s.key,
+          name: s.name,
+          footprint: s.footprint,
+          pin: s.pinLatitude != null && s.pinLongitude != null ? [s.pinLongitude, s.pinLatitude] : null,
+          taken: takenKeys.has(s.key),
+        })),
+        permanentLabels: suggestionItems.length <= 25,
+        onPick: (key) => {
+          const suggestion = suggestionItems.find((s) => s.key === key)
+          if (suggestion) addSuggestion(suggestion)
+        },
+      }
+    : undefined
+
   const itemLayer = useMemo(
     () => ({
       items: p.items.map((item, index) => {
@@ -502,8 +539,17 @@ export function MonitoringSetupStep(p: Props) {
                 if (canEditArea) editor.commitArea({ ...editor.snapshot(), area: null, center: null })
               }}
               itemLayer={itemLayer}
+              suggestionLayer={suggestionLayer}
             />
           </section>
+
+          <AreaSuggestionsPanel
+            state={suggestions.state}
+            retry={suggestions.retry}
+            takenKeys={takenKeys}
+            disabled={p.disabled}
+            onPick={addSuggestion}
+          />
 
           {p.showIssues && p.blockedMessage && (
             <div className="ms-banner is-error" role="alert" id="co-items-blocked">

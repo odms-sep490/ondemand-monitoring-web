@@ -52,6 +52,23 @@ export type MapItemLayer = {
   onSelectItem: (id: string) => void
 }
 
+/** A named OpenStreetMap object inside the area, offered as a ready-made item. */
+export type MapSuggestion = {
+  key: string
+  name: string
+  footprint: CoverageAreaGeometry | null
+  pin: GeoPosition | null
+  /** Already added as an item: drawn muted and not clickable. */
+  taken: boolean
+}
+
+export type MapSuggestionLayer = {
+  items: MapSuggestion[]
+  /** Show every name on the map; with many objects only the hovered one is labelled. */
+  permanentLabels: boolean
+  onPick: (key: string) => void
+}
+
 function isPolygonShape(shape: CoverageAreaShape) {
   return shape === 'POLYGON' || shape === 'FREEHAND'
 }
@@ -93,6 +110,7 @@ type Props = {
   onUnavailableTool?: (tool: 'undo' | 'redo' | 'delete') => void
   /** Merged area + items step: pins, footprints and the pin/footprint click modes. */
   itemLayer?: MapItemLayer
+  suggestionLayer?: MapSuggestionLayer
   /** Dashed, non-interactive outline for comparison. */
   referenceArea?: CoverageAreaGeometry | null
 }
@@ -165,6 +183,7 @@ export function MonitoringAreaMap(props: Props) {
   const map = useRef<L.Map | null>(null)
   const overlayGroup = useRef<L.LayerGroup | null>(null)
   const itemGroup = useRef<L.LayerGroup | null>(null)
+  const suggestionGroup = useRef<L.LayerGroup | null>(null)
   const rectangleStart = useRef<GeoPosition | null>(null)
   const rectanglePointerId = useRef<number | null>(null)
   const rectanglePreview = useRef<L.Rectangle | null>(null)
@@ -339,6 +358,7 @@ export function MonitoringAreaMap(props: Props) {
 
     const overlays = L.layerGroup().addTo(instance)
     overlayGroup.current = overlays
+    suggestionGroup.current = L.layerGroup().addTo(instance)
     itemGroup.current = L.layerGroup().addTo(instance)
 
     const onPointerDown = (event: PointerEvent) => {
@@ -452,6 +472,7 @@ export function MonitoringAreaMap(props: Props) {
       instance.remove()
       overlayGroup.current = null
       itemGroup.current = null
+      suggestionGroup.current = null
       map.current = null
       setMapReady(false)
       baseLayers.current = null
@@ -805,6 +826,60 @@ export function MonitoringAreaMap(props: Props) {
       )
     }
   }, [mapReady, itemLayerKey])
+
+  const suggestionLayer = props.suggestionLayer
+  const suggestionKey = suggestionLayer
+    ? JSON.stringify([
+        suggestionLayer.permanentLabels,
+        suggestionLayer.items.map((s) => [s.key, s.name, s.taken, s.pin, s.footprint?.coordinates]),
+      ])
+    : ''
+
+  useEffect(() => {
+    const group = suggestionGroup.current
+    const layer = propsRef.current.suggestionLayer
+    if (!mapReady || !group) return
+    group.clearLayers()
+    if (!layer) return
+    const pick = (suggestion: MapSuggestion) => (event: L.LeafletMouseEvent) => {
+      // While drawing an outline or placing a pin, clicks belong to that tool.
+      const mode = propsRef.current.interactionMode
+      if (suggestion.taken || mode === 'footprint' || mode === 'area') return
+      stopMapEvent(event)
+      propsRef.current.suggestionLayer?.onPick(suggestion.key)
+    }
+    for (const suggestion of layer.items) {
+      const color = suggestion.taken ? '#94a3b8' : '#0f766e'
+      const tooltip = { permanent: layer.permanentLabels, direction: 'center' as const, className: 'ms-suggestion-label' }
+      if (suggestion.footprint) {
+        L.polygon(toLatLngs(suggestion.footprint.coordinates[0]), {
+          color,
+          weight: 2,
+          dashArray: '5 4',
+          fillColor: color,
+          fillOpacity: suggestion.taken ? 0.04 : 0.1,
+          className: `ms-suggestion${suggestion.taken ? ' is-taken' : ''}`,
+          interactive: !suggestion.taken,
+        })
+          .bindTooltip(suggestion.name, tooltip)
+          .on('click', pick(suggestion))
+          .addTo(group)
+      } else if (suggestion.pin) {
+        L.circleMarker([suggestion.pin[1], suggestion.pin[0]], {
+          radius: 7,
+          color: '#fff',
+          weight: 2,
+          fillColor: color,
+          fillOpacity: 0.9,
+          className: `ms-suggestion${suggestion.taken ? ' is-taken' : ''}`,
+          interactive: !suggestion.taken,
+        })
+          .bindTooltip(suggestion.name, { ...tooltip, direction: 'top' })
+          .on('click', pick(suggestion))
+          .addTo(group)
+      }
+    }
+  }, [mapReady, suggestionKey])
 
   // Bridge for MiMi GeoAI autonomous map commands (layer switch, zoom, pan, fitBounds)
   // Operates directly on the existing Leaflet map instance without creating any second map UI.

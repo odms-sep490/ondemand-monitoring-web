@@ -82,6 +82,8 @@ export type MonitoringItemDraft = {
   photoDescriptions?: string[]
   /** One entry per requested clip. */
   clips: Clip[]
+  /** OpenStreetMap object this item was created from (client only, never sent). */
+  osmKey?: string
 }
 
 export type FormState = {
