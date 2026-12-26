@@ -13,6 +13,7 @@ import { setLanguage } from '../../../../../shared/i18n'
 import { AccountDetailPage } from '../AccountDetailPage'
 
 beforeEach(() => {
+  setLanguage('vi')
   resetMockDb()
   setHttpTransport(mockFetch)
 })
@@ -27,6 +28,15 @@ describe('AccountDetailPage', () => {
     await waitFor(() =>
       expect(screen.getByText('Thông tin tài khoản')).toBeTruthy(),
     )
+  })
+
+  it('requires confirmation before locking and allows cancellation', async () => {
+    render(<AccountDetailPage accountId="mock-admin-truong" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Khóa tài khoản' }))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    fireEvent.click(screen.getByText('Huỷ'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('button', { name: 'Khóa tài khoản' })).toBeEnabled()
   })
 
   it('renders the english section title when language is switched', async () => {

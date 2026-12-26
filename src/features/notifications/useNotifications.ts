@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { authSession } from '../auth/api/authApi'
 import { useApiQuery } from '../../shared/hooks/useApiQuery'
+import { useRealtimeReload } from './useRealtimeReload'
 import { notificationApi } from './notificationApi'
 import { subscribeNotificationRefresh } from './notificationRealtime'
 import type { NotificationFeed } from './types'
@@ -11,23 +12,34 @@ import {
   subscribeReadNotificationIds,
 } from './readState'
 
+// Only share concurrent reads. AbortSignal belongs to the view, not to
+// every consumer of the request. useApiQuery ignores results after unmount.
+const reads = new Map<string, Promise<NotificationFeed>>()
+function readFeed(owner: string) {
+  const running = reads.get(owner)
+  if (running) return running
+  const request = notificationApi.list().finally(() => reads.delete(owner))
+  reads.set(owner, request)
+  return request
+}
+
 export function useNotifications() {
   const userId = authSession.getUser()?.id ?? ''
+  const owner = JSON.stringify([authSession.getEpoch(), userId])
   const query = useApiQuery(
-    (signal) =>
+    () =>
       userId
-        ? notificationApi
-            .list(signal)
-            .then((feed) => ({ ownerId: userId, feed }))
-        : Promise.resolve({ ownerId: userId, feed: { items: [] } }),
-    [userId],
+        ? readFeed(owner).then((feed) => ({ ownerId: owner, feed }))
+        : Promise.resolve({ ownerId: owner, feed: { items: [] } }),
+    [owner],
   )
+  const refresh = useRealtimeReload(owner, query.loading, query.reload)
   const [readIds, setReadIds] = useState(() => readNotificationIds(userId))
   const [realtimeItems, setRealtimeItems] = useState<NotificationFeed['items']>(
     [],
   )
   const feed: NotificationFeed | undefined =
-    query.data?.ownerId === userId ? query.data.feed : undefined
+    query.data?.ownerId === owner ? query.data.feed : undefined
   const items = useMemo(() => {
     const merged = new Map(
       (feed?.items ?? []).map((notification) => [
@@ -49,21 +61,24 @@ export function useNotifications() {
     return subscribeReadNotificationIds(() => {
       setReadIds(readNotificationIds(userId))
     })
-  }, [userId])
+  }, [userId, owner])
 
   useEffect(() => {
     if (!userId) return
-    return subscribeNotificationRefresh((notification, replay) => {
-      if (notification) {
-        setRealtimeItems((current) => {
-          const next = new Map(current.map((item) => [item.id, item]))
-          next.set(notification.id, notification)
-          return [...next.values()].slice(-50)
-        })
-      }
-      if (!replay) query.reload()
-    })
-  }, [query.reload, userId])
+    return subscribeNotificationRefresh(
+      (notification, replay) => {
+        if (notification) {
+          setRealtimeItems((current) => {
+            const next = new Map(current.map((item) => [item.id, item]))
+            next.set(notification.id, notification)
+            return [...next.values()].slice(-50)
+          })
+        }
+        if (!replay) refresh()
+      },
+      { feed: true },
+    )
+  }, [refresh, userId, owner])
 
   const markRead = useCallback(
     (id: string) => {
@@ -90,7 +105,7 @@ export function useNotifications() {
   return {
     items,
     readIds,
-    loaded: query.data?.ownerId === userId,
+    loaded: query.data?.ownerId === owner,
     loading: query.loading,
     error: query.error,
     unreadCount,

@@ -234,6 +234,14 @@ export const authSession = {
       return undefined
     }
   },
+  updateProfile(profile: Pick<UserProfile, 'id' | 'fullName' | 'avatarUrl'>) {
+    const current = authSession.getUser()
+    if (!current || current.id !== profile.id || !authSession.getAccessToken()) return
+    const next = safeUser({ ...current, fullName: profile.fullName, avatarUrl: profile.avatarUrl })
+    if (!next || (current.avatarUrl === next.avatarUrl && current.fullName === next.fullName)) return
+    write('sessionStorage', USER_KEY, JSON.stringify(next))
+    notify()
+  },
   markLocalLinked() {
     const user = authSession.getUser()
     const accessToken = authSession.getAccessToken()

@@ -185,6 +185,28 @@
   padding: 0 12px 12px;
   font-size: 12px;
 }
+.staff-media-import__batch {
+  padding: 14px;
+  background: var(--import-tint);
+  border: 1px solid var(--import-line);
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.staff-media-import__fields .staff-media-import__confirm {
+  justify-self: start;
+  padding: 9px 14px;
+  border: 1px solid var(--import-accent);
+  border-radius: 8px;
+  color: var(--import-accent);
+  background: var(--import-field);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.staff-media-import__confirm:disabled {
+  opacity: .65;
+  cursor: default;
+}
 .staff-media-import__fields p {
   margin: 0;
   color: var(--import-muted);

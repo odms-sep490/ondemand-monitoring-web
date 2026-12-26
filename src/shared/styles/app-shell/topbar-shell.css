@@ -4,20 +4,6 @@
  * (Customer, Staff) renders the identical header.
  */
 
-/* Mid widths: keep the whole breadcrumb readable by compacting the header controls. */
-@media (max-width: 1200px) and (min-width: 992px) {
-  .odm-cus .mgr-search {
-    width: 150px;
-  }
-  .odm-cus .mgr-support-label {
-    display: none;
-  }
-  .odm-cus .mgr-support-btn {
-    width: 40px;
-    padding-inline: 0;
-  }
-}
-
 /* ---------- Customer portal reference header ---------- */
 
 .odm-cus .cus-shell {
@@ -128,7 +114,7 @@
   flex: 1 1 auto;
   align-items: center;
   gap: 13px;
-  min-width: 120px;
+  min-width: 0;
   padding: 0 17px;
 }
 
@@ -146,6 +132,18 @@
 .odm-cus .cus-header-breadcrumb {
   min-width: 0;
   color: var(--mgr-text);
+}
+
+.odm-cus .cus-header-breadcrumb ol {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.odm-cus .cus-header-breadcrumb li:last-child,
+.odm-cus .cus-header-breadcrumb li:last-child .ant-breadcrumb-link {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .odm-cus .cus-header-breadcrumb .ant-breadcrumb-link,
@@ -214,42 +212,6 @@
   color: var(--mgr-text);
 }
 
-.odm-cus .cus-header-actions .mgr-lang-toggle {
-  height: 40px;
-  padding: 3px;
-  border: 1px solid var(--mgr-border);
-  border-radius: 999px;
-  background: var(--mgr-card-2);
-}
-
-.odm-cus .cus-header-actions .mgr-lang-toggle button {
-  height: 32px;
-  min-width: 40px;
-  color: var(--mgr-muted);
-}
-
-.odm-cus .cus-header-actions .mgr-lang-toggle button[aria-pressed='true'] {
-  border-radius: 999px;
-  background: #1565e8;
-  color: #fff;
-  box-shadow: 0 2px 7px rgb(21 101 232 / 24%);
-}
-
-.odm-cus
-  .cus-header-actions
-  .mgr-lang-toggle
-  button:hover:not([aria-pressed='true']) {
-  color: var(--mgr-text);
-}
-
-.odm-cus .cus-header-actions > .mgr-icon-btn {
-  color: var(--mgr-text);
-}
-
-.odm-cus .cus-header-actions .cus-header-notifications {
-  color: var(--mgr-text);
-}
-
 .odm-cus .cus-header-user {
   display: inline-flex;
   align-items: center;
@@ -259,30 +221,31 @@
   font-size: 12px;
 }
 
-.odm-cus .cus-header-user .mgr-avatar-btn {
-  padding: 2px;
-  border: 1px solid #1565e8;
-  box-shadow: 0 0 0 2px rgb(21 101 232 / 12%);
-}
-
-.odm-cus .cus-header-user .mgr-avatar {
-  width: 38px;
-  height: 38px;
-  font-size: 14px;
-}
-
 .odm-cus .cus-header-bar :is(a, button, input):focus-visible {
   outline: 3px solid #60a5fa;
   outline-offset: 2px;
 }
 
-@media (max-width: 1200px) {
+@media (min-width: 992px) and (max-width: 1119px) {
+  .odm-cus .cus-header-brand:not(.is-collapsed) {
+    flex-basis: 184px;
+    padding-inline: 12px;
+  }
+
+  .odm-cus .cus-header-nav {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 1399px) {
   .odm-cus .cus-header-actions {
     gap: 6px;
   }
 
   .odm-cus .cus-header-actions .mgr-search {
-    width: 220px;
+    flex-basis: auto;
+    width: clamp(132px, calc(50vw - 380px), 240px);
   }
 
   .odm-cus .cus-header-actions .mgr-support-label {
@@ -365,16 +328,34 @@
     text-overflow: ellipsis;
   }
 
-  .odm-cus .cus-header-actions .mgr-lang-toggle button {
-    min-width: 30px;
-    padding-inline: 5px;
-  }
-
   .odm-cus .cus-header-user {
     gap: 0;
   }
 
   .odm-cus .cus-header-user > svg {
+    display: none;
+  }
+}
+
+@media (min-width: 992px) and (max-width: 1199px), (max-width: 640px) {
+  .odm-cus .cus-header-breadcrumb li:nth-child(-n + 2) {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .odm-cus .cus-header-breadcrumb,
+  .odm-cus .cus-header-divider {
+    display: none;
+  }
+
+  .odm-cus .cus-header-nav {
+    min-width: 42px;
+  }
+}
+
+@media (max-width: 379px) {
+  .odm-cus .cus-header-brand {
     display: none;
   }
 }

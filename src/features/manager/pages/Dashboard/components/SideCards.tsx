@@ -193,8 +193,7 @@ function activityVisual(type: string): { icon: ReactNode; tone: string } {
   }
   if (
     upper.includes('ORDER') ||
-    upper.includes('QUOTE') ||
-    upper.includes('CONTRACT')
+    upper.includes('QUOTE')
   ) {
     return { icon: <FileTextOutlined />, tone: 'amber' }
   }
@@ -215,8 +214,7 @@ function activityCategory(type: string, vi: boolean): string {
   }
   if (
     upper.includes('ORDER') ||
-    upper.includes('QUOTE') ||
-    upper.includes('CONTRACT')
+    upper.includes('QUOTE')
   ) {
     return vi ? 'Đơn & báo giá' : 'Orders & quotes'
   }

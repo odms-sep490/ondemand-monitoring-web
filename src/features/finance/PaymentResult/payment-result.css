@@ -125,52 +125,6 @@
   font-size: 20px;
 }
 
-.payment-result-header .mgr-avatar-btn {
-  display: inline-flex;
-  padding: 2px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: 0 0 0 2px rgb(23 104 238 / 20%);
-  cursor: pointer;
-  transition: box-shadow 160ms ease;
-}
-
-.payment-result-header .mgr-avatar-btn:hover {
-  box-shadow: 0 0 0 3px rgb(23 104 238 / 38%);
-}
-
-.payment-result-header .mgr-avatar-btn:focus-visible {
-  outline: 3px solid rgb(23 104 238 / 45%);
-  outline-offset: 3px;
-}
-
-.payment-result-header .mgr-avatar {
-  width: 38px;
-  height: 38px;
-  background: linear-gradient(145deg, #3987ff, #0754dc);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.ant-dropdown .mgr-user-info {
-  display: block;
-  padding: 12px 14px;
-}
-
-.ant-dropdown .mgr-user-name {
-  margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 750;
-}
-
-.ant-dropdown .mgr-user-email {
-  margin: 0;
-  color: #64748b;
-  font-size: 12px;
-}
-
 .payment-result-main {
   position: relative;
   z-index: 1;

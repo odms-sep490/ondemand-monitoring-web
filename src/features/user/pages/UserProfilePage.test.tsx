@@ -18,6 +18,21 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
+it.each([
+  ['vi', 'Cài đặt', ['Tài khoản', 'Bảo mật', 'Hiển thị']],
+  ['en', 'Settings', ['Account', 'Security', 'Display']],
+] as const)('keeps the settings heading across sections in %s', async (lang, title, sections) => {
+  setLanguage(lang)
+  vi.spyOn(userProfileApi, 'getCurrent').mockResolvedValue(user)
+  render(<UserProfilePage />)
+  for (const name of sections) {
+    const button = await screen.findByRole('button', { name })
+    fireEvent.click(button)
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeVisible()
+  }
+})
+
 describe('profile local password setup', () => {
   it('shows customer contact profile without technical role and provider labels', async () => {
     vi.spyOn(userProfileApi, 'getCurrent').mockResolvedValue({
@@ -45,9 +60,11 @@ describe('profile local password setup', () => {
     })
     render(<UserProfilePage />)
     await screen.findAllByText('Test User')
-    expect(screen.getAllByText('Chưa cập nhật').length).toBeGreaterThanOrEqual(
-      6,
-    )
+    expect(screen.getAllByText('Chưa cập nhật')).toHaveLength(5)
+    fireEvent.click(screen.getByRole('button', { name: 'Bảo mật' }))
+    expect(screen.getByText('Ngày tham gia')).toBeVisible()
+    expect(screen.getByText('Đăng nhập gần nhất')).toBeVisible()
+    expect(screen.getAllByText('Chưa cập nhật')).toHaveLength(2)
     expect(screen.queryByText('Độ hoàn thiện hồ sơ')).not.toBeInTheDocument()
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
@@ -114,7 +131,7 @@ describe('profile local password setup', () => {
         linkedProviders: providers,
       })
       render(<UserProfilePage />)
-      await screen.findAllByText('Test User')
+      fireEvent.click(await screen.findByRole('button', { name: 'Bảo mật' }))
       expect(screen.queryByLabelText('Mật khẩu mới')).toBeNull()
       expect(screen.queryByRole('button', { name: 'Đặt mật khẩu' })).toBeNull()
     },
@@ -127,6 +144,7 @@ describe('profile local password setup', () => {
     })
     const link = vi.spyOn(authApi, 'linkLocal').mockResolvedValue(undefined)
     render(<UserProfilePage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Bảo mật' }))
     fireEvent.change(await screen.findByLabelText('Mật khẩu mới'), {
       target: { value: 'NewPassword123!' },
     })
@@ -172,8 +190,16 @@ it('keeps password setup separate from profile editing', async () => {
     linkedProviders: ['GOOGLE'],
   })
   const { container } = render(<UserProfilePage />)
+  fireEvent.click(
+    await screen.findByRole('button', { name: /Chỉnh sửa hồ sơ/ }),
+  )
+  fireEvent.change(screen.getByLabelText('Họ và tên'), {
+    target: { value: 'New name' },
+  })
+  fireEvent.click(await screen.findByRole('button', { name: 'Bảo mật' }))
   await screen.findByLabelText('Mật khẩu mới')
-  fireEvent.click(screen.getByRole('button', { name: /Chỉnh sửa hồ sơ/ }))
-  expect(container.querySelectorAll('form')).toHaveLength(2)
-  expect(container.querySelector('form form')).toBeNull()
+  expect(container.querySelectorAll('form')).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Tài khoản' }))
+  expect(screen.getByLabelText('Họ và tên')).toHaveValue('New name')
+  expect(screen.queryByLabelText('Mật khẩu mới')).toBeNull()
 })

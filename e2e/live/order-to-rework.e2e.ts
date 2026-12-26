@@ -23,7 +23,7 @@ type Scenario = {
   steps: Record<(typeof phases)[number], Step[]>
 }
 const phases = [
-  'contractAndDeposit',
+  'quoteAndDeposit',
   'planning',
   'flightAndMedia',
   'inspection',
@@ -51,6 +51,8 @@ test('one Order progresses through delivery and customer rework', async ({
   }
 
   const scenario = JSON.parse(readFileSync(scenarioPath, 'utf8')) as Scenario
+  const legacy = scenario.steps as { contractAndDeposit?: Step[] }
+  scenario.steps.quoteAndDeposit ??= legacy.contractAndDeposit ?? []
   const tokens = new Map(
     roles.map((role) => [
       role,

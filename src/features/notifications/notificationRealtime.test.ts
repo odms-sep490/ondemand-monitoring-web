@@ -142,6 +142,7 @@ describe('shared mission workspace websocket events', () => {
 
   afterEach(() => {
     cleanups.splice(0).forEach((cleanup) => cleanup())
+    vi.useRealTimers()
     vi.unstubAllGlobals()
   })
 
@@ -187,7 +188,7 @@ describe('shared mission workspace websocket events', () => {
       emit(event)
       expect(mission).toHaveBeenLastCalledWith(event)
       client.handlers.get('/topic/notifications/refresh')!({ body: '' })
-      expect(notification).toHaveBeenCalledWith(undefined, false)
+      await vi.waitFor(() => expect(notification).toHaveBeenCalledWith(undefined, false))
       stopFirst()
       expect(client.deactivate).not.toHaveBeenCalled()
       stopSecond()
@@ -215,6 +216,178 @@ describe('shared mission workspace websocket events', () => {
     expect(first.mock.calls).toEqual([[undefined], [event], [undefined]])
     expect(second.mock.calls).toEqual(first.mock.calls)
     expect(state.clients).toHaveLength(1)
+  })
+
+  it('routes invalidations by order without adding synthetic bell items or refreshing missions', async () => {
+    vi.useFakeTimers()
+    vi.stubEnv('VITE_REALTIME_WORK_EVENTS', 'true')
+    try {
+      const { subscribeNotificationRefresh: subscribe } = await import('./notificationRealtime')
+      const detail = vi.fn(), list = vi.fn(), feed = vi.fn(), missions = vi.fn(), other = vi.fn()
+      cleanups.push(subscribe(detail, {orders:true, orderId:'a'}), subscribe(other, {orders:true, orderId:'b'}),
+        subscribe(list, {orders:true}), subscribe(feed,{feed:true}), subscribe(missions))
+      const handler = connect().handlers.get('/user/queue/work-events')!
+      const send = (schemaVersion: number) => handler({body: JSON.stringify({
+        schemaVersion, eventType:'INFORMATION_SUBMITTED', eventId:'x', orderId:'a', occurredAt:event.occurredAt,
+      })})
+      send(2)
+      vi.advanceTimersByTime(300)
+      expect(feed).not.toHaveBeenCalled()
+      send(1)
+      vi.advanceTimersByTime(300)
+      send(1)
+      vi.advanceTimersByTime(300)
+      expect(feed).toHaveBeenCalledExactlyOnceWith(undefined, false)
+      expect(detail).toHaveBeenCalledTimes(1)
+      expect(list).toHaveBeenCalledTimes(1)
+      expect(missions).not.toHaveBeenCalled()
+      expect(other).not.toHaveBeenCalled()
+    } finally { vi.unstubAllEnvs() }
+  })
+
+  it('opts in to the work queue and shares duplicate suppression with legacy delivery', async () => {
+    vi.useFakeTimers()
+    vi.stubEnv('VITE_REALTIME_WORK_EVENTS', 'true')
+    try {
+      const { subscribeNotificationRefresh } = await import('./notificationRealtime')
+      const listener = vi.fn()
+      cleanups.push(subscribeNotificationRefresh(listener, { orderId: 'a' }))
+      const client = connect()
+      const frame = { body: JSON.stringify({
+        schemaVersion: 1, eventId: 'work', eventType: 'QUOTE_APPROVED',
+        orderId: 'a', quoteId: 'q', occurredAt: event.occurredAt,
+      }) }
+      client.handlers.get('/user/queue/work-events')!(frame)
+      vi.advanceTimersByTime(300)
+      client.handlers.get('/user/queue/order-events')!(frame)
+      vi.advanceTimersByTime(300)
+      expect(listener).toHaveBeenCalledTimes(1)
+      expect(state.clients).toHaveLength(1)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('keeps quote and refund identifiers, batches reads and isolates other orders', async () => {
+    vi.useFakeTimers()
+    const { subscribeNotificationRefresh } = await import('./notificationRealtime')
+    const list = vi.fn(), detail = vi.fn(), finance = vi.fn(), feed = vi.fn()
+    cleanups.push(
+      subscribeNotificationRefresh(list),
+      subscribeNotificationRefresh(detail, { orderId:'a', quotesOnly:true }),
+      subscribeNotificationRefresh(finance, {orderId:'a'}),
+      subscribeNotificationRefresh(feed,{feed:true}),
+    )
+    const client = connect()
+    const send = (data: object) => client.handlers.get('/user/queue/order-events')!({
+      body: JSON.stringify({eventType:'QUOTE_APPROVED',orderId:'a',occurredAt:event.occurredAt,...data})
+    })
+    send({schemaVersion:2,quoteId:'bad'})
+    send({schemaVersion:1, eventId:'missing-quote'})
+    send({orderId:'b',quoteId:'q2'})
+    vi.advanceTimersByTime(300)
+    expect(detail).not.toHaveBeenCalled()
+    expect(finance).not.toHaveBeenCalled()
+    expect(list).not.toHaveBeenCalled()
+    expect(feed).toHaveBeenCalledTimes(1)
+    send({schemaVersion:1, eventId:'issued',quoteId:'q1'})
+    send({schemaVersion:1, eventId:'issued',quoteId:'q1'})
+    send({eventType:'DEPOSIT_REFUND_STATUS_CHANGED',refundId:'r1',status:'REQUESTED'})
+    client.handlers.get('/topic/notifications/refresh')!({body:''})
+    vi.advanceTimersByTime(300)
+    expect(detail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({quoteId:'q1'}),false)
+    expect(finance).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({refundId:'r1'}),false)
+    expect(feed).toHaveBeenCalledTimes(3)
+    expect(list).toHaveBeenCalledExactlyOnceWith(undefined, false)
+    const replay = vi.fn()
+    cleanups.push(subscribeNotificationRefresh(replay,{feed:true}))
+    expect(replay).toHaveBeenCalledTimes(3)
+    expect(replay.mock.calls.every(([,cached])=>cached)).toBe(true)
+  })
+
+  it('matches both calendar days and the planning order, without media or unrelated broadcasts', async () => {
+    vi.useFakeTimers()
+    vi.stubEnv('VITE_REALTIME_PLANNING', 'true')
+    try {
+      const { subscribeNotificationRefresh: subscribe } = await import('./notificationRealtime')
+      const days = [vi.fn(), vi.fn(), vi.fn()]
+      const skipped = vi.fn()
+      days.forEach((fn, i) => cleanups.push(subscribe(fn, { planning: true, onOutsideRange: skipped,
+        range: { start: new Date(i * 86400000), end: new Date((i + 1) * 86400000) } })))
+      const current = vi.fn(), unrelated = vi.fn()
+      cleanups.push(subscribe(current, { planning: true, orderId: 'o' }),
+        subscribe(unrelated, { planning: true, orderId: 'x' }))
+      const client = connect()
+      const send = client.handlers.get(MISSION_DESTINATION)!
+      const base = { missionId: 'm', occurredAt: new Date().toISOString(), components: ['media'] }
+      client.handlers.get('/topic/notifications/refresh')!({body:''})
+      send({body:JSON.stringify({...base,eventId:'media'})})
+      vi.advanceTimersByTime(400)
+      expect(current).not.toHaveBeenCalled()
+      expect(days[0]).not.toHaveBeenCalled()
+      const planning = { kinds: ['SCHEDULE_CHANGED'], orderId: 'o',
+        before: { start: new Date(0).toISOString(), end: new Date(3600000).toISOString() },
+        after: { start: new Date(86400000).toISOString(), end: new Date(90000000).toISOString() } }
+      for (const eventId of ['a','a','b']) send({body:JSON.stringify({...base, eventId, planning})})
+      vi.advanceTimersByTime(400)
+      expect(days.map(fn => fn.mock.calls.length)).toEqual([1,1,0])
+      expect(skipped).toHaveBeenCalledTimes(1)
+      expect(current).toHaveBeenCalledTimes(1)
+      expect(unrelated).not.toHaveBeenCalled()
+    } finally { vi.unstubAllEnvs() }
+  })
+
+  it('scopes ledger signals to the order and invoice and merges repeats', async () => {
+    vi.useFakeTimers()
+    vi.stubEnv('VITE_REALTIME_WORK_EVENTS', 'true')
+    try {
+      const { subscribeNotificationRefresh } = await import('./notificationRealtime')
+      const result = vi.fn(), other = vi.fn(), planning = vi.fn(), refund = vi.fn()
+      cleanups.push(
+        subscribeNotificationRefresh(result, { invoiceId: 'i1' }),
+        subscribeNotificationRefresh(other, { invoiceId: 'i2' }),
+        subscribeNotificationRefresh(planning, { orderId: 'o1', payments: true }),
+        subscribeNotificationRefresh(refund, { orderId: 'o1', refunds: true }),
+      )
+      const handler = connect().handlers.get('/user/queue/work-events')!
+      const frame = { schemaVersion: 1, eventId: 'e1', orderId: 'o1', eventType: 'PAYMENT_CHANGED', occurredAt: new Date().toISOString() }
+      handler({ body: JSON.stringify(frame) })
+      vi.advanceTimersByTime(400)
+      expect(planning).not.toHaveBeenCalled()
+      for (const eventId of ['e1','e1','e2']) handler({ body: JSON.stringify({ ...frame, eventId, invoiceId: 'i1' }) })
+      vi.advanceTimersByTime(400)
+      expect(refund).not.toHaveBeenCalled()
+      handler({ body: JSON.stringify({ ...frame, eventId: 'e3', eventType: 'REFUND_CHANGED' }) })
+      vi.advanceTimersByTime(400)
+      expect(refund).toHaveBeenCalledTimes(1)
+      expect(planning).toHaveBeenCalledTimes(1)
+      expect(result).toHaveBeenCalledTimes(1)
+      expect(other).not.toHaveBeenCalled()
+    } finally { vi.unstubAllEnvs() }
+  })
+
+  it('reconciles after reconnect and visibility, discards pending events after logout', async () => {
+    vi.useFakeTimers()
+    const { subscribeNotificationRefresh } = await import('./notificationRealtime')
+    const listener = vi.fn()
+    cleanups.push(subscribeNotificationRefresh(listener))
+    const client = connect()
+    const hidden = vi.spyOn(document,'hidden','get').mockReturnValue(true)
+    try {
+      client.handlers.get('/topic/notifications/refresh')!({body:''})
+      vi.advanceTimersByTime(600)
+      expect(listener).not.toHaveBeenCalled()
+      hidden.mockReturnValue(false)
+      document.dispatchEvent(new Event('visibilitychange'))
+      connect(client)
+      vi.advanceTimersByTime(300)
+      expect(listener).toHaveBeenCalledTimes(1)
+      client.handlers.get('/topic/notifications/refresh')!({body:''})
+      state.token=undefined
+      authChanged()
+      vi.advanceTimersByTime(300)
+      expect(listener).toHaveBeenCalledTimes(1)
+    } finally {hidden.mockRestore()}
   })
 
   it('bounds duplicate suppression while retaining recent event ids', async () => {

@@ -68,16 +68,19 @@ export function mergeMissionSnapshot(
   }
 }
 
-export function useActiveMission(paramMissionId?: string) {
+export function useActiveMission(paramMissionId?: string, detailOnly = false) {
   const [selectedId, setSelectedId] = useState<string | null>(() =>
     getActiveMissionId(),
   )
 
+  const skipList = detailOnly && !!paramMissionId
   const myMissionsQuery = useApiQuery(async () => {
+    // A delayed list error must not replace an open file picker for a known mission.
+    if (skipList) return []
     const list =
       (await missionApi.getMyMissions()) as unknown as BackendMission[]
     return list || []
-  }, [])
+  }, [skipList])
 
   const allMissions = myMissionsQuery.data || []
 

@@ -79,6 +79,7 @@ export function MissionStaffMediaImport({
       })
       if (result.failures.length) setError(result.failures.join('\n'))
       if (result.submitted) setInfo(t.submitted(result.submitted))
+      return result.failedIndexes
     } finally {
       submitting.current = false
       setBusy(false)

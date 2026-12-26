@@ -1,3 +1,4 @@
+import { PictureOutlined, SearchOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import { ImagePreview } from '../../../shared/components/media/ImagePreview'
 import { evidenceQueueFeedback } from '../../media/i18n/evidenceQueueFeedback'
 import { MediaInspectionAction } from '../../media/components/MediaInspectionAction'
@@ -15,6 +16,7 @@ export function ChecklistEvidencePicker({
   missionId,
   open,
   requiredType,
+  executionId,
   executions,
   alreadyAttached = [],
   loadCandidates,
@@ -36,6 +38,7 @@ export function ChecklistEvidencePicker({
   disabled?: boolean
 }) {
   const { t, lang } = useI18n(checklistEvidencePickerMessages)
+  const target = executions?.find(row => row.id === executionId)?.content
   const [page, setPage] = useState(0)
   const [items, setItems] = useState<EvidenceCandidate[]>([])
   const [selected, setSelected] = useState<Record<string, EvidenceCandidate>>(
@@ -133,14 +136,14 @@ export function ChecklistEvidencePicker({
       open={open}
       className="checklist-evidence-picker-modal"
       centered
-      title={t.pick}
+      title={<span className="evidence-picker-title"><PictureOutlined />{t.pick}</span>}
       onCancel={() => {
         if (!busy) onClose()
       }}
       closable={!busy}
       keyboard={!busy}
       maskClosable={!busy}
-      width={820}
+      width={880}
       footer={
         <Space>
           <Button disabled={busy} onClick={onClose}>
@@ -161,9 +164,15 @@ export function ChecklistEvidencePicker({
         </Space>
       }
     >
-      <p>{t.uploadHint}</p>
-      <Space wrap>
+      <p className="evidence-picker-context">
+        {target || t.uploadHint}
+        {requiredType === 'IMAGE' && <span>{t.imagesOnly}</span>}
+        {requiredType === 'VIDEO' && <span>{t.videosOnly}</span>}
+      </p>
+      <div className="evidence-picker-filters">
         <Input
+          allowClear
+          prefix={<SearchOutlined />}
           aria-label={t.search}
           placeholder={t.search}
           value={search}
@@ -171,7 +180,6 @@ export function ChecklistEvidencePicker({
         />
         <Select
           aria-label={t.evidence}
-          popupClassName="checklist-evidence-picker-dropdown"
           value={type}
           onChange={setType}
           options={[
@@ -180,7 +188,7 @@ export function ChecklistEvidencePicker({
             { value: 'VIDEO', label: t.video },
           ]}
         />
-      </Space>
+      </div>
       {error === 'load' && (
         <p role="alert">
           {t.error}{' '}
@@ -207,7 +215,21 @@ export function ChecklistEvidencePicker({
           {!filtered.length && error !== 'load' && <p>{t.empty}</p>}
           {filtered.map((item) => (
             <div key={item.mediaId} className="checklist-evidence-picker-row">
+              <div className="checklist-evidence-picker-thumbnail">
+                <span className="evidence-picker-type">
+                  {item.mediaType === 'VIDEO' ? <VideoCameraOutlined /> : <PictureOutlined />}
+                  {item.mediaType === 'VIDEO' ? t.video : t.image}
+                </span>
+                {item.mediaType === 'IMAGE' && (
+                  <EvidenceImagePreview
+                    candidate={item}
+                    unavailableLabel={t.previewUnavailable}
+                  />
+                )}
+                {item.mediaType === 'VIDEO' && <VideoPoster poster={item.localThumbnailUrl ?? item.thumbnailUrl} fallbackPoster={item.thumbnailUrl} fileName={item.fileName} />}
+              </div>
               <Checkbox
+                className="evidence-picker-file"
                 checked={!!selected[item.mediaId]}
                 disabled={disabled || !eligible(item) || busy}
                 onChange={(event) =>
@@ -219,18 +241,10 @@ export function ChecklistEvidencePicker({
                   })
                 }
                 aria-label={item.fileName}
-              />
-              <div className="checklist-evidence-picker-thumbnail">
-              {item.mediaType === 'IMAGE' && (
-                <EvidenceImagePreview
-                  candidate={item}
-                  unavailableLabel={t.previewUnavailable}
-                />
-              )}
-              {item.mediaType === 'VIDEO' && <VideoPoster poster={item.localThumbnailUrl ?? item.thumbnailUrl} fallbackPoster={item.thumbnailUrl} fileName={item.fileName} />}
-              </div>
-              <span className="checklist-evidence-picker-info">
+              >
                 <span title={item.fileName}>{item.fileName}</span>
+              </Checkbox>
+              <span className="checklist-evidence-picker-info">
                 {Boolean(item.alreadyAttachedExecutionIds?.length) && (
                   <small className="checklist-picker-ownership">
                     <span className="checklist-picker-attached">{t.owned}</span>
@@ -241,29 +255,29 @@ export function ChecklistEvidencePicker({
                     ))}
                   </small>
                 )}
-                <small>{item.mediaType === 'VIDEO' ? t.video : t.image}</small>
               </span>
-              <MediaInspectionAction missionId={missionId}
+              <MediaInspectionAction className="evidence-picker-inspect" missionId={missionId}
                 mediaId={item.mediaId.startsWith('local:') ? undefined : item.mediaId}
                 mediaType={item.mediaType} fileName={item.fileName} localUrl={item.localPreviewUrl} />
             </div>
           ))}
         </div>
       )}
-      <Space>
+      {(page > 0 || hasMore) && <Space className="evidence-picker-pages">
         <Button
           disabled={!page || loading || busy}
           onClick={() => setPage((value) => value - 1)}
         >
           {t.previous}
         </Button>
+        <strong>{page + 1}</strong>
         <Button
           disabled={!hasMore || loading || busy}
           onClick={() => setPage((value) => value + 1)}
         >
           {t.more}
         </Button>
-      </Space>
+      </Space>}
     </Modal>
   )
 }

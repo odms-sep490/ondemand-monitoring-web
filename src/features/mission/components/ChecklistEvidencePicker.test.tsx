@@ -26,10 +26,11 @@ describe('multi-select evidence picker', () => {
       { ...candidate('owned'), alreadyAttachedExecutionIds: ['source'] }, candidate('free'),
     ])
     render(<ChecklistEvidencePicker missionId="m" executionId="target" open
-      executions={[{ id: 'source', content: 'Quay video quanh công trình' }]}
+      executions={[{ id: 'source', content: 'Quay video quanh công trình' }, { id: 'target', content: 'Chụp mặt ngoài' }]}
       onClose={vi.fn()} onSelect={vi.fn()} loadCandidates={loadCandidates} />)
     expect(await screen.findByRole('checkbox', { name: 'owned.jpg' })).toBeDisabled()
     expect(screen.getByRole('checkbox', { name: 'free.jpg' })).toBeEnabled()
+    expect(screen.getByRole('dialog')).toHaveTextContent('Chụp mặt ngoài')
     expect(screen.getByText('Đã gắn')).toBeInTheDocument()
     expect(screen.getByTitle('Quay video quanh công trình')).toBeInTheDocument()
     expect(screen.queryByText(/Mở mục hiện tại/)).toBeNull()
@@ -138,7 +139,7 @@ it('shows local files and a retryable source warning when uploaded media is unav
   render(<ChecklistEvidencePicker missionId="mission" open onClose={vi.fn()} onSelect={select} loadCandidates={load} />)
   const checkbox = await screen.findByRole('checkbox', { name: 'captured.jpg' })
   expect(screen.getByText(/Chưa tải được ảnh\/video từ hệ thống/)).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Trang sau' })).toBeDisabled()
+  expect(screen.queryByRole('button', { name: 'Trang sau' })).toBeNull()
   expect(select).not.toHaveBeenCalled()
   fireEvent.click(checkbox)
   fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))

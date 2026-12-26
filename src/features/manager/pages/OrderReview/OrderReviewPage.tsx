@@ -1,8 +1,8 @@
 import { ObjectServiceOrder } from '../../../../shared/components/ObjectServiceOrder'
 import { objectServices } from '../../../../shared/lib/orderServices'
-import { ContractTemplateDownload } from '../../../contract/ContractTemplateDownload'
-import { CancelledOrderContractPanel } from '../../../contract/CancelledOrderContractPanel'
-import { OrderCancellationNotice } from '../../../contract/OrderCancellationNotice'
+import { subscribeNotificationRefresh } from '../../../notifications/notificationRealtime'
+import { useOrderRefresh } from '../../../notifications/useOrderRefresh'
+import { OrderCancellationNotice } from '../../../finance/OrderCancellationNotice'
 import { CancelledOrderRefundStatus } from './components/CancelledOrderRefundStatus'
 import { useEffect, useRef, useState } from 'react'
 
@@ -177,6 +177,14 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
   )
   const readinessQuery = { ...readinessResult }
 
+  const { refresh, onChangeCapture } = useOrderRefresh(
+    orderId, orderQuery.loading || readinessQuery.loading,
+    () => {
+      orderQuery.reload()
+      readinessQuery.reload()
+    },
+  )
+  useEffect(() => subscribeNotificationRefresh(refresh, { orderId, orders: true }), [orderId, refresh])
   const [navigateHome, setNavigateHome] = useState(false)
   const [assignStep, setAssignStep] = useState<6 | 7 | 8 | 9>(6)
   const [savedReviewStep, setReviewStepState] = useState<ReviewStep>(
@@ -272,7 +280,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
     readiness ?? null,
   )
 
-  // Keep planning locked until the invoice and contract have been checked.
+  // Keep planning locked until the invoice has been checked.
   const stepperProgress = orderProgress({
     status: order.status,
     depositPaid: planning?.depositPaid ?? false,
@@ -367,7 +375,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
     ).length ?? 0
 
   return (
-    <div className="odm-or odm-or-review-page mgr-view mgr-or" ref={pageRef}>
+    <div className="odm-or odm-or-review-page mgr-view mgr-or" ref={pageRef} onChangeCapture={onChangeCapture}>
       <ReviewTop
         showExecutionPlan={showExecutionPlan}
         stepperProgress={stepperProgress}
@@ -383,9 +391,6 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
           orderQuery.reload()
         }}
       />
-      {!showExecutionPlan && order.status !== 'CANCELLED' && order.status !== 'REJECTED' && (
-        <ContractTemplateDownload key={order.id} orderId={order.id} />
-      )}
       {order.status === 'CANCELLED' && (
         <>
           <OrderCancellationNotice
@@ -393,10 +398,6 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
             note={order.cancellationNote}
           />
           <CancelledOrderRefundStatus key={order.id} orderId={order.id} />
-          <CancelledOrderContractPanel
-            orderId={order.id}
-            onUpdated={orderQuery.reload}
-          />
         </>
       )}
       {waitingForCustomerInfo ? (
@@ -423,7 +424,6 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
             viewingDeposit={viewStage === 'deposit'}
             onAssignResources={setAssigningMissionId}
             onWorkflowInfo={setPlanning}
-            onOrderUpdated={orderQuery.reload}
           />
         </div>
       )}

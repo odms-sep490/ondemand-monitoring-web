@@ -1,3 +1,6 @@
+import { useEffect } from 'react'
+import { useRealtimeReload } from '../../../../notifications/useRealtimeReload'
+import { subscribeNotificationRefresh } from '../../../../notifications/notificationRealtime'
 import { Alert, Button } from 'antd'
 
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
@@ -14,6 +17,8 @@ export function CancelledOrderRefundStatus({ orderId }: { orderId: string }) {
     (signal) => refundApi.getManagerOrderRefund(orderId, signal),
     [orderId],
   )
+  const refresh = useRealtimeReload(orderId, loading, reload)
+  useEffect(() => subscribeNotificationRefresh(refresh, { orderId, refunds: true }), [orderId, refresh])
   const completed = refund?.status === 'COMPLETED'
 
   return (

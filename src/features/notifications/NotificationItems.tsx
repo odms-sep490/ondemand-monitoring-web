@@ -16,10 +16,6 @@ import type { AppNotification } from './types'
 const iconByType = {
   ORDER_WORKFLOW_UPDATED: FileTextOutlined,
   MANAGER_MISSION_ACTION_REQUIRED: AlertOutlined,
-  ORDER_CONTRACT_ISSUED: FileTextOutlined,
-  ORDER_CONTRACT_SUBMITTED: FileTextOutlined,
-  ORDER_CONTRACT_CHANGES_REQUESTED: AlertOutlined,
-  ORDER_CONTRACT_CONFIRMED: CheckCircleOutlined,
   ORDER_CREATED: CalendarOutlined,
   ORDER_INFORMATION_SUBMITTED: FileTextOutlined,
   ORDER_UNDER_REVIEW: FileTextOutlined,
@@ -32,6 +28,7 @@ const iconByType = {
   ORDER_DEPOSIT_PAID: DollarCircleOutlined,
   ORDER_DEPOSIT_REQUIRED: DollarCircleOutlined,
   ORDER_RESULT_AVAILABLE: FileTextOutlined,
+  ORDER_DEPOSIT_REFUND_CHANGED: DollarCircleOutlined,
   ORDER_QUOTE_APPROVED: CheckCircleOutlined,
   ORDER_FINAL_PAYMENT_REQUIRED: AlertOutlined,
   MISSION_ASSIGNED: TeamOutlined,
@@ -64,19 +61,6 @@ export function notificationCopy(
   }
   const copy = {
     ORDER_WORKFLOW_UPDATED: [t.workflowTitle, t.workflowDescription],
-    ORDER_CONTRACT_ISSUED: [t.contractIssuedTitle, t.contractIssuedDescription],
-    ORDER_CONTRACT_SUBMITTED: [
-      t.contractSubmittedTitle,
-      t.contractSubmittedDescription,
-    ],
-    ORDER_CONTRACT_CHANGES_REQUESTED: [
-      t.contractChangesTitle,
-      t.contractChangesDescription,
-    ],
-    ORDER_CONTRACT_CONFIRMED: [
-      t.contractConfirmedTitle,
-      t.contractConfirmedDescription,
-    ],
     ORDER_CREATED: [t.orderTitle, t.orderDescription],
     ORDER_INFORMATION_SUBMITTED: [
       t.informationSubmittedTitle,
@@ -95,6 +79,7 @@ export function notificationCopy(
       t.depositRequiredDescription,
     ],
     ORDER_RESULT_AVAILABLE: [t.resultAvailableTitle, t.resultAvailableDescription],
+    ORDER_DEPOSIT_REFUND_CHANGED: [t.refundChangedTitle, t.refundChangedDescription],
     ORDER_QUOTE_APPROVED: [t.quoteApprovedTitle, t.quoteApprovedDescription],
     ORDER_FINAL_PAYMENT_REQUIRED: [
       t.finalPaymentTitle,

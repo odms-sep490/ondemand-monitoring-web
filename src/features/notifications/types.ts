@@ -4,10 +4,6 @@ import type { UserRole } from '../auth/types'
 export type NotificationType =
   | 'ORDER_WORKFLOW_UPDATED'
   | 'MANAGER_MISSION_ACTION_REQUIRED'
-  | 'ORDER_CONTRACT_ISSUED'
-  | 'ORDER_CONTRACT_SUBMITTED'
-  | 'ORDER_CONTRACT_CHANGES_REQUESTED'
-  | 'ORDER_CONTRACT_CONFIRMED'
   | 'ORDER_CREATED'
   | 'ORDER_INFORMATION_SUBMITTED'
   | 'ORDER_UNDER_REVIEW'
@@ -20,6 +16,7 @@ export type NotificationType =
   | 'ORDER_DEPOSIT_PAID'
   | 'ORDER_DEPOSIT_REQUIRED'
   | 'ORDER_RESULT_AVAILABLE'
+  | 'ORDER_DEPOSIT_REFUND_CHANGED'
   | 'ORDER_QUOTE_APPROVED'
   | 'ORDER_FINAL_PAYMENT_REQUIRED'
   | 'MISSION_ASSIGNED'
@@ -46,6 +43,10 @@ export type AppNotification = {
   type: NotificationType
   entityId: string
   relatedEntityId?: string
+  quoteId?: string
+  invoiceId?: string
+  refundId?: string
+  eventId?: string
   reference: string
   createdAt: string
   actorName?: string | null

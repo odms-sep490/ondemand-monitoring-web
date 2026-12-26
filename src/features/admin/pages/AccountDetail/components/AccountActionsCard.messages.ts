@@ -2,19 +2,17 @@ import { defineMessages } from '../../../../../shared/i18n'
 
 export const accountActionsCardMessages = defineMessages({
   vi: {
-    actions: 'Hành động',
-    deactivateHint:
-      'Vô hiệu hoá tài khoản sẽ ngăn người dùng đăng nhập. Có thể kích hoạt lại bất kỳ lúc nào.',
-    processing: 'Đang xử lý...',
-    deactivate: 'Vô hiệu hoá',
-    reactivate: 'Kích hoạt lại',
+    actions: 'Quyền đăng nhập',
+    deactivateHint: 'Khi tài khoản bị khóa, người dùng không thể đăng nhập cho đến khi bạn mở khóa.',
+    reactivateHint: 'Tài khoản đang bị khóa. Mở khóa để cho phép người dùng đăng nhập lại.',
+    deactivate: 'Khóa tài khoản',
+    reactivate: 'Mở khóa tài khoản',
   },
   en: {
-    actions: 'Actions',
-    deactivateHint:
-      'Deactivating the account will prevent the user from logging in. It can be reactivated at any time.',
-    processing: 'Processing...',
-    deactivate: 'Deactivate',
-    reactivate: 'Reactivate',
+    actions: 'Sign-in access',
+    deactivateHint: 'Locking this account prevents the user from signing in until it is unlocked.',
+    reactivateHint: 'This account is locked. Unlock it to allow the user to sign in again.',
+    deactivate: 'Lock account',
+    reactivate: 'Unlock account',
   },
 })

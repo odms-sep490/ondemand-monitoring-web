@@ -1,6 +1,5 @@
 import { ReportStudio } from '../../../inspection-report/ReportStudio'
 import { AI_REPORTS_ENABLED } from '../../../inspection-report/aiReportsFeature'
-import { OrderContractPanel } from '../../../contract/OrderContractPanel'
 import { InspectionCorrectionPanel } from '../../../mission/inspection/InspectionCorrectionPanel'
 // MNG-08: Mission detail & result page (opened from the mission list).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -61,7 +60,6 @@ const missionDetailTabs: readonly MissionDetailTab[] = [
   'route',
   'plan',
   'permit',
-  'contract',
   'resources',
   'checks',
   'finance',
@@ -336,9 +334,8 @@ function MissionDetail({
               <MissionPlanPanel mission={mission} onUpdated={refreshDetail} />
             )}
 
-            {(activeTab === 'contract' || activeTab === 'permit') && (
+            {(activeTab === 'permit') && (
               <div className="mgr-mission-documents">
-                <OrderContractPanel orderId={mission.orderId} mode="manager" onConfirmed={refreshDetail} />
                 <MissionPermitPanel mission={mission} onUpdated={refreshDetail} />
               </div>
             )}

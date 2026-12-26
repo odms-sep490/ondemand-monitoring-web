@@ -1,3 +1,4 @@
+import { HeaderSearch } from '../../../../shared/components/portal/GlobalSearch'
 import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
@@ -6,8 +7,7 @@ import {
 } from '@ant-design/icons'
 import { Breadcrumb, Button, Input, Layout } from 'antd'
 
-import { Icon } from '../../../../shared/components/Icon'
-import { LanguageToggle } from '../../../../shared/components/LanguageToggle'
+import { PortalPreferences } from '../../../../shared/components/portal/PortalPreferences'
 import { useI18n } from '../../../../shared/i18n'
 import { customerLayoutMessages } from '../../CustomerLayout.messages'
 import { customerHref } from '../../routes'
@@ -66,13 +66,15 @@ export function CustomerHeader({
         />
       </div>
       <div className="cus-header-actions">
-        <Input
-          className="mgr-search"
-          allowClear
-          prefix={<SearchOutlined aria-hidden="true" aria-label={undefined} />}
-          placeholder={t.searchPlaceholder}
-          aria-label={t.searchPlaceholder}
-        />
+        <HeaderSearch>
+          <Input
+            className="mgr-search"
+            allowClear
+            prefix={<SearchOutlined aria-hidden="true" aria-label={undefined} />}
+            placeholder={t.searchPlaceholder}
+            aria-label={t.searchPlaceholder}
+          />
+        </HeaderSearch>
         <span className="cus-header-divider" aria-hidden="true" />
         <Button
           href="#help"
@@ -87,13 +89,10 @@ export function CustomerHeader({
           role="CUSTOMER"
           className="cus-header-notifications"
         />
-        <LanguageToggle className="mgr-lang-toggle" />
-        <Button
-          type="text"
-          className="mgr-icon-btn"
-          aria-label={t.toggleTheme}
-          icon={<Icon name={dark ? 'sun' : 'moon'} width={18} height={18} />}
-          onClick={onToggleTheme}
+        <PortalPreferences
+          dark={dark}
+          label={t.toggleTheme}
+          onToggle={onToggleTheme}
         />
         <div className="cus-header-user">
           <CustomerUserMenu />

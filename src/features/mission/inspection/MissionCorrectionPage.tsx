@@ -1,3 +1,4 @@
+import { ExecutionSteps } from '../execution/ExecutionSteps'
 import { useMissionWorkspaceUpdates } from '../realtime/useMissionWorkspaceUpdates'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Input, Tag } from 'antd'
@@ -238,24 +239,9 @@ function CorrectionWorkspace({ missionId }: { missionId: string }) {
           ) : (
             <>
               {canRespond && (
-                <nav className="mcw-steps" aria-label={t.title}>
-                  {steps.map((item, index) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      disabled={disabled || ((item.id === 'evidence' || item.id === 'submit') && !uploadReady)}
-                      aria-label={item.label}
-                      aria-current={step === item.id ? 'step' : undefined}
-                      onClick={() => go(item.id)}
-                    >
-                      <span>{index + 1}</span>
-                      <strong>
-                        {item.label}
-                        {item.id === 'media' && <small>{uploadReady ? t.uploadComplete : t.required}</small>}
-                      </strong>
-                    </button>
-                  ))}
-                </nav>
+                <ExecutionSteps title={t.title} steps={steps} current={step} onChange={go}
+                  disabled={id => disabled || ((id === 'evidence' || id === 'submit') && !uploadReady)}
+                  mediaHint={uploadReady ? t.uploadComplete : t.required} />
               )}
               {!canRespond && !canReview && (
                 <Alert

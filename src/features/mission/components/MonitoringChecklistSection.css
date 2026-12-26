@@ -618,6 +618,49 @@
   color: #0f172a;
   overflow-wrap: anywhere;
 }
+.mc-completed-report {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.mc-completed-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-success, #087950);
+  font-weight: 600;
+}
+.mc-completed-report + .mc-fields:empty { display: none; }
+.mc-staff-actions {
+  container-type: inline-size;
+  width: 100%;
+  margin-block: 8px;
+}
+.mc-staff-actions > span {
+  display: block;
+  margin-bottom: 10px;
+}
+.mc-staff-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.mc-staff-toolbar .ant-btn {
+  min-height: 38px;
+  height: auto;
+  white-space: normal;
+}
+.mc-staff-toolbar .ant-btn-dangerous {
+  margin-inline-end: auto;
+}
+@container (max-width: 540px) {
+  .mc-staff-toolbar .ant-btn { flex: 1 1 auto; min-height: 44px; }
+  .mc-staff-toolbar .ant-btn-dangerous { flex-basis: 100%; }
+}
 .mc-edit {
   align-self: flex-start;
   min-height: 44px;

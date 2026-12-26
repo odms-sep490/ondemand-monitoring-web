@@ -10,6 +10,9 @@ export default defineConfig({
     })),
   })],
   server: {
+    // The dev S3 bucket allows PUT from localhost:5173 only. Avoid silent port fallback.
+    port: 5173,
+    strictPort: true,
     watch: {
       // Editors and generators may emit changes before a file is fully written.
       awaitWriteFinish: { stabilityThreshold: 200, pollInterval: 50 },

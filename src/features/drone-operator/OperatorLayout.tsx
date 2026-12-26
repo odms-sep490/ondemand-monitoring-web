@@ -1,7 +1,8 @@
 import '@ant-design/v5-patch-for-react-19'
-import { ConfigProvider, Layout } from 'antd'
+import { ConfigProvider, Input, Layout } from 'antd'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 
+import { usePortalSearch } from '../../shared/components/portal/GlobalSearch'
 import { useI18n, useLanguage } from '../../shared/i18n'
 import {
   APP_SIDER_RAIL_WIDTH,
@@ -43,6 +44,7 @@ export function OperatorLayout({
   )
   const [collapsed, setCollapsed] = useState(false)
   const [broken, setBroken] = useState(false)
+  const search = usePortalSearch()
   const { lang } = useLanguage()
   const { t: topbarText } = useI18n(operatorTopbarMessages)
   const themeConfig = useMemo(() => buildAppTheme(dark), [dark])
@@ -69,6 +71,7 @@ export function OperatorLayout({
             dark={dark}
             onToggleNavigation={() => setCollapsed((value) => !value)}
             onToggleDark={() => setDark((value) => !value)}
+            search={search}
             searchQuery={searchQuery}
             onSearchChange={onSearchChange}
           />
@@ -120,6 +123,12 @@ export function OperatorLayout({
                 <div
                   className={`odm-opr-content-inner${fillContent ? ' odm-opr-content-inner--fill' : ''}`}
                 >
+                  {search && route.screen === 'missions' && (
+                    <Input className="gs-local" allowClear value={searchQuery}
+                      aria-label={lang === 'vi' ? 'Lọc danh sách nhiệm vụ' : 'Filter mission list'}
+                      placeholder={lang === 'vi' ? 'Lọc danh sách nhiệm vụ' : 'Filter mission list'}
+                      onChange={e => onSearchChange(e.target.value)} />
+                  )}
                   {children}
                 </div>
               </main>

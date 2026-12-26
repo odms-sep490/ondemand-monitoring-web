@@ -2,11 +2,6 @@ import { defineMessages } from '../../../shared/i18n'
 
 export const customerFinanceSectionsMessages = defineMessages({
   vi: {
-    awaitingDepositContractBody:
-      'Nhiệm vụ chỉ được lập kế hoạch sau khi đủ cọc và hợp đồng được xác nhận.',
-    contractVerificationPending: 'Đã nhận cọc · Chờ xác minh hợp đồng',
-    contractVerificationPendingBody:
-      'Bạn không cần thanh toán lại. Nhiệm vụ chỉ được triển khai sau khi hợp đồng được xác nhận.',
     estimated: 'Chi phí dự kiến',
     additional: 'Dịch vụ bổ sung',
     orderTotal: 'Tổng đơn hàng',
@@ -29,7 +24,7 @@ export const customerFinanceSectionsMessages = defineMessages({
     quoteExpired: 'Báo giá đã hết hạn',
     quoteAccepted: 'Đã chấp nhận báo giá',
     orderCancelled: 'Đơn hàng đã hủy',
-    cancelledQuoteBody: 'Báo giá được lưu để đối chiếu. Đơn hàng này không tiếp tục ký hợp đồng hoặc thanh toán.',
+    cancelledQuoteBody: 'Báo giá được lưu để đối chiếu. Đơn hàng này không tiếp tục thanh toán.',
     noPaymentDue: 'Không còn khoản phải thanh toán',
     acceptedAt: (value: string) => value,
     noQuoteDeadline: 'Báo giá chưa có thời hạn chấp nhận',
@@ -105,12 +100,6 @@ export const customerFinanceSectionsMessages = defineMessages({
     } as Record<string, string>,
   },
   en: {
-    awaitingDepositContractBody:
-      'Mission planning requires both sufficient deposit and contract confirmation.',
-    contractVerificationPending:
-      'Deposit received · Contract verification pending',
-    contractVerificationPendingBody:
-      'No repeat payment is needed. Execution unlocks after the contract is confirmed.',
     estimated: 'Estimated cost',
     additional: 'Additional services',
     orderTotal: 'Order total',
@@ -134,7 +123,7 @@ export const customerFinanceSectionsMessages = defineMessages({
     quoteExpired: 'Quotation expired',
     quoteAccepted: 'Quote accepted',
     orderCancelled: 'Order cancelled',
-    cancelledQuoteBody: 'The quote is retained for reference. Contract signing and payment are closed for this order.',
+    cancelledQuoteBody: 'The quote is retained for reference. Payments are closed for this order.',
     noPaymentDue: 'No payment due',
     acceptedAt: (value: string) => value,
     noQuoteDeadline: 'No quote acceptance deadline is available',

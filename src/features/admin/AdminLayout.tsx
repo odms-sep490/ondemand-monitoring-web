@@ -2,7 +2,6 @@ import '@ant-design/v5-patch-for-react-19'
 import { ConfigProvider, Layout } from 'antd'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import { authSession } from '../auth/api/authApi'
 import { mgrPopupContainer } from '../../shared/components/antd'
 import { Icon, type IconName } from '../../shared/components/Icon'
 import { RoleSidebar } from '../../shared/components/RoleSidebar'
@@ -75,7 +74,6 @@ export function AdminLayout({
   )
   const [collapsed, setCollapsed] = useState(false)
   const [broken, setBroken] = useState(false)
-  const user = authSession.getUser()
   const { t } = useI18n(adminLayoutMessages)
   const themeConfig = useMemo(() => buildAppTheme(dark), [dark])
 
@@ -135,10 +133,6 @@ export function AdminLayout({
                   })),
                 },
               ]}
-              profile={{
-                name: user?.fullName ?? t.admin,
-                description: user?.email,
-              }}
               collapsed={rail}
             />
           </Sider>

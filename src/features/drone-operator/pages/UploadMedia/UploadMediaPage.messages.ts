@@ -2,6 +2,11 @@ import { defineMessages } from '../../../../shared/i18n'
 
 export const uploadMediaPageMessages = defineMessages({
   vi: {
+    emptyLibrary: 'Chưa có tệp trong nhiệm vụ. Chọn ảnh hoặc video từ máy tính để bắt đầu.',
+    wrongFormat: 'Định dạng tệp không hợp lệ',
+    replaceFile: 'Nội dung không khớp định dạng đã khai báo. Hãy chọn một tệp JPG, PNG hoặc MP4 hợp lệ khác.',
+    noPreview: 'Chưa có bản xem trước',
+    localOrigin: 'Khi thử tải lên S3 dev, hãy mở ứng dụng tại http://localhost:5173 để dùng đúng địa chỉ đã cấu hình.',
     emptyCorrectionMedia: 'Chưa có tệp đã tải lên. Hãy tải ảnh/video mới để bổ sung hồ sơ.',
     permissionsLoadFailed: 'Chưa tải được quyền truy cập nhiệm vụ.',
     loadingUploadContext: 'Đang chuẩn bị khu vực tải tệp…',
@@ -114,6 +119,11 @@ export const uploadMediaPageMessages = defineMessages({
     deleteFailed: 'Không xóa được ảnh/video',
   },
   en: {
+    emptyLibrary: 'This mission has no files yet. Choose photos or videos from your computer to start.',
+    wrongFormat: 'Invalid file format',
+    replaceFile: 'The content does not match the file format. Choose another valid JPG, PNG or MP4 file.',
+    noPreview: 'No preview available',
+    localOrigin: 'For dev S3 uploads, open the app at the configured origin http://localhost:5173.',
     emptyCorrectionMedia: 'No uploaded files yet. Upload new photos/videos to correct the dossier.',
     loadingUploadContext: 'Preparing file upload…',
     uploadContextFailed: 'Upload information could not be loaded. Please retry.',

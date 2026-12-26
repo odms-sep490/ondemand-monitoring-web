@@ -93,6 +93,8 @@ export function MediaCard({
   const sources = staffMediaSources(serverOnly ? { ...item, localAvailable: false } : item, remotePreviewUrl, remoteThumbnailUrl)
   const imageSource = sources.images.find((url) => !failedSources.includes(url))
   const videoSource = sources.videos[0]
+  const failed = ['MANUAL_UPLOAD_REQUIRED', 'RETRY_REQUIRED', 'UPLOAD_FAILED'].includes(status)
+  const invalidFormat = failed && item.failureMessage === 'File signature differs from declared content type'
   const canMove = showChecklistAttachment && status !== 'REJECTED' &&
     monitoring.data?.permissions.canAttachChecklistEvidence === true &&
     !monitoring.loading && !monitoring.error && transferContext && detachTarget && item.backendMediaId
@@ -102,7 +104,9 @@ export function MediaCard({
       aria-current={isSelected ? 'true' : undefined}
     >
       <div className="upload-media-thumb">
-        {item.mediaType === 'IMAGE' ? (
+        {failed && serverOnly ? (
+          <p className="upload-media-unavailable">{invalidFormat ? t.wrongFormat : t.noPreview}</p>
+        ) : item.mediaType === 'IMAGE' ? (
           imageSource ? (
             <span onErrorCapture={(event) => {
               const failed = (event.target as HTMLImageElement).getAttribute('src')
@@ -148,7 +152,7 @@ export function MediaCard({
           )}
         </div>
         <span className={`upload-media-status ${statusTone(status)}`}>
-          {getUploadMediaStatusLabel(status, lang)}
+          {invalidFormat ? t.wrongFormat : getUploadMediaStatusLabel(status, lang)}
         </span>
         {status === 'PENDING_MANAGER_APPROVAL' && (
           <p className="upload-media-state-note">{t.managerReviewPending}</p>
@@ -172,13 +176,13 @@ export function MediaCard({
         )}
         {['MANUAL_UPLOAD_REQUIRED', 'RETRY_REQUIRED'].includes(status) && item.failureMessage && (
           <p role="status" className="upload-media-state-note is-danger">
-            {t.staffUploadFailure(mediaFeedback(item.failureMessage, lang))}
+            {invalidFormat ? t.replaceFile : t.staffUploadFailure(mediaFeedback(item.failureMessage, lang))}
           </p>
         )}
         <div className="upload-media-actions">
-          <MediaInspectionAction missionId={item.missionId} mediaId={item.backendMediaId}
+          {!invalidFormat && <MediaInspectionAction missionId={item.missionId} mediaId={item.backendMediaId}
             mediaType={item.mediaType} fileName={item.fileName} localUrl={sources.localPreview}
-            originalReady={!serverOnly || ['AVAILABLE', 'PENDING_MANAGER_APPROVAL', 'REJECTED'].includes(status)} />
+            originalReady={!serverOnly || ['AVAILABLE', 'PENDING_MANAGER_APPROVAL', 'REJECTED'].includes(status)} />}
           {onMediaRemoved && <MediaRemovalAction item={{ ...item, status: status as LocalMedia['status'] }} canRemove={canRemoveMedia} disabled={isBusy} onRemoved={onMediaRemoved} />}
           {reviewMedia &&
             item.backendMediaId &&
@@ -192,7 +196,7 @@ export function MediaCard({
                 {t.approveEvidence}
               </button>
             )}
-          {canManageMedia && item.uploadChannel !== 'STAFF_FILE' && status === 'MANUAL_UPLOAD_REQUIRED' && (
+          {!serverOnly && !invalidFormat && canManageMedia && item.uploadChannel !== 'STAFF_FILE' && status === 'MANUAL_UPLOAD_REQUIRED' && (
             <button
               type="button"
               className="odm-btn odm-btn-p"
@@ -202,7 +206,7 @@ export function MediaCard({
               {t.manualUpload}
             </button>
           )}
-          {canManageMedia && item.uploadChannel !== 'STAFF_FILE' &&
+          {!serverOnly && !invalidFormat && canManageMedia && item.uploadChannel !== 'STAFF_FILE' &&
             (!automaticAttach ||
               ['UPLOAD_FAILED', 'RETRY_REQUIRED'].includes(status)) && (
               <button
@@ -244,7 +248,7 @@ export function MediaCard({
                 source={source} rows={monitoring.data!.checklist.executions} mediaId={item.backendMediaId!}
                 fileName={item.fileName} mediaType={item.mediaType} disabled={isBusy} />)}
 
-                {!serverOnly && canManageMedia && item.uploadChannel !== 'STAFF_FILE' && <button
+                {!serverOnly && !invalidFormat && canManageMedia && item.uploadChannel !== 'STAFF_FILE' && <button
                   type="button"
                   className="odm-btn"
                   disabled={isBusy || !canDiscard}
@@ -295,7 +299,7 @@ export function MediaCard({
             {t.attachFailure(mediaFeedback(attachFailures[item.localMediaId], lang))}
           </p>
         )}
-        {canManageMedia &&
+        {canManageMedia && !invalidFormat &&
           item.manualTaskId &&
           ['MANUAL_UPLOAD_REQUIRED', 'UPLOAD_PENDING'].includes(status) && (
             <PcBackupPicker

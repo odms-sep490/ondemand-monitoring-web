@@ -1,3 +1,5 @@
+import { useSocketRead } from '../../../../notifications/useSocketRead'
+import { usePlanningReload } from '../../../../notifications/usePlanningReload'
 import { missionPlanningReturnHref } from '../../../lib/missionPlanningReturn'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -160,8 +162,9 @@ export function DroneRoomAssignmentControl({
   const inFlight = useRef(false)
   const selectedDroneId = useRef(drone.id)
 
+  const socket = useSocketRead()
   const missionQuery = useApiQuery(
-    (signal) => missionsApi.listMissions({ signal }),
+    (signal) => socket.read('all', signal, (shared) => missionsApi.listMissions({ signal: shared })),
     [],
   )
   const missions = useMemo(
@@ -180,6 +183,13 @@ export function DroneRoomAssignmentControl({
     [selectedMissionId],
   )
 
+  usePlanningReload('devices', {
+    loading: missionQuery.loading || availabilityQuery.loading || saving || confirmedReplacement || Boolean(selectedMissionId),
+    reload: () => {
+      socket.reload(missionQuery.reload)
+      if (selectedMissionId) availabilityQuery.reload()
+    },
+  })
   useEffect(() => {
     if (selectedDroneId.current === drone.id) return
     selectedDroneId.current = drone.id

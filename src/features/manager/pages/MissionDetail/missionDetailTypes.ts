@@ -6,7 +6,6 @@ export type MissionDetailTab =
   | 'route'
   | 'plan'
   | 'permit'
-  | 'contract'
   | 'resources'
   | 'checks'
   | 'finance'

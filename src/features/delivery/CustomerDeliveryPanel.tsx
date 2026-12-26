@@ -1,3 +1,4 @@
+import { useRealtimeReload } from '../notifications/useRealtimeReload'
 import { shouldRefreshOrder } from '../notifications/orderNotificationRefresh'
 import { subscribeNotificationRefresh as onScreenRefresh } from '../notifications/notificationRealtime'
 import { VideoThumbnail } from '../../shared/components/media/VideoThumbnail'
@@ -190,8 +191,10 @@ function ScopedCustomerDeliveryPanel({
     }
   }, [orderId, missionId, delivery?.deliveryStatus, currentTicket])
 
+  const [reading, setReading] = useState(false)
   const load = useCallback(
     async (showLoading = false) => {
+      setReading(true)
       if (showLoading) {
         setLoadState('loading')
         setError(null)
@@ -226,6 +229,8 @@ function ScopedCustomerDeliveryPanel({
         }
         setLoadState('error')
         setError(cause)
+      } finally {
+        setReading(false)
       }
     },
     [orderId, missionId],
@@ -320,12 +325,19 @@ function ScopedCustomerDeliveryPanel({
 
   useEffect(() => {
     void load()
-    return onScreenRefresh((notification, replay) => {
-      if (replay || !shouldRefreshOrder(notification, orderId)) return
+  }, [load])
+
+  const refreshDelivery = useRealtimeReload(
+    JSON.stringify([orderId, missionId]),
+    reading || missionPaymentsLoading,
+    () => {
       void load(false)
       if (needsMissionPayment) void loadMissionPayments()
-    })
-  }, [load, loadMissionPayments, needsMissionPayment, orderId])
+    },
+  )
+  useEffect(() => onScreenRefresh((notification, replay) => {
+    if (!replay && shouldRefreshOrder(notification, orderId)) refreshDelivery()
+  }, { orderId, payments: true }), [refreshDelivery, orderId])
 
   useEffect(() => {
     if (!onStateChange) return

@@ -73,6 +73,7 @@
     "pdfjs-dist": "^5.4.149",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "react-easy-crop": "^5.5.7",
     "recharts": "^3.10.1",
     "sass": "^1.106.1",
     "three": "^0.187.0"

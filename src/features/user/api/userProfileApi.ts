@@ -8,6 +8,7 @@ export type CurrentUserProfile = {
   role: UserRole
   linkedProviders: AuthProvider[]
   avatarUrl?: string
+  avatarUpdatedAt?: string
   phoneNumber?: string
   emailVerified?: boolean
   active?: boolean
@@ -39,6 +40,17 @@ export function canSetLocalPassword(profile?: CurrentUserProfile): boolean {
 }
 
 export const userProfileApi = {
+  replaceAvatar(file: Blob) {
+    const body = new FormData()
+    body.append('file', file, 'avatar.jpg')
+    return apiRequest<void>('/api/users/me/avatar', { method: 'PUT', body })
+  },
+  deleteAvatar: () =>
+    apiRequest<void>('/api/users/me/avatar', { method: 'DELETE' }),
+  logoutAll: () =>
+    apiRequest<{ providerConfirmed: boolean }>('/api/auth/logout-all', {
+      method: 'POST',
+    }),
   getCurrent: (signal?: AbortSignal) =>
     apiRequest<CurrentUserProfile>('/api/users/me', { signal }),
   update: (body: UserProfileUpdateRequest) =>

@@ -58,6 +58,7 @@ const mediaWorkspaceMessages = defineMessages({
 })
 
 export function useMediaWorkspace({
+  serverOnly = false,
   missionId,
   inspectionCorrectionId,
   setBusyId,
@@ -87,6 +88,7 @@ export function useMediaWorkspace({
   setUploadInfo,
 }: {
   missionId: string | null
+  serverOnly?: boolean
   inspectionCorrectionId?: string
   setBusyId: Dispatch<SetStateAction<string | null>>
   setError: Dispatch<SetStateAction<string | null>>
@@ -224,6 +226,10 @@ export function useMediaWorkspace({
           }
         : candidate,
     )
+    if (serverOnly) return uploadedCandidates.map(candidate => ({
+      ...candidate,
+      attachable: candidate.attachable && candidate.eligibleForOperationalReadiness,
+    }))
     if (page > 0) return uploadedCandidates
 
     const backendIds = new Set(
@@ -359,7 +365,7 @@ export function useMediaWorkspace({
   ) {
     if (!missionId || !permissions.data?.canUploadMedia)
       throw new Error('MEDIA_UPLOAD_NOT_ALLOWED')
-    const latest = await operatorMediaApi.reviewItems(missionId)
+    const latest = serverOnly ? await operatorMediaApi.workspaceLibrary(missionId) : await operatorMediaApi.reviewItems(missionId)
     const item = latest.find(
       (entry) =>
         `local:${entry.localMediaId}` === candidate.mediaId ||
@@ -403,9 +409,10 @@ export function useMediaWorkspace({
     const deviceId = activeMission.data?.deviceId
     if (!canManageMedia || !missionId || !deviceId || selectedFiles.length === 0) return
     setError(null)
+    setUploadInfo(null)
     setBatchUploading(true)
     try {
-      const { failures } = await uploadStaffMediaBatch({ missionId, deviceId, files: selectedFiles, inspectionCorrectionId,
+      const result = await uploadStaffMediaBatch({ missionId, deviceId, files: selectedFiles, inspectionCorrectionId,
         onFileStart: index => setBusyId(`staff-file-${index}`),
         onPrepared: async (mediaId, item) => {
           uploadedMediaIds.current[item.localMediaId] = mediaId
@@ -419,13 +426,10 @@ export function useMediaWorkspace({
           setStatuses(previous => ({ ...previous, [mediaId]: item.status }))
         },
       })
-      if (failures.length) setError(failures.join('\n'))
-      else
-        setUploadInfo(
-          mediaWorkspaceMessages[getLanguage()].filesQueuedForValidation(
-            selectedFiles.length,
-          ),
-        )
+      if (result.submitted) {
+        setUploadInfo(mediaWorkspaceMessages[getLanguage()].filesQueuedForValidation(result.submitted))
+      }
+      return result
     } finally {
       setBusyId(null)
       setBatchUploading(false)

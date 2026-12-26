@@ -48,7 +48,9 @@ export default defineConfig({
       VITE_ORDER_V2_REWORK_ENABLED: 'true',
       VITE_API_BASE_URL: ORIGIN,
       VITE_REAL_API_ROUTES:
-        'GET /api/weather/forecast,POST /api/orders,GET /api/orders/cus-ord-006/mission-deliveries,GET /api/orders/cus-ord-006/delivery',
+        'GET /api/weather/forecast,POST /api/orders,GET /api/orders/cus-ord-006/mission-deliveries,GET /api/orders/cus-ord-006/delivery,' +
+        'GET /api/missions/laptop-test,GET /api/missions/laptop-test/permissions,GET /api/missions/laptop-test/result,' +
+        'GET /api/operator/missions/laptop-test/media/media-library,POST /api/missions/laptop-test/return,POST /api/missions/laptop-test/postflight',
     },
   },
 })

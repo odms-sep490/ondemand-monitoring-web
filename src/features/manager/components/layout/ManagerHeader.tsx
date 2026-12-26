@@ -1,3 +1,4 @@
+import { HeaderSearch } from '../../../../shared/components/portal/GlobalSearch'
 import {
   CustomerServiceOutlined,
   MenuFoldOutlined,
@@ -6,11 +7,10 @@ import {
 } from '@ant-design/icons'
 import { Breadcrumb, Button, Input, Layout } from 'antd'
 
-import { LanguageToggle } from '../../../../shared/components/LanguageToggle'
+import { PortalPreferences } from '../../../../shared/components/portal/PortalPreferences'
 import { useI18n } from '../../../../shared/i18n'
 import { managerLayoutMessages } from '../../ManagerLayout.messages'
 import { managerHref } from '../../routes'
-import { ManagerIcon } from '../common/ManagerIcon'
 import { UserMenu } from './UserMenu'
 import { NotificationBell } from '../../../notifications/NotificationBell'
 
@@ -52,13 +52,15 @@ export function ManagerHeader({
         />
       </div>
       <div className="mgr-header-right">
-        <Input
-          className="mgr-search"
-          allowClear
-          prefix={<SearchOutlined />}
-          placeholder={t.searchPlaceholder}
-          aria-label={t.searchPlaceholder}
-        />
+        <HeaderSearch>
+          <Input
+            className="mgr-search"
+            allowClear
+            prefix={<SearchOutlined />}
+            placeholder={t.searchPlaceholder}
+            aria-label={t.searchPlaceholder}
+          />
+        </HeaderSearch>
         <Button
           href="#portal/manager/support"
           type="default"
@@ -69,13 +71,10 @@ export function ManagerHeader({
           <span className="mgr-support-label">{t.sidebar.supportButton}</span>
         </Button>
         <NotificationBell role="MANAGER" />
-        <LanguageToggle className="mgr-lang-toggle" />
-        <Button
-          type="text"
-          className="mgr-icon-btn"
-          aria-label={t.toggleTheme}
-          icon={<ManagerIcon name={dark ? 'sun' : 'moon'} />}
-          onClick={onToggleTheme}
+        <PortalPreferences
+          dark={dark}
+          label={t.toggleTheme}
+          onToggle={onToggleTheme}
         />
         <UserMenu />
       </div>

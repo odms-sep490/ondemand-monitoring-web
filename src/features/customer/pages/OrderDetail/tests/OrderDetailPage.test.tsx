@@ -137,7 +137,7 @@ describe('OrderDetailPage', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('unifies quote review and payment in one tab while keeping contract separate', async () => {
+  it('unifies quote review and payment in one tab without a contract tab', async () => {
     vi.spyOn(financeApi, 'getQuote').mockResolvedValue(payableQuote)
     vi.spyOn(financeApi, 'getInvoice').mockResolvedValue(payableInvoice)
     render(<OrderDetailPage orderId="cus-ord-003" />)
@@ -152,12 +152,7 @@ describe('OrderDetailPage', () => {
       document.querySelector('.customer-quote-payment-content'),
     ).toBeVisible()
     expect(screen.getByRole('region', { name: 'Hóa đơn INV-LIVE' })).toBeVisible()
-    fireEvent.click(screen.getByRole('tab', { name: 'Hợp đồng' }))
-    expect(
-      await screen.findByText('Đơn hàng này không yêu cầu hợp đồng.'),
-    ).toBeVisible()
-    expect(document.querySelector('.customer-invoice-summary')).toBeNull()
-    expect(document.querySelector('.customer-quote-body')).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'Hợp đồng' })).toBeNull()
   })
 
   it('routes legacy ?tab=payment deep links to the unified quote and payment tab', async () => {
@@ -271,12 +266,9 @@ it('shows the customer overview and scope without legacy editing for object orde
   expect(await screen.findByText('Đối tượng và dịch vụ')).toBeInTheDocument()
   expect(screen.getByText('Tóm tắt đơn hàng')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Phạm vi đã gửi/ })).not.toBeInTheDocument()
-  expect(screen.getAllByRole('tab')).toHaveLength(6)
+  expect(screen.getAllByRole('tab')).toHaveLength(5)
   fireEvent.click(screen.getByRole('tab', { name: 'Báo giá & thanh toán' }))
   await waitFor(() => expect(document.querySelector('.customer-quote-body')).toBeVisible())
-  fireEvent.click(screen.getByRole('tab', { name: 'Hợp đồng' }))
-  expect(document.querySelector('.od-finance-panel')).toBeVisible()
-  expect(document.querySelector('.customer-quote-body')).toBeNull()
   fireEvent.click(screen.getByRole('tab', { name: 'Hỗ trợ' }))
   expect(await screen.findByText(/Câu hỏi thường gặp gợi ý cho trạng thái/)).toBeVisible()
   expect(document.querySelector('.od-finance-panel')).not.toBeVisible()

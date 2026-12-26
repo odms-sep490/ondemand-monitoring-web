@@ -92,7 +92,7 @@ export const pricingMessages = defineMessages({
       'Phân loại các yêu cầu bổ sung trước khi duyệt báo giá',
     approveTitleOutOfRange: 'Ghi lý do cho giá ngoài khoảng đề nghị',
     approved: 'Đã duyệt thành công',
-    approve: 'Tiếp tục chuẩn bị hợp đồng',
+    approve: 'Gửi báo giá',
 
     reviewTitle: 'Xem xét yêu cầu và báo giá',
     reviewSubtitle: 'Phân loại yêu cầu để chốt báo giá.',
@@ -234,7 +234,7 @@ export const pricingMessages = defineMessages({
       'Classify the additional requests before approving the quote',
     approveTitleOutOfRange: 'Explain prices outside the suggested range',
     approved: 'Approved successfully',
-    approve: 'Continue to contract',
+    approve: 'Send quote',
 
     reviewTitle: 'Review requests and quote',
     reviewSubtitle: 'Classify requests to finalize the quote.',

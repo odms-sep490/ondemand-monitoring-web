@@ -1,4 +1,4 @@
-import { FlightPurposeDraftReview } from '../../../../contract/FlightPurposeDraftReview'
+import { FlightPurposeDraftReview } from '../../../../mission/FlightPurposeDraftReview'
 import type { OperatorMission } from '../../../types/mission'
 import type { MissionPermissions } from '../../../../mission/types/permissions'
 import {

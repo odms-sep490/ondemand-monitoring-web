@@ -108,6 +108,7 @@ export const missionDetailPageMessages = defineMessages({
     postflightCheckAction: 'Kiểm tra sau bay',
     startingMissionAction: 'Đang bắt đầu Mission...',
     handoverControlAction: 'Bàn giao quyền điều khiển',
+    executeChecklist: 'Thực hiện checklist',
     openCockpitAction: 'Mở buồng lái',
   },
   en: {
@@ -218,6 +219,7 @@ export const missionDetailPageMessages = defineMessages({
     postflightCheckAction: 'Post-flight check',
     startingMissionAction: 'Starting Mission...',
     handoverControlAction: 'Hand over control',
+    executeChecklist: 'Complete checklist',
     openCockpitAction: 'Open cockpit',
   },
 })

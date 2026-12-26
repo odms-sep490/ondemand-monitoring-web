@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, renderHook, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { financeApi } from '../../api'
+import { usePendingPayment } from '../usePendingPayment'
 import { PaymentResultPage } from '../PaymentResultPage'
 import type { Payment } from '../../types'
 
@@ -22,6 +23,7 @@ const pending: Payment = {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   window.location.hash = ''
 })
@@ -49,4 +51,15 @@ describe('PaymentResultPage VNPAY return', () => {
     expect(screen.queryByText(/backend/i)).not.toBeInTheDocument()
     expect(screen.queryByText('SUCCESS')).not.toBeInTheDocument()
   })
+})
+
+it('never polls pending payments or checks on focus without an invoice event', async () => {
+  vi.useFakeTimers()
+  const get = vi.spyOn(financeApi, 'getPaymentByReference').mockResolvedValue(pending)
+  const update = vi.fn()
+  const hook = renderHook(() => usePendingPayment(pending.transactionReference, pending, update))
+  document.dispatchEvent(new Event('visibilitychange'))
+  await act(() => vi.advanceTimersByTimeAsync(200_000))
+  expect(get).not.toHaveBeenCalled()
+  hook.unmount()
 })

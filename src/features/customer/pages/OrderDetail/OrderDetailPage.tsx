@@ -1,6 +1,7 @@
 import { CustomerObjectDetail } from './components/CustomerObjectDetail'
+import { useOrderRefresh } from '../../../notifications/useOrderRefresh'
 import { Badge, Tabs } from 'antd'
-import { Client } from '@stomp/stompjs'
+import { subscribeNotificationRefresh } from '../../../notifications/notificationRealtime'
 import { useCallback, useEffect, useState } from 'react'
 
 import { ErrorState, LoadingState } from '../../components/common/StateView'
@@ -27,28 +28,19 @@ import { objectServices } from '../../../../shared/lib/orderServices'
 import { OrderInfoCard } from './components/OrderInfoCard'
 import { OrderOverviewVisualCard } from './components/OrderOverviewVisualCard'
 import { ReviewNotice } from './components/ReviewNotice'
-import { OrderCancellationNotice } from '../../../contract/OrderCancellationNotice'
+import { OrderCancellationNotice } from '../../../finance/OrderCancellationNotice'
 import { OrderFeedbackCard } from './components/OrderFeedbackCard'
 import { CardTitle } from './components/CardTitle'
 import { useOrderDetail } from './hooks/useOrderDetail'
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
 import { orderDetailPageMessages } from './OrderDetailPage.messages'
-import { authSession, getReadyAccessToken } from '../../../auth/api/authApi'
-import { env } from '../../../../config/env'
 import './OrderDetail.css'
 
 type DetailTab =
-  'order' | 'monitoring' | 'finance' | 'contract' | 'support' | 'results' | 'history'
+  'order' | 'monitoring' | 'finance' | 'support' | 'results' | 'history'
 type CachedDeliveryState = {
   orderId: string
   delivery: Delivery | null
-}
-
-type CustomerOrderEvent = {
-  eventType: string
-  orderId: string
-  quoteId?: string | null
-  occurredAt?: string
 }
 
 function quoteSeenStorageKey(orderId: string) {
@@ -104,9 +96,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       const tab = new URLSearchParams(window.location.hash.split('?')[1]).get(
         'tab',
       )
-      if (tab === 'contract') {
-        setSelectedTab({ orderId, tab: 'contract' })
-      } else if (tab === 'finance' || tab === 'payment' || tab === 'quote') {
+      if (tab === 'finance' || tab === 'payment' || tab === 'quote' || tab === 'contract') {
         setSelectedTab({ orderId, tab: 'finance' })
       } else if (
         tab === 'order' ||
@@ -133,70 +123,15 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
     setFinance(state)
   }, [])
 
-  useEffect(() => {
-    if (env.useMockApi) return
-
-    const token = authSession.getAccessToken()
-    if (!token) return
-    const stamp = authSession.capture()
-
-    const brokerUrl = new URL('/ws', env.apiBaseUrl)
-    brokerUrl.protocol = brokerUrl.protocol === 'https:' ? 'wss:' : 'ws:'
-
-    const client = new Client({
-      brokerURL: brokerUrl.toString(),
-      connectHeaders: { Authorization: `Bearer ${token}` },
-      reconnectDelay: 3_000,
-      beforeConnect: async () => {
-        try {
-          const readyToken = await getReadyAccessToken()
-          if (!authSession.isCurrent(stamp) || !readyToken) {
-            void client.deactivate()
-            return
-          }
-          client.connectHeaders = { Authorization: `Bearer ${readyToken}` }
-        } catch {
-          void client.deactivate()
-        }
-      },
-      heartbeatIncoming: 10_000,
-      heartbeatOutgoing: 10_000,
-      debug: () => undefined,
-    })
-
-    client.onConnect = () => {
-      client.subscribe('/user/queue/order-events', (message) => {
-        let event: CustomerOrderEvent
-        try {
-          event = JSON.parse(message.body) as CustomerOrderEvent
-        } catch {
-          return
-        }
-        if (event.orderId !== orderId) return
-
-        if (event.eventType === 'QUOTE_APPROVED' && event.quoteId) {
-          if (getSeenQuoteId(orderId) !== event.quoteId)
-            setUnreadQuoteId(event.quoteId)
-          setFinanceRefreshVersion((version) => version + 1)
-          detail.reload()
-          return
-        }
-      })
+  const { refresh: reloadFromSocket, onChangeCapture } = useOrderRefresh(orderId, detail.loading, detail.reload)
+  useEffect(() => subscribeNotificationRefresh((event, replay) => {
+    if (replay) return
+    if (event?.quoteId && getSeenQuoteId(orderId) !== event.quoteId) {
+      setUnreadQuoteId(event.quoteId)
     }
-
-    const unsubscribeAuth = authSession.subscribe(() => {
-      if (!authSession.isCurrent(stamp) || !authSession.getAccessToken()) {
-        void client.deactivate()
-      } else if (!client.active) {
-        client.activate()
-      }
-    })
-    client.activate()
-    return () => {
-      unsubscribeAuth()
-      void client.deactivate()
-    }
-  }, [detail.reload, orderId])
+    // CustomerFinancePanel owns the finance refresh for this same batch.
+    reloadFromSocket()
+  }, { orderId, quotesOnly: true, orders: true }), [reloadFromSocket, orderId])
 
   useEffect(() => {
     const quote = finance.quote
@@ -251,6 +186,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       ? requestedTab
       : defaultTab
 
+
   if (detail.loading && !order) return <LoadingState />
   if (!order || detail.error) {
     return (
@@ -270,18 +206,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         orderId={order.id}
         legalStatus={order.legalReviewStatus}
         active={activeTab === 'finance'}
-        section={activeTab === 'contract' ? 'contract' : 'all'}
-        onQuoteAccepted={(invoice) =>
-          setSelectedTab({
-            orderId,
-            tab:
-              invoice.contractRequired && !invoice.contractConfirmedAt
-                ? 'contract'
-                : 'finance',
-          })
-        }
-        onOpenContract={() => setSelectedTab({ orderId, tab: 'contract' })}
-        onOpenPayment={() => handleTabChange('finance')}
+        onQuoteAccepted={() => setSelectedTab({ orderId, tab: 'finance' })}
         onStateChange={updateFinance}
         refreshKey={`${order.status}:${order.checklistRevision}:${financeRefreshVersion}`}
       />
@@ -320,18 +245,13 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       children: null,
     },
     {
-      key: 'contract',
-      label: t.tabContract,
-      children: null,
-    },
-    {
       key: 'support',
       label: t.tabSupport,
       children: activeTab === 'support' ? supportContent : null,
     },
   ]
   const financePanel = (
-    <div hidden={activeTab !== 'finance' && activeTab !== 'contract'}>
+    <div hidden={activeTab !== 'finance'}>
       {financeContent}
     </div>
   )
@@ -407,7 +327,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
     </div>
   )
   return (
-    <div className="cus-page od-page">
+    <div className="cus-page od-page" onChangeCapture={onChangeCapture}>
       <OrderHeader
         order={order}
         onUpdated={detail.reload}

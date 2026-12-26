@@ -4,7 +4,7 @@ import { navigateOperator } from './navigateOperator'
 import { operatorHref } from '../../routes'
 import { getLanguage, useI18n } from '../../../../shared/i18n'
 import { missionApi } from '../../../mission/api/missionApi'
-import { checklistExecutionApi } from '../../../mission/api/checklistExecutionApi'
+import { finishMissionFlight } from './finishMissionFlight'
 import { flightControlApi } from '../../api/flightControlApi'
 import type { FlightCommand } from './inFlightTypes'
 import { inFlightControlMessages } from './components/InFlightControl.messages'
@@ -88,24 +88,7 @@ export function useMissionActions({
     setFinishFlightBusy(true)
     setLastCommand(t.status.finishingFlight)
     try {
-      const checklist =
-        await checklistExecutionApi.getMissionChecklistExecutions(missionId)
-      if (checklist.executions.length === 0) {
-        throw new Error(
-          getLanguage() === 'en'
-            ? 'A checklist must be assigned before the flight can be completed.'
-            : 'Phải gắn checklist trước khi có thể hoàn thành chuyến bay.',
-        )
-      }
-      if (checklist.evidenceQuantity?.ready === false || !checklist.readyForSubmission) {
-        throw new Error(
-          getLanguage() === 'en'
-            ? 'Complete every checklist item and attach enough distinct validated images/videos before finishing the flight.'
-            : 'Hãy hoàn thành checklist, tải lên và gắn đủ ảnh/video riêng biệt trước khi hoàn thành chuyến bay.',
-        )
-      }
-      await missionApi.markReturning(missionId)
-      await missionApi.startPostflight(missionId)
+      await finishMissionFlight(missionId)
       markActiveMissionFlowStep(missionId, 5)
       setLastCommand(t.status.flightFinished)
       navigateOperator(operatorHref({ screen: 'postflight', missionId }))

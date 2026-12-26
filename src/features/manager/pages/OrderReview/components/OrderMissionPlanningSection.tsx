@@ -1,3 +1,4 @@
+import { useRealtimeReload } from '../../../../notifications/useRealtimeReload'
 import { subscribeNotificationRefresh } from '../../../../notifications/notificationRealtime'
 import { shouldRefreshOrder } from '../../../../notifications/orderNotificationRefresh'
 import { isExecutableOrderChecklist } from '../../../lib/orderChecklistSnapshot'
@@ -8,7 +9,6 @@ import {
   type InternalCorrectionPlanningContext,
 } from '../../../../mission/inspection/inspectionCorrectionApi'
 import { scopedMissionPlanningWorkspace } from '../../../lib/scopedMissionPlanningWorkspace'
-import { CancelledOrderContractPanel } from '../../../../contract/CancelledOrderContractPanel'
 import { useEffect, useRef, useState } from 'react'
 import { ShowMoreList } from '../../../../../shared/components/antd'
 import type { OrderDetail } from '../../../types/orders'
@@ -60,7 +60,6 @@ export function OrderMissionPlanningSection({
   initialOrder,
   viewingDeposit,
   onWorkflowInfo,
-  onOrderUpdated,
   activeTab = 'planning',
   onBackToPlanning,
 }: {
@@ -71,7 +70,6 @@ export function OrderMissionPlanningSection({
   viewingDeposit?: boolean
   onAssignResources?: (missionId: string) => void
   onWorkflowInfo?: (info: PlanningWorkflowInfo) => void
-  onOrderUpdated?: () => void
   activeTab?: 'planning' | 'permit'
   onBackToPlanning?: () => void
 }) {
@@ -84,7 +82,6 @@ export function OrderMissionPlanningSection({
       initialOrder={initialOrder}
       viewingDeposit={viewingDeposit}
       onWorkflowInfo={onWorkflowInfo}
-      onOrderUpdated={onOrderUpdated}
       activeTab={activeTab}
       onBackToPlanning={onBackToPlanning}
     />
@@ -98,7 +95,6 @@ function OrderPlanningWorkspace({
   initialOrder,
   viewingDeposit,
   onWorkflowInfo,
-  onOrderUpdated,
   activeTab = 'planning',
   onBackToPlanning,
 }: {
@@ -108,7 +104,6 @@ function OrderPlanningWorkspace({
   initialOrder?: OrderDetail
   viewingDeposit?: boolean
   onWorkflowInfo?: (info: PlanningWorkflowInfo) => void
-  onOrderUpdated?: () => void
   activeTab?: 'planning' | 'permit'
   onBackToPlanning?: () => void
 }) {
@@ -383,8 +378,6 @@ function OrderPlanningWorkspace({
   const depositPaid = Boolean(
     data?.invoice &&
     !['CANCELLED', 'REFUNDED', 'OVERDUE'].includes(data.invoice.status) &&
-    (!data.invoice.contractRequired ||
-      Boolean(data.invoice.contractConfirmedAt)) &&
     (data.invoice.depositStatus === 'DEPOSIT_PAID' ||
       data.invoice.paidAmount >= data.invoice.depositAmount),
   )
@@ -404,9 +397,14 @@ function OrderPlanningWorkspace({
     })
   }, [data, depositPaid, isFinalized])
 
+  const reloadFromSocket = useRealtimeReload(
+    orderId,
+    query.loading || busy || creating || Boolean(editingMission) || reasonModalState.isOpen || checkingPayment,
+    query.reload,
+  )
   useEffect(() => subscribeNotificationRefresh((notification, replay) => {
-    if (!replay && shouldRefreshOrder(notification, orderId)) query.reload()
-  }), [orderId, query.reload])
+    if (!replay && shouldRefreshOrder(notification, orderId)) reloadFromSocket()
+  }, { orderId, payments: true, planning: true }), [orderId, reloadFromSocket])
 
   // Automatically collapse sidebar when plan is finalized/ready
   useEffect(() => {
@@ -684,18 +682,8 @@ function OrderPlanningWorkspace({
 
       {data && !query.error && (
         <>
-          {data.order.status === 'CANCELLED' && (
-            <CancelledOrderContractPanel
-              orderId={orderId}
-              onUpdated={query.reload}
-            />
-          )}
           {!reworkCaseId && !inspectionContext && (!depositPaid || viewingDeposit) ? (
             <PlanningPaymentGate
-              onContractUpdated={() => {
-                query.reload()
-                onOrderUpdated?.()
-              }}
               checkingPayment={checkingPayment}
               depositPaid={depositPaid}
               checkPayment={checkPayment}

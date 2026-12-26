@@ -33,7 +33,7 @@ describe('Shared Staff upload batch', () => {
       files,
     })
     expect(maximum).toBe(2)
-    expect(result).toEqual({ submitted: 3, failures: ['2.jpg: Mất kết nối'] })
+    expect(result).toEqual({ submitted: 3, failedIndexes: [1], failures: ['2.jpg: Mất kết nối'] })
     expect(operatorMediaApi.uploadStaffFile).toHaveBeenCalledTimes(4)
     files.forEach((item) =>
       expect(operatorMediaApi.uploadStaffFile).toHaveBeenCalledWith(

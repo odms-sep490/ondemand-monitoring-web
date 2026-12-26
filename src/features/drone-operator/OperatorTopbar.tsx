@@ -1,3 +1,4 @@
+import { GlobalSearch } from '../../shared/components/portal/GlobalSearch'
 import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
@@ -6,8 +7,7 @@ import {
 } from '@ant-design/icons'
 import { Breadcrumb, Button, Input, Layout } from 'antd'
 
-import { Icon } from '../../shared/components/Icon'
-import { LanguageToggle } from '../../shared/components/LanguageToggle'
+import { PortalPreferences } from '../../shared/components/portal/PortalPreferences'
 import { PortalUserMenu } from '../../shared/components/portal/PortalUserMenu'
 import { useI18n } from '../../shared/i18n'
 import { operatorHref } from './routes'
@@ -20,6 +20,7 @@ export function OperatorTopbar({
   dark,
   onToggleDark,
   onToggleNavigation,
+  search,
   searchQuery,
   onSearchChange,
 }: {
@@ -28,6 +29,7 @@ export function OperatorTopbar({
   dark: boolean
   onToggleDark: () => void
   onToggleNavigation: () => void
+  search?: {key: string; role: import('../auth/types').UserRole}
   searchQuery: string
   onSearchChange: (value: string) => void
 }) {
@@ -73,15 +75,17 @@ export function OperatorTopbar({
       </div>
 
       <div className="cus-header-actions">
-        <Input
-          className="mgr-search odm-opr-search"
-          allowClear
-          prefix={<SearchOutlined aria-hidden="true" aria-label={undefined} />}
-          placeholder={t.searchPlaceholder}
-          aria-label={t.search}
-          value={searchQuery}
-          onChange={(event) => onSearchChange(event.target.value)}
-        />
+        {search ? <GlobalSearch key={search.key} role={search.role} /> : (
+          <Input
+            className="mgr-search odm-opr-search"
+            allowClear
+            prefix={<SearchOutlined aria-hidden="true" aria-label={undefined} />}
+            placeholder={t.searchPlaceholder}
+            aria-label={t.search}
+            value={searchQuery}
+            onChange={(event) => onSearchChange(event.target.value)}
+          />
+        )}
         <span className="cus-header-divider" aria-hidden="true" />
         <Button
           href={operatorHref({ screen: 'maintenance' })}
@@ -96,13 +100,10 @@ export function OperatorTopbar({
           role="STAFF"
           className="cus-header-notifications"
         />
-        <LanguageToggle className="mgr-lang-toggle" />
-        <Button
-          type="text"
-          className="mgr-icon-btn"
-          aria-label={t.toggleTheme}
-          onClick={onToggleDark}
-          icon={<Icon name={dark ? 'sun' : 'moon'} width={18} height={18} />}
+        <PortalPreferences
+          dark={dark}
+          label={t.toggleTheme}
+          onToggle={onToggleDark}
         />
         <div className="cus-header-user">
           <PortalUserMenu

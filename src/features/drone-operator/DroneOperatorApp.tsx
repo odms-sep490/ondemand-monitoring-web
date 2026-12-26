@@ -1,3 +1,5 @@
+import { useSocketRead } from '../notifications/useSocketRead'
+import { usePlanningReload } from '../notifications/usePlanningReload'
 import { UserProfilePage } from '../user/pages/UserProfilePage'
 import { StaffSupportDashboardPage } from '../support/pages/StaffSupportDashboardPage'
 import { SystemOperatorOverview } from '../system-operator/SystemOperatorOverview'
@@ -23,6 +25,7 @@ import { HandoverPage } from './pages/Handover'
 import { PostflightPage } from './pages/Postflight'
 import { PreflightPage } from './pages/Preflight'
 import { MissionCorrectionPage } from '../mission/inspection/MissionCorrectionPage'
+import { MissionExecutionPage } from '../mission/execution/MissionExecutionPage'
 import { UploadMediaPage } from './pages/UploadMedia'
 import { MaintenancePage } from './pages/Maintenance'
 import { operatorActiveLabel } from './OperatorSidebar'
@@ -69,10 +72,12 @@ export function DroneOperatorApp() {
     markActiveMissionFlowStep(route.missionId, step)
   }, [guardedRoute, route])
 
+  const socket = useSocketRead()
   const missionsQuery = useApiQuery(
-    (signal) => operatorApi.listMissions(undefined, signal),
+    (signal) => socket.read('mine', signal, (shared) => operatorApi.listMissions(undefined, shared)),
     [],
   )
+  usePlanningReload('my-missions', { loading: missionsQuery.loading, reload: () => socket.reload(missionsQuery.reload) })
   const now = demoNow()
   const pendingCount = missionsByTab(
     missionsQuery.data?.items ?? [],
@@ -82,6 +87,7 @@ export function DroneOperatorApp() {
   const notificationFeed = useNotifications()
 
   if (guardedRoute) return null
+  if (route.screen === 'profile') return <UserProfilePage />
 
   // Buồng lái renders full-screen without the shell, same as OMSS.
   if (route.screen === 'flight') {
@@ -142,17 +148,17 @@ function renderScreen(
         <HandoverPage missionId={route.missionId} />
       </MissionActionGuard>
     )
-  if (route.screen === 'upload' || route.screen === 'checklist')
+  if (route.screen === 'execution' || route.screen === 'upload' || route.screen === 'checklist')
     return (
       <MissionActionGuard
         key={`${route.missionId}:${route.screen}`}
         missionId={route.missionId}
         action="upload"
       >
-        <UploadMediaPage
-          missionId={route.missionId}
-          mode={route.screen === 'checklist' ? 'checklist' : 'media'}
-        />
+        {route.missionId ? (
+          <MissionExecutionPage missionId={route.missionId}
+            initialStep={route.screen === 'execution' ? 'overview' : route.screen === 'upload' ? 'media' : 'evidence'} />
+        ) : <UploadMediaPage mode={route.screen === 'checklist' ? 'checklist' : 'media'} />}
       </MissionActionGuard>
     )
   if (route.screen === 'corrections')
@@ -176,7 +182,6 @@ function renderScreen(
         <PostflightPage missionId={route.missionId} />
       </MissionActionGuard>
     )
-  if (route.screen === 'profile') return <UserProfilePage />
   if (route.screen === 'support') return <StaffSupportDashboardPage />
   if (route.screen === 'technical') return <SystemOperatorOverview />
   if (route.screen === 'devices') return <SystemOperatorDevicesScreen />

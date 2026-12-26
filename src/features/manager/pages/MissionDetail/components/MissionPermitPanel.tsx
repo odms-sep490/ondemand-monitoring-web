@@ -1,4 +1,4 @@
-import { FlightPurposeDraftReview } from '../../../../contract/FlightPurposeDraftReview'
+import { FlightPurposeDraftReview } from '../../../../mission/FlightPurposeDraftReview'
 import { FlightPermitCard } from '../../../components/common/FlightPermitCard'
 import { ordersApi } from '../../../api/ordersApi'
 import { financeApi } from '../../../../finance/api'

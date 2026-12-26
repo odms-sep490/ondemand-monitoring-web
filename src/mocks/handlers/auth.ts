@@ -6,6 +6,7 @@
 // `passThrough()`, per PLAN §6 ("Login mock: chỉ chặn khi email thuộc
 // auth-users.json; email khác → backend thật").
 
+import { authSession } from '../../features/auth/api/authSession'
 import { createCollection } from '../db'
 import {
   fail,
@@ -174,7 +175,7 @@ registerMockRoutes([
     method: 'PATCH',
     path: '/api/users/me',
     handler: ({ headers, body }) => {
-      const token = bearerToken(headers)
+      const token = headers.has('Authorization') ? bearerToken(headers) : authSession.getAccessToken()
       const user = token ? findUserByToken(token) : undefined
       if (!user) return passThrough()
       const b = (body ?? {}) as Record<string, string | undefined>
@@ -209,7 +210,7 @@ registerMockRoutes([
     method: 'GET',
     path: '/api/users/me',
     handler: ({ headers }) => {
-      const token = bearerToken(headers)
+      const token = headers.has('Authorization') ? bearerToken(headers) : authSession.getAccessToken()
       const user = token ? findUserByToken(token) : undefined
       if (!user) return passThrough()
       return ok(buildMockProfile(user))

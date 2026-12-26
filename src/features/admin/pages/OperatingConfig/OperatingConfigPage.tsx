@@ -14,10 +14,9 @@ import { CustomerAddedChecklistPricingTab } from './components/CustomerAddedChec
 import { baseChecklistPricingApi } from '../../api/baseChecklistPricingApi'
 import { operatingConfigPageMessages } from './OperatingConfigPage.messages'
 
-import { ContractTemplateTab } from './components/ContractTemplateTab'
 
 const ObjectCatalogTab = lazy(() => import('./objects/ObjectCatalogTab').then(m => ({ default: m.ObjectCatalogTab })))
-type Tab = 'templates' | 'policy' | 'pricing' | 'customPricing' | 'criteria' | 'schedule' | 'operatingAreas' | 'objects'
+type Tab = 'policy' | 'pricing' | 'customPricing' | 'criteria' | 'schedule' | 'operatingAreas' | 'objects'
 
 export function OperatingConfigPage() {
   const { t, lang } = useI18n(operatingConfigPageMessages)
@@ -35,7 +34,6 @@ export function OperatingConfigPage() {
     { key: 'operatingAreas', label: lang === 'vi' ? 'Vùng hoạt động' : 'Operating areas' },
     { key: 'pricing', label: 'Định giá' },
     { key: 'customPricing', label: t.customPricingTab },
-    { key: 'templates', label: lang === 'vi' ? 'Mẫu hợp đồng' : 'Contract templates' },
   ]
   if (env.objectsAdminEnabled) tabs.push({ key: 'objects', label: lang === 'vi' ? 'Đối tượng giám sát' : 'Monitoring objects' })
 
@@ -65,7 +63,6 @@ export function OperatingConfigPage() {
           </button>
         ))}
       </div>
-      {tab === 'templates' && <ContractTemplateTab />}
       {env.objectsAdminEnabled && tab === 'objects' && <Suspense fallback={<span>…</span>}><ObjectCatalogTab /></Suspense>}
       {tab === 'criteria' && <OrderCriteriaTab />}
       {tab === 'policy' && <PolicyTab />}

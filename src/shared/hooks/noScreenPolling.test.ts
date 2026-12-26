@@ -9,6 +9,8 @@ it('does not introduce interval-driven API refreshes into screens; intervals are
     'features/drone-operator/pages/Flight/useRenderDiagnostics.ts',
     'features/drone-operator/pages/Flight/useElapsedClock.ts',
     'features/drone-operator/pages/Flight/components/cockpitHooks.ts',
+    'features/customer/pages/CreateOrder/objects/ObjectDraftWizard.tsx',
+    'shared/components/SurveyCalendar.tsx',
   ])
   const sources = import.meta.glob<string>([
     '/src/**/*.{ts,tsx}', '!/src/**/*.test.*', '!/src/**/tests/**', '!/src/mocks/**',

@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import { subscribeNotificationRefresh } from '../../../../notifications/notificationRealtime'
+import { useRealtimeReload } from '../../../../notifications/useRealtimeReload'
+import { useEffect, useMemo, useState } from 'react'
 
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
 import type { OrderStatus } from '../../../../../shared/types/domain'
@@ -39,6 +41,11 @@ export function useOrdersList() {
       customerApi.listMyOrders({ signal }).then((rows) => rows.map(toOrderRow)),
     [],
   )
+  const refresh = useRealtimeReload(status, orders.loading || all.loading, () => {
+    orders.reload()
+    all.reload()
+  })
+  useEffect(() => subscribeNotificationRefresh(refresh, { orders: true }), [refresh])
   const stats = useMemo(
     () => (all.data ? computeOrderStats(all.data) : undefined),
     [all.data],

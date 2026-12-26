@@ -204,9 +204,6 @@ export type PricingBreakdown = {
 export type DepositStatus = 'WAITING_DEPOSIT' | 'DEPOSIT_PAID'
 
 export type Invoice = {
-  contractRequired?: boolean
-  contractConfirmedAt?: string | null
-  contractSubmittedAt?: string | null
   id: string
   invoiceNumber: string
   orderId: string

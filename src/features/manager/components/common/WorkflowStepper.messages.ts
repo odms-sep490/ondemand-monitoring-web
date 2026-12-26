@@ -14,8 +14,8 @@ export const workflowStepperMessages = defineMessages({
       },
       decision: { label: 'Quyết định', hint: 'Báo giá, duyệt hoặc từ chối' },
       deposit: {
-        label: 'Hợp đồng & đặt cọc',
-        hint: 'Phát hành, xác nhận hợp đồng và thanh toán cọc',
+        label: 'Đặt cọc',
+        hint: 'Chấp nhận báo giá và thanh toán cọc',
       },
       planning: { label: 'Lập kế hoạch', hint: 'Tạo và chốt nhiệm vụ' },
     },
@@ -54,8 +54,8 @@ export const workflowStepperMessages = defineMessages({
       },
       decision: { label: 'Decision', hint: 'Quote, approve or reject' },
       deposit: {
-        label: 'Contract & deposit',
-        hint: 'Issue and verify contract, then pay deposit',
+        label: 'Deposit',
+        hint: 'Accept the quote and pay the deposit',
       },
       planning: { label: 'Planning', hint: 'Create and finalize Missions' },
     },

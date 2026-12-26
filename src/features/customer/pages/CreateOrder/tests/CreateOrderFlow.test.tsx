@@ -110,6 +110,14 @@ async function renderWizard() {
     configurable: true,
     value: 500,
   })
+  Object.defineProperty(map, 'offsetWidth', {
+    configurable: true,
+    value: 800,
+  })
+  Object.defineProperty(map, 'offsetHeight', {
+    configurable: true,
+    value: 500,
+  })
   map.getBoundingClientRect = () => new DOMRect(0, 0, 800, 500)
   fireEvent(window, new Event('resize'))
   await act(async () => {
