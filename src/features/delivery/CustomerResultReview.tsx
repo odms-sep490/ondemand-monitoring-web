@@ -1,4 +1,6 @@
+import { CheckCircleOutlined, EnvironmentOutlined, ExclamationCircleOutlined } from '@ant-design/icons'
 import { VideoThumbnail } from '../../shared/components/media/VideoThumbnail'
+import { groupDeliveryObjects } from './groupDeliveryObjects'
 import { useEffect, useState } from 'react'
 import {
   Alert,
@@ -12,6 +14,7 @@ import {
   Select,
   Skeleton,
   Space,
+  Tabs,
   Tag,
   Typography,
 } from 'antd'
@@ -25,13 +28,16 @@ import {
   type RevisionRequestBody,
 } from './api'
 import { customerDeliveryPanelMessages } from './customerDeliveryPanel.messages'
+import { DeliveryRoundHistory } from './DeliveryRoundHistory'
 import { formatDeliveryMediaLabel } from './formatDeliveryMediaLabel'
 import { ImagePreview } from '../../shared/components/media/ImagePreview'
-import { ChecklistGuidance } from '../../shared/components/ChecklistGuidance'
+import { ChecklistGuidance, hasChecklistGuidance } from '../../shared/components/ChecklistGuidance'
 
 type Props = {
   orderId: string
   missionId?: string
+  hideHistory?: boolean
+  onRoundLoaded?: (reviewRoundId: string) => void
   onComplete: () => void
   onSubmitted: (ticket: { id: string; code: string }) => void
 }
@@ -46,6 +52,8 @@ const reasonCodes: RevisionReasonCode[] = [
 export function CustomerResultReview({
   orderId,
   missionId,
+  hideHistory = false,
+  onRoundLoaded,
   onComplete,
   onSubmitted,
 }: Props) {
@@ -75,10 +83,13 @@ export function CustomerResultReview({
     try {
       const [currentResult, historyResult] = await Promise.allSettled([
         deliveryApi.getResultReview(orderId, undefined, missionId),
-        deliveryApi.getResultReviewHistory(orderId, undefined, missionId),
+        hideHistory
+          ? Promise.resolve(null)
+          : deliveryApi.getResultReviewHistory(orderId, undefined, missionId),
       ])
       if (currentResult.status === 'rejected') throw currentResult.reason
       setReview(currentResult.value)
+      onRoundLoaded?.(currentResult.value.reviewRoundId)
       setHistory(
         historyResult.status === 'fulfilled' ? historyResult.value : null,
       )
@@ -197,8 +208,223 @@ export function CustomerResultReview({
     )
   if (!review) return null
   const revisionLocked = pendingRevision !== null
+  const showRoundDelta = review.roundNumber > 1
+  const objectGroups = groupDeliveryObjects(review.items, t.objectOtherGroup)
+  const hasObjectGroups = objectGroups.some((group) => group.objectName !== null)
 
-  return (
+  function renderReviewCollapseItem(
+    item: ResultReview['items'][number],
+    index: number,
+  ) {
+    const value = feedback[item.roundItemId] ?? {
+      reasonCode: 'OTHER' as const,
+      note: '',
+      evidenceIds: [],
+    }
+    const selected = selectedItems.includes(item.roundItemId)
+    return {
+      key: item.roundItemId,
+      label: (
+        <div className="delivery-review-item-heading">
+          <Space size={10}>
+            <span className="delivery-review-item-number">
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            <Typography.Text strong>{item.title}</Typography.Text>
+          </Space>
+          <Space size={6} wrap>
+            <Tag>{t.evidenceCount(item.evidence.length)}</Tag>
+            {showRoundDelta && (
+              <Tag color={item.changedInRound ? 'blue' : 'default'}>
+                {item.changedInRound ? t.changedInRound : t.unchangedInRound}
+              </Tag>
+            )}
+            {selected && <Tag color="warning">{t.requestRevision}</Tag>}
+          </Space>
+        </div>
+      ),
+      children: (
+        <div className="delivery-review-item">
+          <div className="delivery-review-item__bar">
+            <Checkbox
+              disabled={revisionLocked || item.canRequestRevision === false}
+              checked={selectedItems.includes(item.roundItemId)}
+              onChange={(event) =>
+                setSelectedItems((current) =>
+                  event.target.checked
+                    ? [...current, item.roundItemId]
+                    : current.filter((id) => id !== item.roundItemId),
+                )
+              }
+            >
+              {t.selectChecklistItem}
+            </Checkbox>
+            {item.missionCode && (
+              <Tag>{t.missionCode(item.missionCode)}</Tag>
+            )}
+          </div>
+          {item.canRequestRevision === false && (
+            <Typography.Text type="secondary">
+              {t.revisionNotAvailable}
+            </Typography.Text>
+          )}
+          {hasChecklistGuidance(item) && (
+            <div className="delivery-review-item__guidance">
+              <ChecklistGuidance guidance={item} collapsible={false} />
+            </div>
+          )}
+          <Typography.Text strong>{t.checklistMedia}</Typography.Text>
+          <div className="delivery-review-evidence">
+            {item.evidence.length === 0 ? (
+              <p className="delivery-review-media-empty" role="status">
+                {t.noEvidence}
+              </p>
+            ) : (
+              item.evidence.map((evidence, evIndex) => {
+                const isVideo = evidence.type
+                  .toUpperCase()
+                  .includes('VIDEO')
+                const label = formatDeliveryMediaLabel(
+                  evidence.fileName,
+                  evIndex + 1,
+                  isVideo,
+                  t,
+                )
+                const isPicked = selected && value.evidenceIds.includes(evidence.roundEvidenceId)
+                return (
+                <article
+                  className={`delivery-review-evidence-card${isPicked ? ' is-picked' : ''}`}
+                  key={evidence.roundEvidenceId}
+                >
+                  {!evidence.previewUrl ? (
+                    <span className="delivery-review-media-unavailable">
+                      {evidence.accessReason
+                        ? t.mediaUnavailable
+                        : evidence.previewStatus === 'FAILED'
+                          ? t.previewFailed
+                          : evidence.previewStatus === 'UNSUPPORTED'
+                            ? t.previewUnsupported
+                            : evidence.previewStatus === 'PENDING' ||
+                                evidence.previewStatus === 'PROCESSING'
+                              ? t.previewPending
+                              : t.mediaUnavailable}
+                    </span>
+                  ) : isVideo ? (
+                    <VideoThumbnail
+                      poster={evidence.thumbnailUrl}
+                      src={evidence.previewUrl}
+                      mediaId={evidence.mediaAssetId}
+                      fileName={label}
+                      fileSize={evidence.size}
+                      original={evidence.previewStatus !== 'READY'}
+                    />
+                  ) : (
+                    <ImagePreview
+                      src={evidence.thumbnailUrl ?? evidence.previewUrl}
+                      mediaId={evidence.mediaAssetId}
+                      fileSize={evidence.size}
+                      original={evidence.previewStatus !== 'READY'}
+                      previewSrc={evidence.previewUrl}
+                      fileName={label}
+                    />
+                  )}
+                  <Checkbox
+                    disabled={revisionLocked || !selected}
+                    checked={value.evidenceIds.includes(
+                      evidence.roundEvidenceId,
+                    )}
+                    onChange={(event) =>
+                      updateItem(item.roundItemId, {
+                        evidenceIds: event.target.checked
+                          ? [
+                              ...value.evidenceIds,
+                              evidence.roundEvidenceId,
+                            ]
+                          : value.evidenceIds.filter(
+                              (id) => id !== evidence.roundEvidenceId,
+                            ),
+                      })
+                    }
+                  >
+                    <Typography.Text
+                      className="delivery-review-file-name"
+                      ellipsis={{ tooltip: label }}
+                    >
+                      {label}
+                    </Typography.Text>
+                  </Checkbox>
+                  <Typography.Text type="secondary">
+                    {formatSize(evidence.size)}
+                  </Typography.Text>
+                </article>
+                )
+              })
+            )}
+          </div>
+          {selected && (
+            <Form
+              layout="vertical"
+              component="div"
+              className="delivery-review-feedback"
+            >
+              <Row gutter={[16, 12]} align="top">
+                <Col xs={24} lg={8}>
+                  <Form.Item
+                    label={t.reasonLabel}
+                    htmlFor={`reason-${item.roundItemId}`}
+                  >
+                    <Select
+                      id={`reason-${item.roundItemId}`}
+                      disabled={revisionLocked}
+                      value={value.reasonCode}
+                      onChange={(reasonCode: RevisionReasonCode) =>
+                        updateItem(item.roundItemId, { reasonCode })
+                      }
+                      options={reasonCodes.map((code) => ({
+                        value: code,
+                        label: t.reasonCodes[code],
+                      }))}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} lg={16}>
+                  <Form.Item
+                    label={t.itemNote}
+                    htmlFor={`note-${item.roundItemId}`}
+                    required
+                  >
+                    <Input.TextArea
+                      id={`note-${item.roundItemId}`}
+                      disabled={revisionLocked}
+                      autoSize={{ minRows: 3, maxRows: 7 }}
+                      placeholder={t.itemNotePlaceholder}
+                      showCount
+                      maxLength={2000}
+                      value={value.note}
+                      onChange={(event) =>
+                        updateItem(item.roundItemId, {
+                          note: event.target.value,
+                        })
+                      }
+                      required
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </Form>
+          )}
+        </div>
+      ),
+    }
+  }
+
+  const pastRounds = hideHistory
+    ? []
+    : (history?.rounds ?? []).filter(
+        (round) => round.reviewRoundId !== review.reviewRoundId,
+      )
+
+  const latestRoundView = (
     <section
       className="delivery-review-round"
       aria-labelledby="result-review-title"
@@ -228,330 +454,50 @@ export function CustomerResultReview({
           }
         />
       )}
-      <Collapse
-        accordion
-        className="delivery-review-collapse"
-        expandIconPosition="end"
-        items={review.items.map((item, index) => {
-          const value = feedback[item.roundItemId] ?? {
-            reasonCode: 'OTHER' as const,
-            note: '',
-            evidenceIds: [],
-          }
-          const selected = selectedItems.includes(item.roundItemId)
-          return {
-            key: item.roundItemId,
-            label: (
-              <div className="delivery-review-item-heading">
-                <Space size={10}>
-                  <span className="delivery-review-item-number">
-                    {index + 1}
-                  </span>
-                  <Typography.Text strong>{item.title}</Typography.Text>
-                </Space>
-                <Space size={6} wrap>
-                  <Tag>{t.evidenceCount(item.evidence.length)}</Tag>
-                  <Tag color={item.changedInRound ? 'blue' : 'default'}>
-                    {item.changedInRound
-                      ? t.changedInRound
-                      : t.unchangedInRound}
-                  </Tag>
-                  {selected && <Tag color="warning">{t.requestRevision}</Tag>}
-                </Space>
-              </div>
-            ),
-            children: (
-              <div className="delivery-review-item">
-                <Checkbox
-                  disabled={revisionLocked || item.canRequestRevision === false}
-                  checked={selectedItems.includes(item.roundItemId)}
-                  onChange={(event) =>
-                    setSelectedItems((current) =>
-                      event.target.checked
-                        ? [...current, item.roundItemId]
-                        : current.filter((id) => id !== item.roundItemId),
-                    )
-                  }
-                >
-                  {t.selectChecklistItem}
-                </Checkbox>
-                {item.canRequestRevision === false && (
-                  <Typography.Text type="secondary">
-                    {t.revisionNotAvailable}
-                  </Typography.Text>
-                )}
-                {item.missionCode && (
-                  <Tag>{t.missionCode(item.missionCode)}</Tag>
-                )}
-                <ChecklistGuidance guidance={item} collapsible={false} />
-                <Typography.Text strong>{t.checklistMedia}</Typography.Text>
-                <div className="delivery-review-evidence">
-                  {item.evidence.length === 0 ? (
-                    <p className="delivery-review-media-empty" role="status">
-                      {t.noEvidence}
-                    </p>
-                  ) : (
-                    item.evidence.map((evidence, evIndex) => {
-                      const isVideo = evidence.type
-                        .toUpperCase()
-                        .includes('VIDEO')
-                      const label = formatDeliveryMediaLabel(
-                        evidence.fileName,
-                        evIndex + 1,
-                        isVideo,
-                        t,
-                      )
-                      return (
-                      <article
-                        className="delivery-review-evidence-card"
-                        key={evidence.roundEvidenceId}
-                      >
-                        {!evidence.previewUrl ? (
-                          <span className="delivery-review-media-unavailable">
-                            {evidence.accessReason
-                              ? t.mediaUnavailable
-                              : evidence.previewStatus === 'FAILED'
-                                ? t.previewFailed
-                                : evidence.previewStatus === 'UNSUPPORTED'
-                                  ? t.previewUnsupported
-                                  : evidence.previewStatus === 'PENDING' ||
-                                      evidence.previewStatus === 'PROCESSING'
-                                    ? t.previewPending
-                                    : t.mediaUnavailable}
-                          </span>
-                        ) : isVideo ? (
-                          <VideoThumbnail
-                            poster={evidence.thumbnailUrl}
-                            src={evidence.previewUrl}
-                            mediaId={evidence.mediaAssetId}
-                            fileName={label}
-                            fileSize={evidence.size}
-                            original={evidence.previewStatus !== 'READY'}
-                          />
-                        ) : (
-                          <ImagePreview
-                            src={evidence.thumbnailUrl ?? evidence.previewUrl}
-                            mediaId={evidence.mediaAssetId}
-                            fileSize={evidence.size}
-                            original={evidence.previewStatus !== 'READY'}
-                            previewSrc={evidence.previewUrl}
-                            fileName={label}
-                          />
-                        )}
-                        <Checkbox
-                          disabled={revisionLocked || !selected}
-                          checked={value.evidenceIds.includes(
-                            evidence.roundEvidenceId,
-                          )}
-                          onChange={(event) =>
-                            updateItem(item.roundItemId, {
-                              evidenceIds: event.target.checked
-                                ? [
-                                    ...value.evidenceIds,
-                                    evidence.roundEvidenceId,
-                                  ]
-                                : value.evidenceIds.filter(
-                                    (id) => id !== evidence.roundEvidenceId,
-                                  ),
-                            })
-                          }
-                        >
-                          <Typography.Text
-                            className="delivery-review-file-name"
-                            ellipsis={{ tooltip: label }}
-                          >
-                            {label}
-                          </Typography.Text>
-                        </Checkbox>
-                        <Typography.Text type="secondary">
-                          {formatSize(evidence.size)}
-                        </Typography.Text>
-                      </article>
-                      )
-                    })
+      {hasObjectGroups ? (
+        <div className="delivery-object-groups">
+          {objectGroups.map((group) => {
+            const totalFiles = group.items.reduce(
+              (sum, row) => sum + row.evidence.length,
+              0,
+            )
+            return (
+              <section key={group.key} className="delivery-object-group">
+                <header className="delivery-object-group__head">
+                  <div className="delivery-object-group__title">
+                    <span className="delivery-object-group__icon" aria-hidden="true">
+                      <EnvironmentOutlined />
+                    </span>
+                    <h4>{group.objectName}</h4>
+                  </div>
+                  <div className="delivery-object-group__badges">
+                    <span className="delivery-object-group__count is-items">
+                      {t.objectSummary(group.items.length, totalFiles)}
+                    </span>
+                  </div>
+                </header>
+                <Collapse
+                  accordion
+                  className="delivery-review-collapse"
+                  expandIconPosition="end"
+                  items={group.items.map((item, index) =>
+                    renderReviewCollapseItem(item, index),
                   )}
-                </div>
-                {selected && (
-                  <Form
-                    layout="vertical"
-                    component="div"
-                    className="delivery-review-feedback"
-                  >
-                    <Row gutter={[24, 16]} align="top">
-                      <Col xs={24} lg={8}>
-                        <Form.Item
-                          label={t.reasonLabel}
-                          htmlFor={`reason-${item.roundItemId}`}
-                        >
-                          <Select
-                            id={`reason-${item.roundItemId}`}
-                            size="large"
-                            disabled={revisionLocked}
-                            value={value.reasonCode}
-                            onChange={(reasonCode: RevisionReasonCode) =>
-                              updateItem(item.roundItemId, { reasonCode })
-                            }
-                            options={reasonCodes.map((code) => ({
-                              value: code,
-                              label: t.reasonCodes[code],
-                            }))}
-                          />
-                        </Form.Item>
-                      </Col>
-                      <Col xs={24} lg={16}>
-                        <Form.Item
-                          label={t.itemNote}
-                          htmlFor={`note-${item.roundItemId}`}
-                          required
-                        >
-                          <Input.TextArea
-                            id={`note-${item.roundItemId}`}
-                            disabled={revisionLocked}
-                            autoSize={{ minRows: 3, maxRows: 7 }}
-                            placeholder={t.itemNotePlaceholder}
-                            showCount
-                            maxLength={2000}
-                            value={value.note}
-                            onChange={(event) =>
-                              updateItem(item.roundItemId, {
-                                note: event.target.value,
-                              })
-                            }
-                            required
-                          />
-                        </Form.Item>
-                      </Col>
-                    </Row>
-                  </Form>
-                )}
-              </div>
-            ),
-          }
-        })}
-      />
-      {history?.rounds.some(
-        (round) => round.reviewRoundId !== review.reviewRoundId,
-      ) ? (
-        <section
-          className="delivery-result-history"
-          aria-label={t.resultHistory}
-        >
-          <h4 className="delivery-history-title">{t.resultHistory}</h4>
-          <Collapse
-            className="delivery-review-collapse"
-            items={history.rounds
-              .filter((round) => round.reviewRoundId !== review.reviewRoundId)
-              .map((round) => {
-                const localizedStatus =
-                  t.historyStatuses[round.status] ?? round.status
-                const statusColor =
-                  round.status === 'REVISION_REQUESTED'
-                    ? 'orange'
-                    : round.status === 'ACCEPTED'
-                      ? 'green'
-                      : ['PUBLISHED', 'CUSTOMER_REVIEW'].includes(round.status)
-                        ? 'blue'
-                        : 'default'
-                return {
-                key: round.reviewRoundId,
-                label: (
-                  <Space size={[8, 4]} wrap>
-                    <Typography.Text strong>
-                      {t.reviewRound(round.roundNumber)}
-                    </Typography.Text>
-                    <Tag color={statusColor}>
-                      {t.historyStatus(localizedStatus)}
-                    </Tag>
-                    <Typography.Text type="secondary">
-                      {t.publishedAt(
-                        new Date(round.publishedAt).toLocaleString(locale),
-                      )}
-                    </Typography.Text>
-                  </Space>
-                ),
-                children: (
-                  <Collapse
-                    accordion
-                    items={round.items.map((item) => ({
-                      key: `${round.reviewRoundId}:${item.roundItemId}`,
-                      label: (
-                        <Space>
-                          <Typography.Text strong>{item.title}</Typography.Text>
-                          <Tag>{t.evidenceCount(item.evidence.length)}</Tag>
-                        </Space>
-                      ),
-                      children: (
-                        <div className="delivery-review-item">
-                          <ChecklistGuidance
-                            guidance={item}
-                            collapsible={false}
-                          />
-                          <div className="delivery-review-evidence">
-                            {item.evidence.map((evidence, evIndex) => {
-                              const isVideo = evidence.type
-                                .toUpperCase()
-                                .includes('VIDEO')
-                              const label = formatDeliveryMediaLabel(
-                                evidence.fileName,
-                                evIndex + 1,
-                                isVideo,
-                                t,
-                              )
-                              return (
-                              <article
-                                className="delivery-review-evidence-card"
-                                key={evidence.roundEvidenceId}
-                              >
-                                {!evidence.previewUrl ? (
-                                  <span className="delivery-review-media-unavailable">
-                                    {t.mediaUnavailable}
-                                  </span>
-                                ) : isVideo ? (
-                                  <VideoThumbnail
-                                    poster={evidence.thumbnailUrl}
-                                    src={evidence.previewUrl}
-                                    mediaId={evidence.mediaAssetId}
-                                    fileName={label}
-                                    fileSize={evidence.size}
-                                    original={
-                                      evidence.previewStatus !== 'READY'
-                                    }
-                                  />
-                                ) : (
-                                  <ImagePreview
-                                    src={
-                                      evidence.thumbnailUrl ??
-                                      evidence.previewUrl
-                                    }
-                                    mediaId={evidence.mediaAssetId}
-                                    fileSize={evidence.size}
-                                    original={
-                                      evidence.previewStatus !== 'READY'
-                                    }
-                                    previewSrc={evidence.previewUrl}
-                                    fileName={label}
-                                  />
-                                )}
-                                <Typography.Text
-                                  className="delivery-review-file-name"
-                                  ellipsis={{ tooltip: label }}
-                                >
-                                  {label}
-                                </Typography.Text>
-                              </article>
-                              )
-                            })}
-                          </div>
-                        </div>
-                      ),
-                    }))}
-                  />
-                ),
-                }
-              })}
-          />
-        </section>
-      ) : null}
+                />
+              </section>
+            )
+          })}
+        </div>
+      ) : (
+        <Collapse
+          accordion
+          className="delivery-review-collapse"
+          expandIconPosition="end"
+          items={review.items.map((item, index) =>
+            renderReviewCollapseItem(item, index),
+          )}
+        />
+      )}
       {review.canSubmitRevision &&
         !review.existingRequest &&
         selectedItems.length > 0 && (
@@ -602,25 +548,36 @@ export function CustomerResultReview({
       )}
       {confirm && (
         <div
-          className="delivery-review-confirm"
+          className={`delivery-review-confirm is-${confirm}`}
           role="alertdialog"
           aria-labelledby="review-confirm-title"
         >
-          <h4 id="review-confirm-title">
-            {confirm === 'accept'
-              ? missionId
-                ? t.acceptMissionTitle
-                : t.acceptAllConfirmTitle
-              : t.revisionConfirmTitle}
-          </h4>
-          <p>
-            {confirm === 'accept'
-              ? missionId
-                ? t.acceptMissionBody
-                : t.acceptAllConfirmBody
-              : t.revisionConfirmBody}
-          </p>
-          <div className="delivery-actions">
+          <div className="delivery-review-confirm__body">
+            <span className="delivery-review-confirm__icon" aria-hidden="true">
+              {confirm === 'accept' ? (
+                <CheckCircleOutlined />
+              ) : (
+                <ExclamationCircleOutlined />
+              )}
+            </span>
+            <div className="delivery-review-confirm__copy">
+              <h4 id="review-confirm-title">
+                {confirm === 'accept'
+                  ? missionId
+                    ? t.acceptMissionTitle
+                    : t.acceptAllConfirmTitle
+                  : t.revisionConfirmTitle}
+              </h4>
+              <p>
+                {confirm === 'accept'
+                  ? missionId
+                    ? t.acceptMissionBody
+                    : t.acceptAllConfirmBody
+                  : t.revisionConfirmBody}
+              </p>
+            </div>
+          </div>
+          <div className="delivery-actions delivery-review-confirm__actions">
             <Button onClick={() => setConfirm(null)} disabled={busy}>
               {t.cancel}
             </Button>
@@ -664,6 +621,27 @@ export function CustomerResultReview({
         />
       )}
     </section>
+  )
+
+  if (!pastRounds.length) return latestRoundView
+
+  return (
+    <Tabs
+      className="delivery-customer-tabs"
+      defaultActiveKey="latest"
+      items={[
+        {
+          key: 'latest',
+          label: t.latestResultTab,
+          children: latestRoundView,
+        },
+        {
+          key: 'history',
+          label: t.historyTab(pastRounds.length),
+          children: <DeliveryRoundHistory rounds={pastRounds} />,
+        },
+      ]}
+    />
   )
 }
 

@@ -158,6 +158,9 @@ describe('Customer delivery payment placement', () => {
     })
     render(<CustomerDeliveryPanel orderId="o1" />)
     await screen.findByRole('button', { name: 'Chấp nhận toàn bộ kết quả' })
+    expect(screen.getByText('Chờ duyệt')).toBeInTheDocument()
+    expect(screen.getByText('Duyệt kết quả')).toBeInTheDocument()
+    expect(screen.queryByText('Chờ Khách hàng duyệt')).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /thanh toán|VNPAY/i }),
     ).not.toBeInTheDocument()
@@ -610,5 +613,55 @@ describe('CustomerDeliveryPanel', () => {
     expect(
       document.querySelector('.delivery-status-first .delivery-complete-card'),
     ).not.toBeNull()
+  })
+
+  it('reconciles a zero-remaining AWAITING_MISSION_PAYMENT delivery automatically', async () => {
+    setLanguage('vi')
+    const stuckZero: Delivery = {
+      ...pending,
+      deliveryStatus: 'AWAITING_MISSION_PAYMENT',
+      invoiceStatus: 'ISSUED',
+      paidAmount: 0,
+      remainingAmount: 0,
+    }
+    const unlockedZero: Delivery = {
+      ...stuckZero,
+      deliveryStatus: 'DELIVERED',
+      invoiceStatus: 'PAID',
+      assets: [
+        {
+          id: 'asset-zero',
+          type: 'IMAGE',
+          fileName: 'zero-1.jpg',
+          size: 44_000,
+          url: 'https://cdn.example.com/zero-1.jpg',
+          previewUrl: 'https://cdn.example.com/zero-1-prev.jpg',
+          thumbnailUrl: 'https://cdn.example.com/zero-1-thumb.jpg',
+          previewStatus: 'READY',
+          urlExpiresAt: null,
+          downloadable: true,
+        },
+      ],
+    }
+    vi.mocked(deliveryApi.get)
+      .mockResolvedValueOnce(stuckZero)
+      .mockResolvedValue(unlockedZero)
+    vi.mocked(deliveryApi.previews).mockResolvedValue(stuckZero)
+    vi.spyOn(deliveryApi, 'originals').mockResolvedValue(unlockedZero)
+    vi.spyOn(
+      financeApi,
+      'getCustomerMissionPaymentAllocations',
+    ).mockResolvedValue({
+      invoiceId: 'inv-zero',
+      allocationTargetAmount: 0,
+      allocatedAmount: 0,
+      allocationComplete: true,
+      milestones: [],
+    })
+
+    render(<CustomerDeliveryPanel orderId="o1" />)
+
+    expect(await screen.findByText('Bàn giao hoàn tất')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tải bản gốc' })).toBeInTheDocument()
   })
 })

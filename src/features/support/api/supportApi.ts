@@ -14,6 +14,8 @@ export type TicketResultReviewResponse = {
     caseItemId: string
     orderChecklistItemId: string
     title: string
+    objectId?: string | null
+    objectName?: string | null
     explanation: string | null
     status: string
     canAcknowledge: boolean
@@ -23,6 +25,8 @@ export type TicketResultReviewResponse = {
     roundItemId: string
     orderChecklistItemId: string
     title: string
+    objectId?: string | null
+    objectName?: string | null
     description: string | null
     executionSteps: string[]
     inputRequirements: string[]

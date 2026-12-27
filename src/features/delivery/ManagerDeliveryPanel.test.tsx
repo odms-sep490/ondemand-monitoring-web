@@ -667,3 +667,65 @@ it('blocks publication when two complete checklists select the same content', as
   expect(screen.getByRole('button',{name:'Send results to customer'})).toBeDisabled()
   expect(publish).not.toHaveBeenCalled()
 })
+
+it('groups manager checklists by object and displays object names on revision case items', async () => {
+  setLanguage('vi')
+  vi.mocked(deliveryApi.managerGet).mockResolvedValue({
+    ...delivery,
+    deliveryStatus: 'REVISION_REQUESTED',
+  })
+  vi.mocked(deliveryApi.managerGetChecklists).mockResolvedValue({
+    ...checklists,
+    deliveryStatus: 'REVISION_REQUESTED',
+    checklists: [
+      {
+        ...checklists.checklists[0],
+        orderChecklistItemId: 'c-1',
+        title: 'Chụp tổng quan đối tượng',
+        objectId: 'obj-1',
+        objectName: 'Sân thể thao',
+      },
+      {
+        ...checklists.checklists[0],
+        orderChecklistItemId: 'c-2',
+        title: 'Chụp tổng quan đối tượng',
+        objectId: 'obj-2',
+        objectName: 'Nhà và công trình',
+      },
+    ],
+  })
+  vi.mocked(deliveryApi.managerGetRevisionCase).mockResolvedValue({
+    caseId: 'case-1',
+    orderId: 'o',
+    ticketId: 't-1',
+    ticketCode: 'TKT-9',
+    status: 'OPEN',
+    active: true,
+    version: 1,
+    openedAt: '2026-11-01T10:00:00Z',
+    items: [
+      {
+        caseItemId: 'ci-2',
+        orderChecklistItemId: 'c-2',
+        title: 'Chụp tổng quan đối tượng',
+        objectId: 'obj-2',
+        objectName: 'Nhà và công trình',
+        scopeDecision: 'PENDING',
+        strategy: 'UNDECIDED',
+        status: 'NEEDS_TRIAGE',
+        scopeReason: null,
+        managerInstructions: null,
+        assignedReworkMissionId: null,
+        assignedReworkMissionStatus: null,
+        version: 1,
+        feedback: [],
+      },
+    ],
+  })
+
+  render(<ManagerDeliveryPanel orderId="o" />)
+
+  expect(await screen.findByText('Sân thể thao')).toBeInTheDocument()
+  expect(screen.getAllByText('Nhà và công trình').length).toBeGreaterThanOrEqual(2)
+  expect(screen.getAllByText('1 hạng mục')).toHaveLength(2)
+})

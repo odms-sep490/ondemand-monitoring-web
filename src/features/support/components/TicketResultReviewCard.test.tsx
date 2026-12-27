@@ -101,4 +101,31 @@ describe('TicketResultReviewCard', () => {
       await screen.findByText('Phiếu này chưa có nội dung đánh giá kết quả.'),
     ).toBeInTheDocument()
   })
+
+  it('groups reported items by monitoring object and hides raw uuid filenames', async () => {
+    setLanguage('vi')
+    const uuidFilename = 'efe7631b-f53c-4545-bb0f-4123456789ab.jpg'
+    vi.spyOn(supportApi, 'getResultReview').mockResolvedValue({
+      ...response,
+      items: [
+        {
+          ...response.items[0],
+          objectId: 'obj-2',
+          objectName: 'Nhà và công trình',
+          title: 'Ghi nhận toàn cảnh khu vực',
+          evidence: [
+            {
+              ...response.items[0].evidence[0],
+              fileName: uuidFilename,
+            },
+          ],
+        },
+      ],
+    })
+    render(<TicketResultReviewCard ticketId="ticket-obj" />)
+
+    expect(await screen.findByText('Nhà và công trình')).toBeInTheDocument()
+    expect(screen.getByText('Ảnh kết quả #1')).toBeInTheDocument()
+    expect(screen.queryByText(uuidFilename)).not.toBeInTheDocument()
+  })
 })

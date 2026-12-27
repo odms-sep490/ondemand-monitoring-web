@@ -26,16 +26,23 @@ export function DeliveryStatusPill({
   status,
   label,
   tone,
+  audience = 'manager',
 }: {
   status: DeliveryStatus
   label?: string
   tone?: string
+  audience?: 'customer' | 'manager'
 }) {
   const { t } = useI18n(deliveryProgressMessages)
   const meta = getStatusMeta(status)
+  const resolvedLabel =
+    label ??
+    (audience === 'customer' ? t.customerStatus[status] : undefined) ??
+    t.status[status] ??
+    t.unknownStatus
   return (
     <span className={`delivery-status delivery-status--${tone ?? meta.tone}`}>
-      {label ?? t.status[status] ?? t.unknownStatus}
+      {resolvedLabel}
     </span>
   )
 }
@@ -43,18 +50,21 @@ export function DeliveryStatusPill({
 export function DeliveryProgress({
   status,
   originalsAvailable,
+  audience = 'manager',
 }: {
   status: DeliveryStatus
   originalsAvailable?: boolean
+  audience?: 'customer' | 'manager'
 }) {
   const { t } = useI18n(deliveryProgressMessages)
+  const steps = audience === 'customer' ? t.customerSteps : t.steps
   const currentStep =
     status === 'DELIVERED' && originalsAvailable === false
       ? 2
       : getStatusMeta(status).step
   return (
     <ol className="delivery-progress" aria-label={t.ariaLabel}>
-      {t.steps.map((step, index) => {
+      {steps.map((step, index) => {
         const completed = currentStep > index
         const current = currentStep === index
         return (

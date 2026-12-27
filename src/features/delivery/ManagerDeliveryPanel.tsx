@@ -1,4 +1,6 @@
+import { EnvironmentOutlined } from '@ant-design/icons'
 import { deliveryQuantity, deliveryContentKey } from './deliveryQuantity'
+import { groupDeliveryObjects } from './groupDeliveryObjects'
 import { DeliveryQuantityNotice } from './DeliveryQuantityNotice'
 import { MediaInspectionAction } from '../media/components/MediaInspectionAction'
 import { VideoThumbnail } from '../../shared/components/media/VideoThumbnail'
@@ -932,15 +934,23 @@ function ScopedManagerDeliveryPanel({
               </p>
             </div>
           </div>
-          <Collapse
-            className="delivery-review-collapse"
-            activeKey={activeChecklistKeys}
-            onChange={(keys) =>
-              setActiveChecklistKeys(
-                Array.isArray(keys) ? keys.map(String) : [String(keys)],
-              )
-            }
-            items={selection.map(({ item, selectedAssets }, index) => {
+          {(() => {
+            const selectionWithObjects = selection.map((row) => ({
+              ...row,
+              objectId: row.item.objectId,
+              objectName: row.item.objectName,
+            }))
+            const selectionGroups = groupDeliveryObjects(
+              selectionWithObjects,
+              t.objectOtherGroup,
+            )
+            const hasSelectionObjects = selectionGroups.some(
+              (group) => group.objectName !== null,
+            )
+            const renderSelectionRow = (
+              { item, selectedAssets }: (typeof selection)[number],
+              index: number,
+            ) => {
               const caseItem = revisionCase?.items.find(
                 (row) => row.orderChecklistItemId === item.orderChecklistItemId,
               )
@@ -974,19 +984,11 @@ function ScopedManagerDeliveryPanel({
                   <div className="delivery-review-item-heading">
                     <Space>
                       <span className="delivery-review-item-number">
-                        {index + 1}
+                        {String(index + 1).padStart(2, '0')}
                       </span>
                       <Typography.Text strong>{item.title}</Typography.Text>
                     </Space>
                     <Space wrap>
-                      <Tag>
-                        {editable
-                          ? t.selectedRequirements(counts.images, counts.videos)
-                          : t.deliveredRequirements(
-                              counts.images,
-                              counts.videos,
-                            )}
-                      </Tag>
                       {customerFeedback.length > 0 ? (
                         <Tag color={flaggedMediaCount > 0 ? 'orange' : 'default'}>
                           {t.customerFlaggedCount(flaggedMediaCount)}
@@ -1007,11 +1009,12 @@ function ScopedManagerDeliveryPanel({
                         </Tag>
                       ) : null}
                       <Tag color={valid ? 'green' : 'warning'}>
-                        {t.minRequirement(
+                        {t.checklistMediaSummary(
+                          counts.images,
                           item.minimumImageCount,
+                          counts.videos,
                           item.minimumVideoCount,
                           item.minimumEvidenceCount,
-                          item.requiredEvidenceType.toLowerCase(),
                         )}
                       </Tag>
                     </Space>
@@ -1078,8 +1081,59 @@ function ScopedManagerDeliveryPanel({
                   </div>
                 ),
               }
-            })}
-          />
+            }
+
+            if (hasSelectionObjects) {
+              return (
+                <div className="delivery-object-groups">
+                  {selectionGroups.map((group) => (
+                    <section key={group.key} className="delivery-object-group">
+                      <header className="delivery-object-group__head">
+                        <div className="delivery-object-group__title">
+                          <span className="delivery-object-group__icon" aria-hidden="true">
+                            <EnvironmentOutlined />
+                          </span>
+                          <h4>{group.objectName}</h4>
+                        </div>
+                        <div className="delivery-object-group__badges">
+                          <span className="delivery-object-group__count">
+                            {t.objectSummary(group.items.length)}
+                          </span>
+                        </div>
+                      </header>
+                      <Collapse
+                        className="delivery-review-collapse"
+                        activeKey={activeChecklistKeys}
+                        onChange={(keys) =>
+                          setActiveChecklistKeys(
+                            Array.isArray(keys) ? keys.map(String) : [String(keys)],
+                          )
+                        }
+                        items={group.items.map((row, index) =>
+                          renderSelectionRow(row, index),
+                        )}
+                      />
+                    </section>
+                  ))}
+                </div>
+              )
+            }
+
+            return (
+              <Collapse
+                className="delivery-review-collapse"
+                activeKey={activeChecklistKeys}
+                onChange={(keys) =>
+                  setActiveChecklistKeys(
+                    Array.isArray(keys) ? keys.map(String) : [String(keys)],
+                  )
+                }
+                items={selection.map((row, index) =>
+                  renderSelectionRow(row, index),
+                )}
+              />
+            )
+          })()}
           {canReleasePreview && hasMissingMinimum ? (
             <Alert type="warning" showIcon message={t.selectChecklistMedia} />
           ) : null}
@@ -1105,7 +1159,7 @@ function ScopedManagerDeliveryPanel({
                   setNotes(event.target.value)
                 }}
               />
-              <DeliveryQuantityNotice summary={quantity} checklistTitles={Object.fromEntries(selection.map(row => [row.item.orderChecklistItemId, row.item.title]))} />
+              <DeliveryQuantityNotice summary={quantity} checklistTitles={Object.fromEntries(selection.map(row => [row.item.orderChecklistItemId, row.item.objectName ? `${row.item.objectName} · ${row.item.title}` : row.item.title]))} />
               <div className="delivery-action-bar">
                 <div>
                   <b>
@@ -1148,11 +1202,10 @@ function ScopedManagerDeliveryPanel({
             className="delivery-section delivery-revision-case"
             aria-labelledby="delivery-revision-case-title"
           >
-            <div className="delivery-section__head">
+            <div className="delivery-section__head delivery-revision-case__head">
               <div>
-                <h3 id="delivery-revision-case-title">{t.revisionCase}</h3>
-                <p>{t.revisionCaseHelp}</p>
-                <p className="delivery-revision-ticket-row">
+                <div className="delivery-revision-case__title-row">
+                  <h3 id="delivery-revision-case-title">{t.revisionCase}</h3>
                   <a
                     className="delivery-ticket-link"
                     href={managerHref({
@@ -1162,9 +1215,13 @@ function ScopedManagerDeliveryPanel({
                   >
                     {t.ticket(revisionCase.ticketCode)}
                   </a>
-                </p>
+                </div>
+                <p>{t.revisionCaseHelp}</p>
               </div>
-              <Tag color="blue">
+              <Tag
+                className="delivery-revision-case__status-tag"
+                color={revisionCase.status === 'OPEN' ? 'processing' : 'success'}
+              >
                 {revisionCase.status === 'OPEN' ? t.caseOpen : t.caseClosed}
               </Tag>
             </div>
@@ -1189,10 +1246,13 @@ function ScopedManagerDeliveryPanel({
                   key: item.caseItemId,
                   label: (
                     <div className="delivery-review-item-heading">
-                      <Space>
+                      <Space wrap>
                         <span className="delivery-review-item-number">
                           {index + 1}
                         </span>
+                        {item.objectName && (
+                          <Tag color="blue">{item.objectName}</Tag>
+                        )}
                         <Typography.Text strong>{item.title}</Typography.Text>
                       </Space>
                       <Space wrap>
@@ -1231,20 +1291,25 @@ function ScopedManagerDeliveryPanel({
                   children: (
                     <div className="delivery-review-item delivery-revision-workspace">
                       <section className="delivery-case-feedback" aria-label={t.customerFeedback}>
-                        <h4 className="delivery-revision-step"><span>1</span>{t.customerFeedback}</h4>
+                        <h4 className="delivery-revision-step">{t.customerFeedback}</h4>
                         {item.feedback.map((feedback) => (
                           <article key={feedback.requestId}>
                             <div className="delivery-revision-feedback-meta">
-                            <Tag>{t.feedbackRound(feedback.roundNumber)}</Tag>
-                            <Tag>
-                              {t.reasonCode} ·{' '}
-                              {reviewLabels.reasonCodes[feedback.reasonCode]}
-                            </Tag>
-                            <time dateTime={feedback.submittedAt}>
-                              {new Date(feedback.submittedAt).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })}
-                            </time>
+                              <div className="delivery-revision-feedback-tags">
+                                <Tag color="blue">{t.feedbackRound(feedback.roundNumber)}</Tag>
+                                <Tag color="gold">
+                                  {t.reasonCode}: {reviewLabels.reasonCodes[feedback.reasonCode]}
+                                </Tag>
+                              </div>
+                              <time dateTime={feedback.submittedAt}>
+                                {new Date(feedback.submittedAt).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })}
+                              </time>
                             </div>
-                            {feedback.customerNote ? <p className="delivery-revision-customer-note">{feedback.customerNote}</p> : null}
+                            {feedback.customerNote ? (
+                              <p className="delivery-revision-customer-note">
+                                {feedback.customerNote}
+                              </p>
+                            ) : null}
                             <div className="delivery-feedback-evidence">
                               <Typography.Text strong>
                                 {t.flaggedMedia}
@@ -1292,7 +1357,7 @@ function ScopedManagerDeliveryPanel({
                         ))}
                       </section>
                       <section className="delivery-revision-decision" aria-label={t.decisionHeading}>
-                        <h4 className="delivery-revision-step"><span>2</span>{t.decisionHeading}</h4>
+                        <h4 className="delivery-revision-step">{t.decisionHeading}</h4>
                       {reworkLocked ? (
                         <Space direction="vertical" size={12}>
                           <Tag color="orange">{t.reworkStrategy}</Tag>
@@ -1386,7 +1451,7 @@ function ScopedManagerDeliveryPanel({
                             {t.scopeReason}
                             <Input.TextArea
                               placeholder={t.decisionReasonPlaceholder}
-                              rows={3}
+                              rows={2}
                               maxLength={2000}
                               value={draft.reason}
                               onChange={(event) =>
@@ -1404,7 +1469,7 @@ function ScopedManagerDeliveryPanel({
                             {t.managerInstructions}
                             <Input.TextArea
                               placeholder={t.decisionInstructionsPlaceholder}
-                              rows={3}
+                              rows={2}
                               maxLength={2000}
                               value={draft.instructions}
                               onChange={(event) =>
@@ -2002,46 +2067,61 @@ function CustomerReviewEvidence({
 
   return (
     <section className="delivery-checklist-customer-review">
-      <Typography.Text strong>{title}</Typography.Text>
-      {feedback.map((entry) => (
-        <article key={entry.requestId}>
-          <Space wrap>
-            <Tag>{roundLabel(entry.roundNumber)}</Tag>
-            <Tag>
-              {reasonLabel} · {reasonCodes[entry.reasonCode] ?? entry.reasonCode}
-            </Tag>
-          </Space>
-          {entry.customerNote ? <p>{entry.customerNote}</p> : null}
-          {(entry.evidence ?? []).length > 0 ? (
-            <div className="delivery-feedback-evidence-grid">
-              {(entry.evidence ?? []).map((evidence) => (
-                <div
-                  className="delivery-feedback-evidence-card"
-                  key={evidence.roundEvidenceId}
-                >
-                  {evidence.accessReason ? (
-                    <Typography.Text type="secondary">
-                      {evidence.accessReason === 'RETENTION_EXPIRED'
-                        ? unavailable
-                        : previewUnavailable}
-                    </Typography.Text>
-                  ) : (
-                    <MediaPreview
-                      asset={{ ...evidence, id: evidence.mediaAssetId }}
-                      onRefreshMedia={onRefreshMedia}
-                    />
-                  )}
-                  <Typography.Text ellipsis={{ tooltip: evidence.fileName }}>
-                    {evidence.fileName}
-                  </Typography.Text>
-                </div>
-              ))}
+      <div className="delivery-checklist-customer-review__head">
+        <Typography.Text strong>{title}</Typography.Text>
+      </div>
+      {feedback.map((entry) => {
+        const hasEvidence = (entry.evidence ?? []).length > 0
+        return (
+          <article
+            key={entry.requestId}
+            className={`delivery-checklist-customer-review__item${hasEvidence ? ' has-evidence' : ''}`}
+          >
+            <div className="delivery-checklist-customer-review__info">
+              <div className="delivery-checklist-customer-review__tags">
+                <Tag color="blue">{roundLabel(entry.roundNumber)}</Tag>
+                <Tag color="gold">
+                  {reasonLabel}: {reasonCodes[entry.reasonCode] ?? entry.reasonCode}
+                </Tag>
+              </div>
+              {entry.customerNote ? (
+                <p className="delivery-checklist-customer-review__note">
+                  {entry.customerNote}
+                </p>
+              ) : null}
+              {!hasEvidence ? (
+                <Typography.Text type="secondary">{noEvidence}</Typography.Text>
+              ) : null}
             </div>
-          ) : (
-            <Typography.Text type="secondary">{noEvidence}</Typography.Text>
-          )}
-        </article>
-      ))}
+            {hasEvidence ? (
+              <div className="delivery-feedback-evidence-grid">
+                {(entry.evidence ?? []).map((evidence) => (
+                  <div
+                    className="delivery-feedback-evidence-card"
+                    key={evidence.roundEvidenceId}
+                  >
+                    {evidence.accessReason ? (
+                      <Typography.Text type="secondary">
+                        {evidence.accessReason === 'RETENTION_EXPIRED'
+                          ? unavailable
+                          : previewUnavailable}
+                      </Typography.Text>
+                    ) : (
+                      <MediaPreview
+                        asset={{ ...evidence, id: evidence.mediaAssetId }}
+                        onRefreshMedia={onRefreshMedia}
+                      />
+                    )}
+                    <Typography.Text ellipsis={{ tooltip: evidence.fileName }}>
+                      {evidence.fileName}
+                    </Typography.Text>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </article>
+        )
+      })}
     </section>
   )
 }
