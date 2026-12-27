@@ -56,6 +56,12 @@ export function readOrderChecklistSnapshot(
       )
         return fail()
       sources.add(entry.sourceChecklistId)
+    } else if (entry.sourceType === 'CUSTOMER_SELECTED') {
+      if (
+        entry.sourceChecklistId != null &&
+        typeof entry.sourceChecklistId !== 'string'
+      )
+        return fail()
     } else if (
       entry.sourceType !== 'CUSTOMER_CUSTOM' ||
       entry.sourceChecklistId !== null
@@ -64,10 +70,34 @@ export function readOrderChecklistSnapshot(
     ids.add(entry.id)
     return {
       id: entry.id,
+      ...(typeof entry.objectId === 'string' || entry.objectId === null
+        ? { objectId: entry.objectId }
+        : {}),
+      ...(typeof entry.objectName === 'string' || entry.objectName === null
+        ? { objectName: entry.objectName }
+        : {}),
       content: entry.content,
       displayOrder: entry.displayOrder as number,
-      sourceChecklistId: entry.sourceChecklistId as string | null,
+      sourceChecklistId: (entry.sourceChecklistId ?? null) as string | null,
       sourceType: entry.sourceType,
+      ...(typeof entry.customerRequestDescription === 'string' ||
+      entry.customerRequestDescription === null
+        ? { customerRequestDescription: entry.customerRequestDescription }
+        : {}),
+      ...(Array.isArray(entry.customerExpectedOutputs) ||
+      entry.customerExpectedOutputs === null
+        ? {
+            customerExpectedOutputs: entry.customerExpectedOutputs as
+              | string[]
+              | null,
+          }
+        : {}),
+      ...(typeof entry.description === 'string' || entry.description === null
+        ? { description: entry.description }
+        : {}),
+      ...(Array.isArray(entry.expectedOutputs) || entry.expectedOutputs === null
+        ? { expectedOutputs: entry.expectedOutputs as string[] | null }
+        : {}),
       ...(entry.reviewStatus == null ? {} : { reviewStatus: entry.reviewStatus as NonNullable<OrderChecklistSnapshot['reviewStatus']> }),
       ...(typeof entry.duplicateOfItemId === 'string' || entry.duplicateOfItemId === null ? { duplicateOfItemId: entry.duplicateOfItemId } : {}),
       ...(typeof entry.duplicateOfItemContent === 'string' || entry.duplicateOfItemContent === null ? { duplicateOfItemContent: entry.duplicateOfItemContent } : {}),
@@ -79,6 +109,12 @@ export function readOrderChecklistSnapshot(
         : {}),
       ...(Number.isSafeInteger(entry.minimumVideoCount)
         ? { minimumVideoCount: entry.minimumVideoCount as number }
+        : {}),
+      ...(Number.isSafeInteger(entry.requestedImageCount)
+        ? { requestedImageCount: entry.requestedImageCount as number }
+        : {}),
+      ...(Number.isSafeInteger(entry.requestedVideoCount)
+        ? { requestedVideoCount: entry.requestedVideoCount as number }
         : {}),
       ...(entry.requiredEvidenceType === undefined
         ? {}

@@ -21,11 +21,13 @@ export function PriceDifference({
     (proposed < range.min || proposed > range.max)
   return (
     <>
-      <small className={difference === 0 ? '' : 'finance-price-difference'}>
-        {t.differenceLabel}
-        {sign}
-        {formatVnd(difference)}
-      </small>
+      {difference !== 0 ? (
+        <small className="finance-price-difference">
+          {t.differenceLabel}
+          {sign}
+          {formatVnd(difference)}
+        </small>
+      ) : null}
       {range && (
         <small
           className={outside ? 'finance-range is-out' : 'finance-range'}

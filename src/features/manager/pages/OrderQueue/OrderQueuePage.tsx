@@ -2,11 +2,9 @@ import { readPendingOrders } from '../../api/readPendingOrders'
 import { subscribeNotificationRefresh } from '../../../notifications/notificationRealtime'
 import { useRealtimeReload } from '../../../notifications/useRealtimeReload'
 import './orderQueueBanner.css'
-import { OrderIntake } from '../../../../shared/components/OrderIntake'
 import { useEffect, useMemo, useState } from 'react'
 
-import { Alert, Button, Select, Skeleton } from 'antd'
-import { matchesReview } from '../../../../shared/lib/orderServices'
+import { Alert, Button, Skeleton } from 'antd'
 import { ReloadOutlined, RocketOutlined } from '@ant-design/icons'
 
 import { CardComponent } from '../../../../shared/components/antd'
@@ -38,8 +36,7 @@ function matchesSearch(order: OrderCreateResponse, search: string): boolean {
 }
 
 export function OrderQueuePage() {
-  const { t, lang } = useI18n(orderQueuePageMessages)
-  const [review, setReview] = useState('')
+  const { t } = useI18n(orderQueuePageMessages)
   const [tab, setTab] = useState<QueueTableMode | null>(null)
   const [filter, setFilter] = useState<(typeof ALL_FILTERS)[number]>('ALL')
   const [search, setSearch] = useState('')
@@ -203,9 +200,7 @@ export function OrderQueuePage() {
   }[activeTab]
   const usesAllOrders = activeTab === 'all' || activeTab === 'completed' || activeTab === 'needsInfo' || activeTab === 'cancelled'
   const total = activeTab === 'all' ? (allOrders ?? []).length : source.length
-  const showReview = source.some((order) => order.managerReview)
-  const rows = source.filter((order) => matchesSearch(order, search) &&
-    (!showReview || matchesReview(order, review)))
+  const rows = source.filter((order) => matchesSearch(order, search))
 
   const missionsLink = (
     <Button icon={<RocketOutlined aria-hidden="true" />} href={managerHref({ screen: 'missions' })}>
@@ -249,7 +244,6 @@ export function OrderQueuePage() {
 
   return (
     <div className="mgr-view mgr-order-queue">
-      {import.meta.env.VITE_ORDER_V2_ASSIGNMENT_ENABLED === 'true' && <OrderIntake />}
       <PageHeader
         title={t.title}
         description={t.summary(
@@ -316,23 +310,6 @@ export function OrderQueuePage() {
         }
       />
 
-      {showReview && (
-        <Select
-          style={{ width: 'min(100%, 290px)', marginBottom: 12 }}
-          aria-label={lang === 'vi' ? 'Lọc yêu cầu' : 'Review filter'}
-          value={review} onChange={setReview}
-          options={[
-            ['', 'Tất cả yêu cầu', 'All requests'],
-            ['custom', 'Yêu cầu riêng', 'Custom requests'],
-            ['outside', 'Ngoài đề xuất', 'Outside recommendations'],
-            ['advice', 'Cần tư vấn', 'Advice requested'],
-            ['changed', 'Đã thay đổi', 'Revised'],
-            ['open', 'Cần xem xét', 'Open issues'],
-            ['actionRequired', 'Cần phương án xử lý', 'Action required'],
-            ['resolved', 'Có mục đã xử lý', 'Includes resolved issues'],
-          ].map(([value, vi, en]) => ({ value, label: lang === 'vi' ? vi : en }))}
-        />
-      )}
       {body}
     </div>
   )

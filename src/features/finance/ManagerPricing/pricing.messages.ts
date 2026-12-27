@@ -94,16 +94,20 @@ export const pricingMessages = defineMessages({
     approved: 'Đã duyệt thành công',
     approve: 'Gửi báo giá',
 
-    reviewTitle: 'Xem xét yêu cầu và báo giá',
-    reviewSubtitle: 'Phân loại yêu cầu để chốt báo giá.',
+    reviewTitle: 'Xem xét hạng mục & báo giá',
+    reviewSubtitle: 'Phân loại hạng mục theo từng đối tượng để chốt báo giá.',
     reviewedProgress: (reviewed: number, total: number) =>
       `${reviewed}/${total} nội dung đã xem xét`,
     filterGroupAria: 'Lọc nội dung',
-    colContent: 'Nội dung yêu cầu',
+    colContent: 'Hạng mục',
     colPricing: 'Cách tính giá',
     colSurcharge: 'Phụ phí',
     colStatus: 'Trạng thái',
     colNote: 'Ghi chú',
+    objectGroupFallback: 'Hạng mục chung',
+    objectGroupSummary: (count: number, reviewed: number) =>
+      `${count} hạng mục · ${reviewed}/${count} đã xem xét`,
+    emptyFilter: 'Không có hạng mục nào khớp bộ lọc hiện tại.',
 
     differenceLabel: 'Chênh lệch: ',
     outsideRange: 'Ngoài khoảng đề nghị: ',
@@ -117,9 +121,16 @@ export const pricingMessages = defineMessages({
     breakdownFallbackName: 'Nội dung',
     breakdownOrderLevel: 'Theo đơn hàng',
 
-    sourceCustom: 'Khách yêu cầu thêm',
+    sourceSuggested: 'Từ dịch vụ',
+    sourceCustom: 'Hạng mục tự tạo',
+    customerRequestLabel: 'Yêu cầu khách',
+    customerExpectedLabel: 'Tiêu chí đạt',
+    requestDetailsShow: 'Chi tiết',
+    requestDetailsHide: 'Thu gọn',
     customerRequested: (images: number, videos: number) =>
-      `${images} ảnh · ${videos} video`,
+      [images > 0 ? `${images} ảnh` : '', videos > 0 ? `${videos} video` : '']
+        .filter(Boolean)
+        .join(' · ') || '0 ảnh',
     includedInPackage: 'Trong gói',
     classify: 'Phân loại',
     pending: 'Chưa xem xét',
@@ -236,16 +247,20 @@ export const pricingMessages = defineMessages({
     approved: 'Approved successfully',
     approve: 'Send quote',
 
-    reviewTitle: 'Review requests and quote',
-    reviewSubtitle: 'Classify requests to finalize the quote.',
+    reviewTitle: 'Review items & quote',
+    reviewSubtitle: 'Classify items by monitoring object to finalize the quote.',
     reviewedProgress: (reviewed: number, total: number) =>
       `${reviewed}/${total} items reviewed`,
     filterGroupAria: 'Filter items',
-    colContent: 'Request',
+    colContent: 'Item',
     colPricing: 'Pricing method',
     colSurcharge: 'Surcharge',
     colStatus: 'Status',
     colNote: 'Note',
+    objectGroupFallback: 'General items',
+    objectGroupSummary: (count: number, reviewed: number) =>
+      `${count} items · ${reviewed}/${count} reviewed`,
+    emptyFilter: 'No items match the current filter.',
 
     differenceLabel: 'Difference: ',
     outsideRange: 'Outside suggested range: ',
@@ -259,9 +274,19 @@ export const pricingMessages = defineMessages({
     breakdownFallbackName: 'Item',
     breakdownOrderLevel: 'Order level',
 
-    sourceCustom: 'Customer extra',
+    sourceSuggested: 'From service',
+    sourceCustom: 'Customer custom',
+    customerRequestLabel: 'Customer request',
+    customerExpectedLabel: 'Acceptance',
+    requestDetailsShow: 'Details',
+    requestDetailsHide: 'Collapse',
     customerRequested: (images: number, videos: number) =>
-      `${images} photo(s) · ${videos} video(s)`,
+      [
+        images > 0 ? `${images} photo(s)` : '',
+        videos > 0 ? `${videos} video(s)` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ') || '0 photo(s)',
     includedInPackage: 'Included',
     classify: 'Classify',
     pending: 'Not reviewed',

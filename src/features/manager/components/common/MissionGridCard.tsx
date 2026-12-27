@@ -659,7 +659,12 @@ export function MissionGridCard({
           ) : (
             assignedChecklists.map((item) => (
               <div key={item.id} className="odm-mcard-ch-item">
-                <span>{item.content}</span>
+                <span className="odm-mcard-ch-label">
+                  {item.objectName ? (
+                    <span className="odm-mcard-ch-obj">{item.objectName}</span>
+                  ) : null}
+                  <span>{item.content}</span>
+                </span>
                 {isPlanning && mission.purpose !== 'REWORK' && (
                   <button
                     type="button"

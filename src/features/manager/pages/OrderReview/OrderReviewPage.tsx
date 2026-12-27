@@ -1,5 +1,5 @@
-import { ObjectServiceOrder } from '../../../../shared/components/ObjectServiceOrder'
 import { objectServices } from '../../../../shared/lib/orderServices'
+import type { ManagerScopeSnapshot } from './components/ManagerObjectScopeCard'
 import { subscribeNotificationRefresh } from '../../../notifications/notificationRealtime'
 import { useOrderRefresh } from '../../../notifications/useOrderRefresh'
 import { OrderCancellationNotice } from '../../../finance/OrderCancellationNotice'
@@ -168,20 +168,36 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
     (signal) => ordersApi.getOrder(orderId, signal),
     [orderId],
   )
-  const canCheckReadiness =
-    orderQuery.data?.id === orderId && !objectServices(orderQuery.data)
+  const canCheckReadiness = orderQuery.data?.id === orderId
   const readinessResult = useApiQuery(
     async (signal) =>
       canCheckReadiness ? readinessApi.get(orderId, signal) : undefined,
     [orderId, canCheckReadiness],
   )
   const readinessQuery = { ...readinessResult }
+  const scopeRevisionId = orderQuery.data?.scopeRevisionId
+  const hasObjectScope = Boolean(
+    orderQuery.data?.id === orderId &&
+      scopeRevisionId &&
+      objectServices(orderQuery.data),
+  )
+  const scopeQuery = useApiQuery(
+    async (signal) =>
+      hasObjectScope && scopeRevisionId
+        ? apiRequest<ManagerScopeSnapshot>(
+            `/api/orders/${encodeURIComponent(orderId)}/scope-revisions/${encodeURIComponent(scopeRevisionId)}`,
+            { signal },
+          )
+        : undefined,
+    [orderId, hasObjectScope, scopeRevisionId],
+  )
 
   const { refresh, onChangeCapture } = useOrderRefresh(
     orderId, orderQuery.loading || readinessQuery.loading,
     () => {
       orderQuery.reload()
       readinessQuery.reload()
+      if (hasObjectScope) scopeQuery.reload()
     },
   )
   useEffect(() => subscribeNotificationRefresh(refresh, { orderId, orders: true }), [orderId, refresh])
@@ -262,7 +278,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
 
   const orderData = orderQuery.data
   if (!orderData) return null
-  if (objectServices(orderData)) return <ObjectServiceOrder order={orderData} manager />
+  const scopeSnapshot = scopeQuery.data ?? null
   const order =
     reviewStartedLocally && orderData.status === 'PENDING'
       ? { ...orderData, status: 'UNDER_REVIEW' as const }
@@ -445,6 +461,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
               readOnly={readOnly}
               canContinueHistory={canContinueHistory(2)}
               order={order}
+              scopeSnapshot={scopeSnapshot}
               goToStep={goToStep}
               startingReview={startingReview}
               startReviewError={startReviewError}
@@ -456,6 +473,7 @@ export function OrderReviewPage({ orderId }: { orderId: string }) {
               readOnly={readOnly}
               canContinueHistory={canContinueHistory(3)}
               order={order}
+              scopeSnapshot={scopeSnapshot}
               setAreaReviewStatus={setAreaReviewStatus}
               goToStep={goToStep}
               areaReviewStatus={areaReviewStatus}

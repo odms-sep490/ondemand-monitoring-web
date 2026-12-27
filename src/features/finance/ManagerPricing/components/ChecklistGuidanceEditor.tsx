@@ -104,7 +104,14 @@ export function ChecklistGuidanceEditor({
         normalized[key].some((row) => row.length > 500)
       )
         errors[key] = t.limits
-      else if (confirm && !normalized[key].length) errors[key] = t.required
+    }
+    const hasAnyGuidanceContent =
+      description.trim().length > 0 ||
+      guidanceSections.some((key) => normalized[key].length > 0)
+    if (confirm && !hasAnyGuidanceContent && !Object.keys(errors).length) {
+      setFields({})
+      setError(t.required)
+      return
     }
     setFields(errors)
     if (Object.keys(errors).length) return
@@ -229,6 +236,49 @@ export function ChecklistGuidanceEditor({
               {t.completion(completedSections)}
             </span>
           </div>
+          {(item.customerRequestDescription?.trim() ||
+            (item.customerExpectedOutputs?.length ?? 0) > 0) ? (
+            <div className="checklist-guidance-customer-box">
+              <div className="checklist-guidance-customer-head">
+                <span>{t.customerRequestTitle}</span>
+                {editable &&
+                (!description.trim() ||
+                  normalizeGuidanceList(lists.expectedOutputs).length === 0) ? (
+                  <Button
+                    size="small"
+                    type="link"
+                    onClick={() => {
+                      if (!description.trim() && item.customerRequestDescription?.trim()) {
+                        setDescription(item.customerRequestDescription.trim())
+                      }
+                      if (
+                        normalizeGuidanceList(lists.expectedOutputs).length === 0 &&
+                        (item.customerExpectedOutputs?.length ?? 0) > 0
+                      ) {
+                        change('expectedOutputs', [
+                          ...item.customerExpectedOutputs!,
+                        ])
+                      }
+                    }}
+                  >
+                    {t.prefillFromCustomer}
+                  </Button>
+                ) : null}
+              </div>
+              {item.customerRequestDescription?.trim() ? (
+                <p>
+                  <strong>{t.customerRequestDescLabel}:</strong>{' '}
+                  {item.customerRequestDescription.trim()}
+                </p>
+              ) : null}
+              {(item.customerExpectedOutputs?.length ?? 0) > 0 ? (
+                <p>
+                  <strong>{t.customerExpectedOutputsLabel}:</strong>{' '}
+                  {item.customerExpectedOutputs!.join(' · ')}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           {invalidatesQuote ? (
             <Alert type="warning" showIcon message={t.invalidates} />
           ) : null}
@@ -275,9 +325,7 @@ export function ChecklistGuidanceEditor({
                     {String(sectionIndex + 1).padStart(2, '0')}
                   </span>
                   <div>
-                    <h3 id={`guidance-section-${key}`}>
-                      {t[key]} <span aria-hidden="true">*</span>
-                    </h3>
+                    <h3 id={`guidance-section-${key}`}>{t[key]}</h3>
                     <p>{t[`${key}Hint`]}</p>
                   </div>
                   <Button

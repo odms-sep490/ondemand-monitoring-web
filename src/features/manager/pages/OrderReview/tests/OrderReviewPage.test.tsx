@@ -9,6 +9,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../../../../../shared/api/httpClient'
+import * as httpClient from '../../../../../shared/api/httpClient'
 import { setLanguage } from '../../../../../shared/i18n'
 import { ordersApi } from '../../../api/ordersApi'
 import { planningApi } from '../../../api/planningApi'
@@ -727,5 +728,76 @@ describe('OrderReviewPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Kiểm tra vùng giám sát' }),
     ).toBeInTheDocument()
+  })
+
+  it('uses the 4-step dev review flow with monitoring object scope for OBJECT_SERVICES orders', async () => {
+    mockPricing()
+    mockReadiness()
+    vi.spyOn(ordersApi, 'getOrder').mockResolvedValue({
+      ...order,
+      serviceModel: 'OBJECT_SERVICES',
+      scopeRevisionId: 'scope-rev-1',
+      serviceSummary: {
+        serviceModel: 'OBJECT_SERVICES',
+        objectCount: 1,
+        distinctCatalogServiceCount: 1,
+        serviceApplicationCount: 1,
+        customRequestCount: 0,
+        serviceNames: ['Giám sát khu vực'],
+      },
+    })
+    vi.spyOn(httpClient, 'apiRequest').mockResolvedValue({
+      entry: { id: 'scope-rev-1', revision: 1, createdAt: '2026-12-26T00:00:00Z' },
+      body: {
+        area: { address: 'Demo', coverageAreaShape: 'POLYGON', radiusM: 0, coverageAreaCenter: null, coverageArea: { type: 'Polygon', coordinates: [] } },
+        objects: [
+          {
+            id: 'obj-1',
+            name: 'Sân thể thao',
+            typeCode: 'SPORTS',
+            description: 'Sân bóng đá',
+            shape: 'POLYGON',
+            geometry: {
+              type: 'Polygon',
+              coordinates: [[[106, 10], [106.001, 10], [106, 10.001], [106, 10]]],
+            },
+            answers: {},
+            referenceIds: [],
+          },
+        ],
+        serviceApplications: [
+          { applicationId: 'app-1', objectId: 'obj-1', serviceId: 'svc-1' },
+        ],
+        serviceNames: {
+          'svc-1': { vi: 'Giám sát khu vực', en: 'Area monitoring' },
+        },
+        checklistRequests: [
+          {
+            original: {
+              requestId: 'req-1',
+              kind: 'WORK',
+              name: 'Chụp tổng quan mặt sân',
+              description: 'Bay cao chụp toàn mặt sân',
+              priority: 'NORMAL',
+              images: 4,
+              adviceFields: [],
+              targets: [{ level: 'SERVICE', objectId: 'obj-1', applicationId: 'app-1' }],
+            },
+          },
+        ],
+      },
+      catalog: { types: [{ code: 'SPORTS', nameVi: 'Sân thể thao', nameEn: 'Sports field' }], fields: [] },
+      assessment: { areaM2: 1200, warnings: [] },
+      report: { zones: [{ id: 'obj-1', status: 'INSIDE', objectRatio: 1, areaRatio: 0.5, areaM2: 600, pieces: [] }], pairs: [] },
+    })
+
+    render(<OrderReviewPage orderId={order.id} />)
+
+    expect(
+      await screen.findByText('Đối tượng giám sát & dịch vụ (1)'),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('Sân thể thao').length).toBeGreaterThan(0)
+    expect(screen.getByText(/Chụp tổng quan mặt sân/)).toBeInTheDocument()
+    expect(screen.queryByText(/chế độ chỉ xem/)).not.toBeInTheDocument()
   })
 })

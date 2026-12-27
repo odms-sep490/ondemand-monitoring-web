@@ -7,10 +7,10 @@ export const guidanceMessages = defineMessages({
       'Hướng dẫn báo giá đã thay đổi hoặc chưa được chốt. Vui lòng yêu cầu quản lý cập nhật và phát hành lại báo giá trước khi chấp nhận.',
     title: 'Soạn hướng dẫn',
     editorIntro:
-      'Làm rõ cách thực hiện và kết quả cần bàn giao cho yêu cầu bổ sung.',
-    requirement: 'Yêu cầu bổ sung',
+      'Bổ sung hướng dẫn kỹ thuật hoặc lưu ý thực hiện cho nhân sự (tùy chọn — có thể bỏ trống để dùng trực tiếp yêu cầu khách).',
+    requirement: 'Hạng mục',
     completion: (count: number) => `${count}/3 mục đã điền`,
-    footerHint: 'Có thể lưu nháp và hoàn thiện sau.',
+    footerHint: 'Không bắt buộc điền đủ mọi mục. Có thể lưu nháp hoặc xác nhận ngay.',
     descriptionPlaceholder:
       'Bổ sung phạm vi, vị trí hoặc lưu ý chung cho công việc…',
     executionStepsHint: 'Trình tự để đội thực hiện làm đúng yêu cầu.',
@@ -25,7 +25,7 @@ export const guidanceMessages = defineMessages({
       'Ví dụ: Ảnh toàn cảnh và ảnh cận cảnh có đánh dấu vị trí.',
     missing: 'Chưa có hướng dẫn',
     draft: 'Bản nháp',
-    ready: 'Đã hoàn thiện',
+    ready: 'Đã thêm hướng dẫn',
     description: 'Mô tả bổ sung (tùy chọn)',
     executionSteps: 'Các bước thực hiện',
     inputRequirements: 'Đầu vào cần có',
@@ -38,7 +38,7 @@ export const guidanceMessages = defineMessages({
     confirm: 'Xác nhận hướng dẫn',
     cancel: 'Hủy',
     close: 'Đóng',
-    required: 'Nhập ít nhất một dòng trước khi xác nhận.',
+    required: 'Nhập mô tả hoặc ít nhất một dòng hướng dẫn trước khi xác nhận.',
     limits: 'Tối đa 20 dòng, mỗi dòng 500 ký tự.',
     descriptionLimit: 'Mô tả tối đa 4.000 ký tự.',
     media: (images: number, videos: number) =>
@@ -58,7 +58,7 @@ export const guidanceMessages = defineMessages({
     failed: 'Không thể lưu hướng dẫn. Vui lòng thử lại.',
     blocked: 'Hướng dẫn đã khóa hoặc bạn không có quyền chỉnh sửa.',
     pending:
-      'Hoàn thiện và xác nhận hướng dẫn yêu cầu bổ sung trước khi phát hành báo giá:',
+      'Hoàn thiện và xác nhận hướng dẫn đang soạn trước khi phát hành báo giá:',
     quoteTitle: 'Hướng dẫn thực hiện yêu cầu bổ sung',
     quoteIntro: 'Quản lý đã làm rõ cách thực hiện và kết quả bàn giao cho từng yêu cầu bổ sung. Vui lòng kiểm tra trước khi chấp nhận báo giá.',
     quoteDescription: 'Nội dung sẽ thực hiện',
@@ -69,6 +69,10 @@ export const guidanceMessages = defineMessages({
     quoteMissing:
       'Báo giá chưa có hướng dẫn chi tiết. Vui lòng yêu cầu quản lý bổ sung hướng dẫn và phát hành lại báo giá trước khi chấp nhận.',
     quoteItem: (index: number) => `Công việc ${index}`,
+    customerRequestTitle: 'Yêu cầu của khách hàng',
+    customerRequestDescLabel: 'Mô tả công việc khách yêu cầu',
+    customerExpectedOutputsLabel: 'Tiêu chí đạt khách mong muốn',
+    prefillFromCustomer: 'Điền gợi ý từ yêu cầu khách',
   },
   en: {
     invalid: 'Guidance is invalid. Check the fields and content limits.',
@@ -76,10 +80,10 @@ export const guidanceMessages = defineMessages({
       'The quote guidance has changed or is not finalized. Ask the Manager to update and reissue the quote before accepting.',
     title: 'Edit guidance',
     editorIntro:
-      'Define how the additional work is performed and what must be delivered.',
-    requirement: 'Additional requirement',
+      'Optionally add technical instructions or crew notes (leave empty to use the customer request directly).',
+    requirement: 'Checklist item',
     completion: (count: number) => `${count}/3 sections filled`,
-    footerHint: 'Save a draft to continue later.',
+    footerHint: 'Optional — enter only the sections you want to clarify, or save a draft.',
     descriptionPlaceholder:
       'Add scope, location or general notes for this task…',
     executionStepsHint:
@@ -94,7 +98,7 @@ export const guidanceMessages = defineMessages({
       'Example: Overview and close-up images with marked locations.',
     missing: 'No guidance',
     draft: 'Draft',
-    ready: 'Ready',
+    ready: 'Guidance added',
     description: 'Additional description (optional)',
     executionSteps: 'Execution steps',
     inputRequirements: 'Required inputs',
@@ -107,7 +111,7 @@ export const guidanceMessages = defineMessages({
     confirm: 'Confirm guidance',
     cancel: 'Cancel',
     close: 'Close',
-    required: 'Enter at least one row before confirming.',
+    required: 'Enter a description or at least one guidance line before confirming.',
     limits: 'Up to 20 rows, 500 characters per row.',
     descriptionLimit: 'Description must be at most 4,000 characters.',
     media: (images: number, videos: number) =>
@@ -126,7 +130,7 @@ export const guidanceMessages = defineMessages({
       'This guidance cannot be edited. The checklist may have been replaced or locked.',
     failed: 'Unable to save guidance. Please try again.',
     blocked: 'Guidance is locked or you do not have permission to edit it.',
-    pending: 'Complete and confirm custom guidance before issuing the quote:',
+    pending: 'Complete and confirm drafted guidance before issuing the quote:',
     quoteTitle: 'Additional request work details',
     quoteIntro: 'The Manager has clarified the work and deliverables for each additional request. Please review these details before accepting the quote.',
     quoteDescription: 'Work to be performed',
@@ -137,5 +141,9 @@ export const guidanceMessages = defineMessages({
     quoteMissing:
       'This quote has no detailed guidance. Ask the Manager to complete the guidance and reissue the quote before accepting.',
     quoteItem: (index: number) => `Task ${index}`,
+    customerRequestTitle: 'Customer request',
+    customerRequestDescLabel: 'Customer description',
+    customerExpectedOutputsLabel: 'Expected criteria from customer',
+    prefillFromCustomer: 'Prefill from customer request',
   },
 })

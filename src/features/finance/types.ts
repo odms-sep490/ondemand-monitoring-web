@@ -33,6 +33,8 @@ export type ChecklistReviewStatus =
   'PENDING' | 'INCLUDED' | 'ADDITIONAL' | 'DUPLICATE' | 'REJECTED'
 
 export type PricingChecklistItem = ChecklistGuidanceData & {
+  customerRequestDescription?: string | null
+  customerExpectedOutputs?: string[] | null
   guidanceVersion?: number
   guidanceConfirmedVersion?: number | null
   guidanceReady?: boolean
@@ -62,6 +64,8 @@ export type PricingChecklistItem = ChecklistGuidanceData & {
   checklistRevision?: number
   required?: boolean
   sourceChecklistVersion?: number | null
+  objectId?: string | null
+  objectName?: string | null
 }
 
 export type PricingCategory =

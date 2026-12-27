@@ -49,12 +49,53 @@ export function MasterChecklistSidebar({
     }
   })
 
-  const filteredAssigned = assignedItems.filter((i) =>
-    (i.content || i.description || '').toLowerCase().includes(filterQuery.toLowerCase()),
-  )
-  const filteredUnassigned = unassignedItems.filter((i) =>
-    (i.content || i.description || '').toLowerCase().includes(filterQuery.toLowerCase()),
-  )
+  const sourceLabel = (sourceType: OrderChecklistSnapshot['sourceType']) =>
+    sourceType === 'CUSTOMER_CUSTOM'
+      ? t.customer
+      : sourceType === 'CUSTOMER_SELECTED'
+        ? t.suggested
+        : t.standard
+
+  const mediaLabel = (item: OrderChecklistSnapshot) => {
+    const images = item.minimumImageCount ?? item.requestedImageCount ?? 0
+    const videos = item.minimumVideoCount ?? item.requestedVideoCount ?? 0
+    const parts = [
+      images > 0 ? t.images(images) : null,
+      videos > 0 ? t.videos(videos) : null,
+    ].filter(Boolean)
+    if (parts.length > 0) return parts.join(' · ')
+    if ((item.minimumEvidenceCount ?? 0) > 0) {
+      return t.evidenceCount(item.minimumEvidenceCount!)
+    }
+    return null
+  }
+
+  const hasObjectGrouping = items.some((i) => Boolean(i.objectName?.trim()))
+
+  const groupByObject = <T extends OrderChecklistSnapshot>(list: T[]) => {
+    const groups = new Map<string, { label: string; rows: T[] }>()
+    for (const row of list) {
+      const label = row.objectName?.trim() || (hasObjectGrouping ? t.defaultObject : '')
+      const existing = groups.get(label)
+      if (existing) existing.rows.push(row)
+      else groups.set(label, { label, rows: [row] })
+    }
+    return [...groups.values()]
+  }
+
+  const filterItem = (i: OrderChecklistSnapshot) =>
+    (
+      i.content ||
+      i.customerRequestDescription ||
+      i.description ||
+      i.objectName ||
+      ''
+    )
+      .toLowerCase()
+      .includes(filterQuery.toLowerCase())
+
+  const filteredAssigned = assignedItems.filter(filterItem)
+  const filteredUnassigned = unassignedItems.filter(filterItem)
 
   if (collapsed) {
     return null
@@ -100,18 +141,32 @@ export function MasterChecklistSidebar({
               {t.assignedEmpty}
             </p>
           ) : (
-            filteredAssigned.map((item) => (
-              <div key={item.id} className="odm-master-item-card is-assigned">
-                <span className="odm-master-name">{item.content}</span>
-                {item.description && (
-                  <span className="odm-master-desc">{item.description}</span>
+            groupByObject(filteredAssigned).map((group) => (
+              <div key={`assigned-${group.label || 'flat'}`} className="odm-master-group">
+                {group.label && (
+                  <div className="odm-master-group-head">
+                    <span>{group.label}</span>
+                    <small>{group.rows.length}</small>
+                  </div>
                 )}
-                <div className="odm-master-item-meta">
-                  <span className="odm-mcard-sec-badge is-assigned">
-                    {item.missionCode}
-                  </span>
-                  <span>• {item.sourceType === 'CUSTOMER_CUSTOM' ? t.customer : t.standard}</span>
-                </div>
+                {group.rows.map((item) => {
+                  const summary = item.customerRequestDescription || item.description
+                  return (
+                    <div key={item.id} className="odm-master-item-card is-assigned">
+                      <span className="odm-master-name">{item.content}</span>
+                      {summary && (
+                        <span className="odm-master-desc">{summary}</span>
+                      )}
+                      <div className="odm-master-item-meta">
+                        <span className="odm-mcard-sec-badge is-assigned">
+                          {item.missionCode}
+                        </span>
+                        {mediaLabel(item) && <span>• {mediaLabel(item)}</span>}
+                        <span>• {sourceLabel(item.sourceType)}</span>
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             ))
           )}
@@ -131,16 +186,29 @@ export function MasterChecklistSidebar({
               {t.unassignedEmpty}
             </p>
           ) : (
-            filteredUnassigned.map((item) => (
-              <div key={item.id} className="odm-master-item-card is-unassigned">
-                <span className="odm-master-name">{item.content}</span>
-                {item.description && (
-                  <span className="odm-master-desc">{item.description}</span>
+            groupByObject(filteredUnassigned).map((group) => (
+              <div key={`unassigned-${group.label || 'flat'}`} className="odm-master-group">
+                {group.label && (
+                  <div className="odm-master-group-head">
+                    <span>{group.label}</span>
+                    <small>{group.rows.length}</small>
+                  </div>
                 )}
-                <div className="odm-master-item-meta">
-                  <span>{t.order(item.displayOrder)}</span>
-                  <span>• {item.sourceType === 'CUSTOMER_CUSTOM' ? t.customer : t.standard}</span>
-                </div>
+                {group.rows.map((item) => {
+                  const summary = item.customerRequestDescription || item.description
+                  return (
+                    <div key={item.id} className="odm-master-item-card is-unassigned">
+                      <span className="odm-master-name">{item.content}</span>
+                      {summary && (
+                        <span className="odm-master-desc">{summary}</span>
+                      )}
+                      <div className="odm-master-item-meta">
+                        {mediaLabel(item) && <span>{mediaLabel(item)} •</span>}
+                        <span>{sourceLabel(item.sourceType)}</span>
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             ))
           )}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { Space, Tag } from 'antd'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -20,13 +21,21 @@ import { CoverageMetricInfo } from '../../../../../shared/components/coverage/Co
 import { coverageMetricInfoMessages } from '../../../../../shared/components/coverage/CoverageMetricInfo.messages'
 import { orderLocationCardMessages } from './OrderLocationCard.messages'
 import { preferredRangeLabel } from '../../../lib/viLabels'
+import { polygons } from '../../../../customer/pages/CreateOrder/objects/draft'
+import type { ManagerScopeSnapshot } from './ManagerObjectScopeCard'
 
-function useLeafletOrderMap(order: OrderDetail, showServiceArea: boolean) {
+function useLeafletOrderMap(
+  order: OrderDetail,
+  showServiceArea: boolean,
+  scopeSnapshot?: ManagerScopeSnapshot | null,
+) {
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const marker = useRef<L.Marker | null>(null)
   const circle = useRef<L.Circle | null>(null)
   const polygon = useRef<L.Polygon | null>(null)
+  const objectLayers = useRef<L.LayerGroup | null>(null)
+  const objectPolygons = useRef<Map<string, L.Polygon[]>>(new Map())
   const resolved = resolveOrderGpsCenter(order.center)
   const centerLat = resolved?.center.lat
   const centerLon = resolved?.center.lon
@@ -81,6 +90,7 @@ function useLeafletOrderMap(order: OrderDetail, showServiceArea: boolean) {
       marker.current = null
       circle.current = null
       polygon.current = null
+      objectLayers.current = null
     }
   }, [centerLat, centerLon, showServiceArea])
 
@@ -90,13 +100,14 @@ function useLeafletOrderMap(order: OrderDetail, showServiceArea: boolean) {
       resolved.center.lat,
       resolved.center.lon,
     ]
+    const hasObjects = (scopeSnapshot?.body?.objects?.length ?? 0) > 0
     if (marker.current) {
       marker.current.setLatLng(target)
     } else {
       marker.current = L.marker(target)
         .addTo(map.current)
         .bindTooltip('Điểm giám sát', {
-          permanent: true,
+          permanent: !hasObjects,
           direction: 'right',
           offset: [10, -24],
         })
@@ -139,15 +150,72 @@ function useLeafletOrderMap(order: OrderDetail, showServiceArea: boolean) {
         circle.current = null
       }
     }
+    if (objectLayers.current) {
+      objectLayers.current.clearLayers()
+    } else {
+      objectLayers.current = L.layerGroup().addTo(map.current)
+    }
+    const objects = scopeSnapshot?.body?.objects ?? []
+    const v2Apps =
+      (
+        scopeSnapshot?.body as {
+          serviceApplications?: Array<{
+            applicationId: string
+            objectId: string
+            serviceId?: string | null
+          }>
+          serviceNames?: Record<string, { vi: string; en: string }>
+        } | undefined
+      )?.serviceApplications ?? []
+    const v2ServiceNames =
+      (
+        scopeSnapshot?.body as {
+          serviceNames?: Record<string, { vi: string; en: string }>
+        } | undefined
+      )?.serviceNames ?? {}
+    objectPolygons.current.clear()
+    for (const item of objects) {
+      const appNames = v2Apps
+        .filter((a) => a.objectId === item.id && a.serviceId)
+        .map((a) => {
+          const named = v2ServiceNames[a.serviceId!]
+          return named ? named.vi : ''
+        })
+        .filter(Boolean)
+      const label = appNames.length
+        ? `${item.name} (${appNames.join(', ')})`
+        : item.name
+      const rings = polygons(item.geometry)
+      const itemPolys: L.Polygon[] = []
+      for (const ring of rings) {
+        const latLngs = coverageAreaToLatLngRings(ring)
+        if (!latLngs) continue
+        const poly = L.polygon(latLngs, {
+          color: '#0f766e',
+          fillColor: '#14b8a6',
+          fillOpacity: 0.34,
+          weight: 2.5,
+        })
+          .bindTooltip(label, { sticky: true })
+          .bindPopup(`<strong>${label}</strong>`)
+        poly.on('mouseover', () => poly.setStyle({ weight: 3.5, fillOpacity: 0.5 }))
+        poly.on('mouseout', () => poly.setStyle({ weight: 2.5, fillOpacity: 0.34 }))
+        poly.addTo(objectLayers.current)
+        itemPolys.push(poly)
+      }
+      if (itemPolys.length) {
+        objectPolygons.current.set(item.id, itemPolys)
+      }
+    }
     const bounds = polygon.current?.getBounds() ?? circle.current?.getBounds()
     if (bounds?.isValid()) {
       map.current.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 })
     } else {
       map.current.setView(target, 16)
     }
-  }, [centerLat, centerLon, order.coverageArea, order.radiusM])
+  }, [centerLat, centerLon, order.coverageArea, order.radiusM, scopeSnapshot])
 
-  return container
+  return { container, map, polygon, circle, objectPolygons }
 }
 
 export function OrderLocationCard({
@@ -156,6 +224,7 @@ export function OrderLocationCard({
   showAreaAddress = false,
   showAreaFiles = showAreaAddress,
   overview = false,
+  scopeSnapshot = null,
 }: {
   order: OrderDetail
   t: OrderReviewMessages
@@ -163,10 +232,33 @@ export function OrderLocationCard({
   showAreaFiles?: boolean
   /** Adds the schedule and location summary composition used in order intake. */
   overview?: boolean
+  scopeSnapshot?: ManagerScopeSnapshot | null
 }) {
-  const { t: tl } = useI18n(orderLocationCardMessages)
+  const { t: tl, lang } = useI18n(orderLocationCardMessages)
   const { t: metricText } = useI18n(coverageMetricInfoMessages)
-  const mapRef = useLeafletOrderMap(order, !overview)
+  const { container: mapRef, map: leafletMap, polygon: areaPolygon, circle: areaCircle, objectPolygons } =
+    useLeafletOrderMap(order, !overview, scopeSnapshot)
+  const mapObjects = (scopeSnapshot?.body?.objects ?? []).filter(
+    (obj) => polygons(obj.geometry).length > 0,
+  )
+  function focusMapObject(objectId?: string) {
+    if (!leafletMap.current) return
+    if (!objectId) {
+      const bounds = areaPolygon.current?.getBounds() ?? areaCircle.current?.getBounds()
+      if (bounds?.isValid()) {
+        leafletMap.current.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 })
+      }
+      return
+    }
+    const layers = objectPolygons.current.get(objectId)
+    if (!layers?.length) return
+    const group = L.featureGroup(layers)
+    const bounds = group.getBounds()
+    if (bounds.isValid()) {
+      leafletMap.current.fitBounds(bounds, { padding: [36, 36], maxZoom: 19 })
+      layers[0].openPopup()
+    }
+  }
   const resolved = resolveOrderGpsCenter(order.center)
   const areaAddress = order.addressText?.trim() || null
   const preferred =
@@ -258,6 +350,38 @@ export function OrderLocationCard({
                 role="application"
                 aria-label={t.mapAriaLabel}
               />
+              {mapObjects.length > 0 && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 8,
+                    right: 8,
+                    bottom: 8,
+                    zIndex: 500,
+                    pointerEvents: 'auto',
+                  }}
+                >
+                  <Space wrap size={4}>
+                    <Tag.CheckableTag
+                      checked={false}
+                      onChange={() => focusMapObject()}
+                      style={{ background: '#ffffffeb', border: '1px solid #cbd5e1' }}
+                    >
+                      {lang === 'en' ? 'All area' : 'Toàn vùng'}
+                    </Tag.CheckableTag>
+                    {mapObjects.map((obj) => (
+                      <Tag.CheckableTag
+                        key={obj.id}
+                        checked={false}
+                        onChange={() => focusMapObject(obj.id)}
+                        style={{ background: '#ffffffeb', border: '1px solid #0f766e', color: '#0f766e' }}
+                      >
+                        {obj.name}
+                      </Tag.CheckableTag>
+                    ))}
+                  </Space>
+                </div>
+              )}
             </div>
           ) : (
             <div
@@ -274,6 +398,12 @@ export function OrderLocationCard({
               <div className="odm-or-location-metric">
                 <dt>{t.service}</dt>
                 <dd>{order.serviceName}</dd>
+              </div>
+            ) : null}
+            {scopeSnapshot?.body?.objects?.length ? (
+              <div className="odm-or-location-metric">
+                <dt>{lang === 'en' ? 'Monitoring objects' : 'Đối tượng giám sát'}</dt>
+                <dd>{scopeSnapshot.body.objects.length}</dd>
               </div>
             ) : null}
             <div className="odm-or-location-metric">
@@ -350,6 +480,32 @@ export function OrderLocationCard({
           </div>
         ) : null}
       </div>
+      {mapObjects.length > 0 && (
+        <div style={{ padding: '8px 16px', borderTop: '1px solid #eef2f6', background: '#f8fafc' }}>
+          <Space wrap size={6}>
+            <span style={{ fontSize: 12, color: '#64748b' }}>
+              {lang === 'en' ? 'Inspect on map:' : 'Xem nhanh trên map:'}
+            </span>
+            <Tag.CheckableTag
+              checked={false}
+              onChange={() => focusMapObject()}
+              style={{ border: '1px solid #cbd5e1', background: '#fff' }}
+            >
+              {lang === 'en' ? 'Whole flight area' : 'Toàn vùng bay'}
+            </Tag.CheckableTag>
+            {mapObjects.map((obj) => (
+              <Tag.CheckableTag
+                key={obj.id}
+                checked={false}
+                onChange={() => focusMapObject(obj.id)}
+                style={{ border: '1px solid #0f766e', color: '#0f766e', background: '#f0fdfa' }}
+              >
+                {obj.name}
+              </Tag.CheckableTag>
+            ))}
+          </Space>
+        </div>
+      )}
       {showAreaAddress && areaAddress ? (
         <div className="odm-or-area-address">
           <span className="odm-or-area-address-icon" aria-hidden="true">

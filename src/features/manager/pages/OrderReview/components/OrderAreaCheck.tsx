@@ -15,14 +15,21 @@ import { ChecklistHistory } from '../../../../../shared/components/ChecklistHist
 import { ManagerAreaReview } from './ManagerAreaReview'
 import { useI18n } from '../../../../../shared/i18n'
 import { orderAreaCheckMessages } from './OrderAreaCheck.messages'
+import { objectServices } from '../../../../../shared/lib/orderServices'
+import {
+  ManagerObjectScopeCard,
+  type ManagerScopeSnapshot,
+} from './ManagerObjectScopeCard'
 
 export function OrderAreaCheck({
   order,
   t,
+  scopeSnapshot = null,
   onReviewSaved,
 }: {
   order: OrderDetail
   t: OrderReviewMessages
+  scopeSnapshot?: ManagerScopeSnapshot | null
   onReviewSaved?: (status: LegalReviewStatus) => void
 }) {
   const { t: ta, lang } = useI18n(orderAreaCheckMessages)
@@ -74,10 +81,26 @@ export function OrderAreaCheck({
           ? (lang === 'vi' ? 'Khi gửi đơn, vùng giám sát giao với vùng hạn chế. Kiểm tra phạm vi và giấy phép.' : 'Restriction detected at submission. Check coverage and permits.')
           : (lang === 'vi' ? 'Chưa xác minh được vùng bay khi gửi đơn. Vui lòng kiểm tra lại.' : 'Airspace unverified at submission. Please recheck.')} />
       )}
-      <ChecklistHistory order={order.id} legacy />
-      {order.scopeRevisionId && <ScopeHistory key={order.scopeRevisionId} order={order.id} current={order.scopeRevisionId} />}
+      {scopeSnapshot ? (
+        <ManagerObjectScopeCard scope={scopeSnapshot} mode="area" />
+      ) : (
+        !objectServices(order) && (
+          <>
+            <ChecklistHistory order={order.id} legacy />
+            {order.scopeRevisionId && (
+              <ScopeHistory key={order.scopeRevisionId} order={order.id} current={order.scopeRevisionId} />
+            )}
+          </>
+        )
+      )}
       <div className="odm-or-area-check-grid">
-        <OrderLocationCard order={order} t={t} showAreaAddress showAreaFiles={false} />
+        <OrderLocationCard
+          order={order}
+          t={t}
+          showAreaAddress
+          showAreaFiles={false}
+          scopeSnapshot={scopeSnapshot}
+        />
         <section className="odm-or-card odm-or-area-result-card">
           <header className="odm-or-card-head">
             <span className="odm-or-card-title odm-or-area-title">

@@ -30,10 +30,10 @@ export function CompletedMissionOverview({
   loading,
   refreshDetail,
   mediaLibrary,
-  isCompleted,
-  resultApproved,
+  isCompleted: _isCompleted,
+  resultApproved: _resultApproved,
   checklistExecutions,
-  compliantCount,
+  compliantCount: _compliantCount,
   missionId,
 }: {
   activeTab: MissionDetailTab
@@ -94,92 +94,35 @@ export function CompletedMissionOverview({
           />
         </section>
       ) : null}
-      {isCompleted && resultApproved ? (
-        <details
-          className="odm-or-card odm-md-collapse odm-md-panel is-checklist"
-          hidden={activeTab !== 'checklist'}
-          open
-        >
-          <summary>
-            <span className="odm-md-collapse-title">
-              {t.checklistAcceptance}
-            </span>
-            <span className="odm-md-collapse-meta">
-              {checklistExecutions.length > 0
-                ? t.checklistCompliant(
-                    compliantCount,
-                    checklistExecutions.length,
-                  )
-                : t.checklistLoading}
-            </span>
-            <span className="odm-or-pill odm-or-pill-green">
-              {t.checklistAccepted}
-            </span>
-          </summary>
-          <MonitoringChecklistSection
-            hideImplementationHints
-            missionId={mission.id}
-            data={
-              checklist.data?.missionId === missionId
-                ? checklist.data
-                : undefined
-            }
-            loading={checklist.loading}
-            error={
-              checklist.error
-                ? new Error(t.extra.checklistLoadError)
-                : undefined
-            }
-            resultStatus={detail.result?.approvalStatus}
-            resultNote={detail.result?.reviewNote}
-            refresh={() => {
-              checklist.reload()
-              refreshDetail()
-            }}
-          />
-          <ChecklistEmptyNote
-            show={
-              !checklist.loading &&
-              !checklist.error &&
-              checklistExecutions.length === 0
-            }
-          />
-        </details>
-      ) : (
-        <div
-          className="odm-md-panel is-checklist"
-          hidden={activeTab !== 'checklist'}
-        >
-          <MonitoringChecklistSection
-            hideImplementationHints
-            missionId={mission.id}
-            data={
-              checklist.data?.missionId === missionId
-                ? checklist.data
-                : undefined
-            }
-            loading={checklist.loading}
-            error={
-              checklist.error
-                ? new Error(t.extra.checklistLoadError)
-                : undefined
-            }
-            resultStatus={detail.result?.approvalStatus}
-            resultNote={detail.result?.reviewNote}
-            refresh={() => {
-              checklist.reload()
-              refreshDetail()
-            }}
-          />
-          <ChecklistEmptyNote
-            show={
-              !checklist.loading &&
-              !checklist.error &&
-              checklistExecutions.length === 0
-            }
-          />
-        </div>
-      )}
+      <div
+        className="odm-md-panel is-checklist"
+        hidden={activeTab !== 'checklist'}
+      >
+        <MonitoringChecklistSection
+          hideImplementationHints
+          missionId={mission.id}
+          data={
+            checklist.data?.missionId === missionId ? checklist.data : undefined
+          }
+          loading={checklist.loading}
+          error={
+            checklist.error ? new Error(t.extra.checklistLoadError) : undefined
+          }
+          resultStatus={detail.result?.approvalStatus}
+          resultNote={detail.result?.reviewNote}
+          refresh={() => {
+            checklist.reload()
+            refreshDetail()
+          }}
+        />
+        <ChecklistEmptyNote
+          show={
+            !checklist.loading &&
+            !checklist.error &&
+            checklistExecutions.length === 0
+          }
+        />
+      </div>
       <section
         className="odm-or-card odm-rm-card odm-md-panel is-route"
         hidden={activeTab !== 'route'}

@@ -283,9 +283,13 @@ export type OrderChecklistSnapshot = {
   duplicateOfItemId?: string | null
   duplicateOfItemContent?: string | null
   id: string
+  objectId?: string | null
+  objectName?: string | null
   sourceChecklistId: string | null
-  sourceType: 'SERVICE_TEMPLATE' | 'CUSTOMER_CUSTOM'
+  sourceType: 'SERVICE_TEMPLATE' | 'CUSTOMER_SELECTED' | 'CUSTOMER_CUSTOM'
   content: string
+  customerRequestDescription?: string | null
+  customerExpectedOutputs?: string[] | null
   description?: string | null
   executionSteps?: string[] | null
   inputRequirements?: string[] | null
@@ -297,4 +301,6 @@ export type OrderChecklistSnapshot = {
   /** Evidence policy V3: independent minimums when the type is IMAGE_AND_VIDEO. */
   minimumImageCount?: number
   minimumVideoCount?: number
+  requestedImageCount?: number
+  requestedVideoCount?: number
 }
