@@ -1,3 +1,4 @@
+import { orderV2Flag } from '../../../../config/env'
 import { OrderIntake } from '../../../../shared/components/OrderIntake'
 import { SurveyPolicy } from '../../../../shared/components/SurveyCalendar'
 import { useApiQuery } from '../../../../shared/hooks/useApiQuery'
@@ -30,8 +31,8 @@ export function AdminDashboardPage() {
         }
       />
 
-      {import.meta.env.VITE_ORDER_V2_ASSIGNMENT_ENABLED === 'true' && <OrderIntake />}
-      {import.meta.env.VITE_ORDER_V2_APPOINTMENT_ENABLED === 'true' && <SurveyPolicy />}
+      {orderV2Flag(import.meta.env.VITE_ORDER_V2_ASSIGNMENT_ENABLED) && <OrderIntake />}
+      {orderV2Flag(import.meta.env.VITE_ORDER_V2_APPOINTMENT_ENABLED) && <SurveyPolicy />}
       {stats.error ? (
         <div className="adm-list-sub" role="alert">
           {t.statsError}{' '}

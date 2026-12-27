@@ -65,18 +65,6 @@ const invalid = (r: Range, limit: number) =>
   r.standard < r.min ||
   r.max < r.standard ||
   r.max > limit
-function initial(f: Field): Condition {
-  return {
-    field: f.code,
-    op: 'EQ',
-    value:
-      f.kind === 'BOOLEAN'
-        ? true
-        : f.kind === 'SINGLE'
-          ? (f.options[0]?.code ?? '')
-          : 0,
-  }
-}
 
 export function ChecklistRuleEditor(props: Props) {
   const { lang } = useLanguage()
@@ -87,11 +75,11 @@ export function ChecklistRuleEditor(props: Props) {
       <Button aria-expanded={open} onClick={() => toggle(!open)}>
         {open
           ? lang === 'vi'
-            ? 'Đóng cấu hình'
+            ? 'Đóng gợi ý'
             : 'Close settings'
           : lang === 'vi'
-            ? 'Cấu hình quy tắc'
-            : 'Configure rule'}
+            ? 'Cấu hình gợi ý'
+            : 'Configure suggestion'}
       </Button>
       {open && (
         <>
@@ -171,16 +159,6 @@ function Form({
       <Spin />
     )
   const current = view.published ?? view.fallback
-  const field = view.fields.find((f) => f.code === policy.condition?.field)
-  const numeric = field?.kind === 'INTEGER' || field?.kind === 'DECIMAL'
-  const condition = policy.condition
-  const modes = {
-    REQUIRED: t('Bắt buộc', 'Required'),
-    RECOMMENDED: t('Đề xuất', 'Recommended'),
-    OPTIONAL: t('Tùy chọn', 'Optional'),
-    NOT_APPLICABLE: t('Không áp dụng', 'Not applicable'),
-    CONDITIONAL: t('Theo điều kiện', 'Conditional'),
-  }
   const actions = {
     DRAFT: t('Lưu nháp', 'Save draft'),
     PUBLISHED: t('Phát hành', 'Publish'),
@@ -195,35 +173,31 @@ function Form({
     SOFT_LIMIT: t('Vượt ngưỡng khuyến nghị', 'Above recommended limit'),
     INACTIVE: t('Dịch vụ chưa bật', 'Inactive service'),
     OVERRIDE: t(
-      'Có mặc định dịch vụ. Khi ngừng quy tắc riêng sẽ dùng lại mặc định.',
+      'Có mặc định dịch vụ. Khi ngừng cấu hình riêng sẽ dùng lại mặc định.',
       'Retiring this override restores the service default.',
     ),
   }
   function edit(change: Partial<Policy>) {
-    set({ ...policy, ...change })
+    set({
+      ...policy,
+      mode: 'RECOMMENDED',
+      library: 'SERVICE_ONLY',
+      allowException: false,
+      condition: null,
+      ...change,
+    })
     show(undefined)
     finish(undefined)
     fail(false)
   }
   const bad =
     invalid(policy.count, video ? 5 : 50) ||
-    (video && (!policy.seconds || invalid(policy.seconds, 300))) ||
-    (policy.mode === 'CONDITIONAL' && (!field || condition?.value === ''))
+    (video && (!policy.seconds || invalid(policy.seconds, 300)))
   function describe(p?: Policy) {
     const fmt = (r: Range) => [r.min, r.standard, r.max].join(' / ')
     if (!p) return t('Chưa có', 'None')
     return [
-      modes[p.mode],
-      p.library === 'ADD_ON_ALLOWED' && t('Cho phép thêm', 'Allow add-on'),
-      p.library === 'REVIEW_REQUIRED' &&
-        t('Thêm và yêu cầu xem xét', 'Request review'),
-      p.library === 'INTERNAL_ONLY' && t('Chỉ nội bộ', 'Internal only'),
-      p.allowException &&
-        t('Cho phép yêu cầu ngoại lệ', 'Exception requests allowed'),
-      p.condition &&
-        [p.condition.field, p.condition.op, String(p.condition.value)].join(
-          ' ',
-        ),
+      t('Gợi ý', 'Suggestion'),
       fmt(p.count) + (video ? ' video' : t(' ảnh', ' photos')),
       p.seconds && fmt(p.seconds) + ' s',
     ]
@@ -235,11 +209,18 @@ function Form({
     wait(true)
     fail(false)
     finish(undefined)
+    const normalized: Policy = {
+      ...policy,
+      mode: 'RECOMMENDED',
+      library: 'SERVICE_ONLY',
+      allowException: false,
+      condition: null,
+    }
     const body = {
       key: { profileId, code, revision, typeCode: general ? null : typeCode },
       version: view.version,
       state,
-      policy: state === 'RETIRED' ? null : policy,
+      policy: state === 'RETIRED' ? null : normalized,
       previewToken: token,
     }
     try {
@@ -270,163 +251,6 @@ function Form({
       </p>
       {view.history[0]?.state === 'DRAFT' && (
         <small>{t('Đang sửa bản nháp', 'Editing draft')}</small>
-      )}
-      <label>
-        {t('Mức áp dụng', 'Requirement')}
-        <select
-          value={policy.mode}
-          onChange={(e) => {
-            const mode = e.target.value as Mode
-            edit({
-              mode,
-              library: 'SERVICE_ONLY',
-              allowException: false,
-              condition:
-                mode === 'CONDITIONAL' ? initial(view.fields[0]) : null,
-            })
-          }}
-        >
-          {Object.entries(modes).map(([key, text]) => (
-            <option
-              key={key}
-              value={key}
-              disabled={key === 'CONDITIONAL' && !view.fields.length}
-            >
-              {text}
-            </option>
-          ))}
-        </select>
-      </label>
-      {policy.mode === 'OPTIONAL' && (
-        <label>
-          {t('Thư viện công việc', 'Task library')}
-          <select
-            value={policy.library ?? 'SERVICE_ONLY'}
-            onChange={(e) =>
-              edit({ library: e.target.value as Policy['library'] })
-            }
-          >
-            <option value="SERVICE_ONLY">
-              {t('Chỉ trong dịch vụ', 'Service only')}
-            </option>
-            <option value="ADD_ON_ALLOWED">
-              {t('Cho phép thêm', 'Allow add-on')}
-            </option>
-            <option value="REVIEW_REQUIRED">
-              {t('Thêm và yêu cầu xem xét', 'Request review')}
-            </option>
-            <option value="INTERNAL_ONLY">
-              {t('Chỉ nội bộ', 'Internal only')}
-            </option>
-          </select>
-        </label>
-      )}
-      {(policy.mode === 'REQUIRED' || policy.mode === 'CONDITIONAL') && (
-        <label>
-          <input
-            type="checkbox"
-            checked={policy.allowException ?? false}
-            onChange={(e) => edit({ allowException: e.target.checked })}
-          />
-          {t('Cho phép khách yêu cầu ngoại lệ', 'Allow exception requests')}
-        </label>
-      )}
-      {condition && (
-        <div className="od-check-legend">
-          <label>
-            {t('Trường', 'Field')}
-            <select
-              value={condition.field}
-              onChange={(e) =>
-                edit({
-                  condition: initial(
-                    view.fields.find((f) => f.code === e.target.value)!,
-                  ),
-                })
-              }
-            >
-              {view.fields.map((f) => (
-                <option key={f.code} value={f.code}>
-                  {t(f.nameVi, f.nameEn)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('So sánh', 'Operator')}
-            <select
-              value={condition.op}
-              onChange={(e) =>
-                edit({
-                  condition: {
-                    ...condition,
-                    op: e.target.value as Condition['op'],
-                  },
-                })
-              }
-            >
-              <option value="EQ">=</option>
-              {numeric && (
-                <>
-                  <option value="GTE">≥</option>
-                  <option value="LTE">≤</option>
-                </>
-              )}
-            </select>
-          </label>
-          <label>
-            {t('Giá trị', 'Value')}
-            {numeric ? (
-              <input
-                type="number"
-                value={String(condition.value)}
-                onChange={(e) =>
-                  edit({
-                    condition: {
-                      ...condition,
-                      value:
-                        e.target.value === '' ? '' : Number(e.target.value),
-                    },
-                  })
-                }
-              />
-            ) : (
-              <select
-                value={String(condition.value)}
-                onChange={(e) =>
-                  edit({
-                    condition: {
-                      ...condition,
-                      value:
-                        field?.kind === 'BOOLEAN'
-                          ? e.target.value === 'true'
-                          : e.target.value,
-                    },
-                  })
-                }
-              >
-                {field?.kind === 'BOOLEAN' ? (
-                  <>
-                    <option value="true">{t('Có', 'Yes')}</option>
-                    <option value="false">{t('Không', 'No')}</option>
-                  </>
-                ) : (
-                  field?.options.map((o) => (
-                    <option key={o.code} value={o.code}>
-                      {t(o.nameVi, o.nameEn)}
-                    </option>
-                  ))
-                )}
-              </select>
-            )}
-          </label>
-          <small>
-            {t(
-              'Đúng → bắt buộc · Sai → không áp dụng · Thiếu dữ liệu → tư vấn',
-              'True → required · False → excluded · Unknown → consult',
-            )}
-          </small>
-        </div>
       )}
       {(['count', 'seconds'] as const).map((key) => {
         const r = policy[key]

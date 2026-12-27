@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
 import { Button, Form, InputNumber, Select, Switch } from 'antd'
 import { DeleteOutlined } from '@ant-design/icons'
 import {
+  autoWarnObjectLimit,
   limits,
   recognition,
   protectedType,
@@ -190,13 +192,20 @@ export function LimitsForm({ t }: { t: Translate }) {
     ],
   ]
   const form = Form.useFormInstance<Limits>()
+  const objectLimit = Form.useWatch('objectLimit', form)
+  useEffect(() => {
+    if (typeof objectLimit !== 'number' || !Number.isFinite(objectLimit)) return
+    const nextWarn = autoWarnObjectLimit(objectLimit)
+    if (form.getFieldValue('warnAt') !== nextWarn) {
+      form.setFieldValue('warnAt', nextWarn)
+    }
+  }, [form, objectLimit])
   const dependencies: Partial<
     Record<keyof typeof limits, [keyof typeof limits, boolean]>
   > = {
     almost: ['partial', true],
     confirm: ['notice', true],
     duplicate: ['confirm', true],
-    objectLimit: ['warnAt', false],
     photosPerOrder: ['photosPerObject', false],
     totalMb: ['photoMb', false],
   }
@@ -224,11 +233,20 @@ export function LimitsForm({ t }: { t: Translate }) {
             {keys.map((k) => {
               const [vi, en, min, max] = limits[k]
               const dep = dependencies[k]
+              const isAutoWarn = k === 'warnAt'
               return (
                 <Form.Item
                   key={k}
                   name={k}
                   label={t(vi, en)}
+                  extra={
+                    isAutoWarn
+                      ? t(
+                          'Tự động tính bằng 80% số đối tượng tối đa.',
+                          'Calculated automatically as 80% of max objects.',
+                        )
+                      : undefined
+                  }
                   dependencies={dep ? [dep[0]] : []}
                   rules={[
                     { required: true },
@@ -251,7 +269,12 @@ export function LimitsForm({ t }: { t: Translate }) {
                     },
                   ]}
                 >
-                  <InputNumber min={min} max={max} precision={0} />
+                  <InputNumber
+                    min={min}
+                    max={max}
+                    precision={0}
+                    disabled={isAutoWarn}
+                  />
                 </Form.Item>
               )
             })}

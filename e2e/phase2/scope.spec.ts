@@ -288,7 +288,7 @@ for (const lang of ['vi', 'en']) {
           ),
         ).toBeLessThanOrEqual(1)
         const confirmButton = root.getByRole('button', {
-          name: vi ? 'Xác nhận đối tượng' : 'Confirm objects',
+          name: vi ? 'Tiếp tục' : 'Continue',
         })
         const confirmations: number[] = []
         for (let sample = 0; sample < 20; sample++) {

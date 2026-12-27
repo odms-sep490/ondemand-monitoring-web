@@ -67,7 +67,7 @@ export const limits = {
   confirm: ['Cần xác nhận (%)', 'Confirmation (%)', 1, 99],
   duplicate: ['Gần trùng (%)', 'Near duplicate (%)', 1, 99],
   objectLimit: ['Đối tượng mỗi đơn', 'Objects per order', 1, 50],
-  warnAt: ['Nhắc khi đạt', 'Warn at', 1, 50],
+  warnAt: ['Nhắc tự động khi đạt (80%)', 'Auto warning at (80%)', 1, 50],
   manualMin: ['Tự vẽ tối thiểu (m²)', 'Drawing minimum (m²)', 1, 100],
   fieldsPerType: ['Trường mỗi loại', 'Fields per type', 1, 30],
   photosPerObject: ['Ảnh mỗi đối tượng', 'Photos per object', 1, 10],
@@ -89,6 +89,10 @@ export type Selection = Pick<
   Catalog,
   'version' | 'fields' | 'settings' | 'types'
 >
+export function autoWarnObjectLimit(objectLimit: number): number {
+  return Math.max(1, Math.floor((objectLimit * 80) / 100))
+}
+
 export type Translate = (vi: string, en: string) => string
 export const protectedType = (code: string) =>
   code === 'WHOLE_AREA' || code === 'OTHER'

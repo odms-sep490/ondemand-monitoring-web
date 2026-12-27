@@ -23,6 +23,7 @@ import { ServiceConfigEntry } from '../../ServiceConfig/Entry'
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
 import { ApiError } from '../../../../../shared/api/httpClient'
 import {
+  autoWarnObjectLimit,
   catalogApi,
   kinds,
   protectedType,
@@ -152,8 +153,15 @@ function CatalogPanel({
           ),
         )
       }
-      case 'settings':
-        return submit(() => catalogApi.save(version, 'settings', values))
+      case 'settings': {
+        const next = values as Limits
+        return submit(() =>
+          catalogApi.save(version, 'settings', {
+            ...next,
+            warnAt: autoWarnObjectLimit(Number(next.objectLimit)),
+          }),
+        )
+      }
       default:
         return submit(() =>
           catalogApi.save(version, 'rules', {

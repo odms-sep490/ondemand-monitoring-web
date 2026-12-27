@@ -73,8 +73,8 @@ const catalog: Catalog = {
     notice: 10,
     confirm: 50,
     duplicate: 90,
-    objectLimit: 20,
-    warnAt: 15,
+    objectLimit: 10,
+    warnAt: 8,
     manualMin: 1,
     photosPerObject: 5,
     photosPerOrder: 30,
@@ -107,6 +107,30 @@ describe('Monitoring object catalog', () => {
     click('Lưu thay đổi')
     expect(await dialog.findByText(/Kiểm tra thứ tự/)).toBeInTheDocument()
     expect(save).not.toHaveBeenCalled()
+  })
+  it('auto-calculates warnAt from objectLimit when saving settings', async () => {
+    const save = vi
+      .spyOn(catalogApi, 'save')
+      .mockResolvedValue({ ...catalog, version: 5 })
+    await mount()
+    click('Giới hạn')
+    click('Chỉnh sửa')
+    const dialog = within(await screen.findByRole('dialog'))
+    const warnInput = dialog.getByLabelText('Nhắc tự động khi đạt (80%)')
+    expect(warnInput).toBeDisabled()
+    expect(warnInput).toHaveValue('8')
+    fireEvent.change(dialog.getByLabelText('Đối tượng mỗi đơn'), {
+      target: { value: '15' },
+    })
+    await waitFor(() => expect(warnInput).toHaveValue('12'))
+    click('Lưu thay đổi')
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(4, 'settings', {
+        ...catalog.settings,
+        objectLimit: 15,
+        warnAt: 12,
+      }),
+    )
   })
   it('protects system types and previews required fields with unknown', async () => {
     await mount()

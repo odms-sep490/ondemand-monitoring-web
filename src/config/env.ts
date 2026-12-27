@@ -72,11 +72,18 @@ const realApiRoutes = [
   ...parseRealApiRoutes('GET /api/admin/ai-ops/traces/*'),
 ]
 
+/** Order v2 and object-order flags default to enabled in app builds unless explicitly set to 'false'. */
+export function orderV2Flag(value: string | undefined): boolean {
+  if (value === 'true') return true
+  if (value === 'false') return false
+  return import.meta.env.MODE !== 'test'
+}
+
 export const env = {
-  objectsAdminEnabled: import.meta.env.VITE_ODMS_OBJECTS_ADMIN_ENABLED === 'true',
-  objectServicesAdminEnabled: import.meta.env.VITE_ODMS_OBJECT_SERVICES_ADMIN_ENABLED === 'true',
-  objectsWizardEnabled: import.meta.env.VITE_ODMS_OBJECTS_WIZARD_ENABLED === 'true',
-  objectServicesReadEnabled: import.meta.env.VITE_ODMS_OBJECT_SERVICES_READ_ENABLED === 'true',
+  objectsAdminEnabled: orderV2Flag(import.meta.env.VITE_ODMS_OBJECTS_ADMIN_ENABLED),
+  objectServicesAdminEnabled: orderV2Flag(import.meta.env.VITE_ODMS_OBJECT_SERVICES_ADMIN_ENABLED),
+  objectsWizardEnabled: orderV2Flag(import.meta.env.VITE_ODMS_OBJECTS_WIZARD_ENABLED),
+  objectServicesReadEnabled: orderV2Flag(import.meta.env.VITE_ODMS_OBJECT_SERVICES_READ_ENABLED),
   apiBaseUrl: apiBaseUrl ?? 'http://localhost:8080',
   cognitoDomain,
   cognitoClientId,

@@ -25,10 +25,10 @@ async function open() {
       deferred={false}
     />,
   )
-  fireEvent.click(screen.getByText('Cấu hình quy tắc'))
-  await screen.findByLabelText('Mức áp dụng')
+  fireEvent.click(screen.getByText('Cấu hình gợi ý'))
+  await screen.findByLabelText('Tối thiểu')
 }
-it('checks bounds and sends typed conditions only after explicit confirmation', async () => {
+it('checks bounds and publishes suggestion counts only after explicit confirmation', async () => {
   await open()
   fireEvent.change(screen.getByLabelText('Tối thiểu'), {
     target: { value: '3' },
@@ -37,16 +37,12 @@ it('checks bounds and sends typed conditions only after explicit confirmation', 
   fireEvent.change(screen.getByLabelText('Mặc định'), {
     target: { value: '4' },
   })
-  fireEvent.change(screen.getByLabelText('Mức áp dụng'), {
-    target: { value: 'CONDITIONAL' },
-  })
-  fireEvent.change(screen.getByLabelText('Giá trị'), { target: { value: '7' } })
   const next = {
     library: 'SERVICE_ONLY',
     allowException: false,
-    mode: 'CONDITIONAL',
+    mode: 'RECOMMENDED',
     count: { min: 3, standard: 4, max: 10 },
-    condition: { field: 'FLOORS', op: 'EQ', value: 7 },
+    condition: null,
     seconds: null,
   }
   vi.mocked(apiRequest).mockResolvedValueOnce({
@@ -93,5 +89,4 @@ it('invalidates a preview on edit and resets when changing scope', async () => {
     target: { value: 'all' },
   })
   expect(await screen.findByLabelText('Tối đa')).toHaveValue(10)
-  expect(screen.getByText('Theo điều kiện')).toBeDisabled()
 })
