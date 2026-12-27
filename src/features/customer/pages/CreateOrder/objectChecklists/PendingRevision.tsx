@@ -6,6 +6,7 @@ import { Alert, Button, Modal } from 'antd'
 import { orderCapabilities } from '../../../../../shared/api/orderWorkflowApi'
 import { apiRequest } from '../../../../../shared/api/httpClient'
 import { ChecklistWorkspace } from './ChecklistWorkspace'
+import { forgetOrder } from '../objects/orderSession'
 import type { Tr } from '../objects/draft'
 
 export default function PendingRevision({
@@ -25,6 +26,7 @@ export default function PendingRevision({
   const [confirm, ask] = useState(false)
   const [locked, lock] = useState(false)
   const [busy, wait] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   useEffect(() => {
     const ctrl = new AbortController()
     void orderCapabilities(ctrl.signal)
@@ -50,9 +52,30 @@ export default function PendingRevision({
       wait(false)
     }
   }
+  async function discardAndExit() {
+    if (locked || cancelling) return
+    const activeDraft = draft
+    setCancelling(true)
+    try {
+      await apiRequest(
+        '/api/orders/' +
+          encodeURIComponent(order) +
+          '/pending-revision?version=' +
+          version,
+        { method: 'DELETE', timeoutMs: 15000 },
+      )
+    } catch {
+      // Even if the discard request fails transiently, reopening via POST resets to the submitted snapshot.
+    } finally {
+      if (activeDraft) forgetOrder(activeDraft)
+      setCancelling(false)
+      ask(false)
+      set(undefined)
+    }
+  }
   if (!enabled) return null
   function cancel() {
-    if (!locked) ask(true)
+    if (!locked && !cancelling) ask(true)
   }
   return (
     <>
@@ -82,7 +105,7 @@ export default function PendingRevision({
             footer={null}
             closable={false}
             maskClosable={false}
-            keyboard={!locked && !confirm}
+            keyboard={!locked && !cancelling && !confirm}
             onCancel={cancel}
             title={
               <div className="pending-head">
@@ -90,7 +113,7 @@ export default function PendingRevision({
                   <span>{tr('Chỉnh sửa đơn hàng', 'Edit order')}</span>
                   <small>{code}</small>
                 </div>
-                <Button disabled={locked} onClick={cancel}>
+                <Button disabled={locked || cancelling} onClick={cancel}>
                   {tr('Hủy chỉnh sửa', 'Cancel editing')}
                 </Button>
               </div>
@@ -121,19 +144,17 @@ export default function PendingRevision({
             maskClosable={false}
             cancelText={tr('Tiếp tục chỉnh sửa', 'Keep editing')}
             okText={tr('Thoát chỉnh sửa', 'Leave editor')}
-            okButtonProps={{ disabled: locked }}
-            onCancel={() => ask(false)}
-            onOk={() => {
-              if (!locked) {
-                ask(false)
-                set(undefined)
-              }
+            cancelButtonProps={{ disabled: cancelling }}
+            okButtonProps={{ disabled: locked, loading: cancelling }}
+            onCancel={() => {
+              if (!cancelling) ask(false)
             }}
+            onOk={() => void discardAndExit()}
           >
             <p>
               {tr(
-                'Đơn đã gửi sẽ giữ nguyên. Thông tin chưa lưu sẽ bị mất. Các thay đổi đã lưu tạm trong phiên sửa có thể xuất hiện khi bạn mở lại.',
-                'Your submitted order will stay unchanged. Unsaved entries will be lost. Previously saved edits may reappear when you reopen the editor.',
+                'Đơn đã gửi sẽ giữ nguyên. Mọi thay đổi trong phiên chỉnh sửa này sẽ bị hủy bỏ.',
+                'Your submitted order stays unchanged. All changes made in this edit session will be discarded.',
               )}
             </p>
           </Modal>

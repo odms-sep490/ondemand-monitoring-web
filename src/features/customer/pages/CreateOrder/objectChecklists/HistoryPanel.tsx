@@ -222,35 +222,47 @@ export function Compare({
   const changes = affected(before.preview.tasks, after.preview.tasks)
   function totals(task?: Task['evidence'] | View['body']['preview']['order']) {
     const t = task?.totals
-    return t
-      ? [
-          t.images + tr(' ảnh', ' images'),
-          t.videos + ' video',
-          t.seconds + 's',
-        ].join(' · ')
-      : '—'
+    if (!t) return '—'
+    const parts = [
+      t.images > 0 ? t.images + tr(' ảnh', ' images') : '',
+      t.videos > 0 ? t.videos + ' video' : '',
+      t.seconds > 0 ? t.seconds + 's' : '',
+    ].filter(Boolean)
+    return parts.length ? parts.join(' · ') : tr('0 ảnh', '0 images')
+  }
+  function taskName(key: string) {
+    const task =
+      after.preview.tasks.find((t) => t.objectId + '/' + t.code === key) ??
+      before.preview.tasks.find((t) => t.objectId + '/' + t.code === key)
+    return task ? tr(task.titleVi, task.titleEn) : key.split('/')[1]
   }
   function describe(body: View['body'], key: string) {
-    return (
-      body.preview.tasks
-        .filter((t) => t.objectId + '/' + t.code === key)
-        .map(
-          (t) =>
-            t.sources.filter((s) => s.selected).length +
-            ' ' +
-            tr('nguồn', 'sources') +
-            ' · ' +
-            totals(t.evidence),
-        )
-        .join(' + ') || '—'
+    const matching = body.preview.tasks.filter(
+      (t) => t.objectId + '/' + t.code === key,
     )
+    if (!matching.length) return tr('Không áp dụng', 'Not applicable')
+    const active = matching.filter((t) => t.sources.some((s) => s.selected))
+    if (!active.length) return tr('Bỏ chọn', 'Unselected')
+    return active.map((t) => totals(t.evidence)).join(' + ')
   }
+  function selectedTaskCount(body: View['body']) {
+    return body.preview.tasks.filter((t) => t.sources.some((s) => s.selected))
+      .length
+  }
+  const beforeSelected = selectedTaskCount(before)
+  const afterSelected = selectedTaskCount(after)
   return (
     <>
       <p>
-        {tr('Tổng bằng chứng', 'Evidence total')} ·{' '}
-        {totals(before.preview.order)} → {totals(after.preview.order)}
+        {tr('Tổng dự kiến', 'Estimated total')} · {totals(before.preview.order)}{' '}
+        → {totals(after.preview.order)}
       </p>
+      {beforeSelected !== afterSelected && (
+        <p>
+          {tr('Hạng mục đã chọn', 'Selected items')} · {beforeSelected} →{' '}
+          {afterSelected}
+        </p>
+      )}
       {!isEqual(before.suspendedApplications, after.suspendedApplications) && (
         <p>
           {tr('Dịch vụ tạm ngừng', 'Paused services')} ·{' '}
@@ -259,11 +271,11 @@ export function Compare({
         </p>
       )}
       {changes.map((key) => {
-        const [id, code] = key.split('/')
+        const [id] = key.split('/')
         return (
           <p key={key}>
             <strong>
-              {before.objects.find((o) => o.id === id)?.name} · {code}
+              {before.objects.find((o) => o.id === id)?.name} · {taskName(key)}
             </strong>
             <br />
             {describe(before, key)} → {describe(after, key)}
@@ -271,7 +283,7 @@ export function Compare({
         )
       })}
       {(
-        ['choices', 'pois', 'checklistRequests', 'checklistPhotos'] as const
+        ['pois', 'checklistRequests', 'checklistPhotos'] as const
       ).map((field, i) => {
         const a = before[field] ?? [],
           b = after[field] ?? []
@@ -280,9 +292,8 @@ export function Compare({
           <p key={field}>
             {
               [
-                tr('Lựa chọn', 'Choices'),
-                tr('Vị trí', 'Targets'),
-                tr('Yêu cầu', 'Requests'),
+                tr('Vị trí chi tiết', 'Targets'),
+                tr('Hạng mục tùy chỉnh', 'Custom items'),
                 tr('Ảnh tham khảo', 'References'),
               ][i]
             }{' '}
@@ -298,12 +309,6 @@ export function Compare({
       ].map((x) => (
         <Alert key={x} type="warning" message={message(x, tr)} />
       ))}
-      <p>
-        {tr(
-          'Áp dụng sẽ lưu bản nháp và yêu cầu kiểm tra lại trước khi hoàn tất.',
-          'Applying saves a draft for review before completion.',
-        )}
-      </p>
     </>
   )
 }
@@ -329,6 +334,7 @@ export function HistoryPanel({
   const [checked, show] = useState<{ cmd: Command; after: View }>()
   const [retry, reload] = useState(0)
   useEffect(() => {
+    if (allocation) return
     const ctrl = new AbortController()
     let timer: ReturnType<typeof setTimeout>
     const start = Date.now()
@@ -356,7 +362,7 @@ export function HistoryPanel({
       ctrl.abort()
       clearTimeout(timer)
     }
-  }, [url, view.version, retry])
+  }, [allocation, url, view.version, retry])
   useEffect(() => {
     if (!action && !allocation) return
     const ctrl = new AbortController()
@@ -418,100 +424,104 @@ export function HistoryPanel({
   }
   return (
     <section>
-      <Space wrap>
-        <Button
-          disabled={disabled}
-          onClick={() => open({ mode: 'REFRESH', part: 'ALL' })}
-        >
-          {tr('Tính lại theo cấu hình mới', 'Refresh rules')}
-        </Button>
-        {undo && (
-          <Button
-            disabled={disabled}
-            onClick={() =>
-              open({ mode: 'RESTORE', part: 'ALL', pointId: undo.id })
-            }
-          >
-            {tr('Hoàn tác', 'Undo')}
-          </Button>
-        )}
-      </Space>
-      {view.body.area?.coverageArea && (
-        <ScopeEditor
-          body={view.body}
-          disabled={disabled}
-          tr={tr}
-          preview={open}
-        />
-      )}
-      <details style={{ marginBlock: 12 }}>
-        <summary style={{ cursor: 'pointer' }}>
-          {tr('Lịch sử 24 giờ', '24-hour history')} · {history.length}
-        </summary>
-        {failed ? (
-          <Button onClick={() => reload(retry + 1)}>
-            {tr('Tải lại lịch sử', 'Reload history')}
-          </Button>
-        ) : (
-          <Space wrap style={{ marginBlock: 12 }}>
-            <Select
-              disabled={disabled}
-              style={{ width: 260 }}
-              placeholder={tr('Chọn phiên bản', 'Select version')}
-              value={point}
-              onChange={pick}
-              options={history.map((p) => ({
-                value: p.id,
-                label:
-                  'V' +
-                  p.version +
-                  (p.compact ? tr(' · gọn', ' · compact') : '') +
-                  tr(' · hết hạn ', ' · expires ') +
-                  new Date(p.expiresAt).toLocaleString(),
-              }))}
-            />
-            <Select
-              disabled={disabled}
-              style={{ width: 220 }}
-              value={part}
-              onChange={select}
-              options={Object.entries(labels).map(([value, label]) => ({
-                value,
-                label,
-              }))}
-            />
-            {part === 'CHOICES' && (
-              <Select
-                allowClear
-                placeholder={tr('Mọi đối tượng', 'All objects')}
-                style={{ width: 180 }}
-                value={objectId}
-                onChange={scope}
-                options={view.body.objects.map((o) => ({
-                  value: o.id,
-                  label: o.name,
-                }))}
-              />
-            )}
+      {!allocation && (
+        <>
+          <Space wrap>
             <Button
-              disabled={disabled || !point}
-              onClick={() =>
-                open({
-                  mode: 'RESTORE',
-                  part,
-                  pointId: point,
-                  objectId: part === 'CHOICES' ? objectId : undefined,
-                })
-              }
+              disabled={disabled}
+              onClick={() => open({ mode: 'REFRESH', part: 'ALL' })}
             >
-              {tr('Xem trước khôi phục', 'Preview restore')}
+              {tr('Tính lại theo cấu hình mới', 'Refresh rules')}
             </Button>
+            {undo && (
+              <Button
+                disabled={disabled}
+                onClick={() =>
+                  open({ mode: 'RESTORE', part: 'ALL', pointId: undo.id })
+                }
+              >
+                {tr('Hoàn tác', 'Undo')}
+              </Button>
+            )}
           </Space>
-        )}
-      </details>
+          {view.body.area?.coverageArea && (
+            <ScopeEditor
+              body={view.body}
+              disabled={disabled}
+              tr={tr}
+              preview={open}
+            />
+          )}
+          <details style={{ marginBlock: 12 }}>
+            <summary style={{ cursor: 'pointer' }}>
+              {tr('Lịch sử 24 giờ', '24-hour history')} · {history.length}
+            </summary>
+            {failed ? (
+              <Button onClick={() => reload(retry + 1)}>
+                {tr('Tải lại lịch sử', 'Reload history')}
+              </Button>
+            ) : (
+              <Space wrap style={{ marginBlock: 12 }}>
+                <Select
+                  disabled={disabled}
+                  style={{ width: 260 }}
+                  placeholder={tr('Chọn phiên bản', 'Select version')}
+                  value={point}
+                  onChange={pick}
+                  options={history.map((p) => ({
+                    value: p.id,
+                    label:
+                      'V' +
+                      p.version +
+                      (p.compact ? tr(' · gọn', ' · compact') : '') +
+                      tr(' · hết hạn ', ' · expires ') +
+                      new Date(p.expiresAt).toLocaleString(),
+                  }))}
+                />
+                <Select
+                  disabled={disabled}
+                  style={{ width: 220 }}
+                  value={part}
+                  onChange={select}
+                  options={Object.entries(labels).map(([value, label]) => ({
+                    value,
+                    label,
+                  }))}
+                />
+                {part === 'CHOICES' && (
+                  <Select
+                    allowClear
+                    placeholder={tr('Mọi đối tượng', 'All objects')}
+                    style={{ width: 180 }}
+                    value={objectId}
+                    onChange={scope}
+                    options={view.body.objects.map((o) => ({
+                      value: o.id,
+                      label: o.name,
+                    }))}
+                  />
+                )}
+                <Button
+                  disabled={disabled || !point}
+                  onClick={() =>
+                    open({
+                      mode: 'RESTORE',
+                      part,
+                      pointId: point,
+                      objectId: part === 'CHOICES' ? objectId : undefined,
+                    })
+                  }
+                >
+                  {tr('Xem trước khôi phục', 'Preview restore')}
+                </Button>
+              </Space>
+            )}
+          </details>
+        </>
+      )}
       <Modal
         open={!!action || !!allocation}
-        title={tr('So sánh trước và sau', 'Compare changes')}
+        title={tr('Xác nhận thay đổi', 'Confirm changes')}
         onCancel={cancel}
         cancelText={tr('Hủy', 'Cancel')}
         okText={tr('Áp dụng', 'Apply')}
@@ -523,7 +533,7 @@ export function HistoryPanel({
           }
         }}
       >
-        {allocation && (
+        {allocation && allocation.length > 1 && (
           <Select
             style={{ width: '100%' }}
             value={index}

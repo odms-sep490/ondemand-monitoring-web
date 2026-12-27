@@ -1,3 +1,4 @@
+import { orderV2Flag } from '../../config/env'
 import { ApiError, apiRequest } from './httpClient'
 import {
   workflowActions,
@@ -37,7 +38,7 @@ export async function orderCapabilities(
       ...legacy,
       workflowRead: true,
       submit:
-        import.meta.env.VITE_ORDER_V2_SUBMIT_ENABLED === 'true' &&
+        orderV2Flag(import.meta.env.VITE_ORDER_V2_SUBMIT_ENABLED) &&
         data.submit === true,
     }
   } catch (error) {

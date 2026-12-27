@@ -1,3 +1,4 @@
+import { orderV2Flag } from '../../config/env'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button } from 'antd'
 import { apiRequest } from '../api/httpClient'
@@ -67,7 +68,7 @@ export function SurveyTargets({ row, path, i }: Omit<Props, 'refresh'>) {
   return (
     <section>
       <h4>{['Mục tiêu khảo sát', 'Survey targets'][i]}</h4>
-      {import.meta.env.VITE_ORDER_V2_APPOINTMENT_ENABLED === 'true' && (
+      {orderV2Flag(import.meta.env.VITE_ORDER_V2_APPOINTMENT_ENABLED) && (
         <SurveyCalendar id={row.id} />
       )}
       {services?.map((s) => (

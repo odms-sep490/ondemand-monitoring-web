@@ -108,7 +108,7 @@ export function ItemChecklist({
         </Button>
         <strong>
           {tr('Đối tượng', 'Object')} {body.objects.indexOf(item) + 1}/
-          {body.objects.length} · {tr('Chọn checklist', 'Choose checklist')}
+          {body.objects.length} · {tr('Chọn hạng mục', 'Choose items')}
         </strong>
       </div>
       {scope && (
@@ -165,8 +165,8 @@ export function ItemChecklist({
         <Alert
           type="error"
           message={tr(
-            'Không tải được checklist. Hãy thử lại hoặc kiểm tra dịch vụ.',
-            'Could not load checklist. Retry or review the service.',
+            'Không tải được danh sách hạng mục. Hãy thử lại hoặc kiểm tra dịch vụ.',
+            'Could not load items. Retry or review the service.',
           )}
           action={
             <Button onClick={() => retry(attempt + 1)}>

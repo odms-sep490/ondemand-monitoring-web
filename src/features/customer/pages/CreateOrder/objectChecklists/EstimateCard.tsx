@@ -13,7 +13,7 @@ export function EstimateCard({
       icon={<DollarOutlined />}
       title={
         checklist
-          ? tr('Chi phí checklist', 'Checklist cost')
+          ? tr('Chi phí hạng mục', 'Item cost')
           : tr('Chi phí dự kiến', 'Estimated cost')
       }
     >

@@ -45,7 +45,7 @@ it('ignores late responses after a boundary edit', async () => {
   request.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
   const update = vi.fn()
   const { result, rerender } = renderHook(current => useMonitoringArea(current, update), { initialProps: form })
-  let pending!: Promise<void>
+  let pending!: ReturnType<typeof result.current.confirm>
   act(() => { pending = result.current.confirm() })
   rerender({ ...form, coverageArea: circleCoverageArea([106.69, 10.64], 200) })
   await act(async () => { finish(assessment); await pending })

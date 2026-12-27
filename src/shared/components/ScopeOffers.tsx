@@ -1,3 +1,4 @@
+import { orderV2Flag } from '../../config/env'
 import { useState } from 'react'
 import { Alert, Button, Checkbox, Modal, Space, Tag } from 'antd'
 import { apiRequest } from '../api/httpClient'
@@ -574,8 +575,7 @@ export function ScopeOffers({
                   offer.canSign &&
                   !rework &&
                   ref &&
-                  import.meta.env.VITE_ORDER_V2_OFFLINE_CONFIRMATION_ENABLED ===
-                    'true' && (
+                  orderV2Flag(import.meta.env.VITE_ORDER_V2_OFFLINE_CONFIRMATION_ENABLED) && (
                     <Space direction="vertical">
                       <Button
                         disabled={busy}
@@ -833,8 +833,7 @@ export function ScopeOffers({
                       </Button>
                     ) : (
                       offer.canRework &&
-                      import.meta.env.VITE_ORDER_V2_REWORK_ENABLED ===
-                        'true' && (
+                      orderV2Flag(import.meta.env.VITE_ORDER_V2_REWORK_ENABLED) && (
                         <>
                           <Checkbox
                             checked={confirmed}

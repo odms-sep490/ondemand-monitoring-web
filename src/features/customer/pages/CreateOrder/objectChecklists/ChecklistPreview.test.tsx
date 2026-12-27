@@ -65,7 +65,7 @@ it('preserves unsubmitted edits in another task when recalculating', async () =>
       ],
     })),
   })
-  fireEvent.click(await screen.findByText('Xem trước checklist'))
+  fireEvent.click(await screen.findByText('Xem trước hạng mục'))
   const inputs = await screen.findAllByLabelText('Số ảnh')
   fireEvent.change(inputs[0], { target: { value: '5' } })
   fireEvent.change(inputs[1], { target: { value: '8' } })
@@ -88,7 +88,7 @@ it('aborts the previous preview before displaying another draft', async () => {
         finish = resolve
       }),
   )
-  fireEvent.click(await screen.findByText('Xem trước checklist'))
+  fireEvent.click(await screen.findByText('Xem trước hạng mục'))
   const signal = vi.mocked(apiRequest).mock.calls[0][1]?.signal
   expect(signal?.aborted).toBe(false)
   page.rerender(
@@ -136,7 +136,7 @@ it('previews merged work and only deselects the optional source', async () => {
     ],
   }
   vi.mocked(apiRequest).mockResolvedValue(data)
-  fireEvent.click(await screen.findByText('Xem trước checklist'))
+  fireEvent.click(await screen.findByText('Xem trước hạng mục'))
   expect(
     await screen.findByRole('checkbox', { name: /Bắt buộc/ }),
   ).toBeDisabled()

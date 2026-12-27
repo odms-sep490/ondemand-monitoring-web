@@ -1,3 +1,4 @@
+import { orderV2Flag } from '../../config/env'
 import { useEffect, useState, useRef } from 'react'
 import { SurveyReport } from './SurveyReport'
 import { ManagerPlan } from './ManagerPlan'
@@ -63,7 +64,7 @@ const queueFilters = {
   CUSTOMER: ['Chờ khách hàng', 'Waiting for customer'],
   SCOPE: ['Thống nhất phạm vi', 'Scope review'],
   READY: ['Sẵn sàng báo giá', 'Ready for quotation'],
-  ...(import.meta.env.VITE_ORDER_V2_DEADLINE_ENABLED === 'true' ? urgency : {}),
+  ...(orderV2Flag(import.meta.env.VITE_ORDER_V2_DEADLINE_ENABLED) ? urgency : {}),
 }
 const groups = {
   INFORMATION: ['Thông tin và mục đích', 'Information and purpose'],
@@ -152,15 +153,15 @@ export function OrderIntake() {
       extra={<Button onClick={refresh}>{['Tải lại', 'Refresh'][i]}</Button>}
     >
       <Space wrap>
-        {import.meta.env.VITE_ORDER_V2_DEADLINE_ENABLED === 'true' && (
+        {orderV2Flag(import.meta.env.VITE_ORDER_V2_DEADLINE_ENABLED) && (
           <WorkflowDeadlines admin={data?.admin} />
         )}
         {data?.admin &&
-          import.meta.env.VITE_ORDER_V2_DEADLINE_ENABLED === 'true' && (
+          orderV2Flag(import.meta.env.VITE_ORDER_V2_DEADLINE_ENABLED) && (
             <WorkCalendar />
           )}
         {data?.admin &&
-          import.meta.env.VITE_ORDER_V2_PROGRESS_ENABLED === 'true' && (
+          orderV2Flag(import.meta.env.VITE_ORDER_V2_PROGRESS_ENABLED) && (
             <ExpiryPreview />
           )}
         {Object.entries(queueFilters)
@@ -336,7 +337,7 @@ function IntakeDrawer({
           </a>
         )}
         {owner &&
-          import.meta.env.VITE_ORDER_V2_LIVE_READINESS_ENABLED === 'true' && (
+          orderV2Flag(import.meta.env.VITE_ORDER_V2_LIVE_READINESS_ENABLED) && (
             <QuoteReadiness key={row.id} id={row.id} refresh={refresh} />
           )}
       </Drawer>
@@ -357,11 +358,11 @@ function IntakeDrawer({
       )}
       {owner && row.last_review && <p>{row.last_review}</p>}
       {(owner || data.admin) &&
-        import.meta.env.VITE_ORDER_V2_DEADLINE_ENABLED === 'true' && (
+        orderV2Flag(import.meta.env.VITE_ORDER_V2_DEADLINE_ENABLED) && (
           <WorkflowDeadlines key={'clock/' + row.id} id={row.id} />
         )}
       {(owner || data.admin) &&
-        import.meta.env.VITE_ORDER_V2_CLOSURE_ENABLED === 'true' && (
+        orderV2Flag(import.meta.env.VITE_ORDER_V2_CLOSURE_ENABLED) && (
           <OrderClosure
             key={'closure/' + row.id}
             id={row.id}
@@ -369,7 +370,7 @@ function IntakeDrawer({
           />
         )}
       {owner &&
-        import.meta.env.VITE_ORDER_V2_FIELD_REQUEST_ENABLED === 'true' && (
+        orderV2Flag(import.meta.env.VITE_ORDER_V2_FIELD_REQUEST_ENABLED) && (
           <OrderSupplements
             key={row.id + '/supplements'}
             id={row.id}
@@ -382,7 +383,7 @@ function IntakeDrawer({
       )}
       {owner &&
         row.stage === 'SCOPE_PREPARATION' &&
-        import.meta.env.VITE_ORDER_V2_PROPOSAL_ENABLED === 'true' && (
+        orderV2Flag(import.meta.env.VITE_ORDER_V2_PROPOSAL_ENABLED) && (
           <ManagerPlan
             key={row.id + row.scope}
             id={row.id}
@@ -391,7 +392,7 @@ function IntakeDrawer({
           />
         )}
       {owner &&
-        import.meta.env.VITE_ORDER_V2_LIVE_READINESS_ENABLED === 'true' &&
+        orderV2Flag(import.meta.env.VITE_ORDER_V2_LIVE_READINESS_ENABLED) &&
         row.stage === 'SCOPE_CONFIRMATION' && (
           <QuoteReadiness
             key={'gate/' + row.id}
@@ -402,11 +403,10 @@ function IntakeDrawer({
       {data.admin &&
         row.stage === 'WAITING_CUSTOMER_RESPONSE' &&
         row.request_kind === 'PROPOSAL' &&
-        import.meta.env.VITE_ORDER_V2_OFFLINE_CONFIRMATION_ENABLED ===
-          'true' && (
+        orderV2Flag(import.meta.env.VITE_ORDER_V2_OFFLINE_CONFIRMATION_ENABLED) && (
           <OfflineConfirmation key={row.id} id={row.id} refresh={refresh} />
         )}
-      {owner && import.meta.env.VITE_ORDER_V2_OFFER_ENABLED === 'true' && (
+      {owner && orderV2Flag(import.meta.env.VITE_ORDER_V2_OFFER_ENABLED) && (
         <ScopeOffers
           id={row.id}
           key={'offer/' + row.id}
@@ -418,7 +418,7 @@ function IntakeDrawer({
         <SurveyTargets path={path} row={row} i={i} />
       )}
       {owner &&
-        import.meta.env.VITE_ORDER_V2_REPORT_ENABLED === 'true' &&
+        orderV2Flag(import.meta.env.VITE_ORDER_V2_REPORT_ENABLED) &&
         ['SURVEY', 'SCOPE_PREPARATION'].includes(row.stage) && (
           <SurveyReport key={row.id} id={row.id} manager refresh={refresh} />
         )}

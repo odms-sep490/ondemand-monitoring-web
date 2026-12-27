@@ -63,6 +63,7 @@ export function useMonitoringArea(form: FormState, update: UpdateField, savedAdd
       update('locationSource', 'map')
       update('locationConfirmedAt', new Date().toISOString())
       update('locationStatus', 'confirmed')
+      return { address }
     } catch {
       if (!signal.aborted) setError(vi ? 'Chưa kiểm tra được khu vực. Vui lòng thử lại.' : 'Area check failed. Please retry.')
     } finally {

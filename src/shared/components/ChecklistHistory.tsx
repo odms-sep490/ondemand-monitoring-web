@@ -10,8 +10,12 @@ type Item = {
   title: string
   objectName?: string
   objectId?: string
+  sourceType?: string | null
+  description?: string | null
+  expectedOutputs?: string[] | null
   images: number
   videos: number
+  seconds?: number | null
   points?: number
   sources: {
     applicationId: string

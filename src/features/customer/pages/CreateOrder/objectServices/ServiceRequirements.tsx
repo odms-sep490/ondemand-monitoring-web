@@ -104,18 +104,11 @@ export function ServiceRequirements(props: Props) {
     <>
       {options.allowCustom && !locked && (perObject !== 1 || !apps.length) && (
         <div className="od-bar osp-other">
-          <div>
-            <strong>
-              {tr('Chưa thấy dịch vụ phù hợp?', 'Need something different?')}
-            </strong>
-            <small>
-              {tr(
-                'Ví dụ, bạn cần ảnh cùng một góc chụp mỗi tuần. Hãy mô tả để quản lý tư vấn.',
-                'For example, ask for a photo from the same viewpoint every week.',
-              )}
-            </small>
-          </div>
+          <span>
+            {tr('Chưa thấy dịch vụ phù hợp?', 'Need a custom service?')}
+          </span>
           <Button
+            size="small"
             disabled={
               !canAdd || body.customServiceRequests.length >= customPerOrder
             }
@@ -141,7 +134,8 @@ export function ServiceRequirements(props: Props) {
           )}
           {!!reusable.length && (
             <Select
-              style={{ minWidth: 190 }}
+              size="small"
+              style={{ minWidth: 180 }}
               value={null}
               placeholder={tr('Dùng chung yêu cầu', 'Reuse request')}
               disabled={!canAdd || busy}
@@ -163,54 +157,59 @@ export function ServiceRequirements(props: Props) {
           )}
         </div>
       )}
-      {apps.map((a) => (
-        <div className="od-bar osp-selection" key={a.applicationId}>
-          <div>
-            <small className="osp-owner">
-              {apps.length === 1
-                ? tr('Dịch vụ chính của', 'Primary service for')
-                : tr('Dịch vụ của', 'Service for')}{' '}
-              {item.name}
-            </small>
-            <strong>{title(a)}</strong>
-            {!a.outputIds.length && !a.focusPoints.length ? (
-              <small>
-                {a.serviceId && perObject === 1 && options.allowCustom
-                  ? tr(
-                      'Để tạo dịch vụ riêng, hãy bỏ chọn dịch vụ này trước.',
-                      'Deselect this service before creating a custom one.',
-                    )
-                  : tr(
-                      'Có thể thêm yêu cầu riêng hoặc vị trí cần chú ý.',
-                      'Add requirements or points of interest if needed.',
+      {apps.map((a) => {
+        const isCustom = a.sourceType === 'CUSTOM'
+        const hasOutside = a.focusPoints.some(
+          (p) => !coversPoint(item.geometry ?? body.area.coverageArea, p),
+        )
+        if (!isCustom && !hasOutside && !locked) return null
+        return (
+          <div className="od-bar osp-selection" key={a.applicationId}>
+            <div>
+              <small className="osp-owner">
+                {apps.length === 1
+                  ? tr('Dịch vụ chính của', 'Primary service for')
+                  : tr('Dịch vụ của', 'Service for')}{' '}
+                {item.name}
+              </small>
+              <strong>{title(a)}</strong>
+              {(a.outputIds.length > 0 || a.focusPoints.length > 0) && (
+                <small>
+                  {a.outputIds.length} {tr('đầu ra', 'outputs')} ·{' '}
+                  {a.focusPoints.length} {tr('điểm', 'points')}
+                </small>
+              )}
+              {isCustom &&
+                !a.outputIds.length &&
+                !a.focusPoints.length && (
+                  <small>
+                    {tr(
+                      'Nhập thông tin chi tiết và đầu ra cho yêu cầu riêng.',
+                      'Describe your custom request and outputs.',
                     )}
-              </small>
-            ) : (
-              <small>
-                {a.outputIds.length} {tr('đầu ra', 'outputs')} ·{' '}
-                {a.focusPoints.length} {tr('điểm', 'points')}
-              </small>
+                  </small>
+                )}
+            </div>
+            {(isCustom || hasOutside) && (
+              <Button onClick={() => open(a.applicationId)}>
+                {hasOutside
+                  ? tr('Xử lý điểm ngoài phạm vi', 'Resolve points outside scope')
+                  : tr('Yêu cầu và đầu ra', 'Requirements and outputs')}
+              </Button>
+            )}
+            {!locked && (!a.serviceId || perObject === 1) && props.remove && (
+              <Button
+                type="text"
+                danger
+                aria-label={tr('Bỏ ', 'Remove ') + title(a)}
+                onClick={() => props.remove?.(a)}
+              >
+                {tr('Bỏ chọn', 'Deselect')}
+              </Button>
             )}
           </div>
-          <Button onClick={() => open(a.applicationId)}>
-            {a.focusPoints.some(
-              (p) => !coversPoint(item.geometry ?? body.area.coverageArea, p),
-            )
-              ? tr('Xử lý điểm ngoài phạm vi', 'Resolve points outside scope')
-              : tr('Yêu cầu và đầu ra', 'Requirements and outputs')}
-          </Button>
-          {!locked && (!a.serviceId || perObject === 1) && props.remove && (
-            <Button
-              type="text"
-              danger
-              aria-label={tr('Bỏ ', 'Remove ') + title(a)}
-              onClick={() => props.remove?.(a)}
-            >
-              {tr('Bỏ chọn', 'Deselect')}
-            </Button>
-          )}
-        </div>
-      ))}
+        )
+      })}
       <Drawer
         title={
           <>
@@ -733,7 +732,7 @@ function Editor({
           checked={app.checklistAdvice}
           onChange={(e) => patch({ checklistAdvice: e.target.checked })}
         >
-          {tr('Nhờ tư vấn checklist', 'Request checklist advice')}
+          {tr('Nhờ tư vấn hạng mục', 'Request item advice')}
         </Checkbox>
       )}
       {request && (

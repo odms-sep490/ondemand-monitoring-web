@@ -31,6 +31,8 @@ export type Original = {
   description: string
   location?: string | null
   expectedResult?: string | null
+  angles?: string | null
+  sourceCode?: string | null
   priority?: 'NORMAL' | 'HIGH' | null
   images?: number | null
   videos?: number | null

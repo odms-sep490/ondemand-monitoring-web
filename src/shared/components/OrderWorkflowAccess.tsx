@@ -1,3 +1,4 @@
+import { orderV2Flag } from '../../config/env'
 import { useEffect, useState } from 'react'
 import { ApiError } from '../api/httpClient'
 import { readOrderActions } from '../api/orderWorkflowApi'
@@ -43,7 +44,7 @@ export function OrderWorkflowAccess({
   return (
     <>
       {result.value &&
-        import.meta.env.VITE_ORDER_V2_PROGRESS_ENABLED === 'true' && (
+        orderV2Flag(import.meta.env.VITE_ORDER_V2_PROGRESS_ENABLED) && (
           <WorkflowProgress
             key={id + '/' + result.value.workflowVersion}
             id={id}

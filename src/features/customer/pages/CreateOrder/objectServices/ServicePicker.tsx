@@ -2,6 +2,8 @@ import type { ItemExtras } from './ItemChecklist'
 import { ServiceChecks } from './ServiceChecks'
 import {
   CheckCircleFilled,
+  CheckCircleOutlined,
+  InfoCircleOutlined,
   SearchOutlined,
   PlusOutlined,
 } from '@ant-design/icons'
@@ -134,6 +136,19 @@ export function ServicePicker(props: Props) {
   )
 }
 
+function serviceFallbackImage(code: string) {
+  if (/EXTERIOR_INSPECTION|ROOF_INSPECTION|CONSTRUCTION_PROGRESS|FACTORY_INSPECTION|CONSTRUCTION_MONITORING/.test(code)) {
+    return '/images/landing/construction-640.webp'
+  }
+  if (/FOREST_MONITORING|LANDSCAPE_MONITORING|CROP_MONITORING/.test(code)) {
+    return '/images/landing/highland-overview.webp'
+  }
+  if (/AREA_MONITORING|WATER_MONITORING|INFRASTRUCTURE_INSPECTION/.test(code)) {
+    return '/images/landing/infrastructure-640.webp'
+  }
+  return undefined
+}
+
 function Picker({
   editObjects,
   upgrade,
@@ -210,7 +225,15 @@ function Picker({
   const [list, browse] = useState(false)
   const [detail, view] = useState('')
 
-  const [brokenImage, setBrokenImage] = useState('')
+  const [failedUrls, setFailedUrls] = useState<string[]>([])
+  const markFailed = (url: string) =>
+    setFailedUrls((prev) => (prev.includes(url) ? prev : [...prev, url]))
+  const resolveImage = (service: ServiceOptions['services'][number]) => {
+    const fallback = serviceFallbackImage(service.code)
+    return [service.imageUrl, fallback].find(
+      (src): src is string => Boolean(src) && !failedUrls.includes(src!),
+    )
+  }
   const [checking, check] = useState(false)
   const [error, fail] = useState('')
   const desktop = Grid.useBreakpoint().md
@@ -286,14 +309,12 @@ function Picker({
     }
   }
   const navigation = (
-    <div className="osp-nav">
-      <strong>
-        {tr('Đối tượng giám sát', 'Monitored objects')} · {rows.length}
-      </strong>
-      {rows.length > 4 && (
-        <>
+    <div className="osp-nav osp-tabs">
+      {rows.length > 5 && (
+        <div className="osp-nav-filters">
           <Input
             allowClear
+            size="small"
             placeholder={tr('Tìm đối tượng', 'Find object')}
             value={query}
             onChange={(e) => filter(e.target.value)}
@@ -322,39 +343,47 @@ function Picker({
               </option>
             ))}
           </select>
-        </>
+        </div>
       )}
-      {rows
-        .filter(
-          (r) =>
-            (!type || r.item.typeCode === type) &&
-            (!status || r.status === status) &&
-            normalizeSearch(r.item.name).includes(normalizeSearch(query)),
-        )
-        .map((r) => (
-          <button
-            type="button"
-            key={r.item.id}
-            aria-pressed={r === row}
-            onClick={() => open(r.item.id)}
-          >
-            <strong>{r.item.name}</strong>
-            {single &&
-              r.status === 'done' &&
-              checks[r.apps[0]?.applicationId]?.complete && (
-                <span className="osp-finished">
-                  ✓ {tr('Đã chọn checklist', 'Checklist selected')}
-                </span>
-              )}
-            <small>
-              {r.apps.length === 1
-                ? serviceTitle(r.apps[0], body, options.services, tr)
-                : r.apps.length > 1
-                  ? tr('Cần chọn lại dịch vụ chính', 'Choose a primary service')
-                  : tr('Chưa chọn dịch vụ', 'No service selected')}
-            </small>
-          </button>
-        ))}
+      <div className="osp-tab-list" role="tablist" aria-label={tr('Đối tượng giám sát', 'Monitored objects')}>
+        {rows
+          .filter(
+            (r) =>
+              (!type || r.item.typeCode === type) &&
+              (!status || r.status === status) &&
+              normalizeSearch(r.item.name).includes(normalizeSearch(query)),
+          )
+          .map((r) => (
+            <button
+              type="button"
+              key={r.item.id}
+              data-done={r.status === 'done'}
+              aria-pressed={r === row}
+              onClick={() => open(r.item.id)}
+            >
+              <div className="osp-nav-head">
+                <strong>{r.item.name}</strong>
+                {r.status === 'done' && (
+                  <CheckCircleOutlined className="osp-nav-check" aria-hidden="true" />
+                )}
+              </div>
+              {single &&
+                r.status === 'done' &&
+                checks[r.apps[0]?.applicationId]?.complete && (
+                  <span className="osp-finished">
+                    ✓ {tr('Đã chọn hạng mục', 'Items selected')}
+                  </span>
+                )}
+              <small>
+                {r.apps.length === 1
+                  ? serviceTitle(r.apps[0], body, options.services, tr)
+                  : r.apps.length > 1
+                    ? tr('Cần chọn lại dịch vụ chính', 'Choose a primary service')
+                    : tr('Chưa chọn dịch vụ', 'No service selected')}
+              </small>
+            </button>
+          ))}
+      </div>
     </div>
   )
   const details = choices.find((c) => c.service.id === detail)
@@ -370,79 +399,103 @@ function Picker({
       ].join(' '),
     ).includes(normalizeSearch(search)),
   )
-  const collapsed = matches.filter(
-    (c) =>
-      !c.app &&
-      c.link.compatibility === 'REVIEW_REQUIRED' &&
-      !normalizeSearch(search),
-  )
-  const outputs = choices[0]?.service.outputs ?? []
-  const commonOutputs =
-    choices.length > 1 &&
-    outputs.length > 0 &&
-    choices.every(
-      ({ service }) =>
-        service.outputs.length === outputs.length &&
-        outputs.every((o, i) => service.outputs[i].name === o.name),
-    )
+  const collapsed =
+    choices.length > 6
+      ? matches.filter(
+          (c) =>
+            !c.app &&
+            c.link.compatibility === 'REVIEW_REQUIRED' &&
+            !normalizeSearch(search),
+        )
+      : []
   function card({ service: s, app, link, block }: (typeof choices)[number]) {
-    const { example } = serviceExample(s.code, tr, item.typeCode)
+    const imgSrc = resolveImage(s)
+    const taskCount =
+      s.checksByObject == null
+        ? s.checklists.length
+        : (s.checksByObject[item.id] ?? []).length
     return (
       <article key={s.id} className="osp-card" data-picked={!!app}>
-        <div className="osp-card-top">
-          <ServiceIllustration code={s.code} tr={tr} />
-          <div className="osp-card-caption">
-            {app ? (
-              <span className="osp-picked">
-                <CheckCircleFilled /> {tr('Đã chọn', 'Selected')}
-              </span>
-            ) : (
-              link.compatibility !== 'AVAILABLE' && (
-                <span className="osp-badge" data-kind={link.compatibility}>
-                  {serviceLabel(link.compatibility, tr)}
+        <div className="osp-card-media">
+          {imgSrc ? (
+            <img
+              className="osp-card-image"
+              src={imgSrc}
+              alt={name(s.id)}
+              loading="lazy"
+              onError={() => markFailed(imgSrc)}
+            />
+          ) : (
+            <div className="osp-card-illustration">
+              <ServiceIllustration code={s.code} tr={tr} />
+            </div>
+          )}
+        </div>
+        <div className="osp-card-main">
+          <div className="osp-card-body">
+            <div className="osp-card-head">
+              <h4>{name(s.id)}</h4>
+              {app ? (
+                <span className="osp-picked">
+                  <CheckCircleFilled /> {tr('Đã chọn', 'Selected')}
                 </span>
-              )
+              ) : (
+                link.compatibility !== 'AVAILABLE' && (
+                  <span className="osp-badge" data-kind={link.compatibility}>
+                    {serviceLabel(link.compatibility, tr)}
+                  </span>
+                )
+              )}
+            </div>
+            <p>{tr(s.descriptionVi, s.descriptionEn)}</p>
+            {(s.outputs.length > 0 || taskCount > 0) && (
+              <div className="osp-card-summary">
+                {[
+                  taskCount > 0
+                    ? `${taskCount} ${tr('mục gợi ý', 'suggested items')}`
+                    : '',
+                  s.outputs.map((o) => o.name).join(', '),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </div>
             )}
-            <h4>{name(s.id)}</h4>
+            {block && !app && (
+              <small className="osp-card-warn">
+                {tr(block.messageVi, block.messageEn)}
+              </small>
+            )}
+          </div>
+          <div className="od-bar osp-card-actions">
+            <Button
+              type="link"
+              size="small"
+              icon={<InfoCircleOutlined />}
+              onClick={() => view(s.id)}
+            >
+              {tr('Chi tiết', 'Details')}
+            </Button>
+            <Button
+              size="small"
+              icon={
+                !app && !swapping ? (
+                  <PlusOutlined aria-hidden="true" />
+                ) : undefined
+              }
+              type={app || swapping ? 'default' : 'primary'}
+              disabled={locked || (!app && (!!block || unavailable))}
+              onClick={() =>
+                app ? remove(app) : edit(choose(body, item.id, s.id, options))
+              }
+            >
+              {app
+                ? tr('Gỡ', 'Remove')
+                : swapping
+                  ? tr('Đổi dịch vụ', 'Switch')
+                  : tr('Chọn', 'Select')}
+            </Button>
           </div>
         </div>
-        <p>{tr(s.descriptionVi, s.descriptionEn)}</p>
-        {example && (
-          <div className="osp-example">
-            <b>{tr('Ví dụ', 'Example')}</b> · {example}
-          </div>
-        )}
-        {!commonOutputs && !!s.outputs.length && (
-          <div className="osp-outputs">
-            {s.outputs.map((o) => (
-              <span key={o.id}>{o.name}</span>
-            ))}
-          </div>
-        )}
-        <div className="od-bar">
-          <Button type="link" onClick={() => view(s.id)}>
-            {tr('Chi tiết', 'Details')}
-          </Button>
-          <Button
-            icon={
-              !app && !swapping ? (
-                <PlusOutlined aria-hidden="true" />
-              ) : undefined
-            }
-            type={app || swapping ? 'default' : 'primary'}
-            disabled={locked || (!app && (!!block || unavailable))}
-            onClick={() =>
-              app ? remove(app) : edit(choose(body, item.id, s.id, options))
-            }
-          >
-            {app
-              ? tr('Gỡ', 'Remove')
-              : swapping
-                ? tr('Đổi sang dịch vụ này', 'Switch to this service')
-                : tr('Chọn', 'Select')}
-          </Button>
-        </div>
-        {block && !app && <small>{tr(block.messageVi, block.messageEn)}</small>}
       </article>
     )
   }
@@ -536,40 +589,34 @@ function Picker({
     <>
       <div ref={heading} className="od-bar osp-heading">
         <div>
-          <h3>{tr('Dịch vụ theo đối tượng', 'Services by object')}</h3>
+          <h3>{tr('Dịch vụ cho đối tượng', 'Services for objects')}</h3>
           <p>
-            {sequential && !ready
+            {ready
               ? tr(
-                  'Chọn dịch vụ, sau đó hoàn tất checklist cho từng đối tượng.',
-                  'Choose a service and complete its checklist before moving on.',
+                  'Kiểm tra lại trước khi sang bước hạng mục.',
+                  'Review before continuing to items.',
                 )
-              : ready
-                ? tr(
-                    'Kiểm tra lựa chọn trước khi sang checklist.',
-                    'Review your choices before continuing.',
-                  )
-                : tr(
-                    'Chọn một dịch vụ chính cho mỗi đối tượng. Bạn có thể thêm yêu cầu ở bước checklist.',
-                    'Choose one primary service per object. Add extra requests in the checklist step.',
-                  )}
+              : tr(
+                  'Chọn 1 dịch vụ chính cho từng đối tượng.',
+                  'Select one primary service per object.',
+                )}
           </p>
         </div>
         {rows.length > 1 && (
           <strong>
-            {done}/{rows.length} {tr('đối tượng hoàn tất', 'objects completed')}
+            {done}/{rows.length} {tr('đã chọn', 'selected')}
           </strong>
         )}
         {rows.length > 1 && !desktop && (
           <Button onClick={() => browse(true)}>
-            {tr('Danh sách đối tượng', 'Objects')}
+            {tr('Đối tượng', 'Objects')}
           </Button>
         )}
         <div className="osp-tools">
-          {' '}
           {options.allowBulk && onApplied && !ready && rows.length > 1 && (
             <>
               <Button disabled={busy || locked} onClick={() => batching(true)}>
-                {tr('Chọn cho nhiều đối tượng', 'Apply to multiple objects')}
+                {tr('Áp dụng cho nhiều đối tượng', 'Apply to multiple')}
               </Button>
               {bulk && (
                 <BulkPanel
@@ -586,7 +633,7 @@ function Picker({
               )}
             </>
           )}
-          <Button onClick={() => summarize(true)}>
+          <Button type="text" onClick={() => summarize(true)}>
             {tr('Xem tổng hợp', 'Summary')}
           </Button>
         </div>
@@ -599,7 +646,7 @@ function Picker({
             <strong>{item.name}</strong>
             {types[item.typeCode] &&
               types[item.typeCode] !== item.name.replace(/\s+\d+$/, '') && (
-                <span>{types[item.typeCode]}</span>
+                <span className="osp-current-type">{types[item.typeCode]}</span>
               )}
             <small>
               {single ? (
@@ -615,12 +662,23 @@ function Picker({
                 </>
               )}
             </small>
+            {!ready && (
+              <Input
+                className="osp-inline-search"
+                prefix={<SearchOutlined />}
+                aria-label={tr('Tìm dịch vụ', 'Find service')}
+                allowClear
+                value={search}
+                placeholder={tr('Tìm dịch vụ', 'Find service')}
+                onChange={(e) => find(e.target.value)}
+              />
+            )}
           </div>
           {single && apps.length > 1 && (
             <Alert
               type="warning"
               message={tr(
-                'Bạn đã chọn nhiều dịch vụ trước đây. Hãy giữ lại một dịch vụ chính cho đối tượng này. Các công việc khác có thể thêm ở bước checklist.',
+                'Bạn đã chọn nhiều dịch vụ trước đây. Hãy giữ lại một dịch vụ chính cho đối tượng này. Các hạng mục khác có thể thêm ở bước sau.',
                 'Remove services until one primary service remains.',
               )}
             />
@@ -713,26 +771,8 @@ function Picker({
           ))}
           {!ready && (
             <>
-              <Input
-                prefix={<SearchOutlined />}
-                aria-label={tr('Tìm dịch vụ', 'Find service')}
-                allowClear
-                value={search}
-                placeholder={tr('Tìm dịch vụ', 'Find service')}
-                onChange={(e) => find(e.target.value)}
-              />
-              {commonOutputs && matches.length > 0 && (
-                <div className="osp-shared">
-                  <strong>
-                    {tr('Sản phẩm có thể chọn', 'Available deliverables')}
-                  </strong>
-                  {outputs.map((o) => (
-                    <span key={o.id}>{o.name}</span>
-                  ))}
-                </div>
-              )}
               {!matches.length && (
-                <p>
+                <p className="osp-empty">
                   {tr('Không có dịch vụ phù hợp.', 'No matching services.')}
                 </p>
               )}
@@ -742,15 +782,17 @@ function Picker({
               {!!collapsed.length && (
                 <details key={item.id} className="osp-review">
                   <summary>
-                    {tr(
-                      'Dịch vụ khác cần quản lý xem xét',
-                      'Other services requiring review',
-                    )}{' '}
-                    ({collapsed.length})
+                    <span>
+                      {tr(
+                        'Dịch vụ khác cần quản lý xem xét',
+                        'Other services requiring review',
+                      )}
+                    </span>
+                    <b>{collapsed.length}</b>
                   </summary>
                   <p>
                     {tr(
-                      'Bạn có thể chọn các dịch vụ này. Quản lý sẽ xem xét mức độ phù hợp với đối tượng.',
+                      'Bạn vẫn có thể chọn các dịch vụ này. Quản lý sẽ xem xét mức độ phù hợp với đối tượng.',
                       'You can select these services. A manager will review their suitability.',
                     )}
                   </p>
@@ -788,9 +830,7 @@ function Picker({
           disabled={busy || checking || failed}
           onClick={editObjects ?? (() => change({ ...body, step: 'READY' }))}
         >
-          {editObjects
-            ? tr('Chỉnh sửa đối tượng', 'Edit objects')
-            : tr('Quay lại', 'Back')}
+          {tr('Quay lại', 'Back')}
         </Button>
         <span role="status">
           {failed
@@ -799,27 +839,17 @@ function Picker({
               ? tr('Đang cập nhật…', 'Updating…')
               : null}
         </span>
-        {!ready && row.status !== 'done' && (
+        {!ready && row.status === 'attention' && (
           <span className="osp-hint">
-            {row.status === 'empty'
-              ? tr('Chọn dịch vụ để tiếp tục', 'Select a service to continue')
-              : tr(
-                  'Bổ sung thông tin còn thiếu',
-                  'Complete the missing details',
-                )}
+            {tr(
+              'Bổ sung lý do còn thiếu ở bên dưới.',
+              'Complete the missing reason below.',
+            )}
           </span>
         )}
         {ready ? (
           <Button disabled={busy} onClick={() => edit(body, 0)}>
             {tr('Chỉnh sửa dịch vụ', 'Edit services')}
-          </Button>
-        ) : sequential ? (
-          <Button
-            type="primary"
-            disabled={busy || failed || checking || row.status !== 'done'}
-            onClick={() => page(currentApp.applicationId)}
-          >
-            {tr('Chọn checklist', 'Choose checklist')} · {item.name} →
           </Button>
         ) : next ? (
           <Button
@@ -836,9 +866,7 @@ function Picker({
             disabled={busy || done !== rows.length || total > perOrder}
             onClick={() => void proceed()}
           >
-            {direct
-              ? tr('Chọn checklist', 'Choose checklist')
-              : tr('Tiếp tục', 'Continue')}
+            {tr('Tiếp tục', 'Continue')}
           </Button>
         )}
         {ready && direct && (
@@ -847,7 +875,7 @@ function Picker({
             disabled={busy || failed || saved.body.step !== 'SERVICES_READY'}
             onClick={() => upgrade?.(collected(checks), extrasFor(checks))}
           >
-            {tr('Chọn checklist', 'Choose checklist')}
+            {tr('Chọn hạng mục', 'Choose items')}
           </Button>
         )}
       </footer>
@@ -899,22 +927,20 @@ function Picker({
       >
         {details && (
           <div className="osp-info">
-            {(!details.service.imageUrl ||
-              brokenImage === details.service.imageUrl) && (
-              <ServiceIllustration code={details.service.code} tr={tr} />
-            )}
-            {details.service.imageUrl &&
-              brokenImage !== details.service.imageUrl && (
+            {(() => {
+              const drawerImg = resolveImage(details.service)
+              return drawerImg ? (
                 <img
                   className="osp-detail-image"
                   loading="lazy"
-                  src={details.service.imageUrl}
-                  alt=""
-                  onError={(e) => {
-                    setBrokenImage(e.currentTarget.getAttribute('src') ?? '')
-                  }}
+                  src={drawerImg}
+                  alt={name(details.service.id)}
+                  onError={() => markFailed(drawerImg)}
                 />
-              )}
+              ) : (
+                <ServiceIllustration code={details.service.code} tr={tr} />
+              )
+            })()}
 
             <strong>{item.name}</strong>
             <p>

@@ -248,6 +248,11 @@
 }
 .od-stage .od-next {
   justify-content: flex-end;
+  padding-top: 4px;
+}
+.od-stage .od-next > .ant-btn {
+  height: 44px;
+  min-width: 120px;
 }
 .od-stage .od-next > .ant-btn-primary {
   margin: 0;
@@ -322,20 +327,12 @@ body:has(.od-wizard) .ui-modal-overlay {
   z-index: 1500;
 }
 
-.od-wizard .od-address {
-  padding: 10px 16px;
-  background: #eaf2ff;
-  border-radius: 14px;
-  color: #203d67;
-}
-.od-address strong,
 .od-object-actions strong,
 .osm-heading {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.od-address strong .anticon,
 .od-object-actions strong .anticon,
 .osm-card .anticon {
   color: #1764ea;
@@ -452,9 +449,6 @@ body:has(.od-wizard) .ui-modal-overlay {
   }
   .osm-results {
     max-height: 245px;
-  }
-  .od-wizard .od-address strong {
-    flex: 1 1 200px;
   }
   .od-object-actions strong {
     width: 100%;

@@ -1,21 +1,23 @@
 import { exampleFor } from '../objects/objectExamples'
 import { cachedOrder, rememberOrder } from '../objects/orderSession'
 import { RecoverSubmission } from './SubmitOrder'
+import { orderV2Flag } from '../../../../../config/env'
 import { OrderPreflight } from './OrderPreflight'
 import { useEffect, useState, useRef } from 'react'
 import { Alert, Button, Spin } from 'antd'
 import { apiRequest } from '../../../../../shared/api/httpClient'
-import type { BodyV2, Tr } from '../objects/draft'
+import type { BodyV2, Draft, Tr } from '../objects/draft'
 import { ChecklistPreview, type Choice, type Result } from './ChecklistPreview'
 import { RequestPanel, type Original, type Snapshot } from './RequestPanel'
-import { PoiPanel, type Poi } from './PoiPanel'
-import { PhotoPanel, type Photo } from './PhotoPanel'
+import type { Poi } from './PoiPanel'
+import type { Photo } from './PhotoPanel'
 import { HistoryPanel, type Action, type Allocation } from './HistoryPanel'
 import { canonical } from './historyEquality'
 
 export type Launch = {
   id: string
   version?: number
+  autoStart?: boolean
   choices?: Choice[]
   requests?: Original[]
   photos?: Photo[]
@@ -25,6 +27,7 @@ type Body = Pick<
   'objects' | 'serviceApplications' | 'area' | 'customServiceRequests'
 > & {
   checklistRequests?: Snapshot[]
+  checklistOrder?: Record<string, string[]>
   checklistFilter?: Action['filter']
   suspendedApplications?: string[]
   checklistPhotos?: Photo[]
@@ -50,6 +53,7 @@ export type Command = {
   photos?: Photo[]
   pois?: Poi[]
   requests?: Original[]
+  checklistOrder?: Record<string, string[]>
   ready?: boolean
   acceptWarnings?: boolean
   operationId: string
@@ -57,7 +61,7 @@ export type Command = {
   choices: Choice[]
   confirmation?: string
 }
-type Props = { onEditorBusy?: (busy:boolean)=>void; launch: Launch; tr: Tr; exit: (saved: boolean) => void }
+type Props = { onEditorBusy?: (busy:boolean)=>void; launch: Launch; tr: Tr; exit: (saved: boolean, reopened?: Draft) => void }
 
 const key = (c: Choice) => c.applicationId + '/' + c.code
 // Compare values and explicit intents as a single field. Never merge a selection change
@@ -163,7 +167,7 @@ function clearToContinue({ preview }: View['body']) {
 export function ChecklistWorkspace(props: Props) {
   return (
     <>
-      {import.meta.env.VITE_ORDER_V2_SUBMIT_ENABLED === 'true' && (
+      {orderV2Flag(import.meta.env.VITE_ORDER_V2_SUBMIT_ENABLED) && (
         <RecoverSubmission id={props.launch.id} tr={props.tr} />
       )}
       <DraftSession
@@ -203,12 +207,22 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
   const [failure, fail] = useState(false)
   const [loading, wait] = useState(true)
   const preflightEnabled =
-    import.meta.env.VITE_ORDER_V2_PREFLIGHT_ENABLED === 'true'
+    orderV2Flag(import.meta.env.VITE_ORDER_V2_PREFLIGHT_ENABLED)
   const [editingReady, editReady] = useState(false)
   const continueAfterUpgrade = useRef(false)
   const [upgrade, confirm] = useState(launch.version !== undefined)
   const [attempt, retry] = useState(0)
   const [busy, working] = useState(false)
+  const [queuedEdit, setQueuedEdit] = useState<{
+    choices: Choice[]
+    requests?: Original[]
+    checklistOrder?: Record<string, string[]>
+  }>()
+  const queuedEditRef = useRef(queuedEdit)
+  queuedEditRef.current = queuedEdit
+  const [headerMetaNode, setHeaderMetaNode] = useState<HTMLDivElement | null>(
+    null,
+  )
   useEffect(()=>{onEditorBusy?.(busy)},[busy,onEditorBusy])
   const [allocation, review] = useState<Allocation[]>()
   const [original] = useState(() => ({
@@ -231,7 +245,11 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
     )
       .then((data) => {
         if (!signal.aborted) {
-          set(checkedView(data))
+          const checked = checkedView(data)
+          set(checked)
+          if (launch.version !== undefined && launch.autoStart && checked.confirmation) {
+            queue({ ...original, confirmation: checked.confirmation })
+          }
           const cached = cachedOrder(launch.id)?.checklist
           if (
             launch.version === undefined &&
@@ -249,7 +267,7 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
         if (!signal.aborted) wait(false)
       })
     return () => ctrl.abort()
-  }, [url, original, launch.version, launch.id, attempt])
+  }, [url, original, launch.version, launch.autoStart, launch.id, attempt])
   useEffect(() => {
     if (!view) return
     // Resume edits only. Confirmation, history operations and submission require explicit action.
@@ -306,17 +324,33 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
               saved.body.step === 'CHECKLISTS' &&
               clearToContinue(saved.body)
             continueAfterUpgrade.current = false
-            queue(
-              advance
-                ? {
-                    version: saved.version,
-                    choices: saved.body.choices,
-                    operationId: crypto.randomUUID(),
-                    ready: true,
-                    acceptWarnings: false,
-                  }
-                : undefined,
-            )
+            const nextQueued = queuedEditRef.current
+            if (nextQueued) {
+              setQueuedEdit(undefined)
+              queue({
+                version: saved.version,
+                choices: nextQueued.choices,
+                ...(nextQueued.requests !== undefined
+                  ? { requests: nextQueued.requests }
+                  : {}),
+                ...(nextQueued.checklistOrder
+                  ? { checklistOrder: nextQueued.checklistOrder }
+                  : {}),
+                operationId: crypto.randomUUID(),
+              })
+            } else {
+              queue(
+                advance
+                  ? {
+                      version: saved.version,
+                      choices: saved.body.choices,
+                      operationId: crypto.randomUUID(),
+                      ready: true,
+                      acceptWarnings: false,
+                    }
+                  : undefined,
+              )
+            }
             confirm(false)
           }
         } catch (error) {
@@ -334,7 +368,7 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
           if (!signal.aborted) working(false)
         }
       },
-      pending.confirmation || pending.ready ? 0 : 800,
+      pending.confirmation || pending.ready ? 0 : 250,
     )
     return () => {
       clearTimeout(timer)
@@ -348,8 +382,8 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
         <Alert
           type="error"
           message={tr(
-            'Không thể mở checklist. Kiểm tra phiên bản và dịch vụ.',
-            'Cannot open draft. Check version and services.',
+            'Không thể mở danh sách hạng mục. Kiểm tra phiên bản và dịch vụ.',
+            'Cannot open items draft. Check version and services.',
           )}
         />
         <Button
@@ -386,37 +420,65 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
           remote.body.choices,
         )
       : undefined
+  function enqueueEdit(next: {
+    choices: Choice[]
+    requests?: Original[]
+    checklistOrder?: Record<string, string[]>
+  }) {
+    if (!view) return
+    if (pending?.confirmation) {
+      setQueuedEdit((prev) => ({
+        choices: next.choices,
+        requests: next.requests ?? prev?.requests,
+        checklistOrder: next.checklistOrder ?? prev?.checklistOrder,
+      }))
+      return
+    }
+    setQueuedEdit(undefined)
+    const nextOrder = next.checklistOrder ?? pending?.checklistOrder
+    queue({
+      version: view.version,
+      choices: next.choices,
+      ...(next.requests !== undefined
+        ? { requests: next.requests }
+        : pending?.requests !== undefined
+          ? { requests: pending.requests }
+          : {}),
+      ...(nextOrder ? { checklistOrder: nextOrder } : {}),
+      operationId: crypto.randomUUID(),
+    })
+  }
   function change(choices: Choice[], version: number) {
+    if (pending?.confirmation) {
+      enqueueEdit({ choices })
+      return
+    }
     queue({ choices, version, operationId: crypto.randomUUID() })
   }
-  const saveDetails = async (
-    details: { photos: Photo[] } | { pois: Poi[] },
-  ) => {
-    const command = {
-      ...details,
-      ready: false,
-      acceptWarnings: false,
-      version: view.version,
-      choices: body.choices,
-      operationId: crypto.randomUUID(),
+  async function reopenServices() {
+    if (upgrade) {
+      exit(false)
+      return
     }
+    if (!view || busy || pending) return
     working(true)
     try {
-      const checked = await apiRequest<View>(url + '/preview', {
-        method: 'POST',
-        body: command,
+      const reopened = await apiRequest<Draft>(
+        url + '/reopen-services?version=' + encodeURIComponent(String(view.version)),
+        { method: 'POST' },
+      )
+      rememberOrder(launch.id, {
+        checklist: undefined,
+        launch: undefined,
+        itemChecks: undefined,
+        editingChecklist: undefined,
+        board: undefined,
+        areaMode: false,
+        pending: undefined,
       })
-      if (!checked.confirmation)
-        throw new Error(
-          tr('Chưa xác nhận được thay đổi.', 'Could not confirm changes.'),
-        )
-      queue({ ...command, confirmation: checked.confirmation })
-    } catch (e) {
-      if ((e as { status?: number }).status === 409) {
-        queue(command)
-        return
-      }
-      throw e
+      exit(false, reopened)
+    } catch {
+      fail(true)
     } finally {
       working(false)
     }
@@ -441,28 +503,38 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
         onBack={() => editReady(true)}
       />
     )
+  if (upgrade && launch.autoStart && !failure && !remote)
+    return (
+      <section className="od-panel" role="status">
+        <Spin />{' '}
+        {tr('Đang mở danh sách hạng mục…', 'Opening items workspace…')}
+      </section>
+    )
   if (pending?.ready && !failure && !remote)
     return (
       <section className="od-panel" role="status">
-        {tr('Đang xác nhận checklist…', 'Confirming checklist…')}
+        {tr('Đang xác nhận hạng mục…', 'Confirming items…')}
       </section>
     )
   return (
     <section className="od-panel ck-workspace">
-      <div className="od-bar">
-        <h3 data-version={view.version}>
-          {tr('Checklist theo đối tượng', 'Object checklists')}
-        </h3>
-        {pending && (
-          <span role="status">{tr('Đang cập nhật…', 'Updating…')}</span>
-        )}
+      <div className="od-bar ck-workspace-bar">
+        <div className="ck-workspace-title">
+          <h3 data-version={view.version}>
+            {tr('Hạng mục theo đối tượng', 'Items by object')}
+          </h3>
+          {(pending || queuedEdit) && (
+            <span role="status">{tr('Đang lưu…', 'Saving…')}</span>
+          )}
+        </div>
+        <div ref={setHeaderMetaNode} className="ck-workspace-meta" />
       </div>
       {upgrade ? (
         <div className="ck-confirm">
           <p>
             {tr(
-              'Kiểm tra các công việc bên dưới. Sau khi xác nhận, bạn vẫn có thể chỉnh checklist và thêm yêu cầu riêng. Dịch vụ sẽ được khóa.',
-              'Review each object. Confirming locks services and opens checklist editing.',
+              'Kiểm tra các hạng mục bên dưới. Sau khi xác nhận, bạn vẫn có thể chỉnh sửa và thêm yêu cầu riêng. Dịch vụ sẽ được khóa.',
+              'Review each object. Confirming locks services and opens item editing.',
             )}
           </p>
           {body.objects.map((o) => {
@@ -518,7 +590,7 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
                 {tasks.length > 0 && (
                   <div className="ck-selection-summary">
                     <strong>
-                      {tr('Checklist đã chọn', 'Selected tasks')} ·{' '}
+                      {tr('Hạng mục đã chọn', 'Selected items')} ·{' '}
                       {tasks.length}
                     </strong>
                     <ul>
@@ -535,38 +607,41 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
             <Button disabled={busy || !!pending} onClick={() => exit(false)}>
               {onEditorBusy?tr('Thoát chỉnh sửa','Leave editor'):tr('Chỉnh sửa dịch vụ', 'Edit services')}
             </Button>
-            {canAdvance && (
+            {canAdvance ? (
+              <>
+                <Button
+                  type="primary"
+                  disabled={busy || !!pending || !!remote || failure}
+                  onClick={() =>
+                    queue({ ...original, confirmation: view.confirmation })
+                  }
+                >
+                  {tr('Tùy chỉnh hạng mục', 'Customize items')}
+                </Button>
+                <Button
+                  disabled={busy || !!pending || !!remote || failure}
+                  onClick={() => {
+                    continueAfterUpgrade.current = true
+                    queue({ ...original, confirmation: view.confirmation })
+                  }}
+                >
+                  {tr('Xác nhận và nhập thông tin', 'Confirm and enter details')}
+                </Button>
+              </>
+            ) : (
               <Button
+                type="primary"
                 disabled={busy || !!pending || !!remote || failure}
-                onClick={() =>
+                onClick={() => {
                   queue({ ...original, confirmation: view.confirmation })
-                }
+                }}
               >
-                {tr('Tùy chỉnh checklist', 'Customize checklist')}
+                {tr('Xác nhận dịch vụ', 'Confirm services')}
               </Button>
             )}
-            <Button
-              type="primary"
-              disabled={busy || !!pending || !!remote || failure}
-              onClick={() => {
-                continueAfterUpgrade.current = canAdvance
-                queue({ ...original, confirmation: view.confirmation })
-              }}
-            >
-              {canAdvance
-                ? tr('Xác nhận và nhập thông tin', 'Confirm and enter details')
-                : tr('Xác nhận dịch vụ', 'Confirm services')}
-            </Button>
           </div>
         </div>
-      ) : (
-        <p className="ck-address">
-          {tr(
-            'Checklist đã được tổng hợp. Bạn có thể thêm yêu cầu riêng hoặc xác nhận checklist để điền thông tin hiện trường.',
-            'Review your selected tasks, add extra requests or confirm the checklist to enter site information.',
-          )}
-        </p>
-      )}
+      ) : null}
       {failure && (
         <Alert
           type="error"
@@ -711,7 +786,7 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
             )}
         </section>
       )}
-      {!upgrade && view.requestSchema === 1 && (
+      {!upgrade && view.requestSchema === 1 && body.objects.length === 0 && (
         <RequestPanel
           body={body}
           tr={tr}
@@ -726,67 +801,18 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
           }
         />
       )}
-      {!upgrade &&
-        (view.recoverySchema === 1 ||
-          view.photoSchema === 1 ||
-          view.poiSchema === 1) && (
-          <details className="ck-extras" open={!!allocation}>
-            <summary>
-              {tr(
-                'Ảnh tham khảo, vị trí và lịch sử',
-                'Reference photos, locations and history',
-              )}
-            </summary>
-            <div className="ck-tools">
-              {!upgrade && view.recoverySchema === 1 && (
-                <details className="ck-tool" open={!!allocation}>
-                  <summary>
-                    {tr('Lịch sử và cấu hình', 'History and settings')}
-                  </summary>
-                  <HistoryPanel
-                    key={view.version}
-                    url={url}
-                    view={view}
-                    tr={tr}
-                    disabled={!!pending || busy || failure || !!remote}
-                    allocation={allocation}
-                    close={() => review(undefined)}
-                    apply={queue}
-                  />
-                </details>
-              )}
-              {!upgrade && view.photoSchema === 1 && (
-                <details className="ck-tool">
-                  <summary>
-                    {tr('Ảnh tham khảo', 'Reference photos')} ·{' '}
-                    {body.checklistPhotos?.length ?? 0}
-                  </summary>
-                  <PhotoPanel
-                    draftId={launch.id}
-                    body={body}
-                    tr={tr}
-                    disabled={!!pending || busy || failure || !!remote}
-                    save={(photos) => saveDetails({ photos })}
-                  />
-                </details>
-              )}
-              {!upgrade && view.poiSchema === 1 && (
-                <details className="ck-tool">
-                  <summary>
-                    {tr('Vị trí quan sát', 'Observation points')} ·{' '}
-                    {body.pois?.length ?? 0}
-                  </summary>
-                  <PoiPanel
-                    body={body}
-                    tr={tr}
-                    disabled={!!pending || busy || failure || !!remote}
-                    save={(pois) => saveDetails({ pois })}
-                  />
-                </details>
-              )}
-            </div>
-          </details>
-        )}
+      {!upgrade && view.recoverySchema === 1 && !!allocation && (
+        <HistoryPanel
+          key={view.version}
+          url={url}
+          view={view}
+          tr={tr}
+          disabled={!!pending || busy || failure || !!remote}
+          allocation={allocation}
+          close={() => review(undefined)}
+          apply={queue}
+        />
+      )}
       {!upgrade && (
         <ChecklistPreview
           key={launch.id}
@@ -799,10 +825,40 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
             return s ? tr(s.vi, s.en) : id
           }}
           editor={{
+            back:
+              !onEditorBusy && !pending && !queuedEdit && !upgrade
+                ? () => void reopenServices()
+                : undefined,
+            requests:
+              view.requestSchema === 1
+                ? (queuedEdit?.requests ?? pending?.requests)
+                  ? (queuedEdit?.requests ?? pending?.requests ?? []).map(
+                      (original) => ({ original }),
+                    )
+                  : (body.checklistRequests ?? [])
+                : undefined,
+            checklistOrder:
+              queuedEdit?.checklistOrder ??
+              pending?.checklistOrder ??
+              body.checklistOrder,
+            saveRequests:
+              view.requestSchema === 1
+                ? (requests, nextChoices, nextOrder) =>
+                    enqueueEdit({
+                      choices:
+                        nextChoices ??
+                        queuedEdit?.choices ??
+                        pending?.choices ??
+                        body.choices,
+                      requests,
+                      checklistOrder: nextOrder,
+                    })
+                : undefined,
             bulk:
               view.recoverySchema === 1 &&
               !upgrade &&
               !pending &&
+              !queuedEdit &&
               !busy &&
               !failure &&
               !remote
@@ -810,7 +866,7 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
                 : undefined,
             ready: body.step === 'CHECKLISTS_READY',
             finish:
-              !pending && !upgrade
+              !pending && !queuedEdit && !upgrade
                 ? () =>
                     queue({
                       version: view.version,
@@ -823,19 +879,19 @@ function DraftSession({ launch, tr, exit, onEditorBusy }: Props) {
             result: body.preview,
             choices: pending?.action
               ? body.choices
-              : (pending?.choices ?? body.choices),
+              : (queuedEdit?.choices ?? pending?.choices ?? body.choices),
             review: view.recoverySchema === 1 && !upgrade ? review : undefined,
             pending:
               upgrade ||
-              busy ||
-              !!pending?.requests ||
               !!pending?.ready ||
               !!pending?.pois ||
               !!pending?.photos ||
-              !!pending?.confirmation ||
+              !!pending?.action ||
               !!remote ||
-              failure,
+              failure ||
+              (busy && (!pending || !!pending.ready || !!pending.action)),
             change: (choices) => change(choices, view.version),
+            headerMetaContainer: headerMetaNode,
           }}
         />
       )}

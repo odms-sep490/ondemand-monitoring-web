@@ -1,3 +1,4 @@
+import { orderV2Flag } from '../../../../../config/env'
 import { AgreementSection } from '../components/AgreementSection'
 import type { FormState } from '../../../lib/createOrder/types'
 import {
@@ -189,7 +190,7 @@ export function OrderPreflight({
     warnings: tr('Xác nhận cảnh báo', 'Acknowledge warnings'),
     area: tr('Khu vực', 'Area'),
     objects: tr('Đối tượng', 'Objects'),
-    checklists: tr('Checklist', 'Checklist'),
+    checklists: tr('Hạng mục', 'Items'),
   }
   const messages: Record<string, string> = {
     DUPLICATE: tr(
@@ -205,8 +206,8 @@ export function OrderPreflight({
       'Recheck site conditions.',
     ),
     CHECKLIST: tr(
-      'Vui lòng xem lại các cảnh báo ở bước checklist.',
-      'Review the warnings in the checklist step.',
+      'Vui lòng xem lại các cảnh báo ở bước hạng mục.',
+      'Review the warnings in the items step.',
     ),
   }
   const openContext = useCallback(
@@ -352,7 +353,7 @@ export function OrderPreflight({
     fail('')
     go(page + 1)
   }
-  const submitEnabled = import.meta.env.VITE_ORDER_V2_SUBMIT_ENABLED === 'true'
+  const submitEnabled = orderV2Flag(import.meta.env.VITE_ORDER_V2_SUBMIT_ENABLED)
   async function run() {
     if (ctx && (!agreement.termsAccepted || !agreement.policyConsent)) {
       setPolicyError(
@@ -414,8 +415,8 @@ export function OrderPreflight({
               'Draft changed. Reload to continue.',
             )
           : tr(
-              'Không thể rà soát. Kiểm tra khu vực, dịch vụ, checklist và phiên bản đã lưu.',
-              'Review failed. Check the area, services, checklist and saved version.',
+              'Không thể rà soát. Kiểm tra khu vực, dịch vụ, hạng mục và phiên bản đã lưu.',
+              'Review failed. Check the area, services, items and saved version.',
             ),
       )
     } finally {
@@ -591,112 +592,207 @@ export function OrderPreflight({
                         {tr('Sửa', 'Edit')}
                       </Button>
                     </div>
-                    <div className="od-line">
-                      <strong>
-                        {tr('Dịch vụ và checklist', 'Services & checklists')}
-                      </strong>
-                      {onBack && (
-                        <Button type="link" onClick={onBack}>
-                          {tr('Sửa checklist', 'Edit checklist')}
-                        </Button>
-                      )}
-                    </div>
-                    <ul data-field="objects">
-                      {body.objects.map((o) => (
-                        <li key={o.id}>
-                          <strong>{o.name}</strong>
-                          <p>
-                            {body.serviceApplications
-                              .filter(
-                                (a) =>
-                                  a.objectId === o.id &&
-                                  !body.suspendedApplications?.includes(
-                                    a.applicationId,
-                                  ),
-                              )
-                              .map((a) => {
-                                const s = a.serviceId
-                                  ? body.serviceNames?.[a.serviceId]
-                                  : undefined
-                                return s
-                                  ? tr(s.vi, s.en)
-                                  : (body.customServiceRequests.find(
-                                      (c) => c.requestId === a.customRequestId,
-                                    )?.name ?? tr('Theo yêu cầu', 'Custom'))
-                              })
-                              .join(' · ')}
-                          </p>
-                          <ul data-field="checklists">
-                            {body.preview.tasks
-                              .filter(
-                                (t) =>
-                                  t.objectId === o.id &&
-                                  t.sources.some((source) => source.selected),
-                              )
-                              .map((t, i) => (
-                                <li key={i}>
-                                  {tr(t.titleVi, t.titleEn)}
-                                  {t.evidence && (
-                                    <>
-                                      {' '}
-                                      {t.evidence.totals.images > 0 && (
-                                        <>
-                                          · {t.evidence.totals.images}{' '}
-                                          {tr('ảnh', 'images')}
-                                        </>
+                    {(() => {
+                      const orderOrderMap = body.checklistOrder ?? {}
+                      const allWork = (body.checklistRequests ?? []).filter(
+                        (r) => r.original.kind === 'WORK',
+                      )
+                      const objectCards = body.objects.map((o) => {
+                        const serviceLabel = body.serviceApplications
+                          .filter(
+                            (a) =>
+                              a.objectId === o.id &&
+                              !body.suspendedApplications?.includes(
+                                a.applicationId,
+                              ),
+                          )
+                          .map((a) => {
+                            const s = a.serviceId
+                              ? body.serviceNames?.[a.serviceId]
+                              : undefined
+                            return s
+                              ? tr(s.vi, s.en)
+                              : (body.customServiceRequests.find(
+                                  (c) => c.requestId === a.customRequestId,
+                                )?.name ?? tr('Theo yêu cầu', 'Custom'))
+                          })
+                          .join(' · ')
+                        const objWork = allWork
+                          .map((r) => r.original)
+                          .filter((r) =>
+                            r.targets.some((t) => t.objectId === o.id),
+                          )
+                        const overridden = new Set(
+                          objWork.map((r) => r.sourceCode).filter(Boolean),
+                        )
+                        const taskRows = body.preview.tasks
+                          .filter(
+                            (t) =>
+                              t.objectId === o.id &&
+                              t.sources.some((source) => source.selected) &&
+                              !overridden.has(t.code),
+                          )
+                          .map((t) => ({
+                            key: t.code,
+                            label: tr(t.titleVi, t.titleEn),
+                            images: t.evidence?.totals.images ?? 0,
+                            videos: t.evidence?.totals.videos ?? 0,
+                            seconds: t.evidence?.totals.seconds ?? 0,
+                          }))
+                        const workRows = objWork.map((w) => ({
+                          key: w.requestId,
+                          label: w.name,
+                          images: w.images ?? 0,
+                          videos: w.videos ?? 0,
+                          seconds: w.videos
+                            ? w.videos * (w.seconds ?? 0)
+                            : (w.seconds ?? 0),
+                        }))
+                        const savedOrder = orderOrderMap[o.id] ?? []
+                        const items = [...taskRows, ...workRows]
+                          .map((entry, idx) => ({ entry, idx }))
+                          .sort((a, b) => {
+                            const ia = savedOrder.indexOf(a.entry.key)
+                            const ib = savedOrder.indexOf(b.entry.key)
+                            const ra = ia === -1 ? Number.MAX_SAFE_INTEGER : ia
+                            const rb = ib === -1 ? Number.MAX_SAFE_INTEGER : ib
+                            return ra !== rb ? ra - rb : a.idx - b.idx
+                          })
+                          .map((x) => x.entry)
+                        const images = items.reduce((n, x) => n + x.images, 0)
+                        const videos = items.reduce((n, x) => n + x.videos, 0)
+                        return {
+                          id: o.id,
+                          name: o.name,
+                          serviceLabel,
+                          items,
+                          images,
+                          videos,
+                        }
+                      })
+                      const totalItems = objectCards.reduce(
+                        (n, c) => n + c.items.length,
+                        0,
+                      )
+                      const totalImages = objectCards.reduce(
+                        (n, c) => n + c.images,
+                        0,
+                      )
+                      const totalVideos = objectCards.reduce(
+                        (n, c) => n + c.videos,
+                        0,
+                      )
+                      const orderLevelRequests = (
+                        body.checklistRequests ?? []
+                      ).filter(({ original }) =>
+                        original.targets.some((t) => t.level === 'ORDER'),
+                      )
+                      return (
+                        <>
+                          <div className="od-line">
+                            <strong>
+                              {tr('Dịch vụ và hạng mục', 'Services & items')}
+                            </strong>
+                            <span className="od-scope-summary">
+                              {[
+                                `${body.objects.length} ${tr('đối tượng', 'objects')}`,
+                                `${totalItems} ${tr('hạng mục', 'items')}`,
+                                totalImages > 0
+                                  ? `${totalImages} ${tr('ảnh', 'photos')}`
+                                  : '',
+                                totalVideos > 0 ? `${totalVideos} video` : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </span>
+                            {onBack && (
+                              <Button type="link" onClick={onBack}>
+                                {tr('Sửa hạng mục', 'Edit items')}
+                              </Button>
+                            )}
+                          </div>
+                          <ul
+                            data-field="objects"
+                            className="od-compact-objects"
+                          >
+                            {objectCards.map((card) => (
+                              <li key={card.id}>
+                                <details className="od-object-details">
+                                  <summary className="od-object-summary">
+                                    <div className="od-object-main">
+                                      <strong>{card.name}</strong>
+                                      {card.serviceLabel && (
+                                        <span className="od-object-service">
+                                          {card.serviceLabel}
+                                        </span>
                                       )}
-                                      {t.evidence.totals.videos > 0 && (
-                                        <> · {t.evidence.totals.videos} video</>
+                                    </div>
+                                    <div className="od-object-counts">
+                                      <span>
+                                        {card.items.length}{' '}
+                                        {tr('hạng mục', 'items')}
+                                      </span>
+                                      {card.images > 0 && (
+                                        <span>
+                                          {card.images} {tr('ảnh', 'photos')}
+                                        </span>
                                       )}
-                                      {t.evidence.totals.seconds > 0 && (
-                                        <>
-                                          {' '}
-                                          · {t.evidence.totals.seconds}{' '}
-                                          {tr('giây', 'seconds')}
-                                        </>
+                                      {card.videos > 0 && (
+                                        <span>{card.videos} video</span>
                                       )}
-                                    </>
-                                  )}
-                                </li>
-                              ))}
-                          </ul>
-                        </li>
-                      ))}
-                    </ul>
-                    {!!body.checklistRequests?.length && (
-                      <>
-                        <h4>
-                          {tr(
-                            'Yêu cầu riêng và tư vấn',
-                            'Custom work and advice',
-                          )}
-                        </h4>
-                        <ul>
-                          {body.checklistRequests.map(
-                            ({ original, adviceStatus }) => (
-                              <li key={original.requestId}>
-                                <strong>
-                                  {original.targets
-                                    .map((t) =>
-                                      t.level === 'ORDER'
-                                        ? tr('Toàn đơn', 'Entire order')
-                                        : body.objects.find(
-                                            (o) => o.id === t.objectId,
-                                          )?.name,
-                                    )
-                                    .filter(Boolean)
-                                    .join(', ')}
-                                </strong>{' '}
-                                · {original.name} · {original.description}
-                                {original.location && ' · ' + original.location}
-                                {adviceStatus === 'REQUESTED' &&
-                                  tr(' · Cần tư vấn', ' · Advice needed')}
+                                    </div>
+                                  </summary>
+                                  <ul
+                                    data-field="checklists"
+                                    className="od-object-items"
+                                  >
+                                    {card.items.map((it) => (
+                                      <li key={it.key}>
+                                        <span>{it.label}</span>
+                                        {(it.images > 0 || it.videos > 0) && (
+                                          <small>
+                                            {[
+                                              it.images > 0
+                                                ? `${it.images} ${tr('ảnh', 'photos')}`
+                                                : '',
+                                              it.videos > 0
+                                                ? `${it.videos} video${it.seconds ? ` · ${it.seconds}s` : ''}`
+                                                : '',
+                                            ]
+                                              .filter(Boolean)
+                                              .join(' · ')}
+                                          </small>
+                                        )}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </details>
                               </li>
-                            ),
+                            ))}
+                          </ul>
+                          {!!orderLevelRequests.length && (
+                            <>
+                              <h4>
+                                {tr('Yêu cầu toàn đơn', 'Order-wide requests')}
+                              </h4>
+                              <ul>
+                                {orderLevelRequests.map(
+                                  ({ original, adviceStatus }) => (
+                                    <li key={original.requestId}>
+                                      {original.name} · {original.description}
+                                      {original.location &&
+                                        ' · ' + original.location}
+                                      {adviceStatus === 'REQUESTED' &&
+                                        tr(' · Cần tư vấn', ' · Advice needed')}
+                                    </li>
+                                  ),
+                                )}
+                              </ul>
+                            </>
                           )}
-                        </ul>
-                      </>
-                    )}
+                        </>
+                      )
+                    })()}
                   </Card>
                   <div className="od-side">
                     <EstimateCard tr={tr} />
@@ -803,9 +899,7 @@ export function OrderPreflight({
               else onBack?.()
             }}
           >
-            {page
-              ? tr('Quay lại', 'Back')
-              : tr('Xem lại checklist', 'Review checklist')}
+            {tr('Quay lại', 'Back')}
           </Button>
         )}
         {ctx && page < 2 ? (

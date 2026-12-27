@@ -148,7 +148,7 @@ export function ChangeSummary({
                 'Choose another service for',
               )}{' '}
               <b>{change.object}</b>{' '}
-              {tr('trước khi chọn checklist.', 'before choosing a checklist.')}
+              {tr('trước khi chọn hạng mục.', 'before choosing items.')}
             </p>
           )}
           {change.remaining.length > 1 && (
@@ -295,7 +295,7 @@ export function ChangeSummary({
             message={
               code === 'SERVICE_REQUIRED'
                 ? tr(
-                    'Mỗi đối tượng cần một dịch vụ chính để sang bước checklist.',
+                    'Mỗi đối tượng cần một dịch vụ chính để sang bước hạng mục.',
                     'Select one primary service per object before continuing.',
                   )
                 : serviceLabel(code, tr)

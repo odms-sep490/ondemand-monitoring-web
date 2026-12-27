@@ -10,7 +10,7 @@ import {
   type Issue,
 } from './contract'
 import { normalizeSearch, type selectionRows } from './selection'
-import { applyChange, ChangeSummary, type Impact } from './DraftChanges'
+import { applyChange, type Impact } from './DraftChanges'
 
 type Key = { source: Application['sourceType']; id: string }
 type Need = {
@@ -86,12 +86,18 @@ export function ServiceMatrix(props: Props & { open: (id: string) => void }) {
   const { rows, body, tr, label, open } = props
   const columns = entries(props)
   const done = rows.filter((r) => r.status === 'done').length
+  const single = props.options.limits.perObject === 1
   return (
     <div className="osp-summary">
       <strong>
-        {done}/{rows.length} {tr('đối tượng hoàn tất', 'objects completed')} ·{' '}
-        {body.serviceApplications.length}/{props.options.limits.perOrder}{' '}
-        {tr('lượt dịch vụ', 'selections')}
+        {done}/{rows.length} {tr('đối tượng hoàn tất', 'objects completed')}
+        {!single && (
+          <>
+            {' '}
+            · {body.serviceApplications.length}/{props.options.limits.perOrder}{' '}
+            {tr('lượt dịch vụ', 'selections')}
+          </>
+        )}
       </strong>
       {rows.map(({ item, apps, status }) => (
         <button key={item.id} type="button" onClick={() => open(item.id)}>
@@ -120,6 +126,19 @@ export function ServiceMatrix(props: Props & { open: (id: string) => void }) {
   )
 }
 
+function serviceFallbackImage(code: string) {
+  if (/EXTERIOR_INSPECTION|ROOF_INSPECTION|CONSTRUCTION_PROGRESS|FACTORY_INSPECTION|CONSTRUCTION_MONITORING/.test(code)) {
+    return '/images/landing/construction-640.webp'
+  }
+  if (/FOREST_MONITORING|LANDSCAPE_MONITORING|CROP_MONITORING/.test(code)) {
+    return '/images/landing/highland-overview.webp'
+  }
+  if (/AREA_MONITORING|WATER_MONITORING|INFRASTRUCTURE_INSPECTION/.test(code)) {
+    return '/images/landing/infrastructure-640.webp'
+  }
+  return undefined
+}
+
 export function BulkPanel(
   props: Props & {
     saved: Draft
@@ -132,7 +151,12 @@ export function BulkPanel(
   const { rows, label, options, initial, saved, types, close, applied, tr } =
     props
   const desktop = Grid.useBreakpoint().md
-  const [mode, setMode] = useState<Mode>('ADD')
+  const single = options.limits.perObject === 1
+  const emptyCount = rows.filter((r) => !r.apps.length).length
+  const assignedCount = rows.filter((r) => r.apps.length > 0).length
+  const [mode, setMode] = useState<Mode>(() =>
+    single && emptyCount === 0 && assignedCount > 0 ? 'REPLACE' : 'ADD',
+  )
   const [source, setSource] = useState(
     rows.find((r) => r.item.id === initial && r.apps.length)?.item.id ??
       rows.find((r) => r.apps.length)?.item.id ??
@@ -155,6 +179,15 @@ export function BulkPanel(
   const [answers, answer] = useState<Record<string, Need & { reason: string }>>(
     {},
   )
+  const [failedUrls, setFailedUrls] = useState<string[]>([])
+  const markFailed = (url: string) =>
+    setFailedUrls((prev) => (prev.includes(url) ? prev : [...prev, url]))
+  const resolveImage = (service: ServiceOptions['services'][number]) => {
+    const fallback = serviceFallbackImage(service.code)
+    return [service.imageUrl, fallback].find(
+      (src): src is string => Boolean(src) && !failedUrls.includes(src!),
+    )
+  }
   const all = entries(props)
   const choices = all.filter(({ key }) =>
     mode === 'COPY'
@@ -180,11 +213,49 @@ export function BulkPanel(
   const ids = visible.map((r) => r.item.id).filter((id) => canTarget(id, mode))
   const hidden = targets.filter((id) => !ids.includes(id))
   const complete = ids.every((id) => targets.includes(id))
-  const modes: Record<Mode, string> = {
-    ADD: tr('Thêm', 'Add'),
-    REMOVE: tr('Gỡ', 'Remove'),
-    REPLACE: tr('Thay thế', 'Replace'),
-    COPY: tr('Sao chép', 'Copy'),
+  const modes: { id: Mode; label: string }[] = [
+    ...(!single || emptyCount > 0
+      ? [
+          {
+            id: 'ADD' as Mode,
+            label: single
+              ? tr('Gán cho mục chưa có', 'Assign to empty')
+              : tr('Thêm', 'Add'),
+          },
+        ]
+      : []),
+    {
+      id: 'REPLACE',
+      label: single
+        ? tr('Đổi dịch vụ đồng loạt', 'Switch service')
+        : tr('Thay thế', 'Replace'),
+    },
+    ...(assignedCount > 0
+      ? [
+          {
+            id: 'REMOVE' as Mode,
+            label: tr('Gỡ dịch vụ', 'Remove'),
+          },
+        ]
+      : []),
+    ...(!single && source
+      ? [
+          {
+            id: 'COPY' as Mode,
+            label: tr('Sao chép từ mục khác', 'Copy from object'),
+          },
+        ]
+      : []),
+  ]
+  function switchMode(m: Mode) {
+    setMode(m)
+    setKeys([])
+    setReplace(false)
+    target(
+      targets.filter(
+        (id) => (m !== 'COPY' || id !== source) && canTarget(id, m),
+      ),
+    )
   }
   function reset() {
     setInfo(undefined)
@@ -238,7 +309,6 @@ export function BulkPanel(
   const valid =
     info?.bulk.rows.filter((r) => !r.blocked.length && !r.needs.length) ?? []
   const blocked = (info?.bulk.rows.length ?? 0) - valid.length
-  const needs = info?.bulk.rows.flatMap((r) => r.needs) ?? []
   return (
     <Drawer
       open
@@ -278,43 +348,40 @@ export function BulkPanel(
       }
     >
       <fieldset className="osp-nav osp-bulk" disabled={busy}>
-        <strong>{tr('1. Bạn muốn làm gì?', '1. Choose an action')}</strong>
-        <select
-          aria-label={tr('Thao tác', 'Action')}
-          value={mode}
-          onChange={(e) => {
-            const m = e.target.value as Mode
-            setMode(m)
-            setKeys([])
-            setReplace(false)
-            target(
-              targets.filter(
-                (id) => (m !== 'COPY' || id !== source) && canTarget(id, m),
-              ),
-            )
-          }}
-        >
-          {Object.entries(modes).map(([m, text]) => (
-            <option key={m} value={m} disabled={m === 'COPY' && !source}>
-              {text}
-            </option>
+        <p className="osp-bulk-lead">
+          {tr(
+            'Áp dụng hoặc đổi cùng một dịch vụ cho nhiều đối tượng cùng lúc thay vì chọn lẻ từng mục.',
+            'Apply or switch one service across multiple objects at once instead of editing them one by one.',
+          )}
+        </p>
+        <strong>{tr('1. Chọn thao tác', '1. Choose an action')}</strong>
+        <div className="osp-bulk-modes" role="group" aria-label={tr('Thao tác', 'Action')}>
+          {modes.map((m) => (
+            <Button
+              key={m.id}
+              type={mode === m.id ? 'primary' : 'default'}
+              aria-pressed={mode === m.id}
+              onClick={() => switchMode(m.id)}
+            >
+              {m.label}
+            </Button>
           ))}
-        </select>
+        </div>
         <small>
           {mode === 'ADD'
             ? tr(
-                'Chọn một dịch vụ cho các đối tượng còn trống. Để đổi dịch vụ đã chọn, dùng Thay thế.',
-                'Choose one service for empty objects. Use Replace to switch services.',
+                'Chọn các đối tượng chưa có dịch vụ bên dưới rồi chọn dịch vụ để gán hàng loạt.',
+                'Select objects without a service below, then pick a service to assign.',
               )
             : mode === 'REMOVE'
               ? tr(
-                  'Chỉ gỡ các dịch vụ bạn đánh dấu.',
-                  'Remove only the services you check.',
+                  'Chọn các đối tượng và đánh dấu dịch vụ bạn muốn gỡ bỏ.',
+                  'Select objects and check the services you want to remove.',
                 )
               : mode === 'REPLACE'
                 ? tr(
-                    'Các dịch vụ không được chọn sẽ bị gỡ.',
-                    'Unselected catalog services will be removed.',
+                    'Chọn các đối tượng muốn đổi (hoặc thêm mới), rồi chọn dịch vụ áp dụng chung.',
+                    'Select objects to update, then choose one service to apply to all of them.',
                   )
                 : null}
         </small>
@@ -361,87 +428,111 @@ export function BulkPanel(
             )}
           </label>
         )}
-        <strong>
-          {tr('2. Chọn đối tượng', '2. Choose objects')} · {targets.length}{' '}
-          {tr('đã chọn', 'selected')}
-          {!!hidden.length && (
-            <>
-              {' '}
-              · {hidden.length} {tr('đang ẩn', 'hidden')}
-            </>
-          )}
-        </strong>
-        <div className="osp-filters">
+        <div className="osp-bulk-step-head">
+          <strong>
+            {tr('2. Chọn đối tượng', '2. Choose objects')} · {targets.length}/
+            {rows.length} {tr('đã chọn', 'selected')}
+            {!!hidden.length && (
+              <>
+                {' '}
+                · {hidden.length} {tr('đang ẩn', 'hidden')}
+              </>
+            )}
+          </strong>
+          <div className="osp-bulk-actions">
+            <Button
+              type="link"
+              size="small"
+              disabled={!ids.length}
+              onClick={() => target(complete ? hidden : [...hidden, ...ids])}
+            >
+              {complete && ids.length
+                ? tr('Bỏ chọn đang hiện', 'Deselect visible')
+                : tr('Chọn tất cả', 'Select visible')}{' '}
+              ({ids.length})
+            </Button>
+            <Button
+              type="link"
+              size="small"
+              disabled={!targets.length}
+              onClick={() => target([])}
+            >
+              {tr('Bỏ chọn hết', 'Clear all')}
+            </Button>
+          </div>
+        </div>
+        {rows.length > 4 ? (
+          <div className="osp-filters">
+            <Input
+              placeholder={tr('Lọc đối tượng', 'Filter objects')}
+              value={search}
+              onChange={(e) => find(e.target.value)}
+            />
+            <select
+              aria-label={tr('Loại', 'Type')}
+              value={type}
+              onChange={(e) => filter(e.target.value)}
+            >
+              <option value="">{tr('Mọi loại', 'All types')}</option>
+              {[...new Set(rows.map((r) => r.item.typeCode))].map((t) => (
+                <option key={t} value={t}>
+                  {types[t] ?? t}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label={tr('Trạng thái', 'Status')}
+              value={status}
+              onChange={(e) => show(e.target.value)}
+            >
+              <option value="">{tr('Mọi trạng thái', 'All statuses')}</option>
+              {Object.entries(label).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
           <Input
+            size="small"
             placeholder={tr('Lọc đối tượng', 'Filter objects')}
             value={search}
             onChange={(e) => find(e.target.value)}
           />
-          <select
-            aria-label={tr('Loại', 'Type')}
-            value={type}
-            onChange={(e) => filter(e.target.value)}
-          >
-            <option value="">{tr('Mọi loại', 'All types')}</option>
-            {[...new Set(rows.map((r) => r.item.typeCode))].map((t) => (
-              <option key={t} value={t}>
-                {types[t] ?? t}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label={tr('Trạng thái', 'Status')}
-            value={status}
-            onChange={(e) => show(e.target.value)}
-          >
-            <option value="">{tr('Mọi trạng thái', 'All statuses')}</option>
-            {Object.entries(label).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="osp-bulk-actions">
-          <Button
-            type="link"
-            disabled={!ids.length}
-            onClick={() => target(complete ? hidden : [...hidden, ...ids])}
-          >
-            {complete && ids.length
-              ? tr('Bỏ chọn đang hiện', 'Deselect visible')
-              : tr('Chọn tất cả đang hiện', 'Select visible')}{' '}
-            ({ids.length})
-          </Button>{' '}
-          <Button
-            type="link"
-            disabled={!targets.length}
-            onClick={() => target([])}
-          >
-            {tr('Bỏ chọn hết', 'Clear all')}
-          </Button>
-        </div>
+        )}
         <div className="osp-bulk-list">
-          {visible.map(({ item, status }) => (
-            <label key={item.id}>
-              <input
-                type="checkbox"
-                disabled={!canTarget(item.id, mode)}
-                checked={targets.includes(item.id)}
-                onChange={(e) =>
-                  target(
-                    e.target.checked
-                      ? [...targets, item.id]
-                      : targets.filter((i) => i !== item.id),
-                  )
-                }
-              />{' '}
-              {item.name} ·{' '}
-              {canTarget(item.id, mode)
-                ? label[status]
-                : tr('Đã có dịch vụ chính', 'Already has a primary service')}
-            </label>
-          ))}
+          {visible.map(({ item, apps, status }) => {
+            const currentNames = apps
+              .map((a) => all.find((c) => has([a], c.key))?.name)
+              .filter(Boolean)
+              .join(', ')
+            const enabled = canTarget(item.id, mode)
+            return (
+              <label key={item.id}>
+                <input
+                  type="checkbox"
+                  disabled={!enabled}
+                  checked={targets.includes(item.id)}
+                  onChange={(e) =>
+                    target(
+                      e.target.checked
+                        ? [...targets, item.id]
+                        : targets.filter((i) => i !== item.id),
+                    )
+                  }
+                />{' '}
+                <span>
+                  <b>{item.name}</b>
+                  <small>
+                    {currentNames
+                      ? tr('Đang chọn: ', 'Current: ') + currentNames
+                      : label[status]}
+                  </small>
+                </span>
+              </label>
+            )
+          })}
         </div>
         <strong>{tr('3. Chọn dịch vụ', '3. Choose services')}</strong>
         {!targets.length && (
@@ -460,15 +551,69 @@ export function BulkPanel(
                 : options.services.find((s) => s.id === key.id)
             const k = token(key)
             const count = selected.filter((r) => has(r.apps, key)).length
-            const fit = selected.filter((r) =>
+            const matchedChoices =
+              key.source === 'CUSTOM'
+                ? []
+                : selected
+                    .map((r) => ({
+                      row: r,
+                      choice: r.choices.find(
+                        (c) =>
+                          c.service.id === key.id &&
+                          (mode === 'REPLACE' || !c.block),
+                      ),
+                    }))
+                    .filter((x) => !!x.choice)
+            const recommendedCount = matchedChoices.filter(
+              (x) => x.choice!.link.compatibility === 'RECOMMENDED',
+            ).length
+            const directCount =
               key.source === 'CUSTOM'
                 ? options.allowCustom
-                : r.choices.some(
-                    (c) =>
-                      c.service.id === key.id &&
-                      (mode === 'REPLACE' || !c.block),
-                  ),
-            ).length
+                  ? targets.length
+                  : 0
+                : matchedChoices.filter(
+                    (x) => x.choice!.link.compatibility !== 'REVIEW_REQUIRED',
+                  ).length
+            const reviewCount =
+              key.source === 'CUSTOM'
+                ? 0
+                : matchedChoices.filter(
+                    (x) => x.choice!.link.compatibility === 'REVIEW_REQUIRED',
+                  ).length
+            const statusSummary = (() => {
+              if (!targets.length) return null
+              const parts: string[] = []
+              if (count > 0) {
+                parts.push(
+                  `${tr('Đang chọn', 'Selected')} ${count}/${targets.length}`,
+                )
+              }
+              if (recommendedCount === targets.length) {
+                parts.push(serviceLabel('RECOMMENDED', tr))
+              } else if (directCount === targets.length) {
+                parts.push(serviceLabel('AVAILABLE', tr))
+              } else if (reviewCount === targets.length) {
+                parts.push(
+                  `${serviceLabel('REVIEW_REQUIRED', tr)} (${reviewCount}/${targets.length})`,
+                )
+              } else {
+                if (directCount > 0) {
+                  parts.push(
+                    `${tr('Phù hợp', 'Eligible')} ${directCount}/${targets.length}`,
+                  )
+                }
+                if (reviewCount > 0) {
+                  parts.push(
+                    `${serviceLabel('REVIEW_REQUIRED', tr)} ${reviewCount}/${targets.length}`,
+                  )
+                }
+                if (directCount === 0 && reviewCount === 0) {
+                  parts.push(tr('Không phù hợp', 'Not eligible'))
+                }
+              }
+              return parts.join(' · ')
+            })()
             return (
               <label className="osp-bulk-service" key={k}>
                 <input
@@ -490,15 +635,24 @@ export function BulkPanel(
                     )
                   }}
                 />{' '}
-                {profile && <ServiceIllustration code={profile.code} tr={tr} />}
+                {profile &&
+                  (() => {
+                    const thumb = resolveImage(profile)
+                    return thumb ? (
+                      <img
+                        className="osp-bulk-thumb"
+                        src={thumb}
+                        alt=""
+                        loading="lazy"
+                        onError={() => markFailed(thumb)}
+                      />
+                    ) : (
+                      <ServiceIllustration code={profile.code} tr={tr} />
+                    )
+                  })()}
                 <span>
                   {name}
-                  {targets.length > 0 && (
-                    <small>
-                      {tr('Đã áp dụng', 'Applied')} {count}/{targets.length} ·{' '}
-                      {tr('Phù hợp', 'Eligible')} {fit}/{targets.length}
-                    </small>
-                  )}
+                  {statusSummary && <small>{statusSummary}</small>}
                 </span>
               </label>
             )
@@ -508,53 +662,75 @@ export function BulkPanel(
           <section
             ref={summary}
             tabIndex={-1}
-            className="osp-content"
+            className="osp-bulk-preview"
             aria-live="polite"
           >
             <strong>
-              {tr('Tác động dự kiến', 'Expected impact')} ·{' '}
-              {info.totalApplications}/{info.bulk.orderLimit}
+              {tr('Xem trước thay đổi', 'Review changes')}
             </strong>
-            {tr('Đã có', 'Existing')}{' '}
-            {info.bulk.rows.reduce((n, r) => n + r.existing, 0)} ·{' '}
-            {tr('Cần lý do', 'Reasons needed')} {needs.length} ·{' '}
-            {tr('Bị chặn', 'Blocked')}{' '}
-            {info.bulk.rows.filter((r) => r.blocked.length).length}
             {!info.applications.added && !info.applications.removed && (
               <Alert message={tr('Không có thay đổi', 'No changes')} />
             )}
-            {info.bulk.rows.map((r) => (
-              <div className="osp-card" key={r.objectId}>
-                <strong>
-                  {rows.find((x) => x.item.id === r.objectId)?.item.name} · +
-                  {r.added} / −{r.removed} · {tr('Tổng', 'Total')} {r.total}
-                </strong>
-                {r.blocked.map((code) => (
-                  <span key={code}>{serviceLabel(code, tr)}</span>
-                ))}
-                {r.needs.map((n) => {
-                  const k = needKey(n)
-                  return (
-                    <label key={k}>
-                      {name(n.serviceId)}{' '}
-                      {n.otherServiceId && ' + ' + name(n.otherServiceId)} ·{' '}
-                      {tr('Lý do (10–500 ký tự)', 'Reason (10–500 characters)')}
-                      <Input.TextArea
-                        maxLength={500}
-                        value={answers[k]?.reason ?? ''}
-                        onChange={(e) => {
-                          confirm(undefined)
-                          answer({
-                            ...answers,
-                            [k]: { ...n, reason: e.target.value },
-                          })
-                        }}
-                      />
-                    </label>
-                  )
-                })}
-              </div>
-            ))}
+            {info.bulk.rows.map((r) => {
+              const objName =
+                rows.find((x) => x.item.id === r.objectId)?.item.name ?? ''
+              const pickedNames = choices
+                .filter((c) => keys.includes(token(c.key)))
+                .map((c) => c.name)
+                .join(', ')
+              const tone = r.blocked.length
+                ? 'blocked'
+                : r.removed > 0 && r.added === 0
+                  ? 'remove'
+                  : r.added === 0 && r.removed === 0
+                    ? 'muted'
+                    : 'apply'
+              const outcomeText = r.blocked.length
+                ? tr('Không thể áp dụng', 'Cannot apply')
+                : r.added > 0 && r.removed > 0
+                  ? tr('Đổi sang ', 'Switch to ') + pickedNames
+                  : r.added > 0
+                    ? tr('Gán ', 'Assign ') + pickedNames
+                    : r.removed > 0
+                      ? tr('Sẽ gỡ ', 'Remove ') + (pickedNames || tr('dịch vụ', 'service'))
+                      : tr('Giữ nguyên', 'Unchanged')
+              return (
+                <div className="osp-bulk-preview-row" key={r.objectId}>
+                  <div className="osp-bulk-preview-head">
+                    <strong>{objName}</strong>
+                    <span className="osp-bulk-tag" data-tone={tone}>
+                      {outcomeText}
+                    </span>
+                  </div>
+                  {r.blocked.map((code) => (
+                    <span className="osp-bulk-err" key={code}>
+                      {serviceLabel(code, tr)}
+                    </span>
+                  ))}
+                  {r.needs.map((n) => {
+                    const k = needKey(n)
+                    return (
+                      <label key={k}>
+                        {name(n.serviceId)}{' '}
+                        {n.otherServiceId && ' + ' + name(n.otherServiceId)} ·{' '}
+                        {tr('Lý do (10–500 ký tự)', 'Reason (10–500 characters)')}
+                        <Input.TextArea
+                          maxLength={500}
+                          value={answers[k]?.reason ?? ''}
+                          onChange={(e) => {
+                            confirm(undefined)
+                            answer({
+                              ...answers,
+                              [k]: { ...n, reason: e.target.value },
+                            })
+                          }}
+                        />
+                      </label>
+                    )
+                  })}
+                </div>
+              )
+            })}
             {!!blocked && !!valid.length && (
               <Button
                 onClick={() => {
@@ -573,7 +749,19 @@ export function BulkPanel(
                 {valid.length})
               </Button>
             )}
-            <ChangeSummary info={info} tr={tr} />
+            {mode === 'REMOVE' &&
+              info.applications.removed > 0 &&
+              info.validation.blockingIssues.some(
+                (i) => i.code === 'SERVICE_REQUIRED',
+              ) && (
+                <Alert
+                  type="info"
+                  message={tr(
+                    'Sau khi gỡ, bạn cần chọn dịch vụ mới cho đối tượng này trước khi sang bước hạng mục.',
+                    'After removing, pick a new service for these objects before continuing to items.',
+                  )}
+                />
+              )}
           </section>
         )}
       </fieldset>

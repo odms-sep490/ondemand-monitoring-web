@@ -1,3 +1,4 @@
+import { orderV2Flag } from '../../config/env'
 import { useState } from 'react'
 import { Alert, Button, Checkbox, Modal, Space, Tag } from 'antd'
 import { apiRequest } from '../api/httpClient'
@@ -208,8 +209,7 @@ export function OrderSupplements({
                                   ? ['REQUIRED']
                                   : ['REQUIRED', 'CONDITIONAL', 'OPTIONAL']
                                 : q.priority === 'REQUIRED' &&
-                                    import.meta.env
-                                      .VITE_ORDER_V2_FILES_ENABLED === 'true'
+                                    orderV2Flag(import.meta.env.VITE_ORDER_V2_FILES_ENABLED)
                                   ? ['EXPLANATION', 'CORRECTION', 'DOCUMENT']
                                   : ['EXPLANATION', 'CORRECTION']
                               ).map((v) => (

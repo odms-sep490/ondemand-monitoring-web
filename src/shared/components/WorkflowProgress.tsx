@@ -1,3 +1,4 @@
+import { orderV2Flag } from '../../config/env'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Space, Steps } from 'antd'
 import { apiRequest } from '../api/httpClient'
@@ -138,7 +139,7 @@ export function ExpiryPreview() {
   }
   return (
     <Space>
-      {import.meta.env.VITE_ORDER_V2_LIFECYCLE_ENABLED === 'true' && (
+      {orderV2Flag(import.meta.env.VITE_ORDER_V2_LIFECYCLE_ENABLED) && (
         <LifecyclePolicy />
       )}
       <Button loading={busy} onClick={() => void check()}>

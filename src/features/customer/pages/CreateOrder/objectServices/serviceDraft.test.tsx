@@ -337,6 +337,38 @@ it('retains hidden targets, previews the exact subset and requires a fresh confi
     },
   })
 })
+it('defaults bulk mode to REPLACE when all objects already have a primary service', () => {
+  const withServices = {
+    ...adaptServices(draft, options),
+    objects: [
+      draft.body.objects[0],
+      { ...draft.body.objects[0], id: 'b', name: 'Beta' },
+    ],
+  }
+  const assigned = choose(choose(withServices, 'a', 's', options), 'b', 's', options)
+  render(
+    <BulkPanel
+      saved={{ ...draft, body: assigned }}
+      body={assigned}
+      options={{ ...options, limits: { ...options.limits, perObject: 1 } }}
+      rows={selectionRows(assigned, {
+        ...options,
+        limits: { ...options.limits, perObject: 1 },
+      })}
+      label={{ empty: 'empty', attention: 'attention', done: 'done' }}
+      types={{}}
+      initial="a"
+      applied={vi.fn()}
+      close={vi.fn()}
+      tr={(vi) => vi}
+    />,
+  )
+  const checkboxes = screen.getAllByRole('checkbox') as HTMLInputElement[]
+  expect(checkboxes.every((c) => !c.disabled)).toBe(true)
+  expect(screen.getByRole('button', { name: 'Đổi dịch vụ đồng loạt' })).toBeTruthy()
+  fireEvent.click(screen.getByText('Chọn tất cả (2)'))
+  expect(screen.getByText(/Đang chọn 2\/2 · Đề xuất/)).toBeTruthy()
+})
 it('links service matrix rows back to the matching object', () => {
   const body = choose(adaptServices(draft, options), 'a', 's', options)
   const open = vi.fn()
@@ -399,11 +431,43 @@ it('accepts only a custom service after entering details and explicitly choosing
   })
   expect(latest.serviceApplications[0].notes).toBe('Left side')
 })
-it('loads a saved object photo only on demand and reuses the id without another upload', async () => {
+it('omits requirements drawer trigger for catalog selections and loads custom object photo only on demand', async () => {
   const load = vi
     .spyOn(http, 'apiRequest')
     .mockRejectedValue(new Error('offline'))
-  const body = choose(adaptServices(draft, options), 'a', 's', options)
+  const catalogBody = choose(adaptServices(draft, options), 'a', 's', options)
+  const { unmount } = render(
+    <ServiceRequirements
+      saved={{ ...draft, body: catalogBody }}
+      body={catalogBody}
+      item={catalogBody.objects[0]}
+      edit={vi.fn()}
+      tr={(vi) => vi}
+      options={options}
+      busy={false}
+      failed={false}
+      locked={false}
+      lockUpload={vi.fn()}
+      photoLimits={{
+        photosPerOrder: 30,
+        photosPerObject: 5,
+        photoMb: 10,
+        totalMb: 100,
+      }}
+    />,
+  )
+  expect(screen.queryByText('Yêu cầu và đầu ra')).toBeNull()
+  unmount()
+
+  const customRequest = {
+    requestId: 'req-1',
+    name: 'Custom survey',
+    description: 'Inspect these buildings carefully',
+    purpose: '',
+    expectedResult: '',
+    referenceIds: [],
+  }
+  const body = choose(adaptServices(draft, options), 'a', customRequest, options)
   const edit = vi.fn()
   render(
     <ServiceRequirements
@@ -426,7 +490,7 @@ it('loads a saved object photo only on demand and reuses the id without another 
     />,
   )
   fireEvent.click(screen.getByText('Yêu cầu và đầu ra'))
-  fireEvent.click(await screen.findByText(/Ảnh riêng cho lượt này/))
+  fireEvent.click(await screen.findByText(/Ảnh riêng cho đối tượng/))
   const reuse = await screen.findByText('Dùng ảnh đã lưu')
   expect(load).not.toHaveBeenCalled()
   fireEvent.click(reuse)

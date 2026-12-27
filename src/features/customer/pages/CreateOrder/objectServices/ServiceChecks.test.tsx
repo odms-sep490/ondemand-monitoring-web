@@ -24,13 +24,13 @@ it('uses the active object and never revives a hidden task', () => {
     <ServiceChecks service={service} objectId="building" tr={(vi) => vi} />,
   )
   expect(screen.getByText('Quay video')).toBeTruthy()
-  expect(screen.getByText('Tùy chọn')).toBeTruthy()
+  expect(screen.getByText('Gợi ý')).toBeTruthy()
   rerender(
     <ServiceChecks service={service} objectId="sports" tr={(vi) => vi} />,
   )
   expect(screen.queryByText('Quay video')).toBeNull()
   expect(screen.queryByText('Legacy task')).toBeNull()
-  expect(screen.getByText(/Chưa có checklist/)).toBeTruthy()
+  expect(screen.getByText(/Chưa có hạng mục/)).toBeTruthy()
 })
 it('supports old responses without Phase 4 rules', () => {
   render(
@@ -41,5 +41,5 @@ it('supports old responses without Phase 4 rules', () => {
     />,
   )
   expect(screen.getByText('Legacy task')).toBeTruthy()
-  expect(screen.getByText('Required')).toBeTruthy()
+  expect(screen.getByText('Suggested')).toBeTruthy()
 })

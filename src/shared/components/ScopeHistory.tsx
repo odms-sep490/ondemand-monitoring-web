@@ -356,12 +356,12 @@ export function ScopeHistory({
         )}
         <div>
           {zone?.source === 'OSM'
-            ? 'OpenStreetMap'
+            ? tr('Chọn từ bản đồ', 'Selected from map')
             : zone?.source === 'OSM_EDITED'
-              ? tr('Đã chỉnh từ OSM', 'Edited OSM')
+              ? tr('Chọn từ bản đồ (đã chỉnh)', 'Selected from map (edited)')
               : item.shape === 'WHOLE_AREA'
                 ? tr('Toàn khu vực', 'Whole area')
-                : tr('Tự vẽ', 'Manual')}{' '}
+                : tr('Tự vẽ trên bản đồ', 'Drawn on map')}{' '}
           · {Math.round(zone?.areaM2 ?? s.assessment.areaM2)} m²
         </div>
         {item.description && <p>{item.description}</p>}

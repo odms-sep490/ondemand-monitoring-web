@@ -238,16 +238,14 @@ it('previews a V1 draft, saves V2 only on confirmation without a legacy submissi
     const upgrade = await screen.findByText('Chọn dịch vụ')
     expect(writes).toHaveLength(0)
     fireEvent.click(upgrade)
-    await screen.findByText(
-      'Chọn một dịch vụ chính cho mỗi đối tượng. Bạn có thể thêm yêu cầu ở bước checklist.',
-    )
+    await screen.findByText('Chọn 1 dịch vụ chính cho từng đối tượng.')
     expect(writes[0].body).toMatchObject({
       schemaVersion: 2,
       step: 'SERVICES',
       serviceConfigVersion: 8,
       objects: [{ id: 'a', referenceIds: ['image'] }],
     })
-    await screen.findByText('Dịch vụ theo đối tượng')
+    await screen.findByText('Dịch vụ cho đối tượng')
     expect(screen.queryByText('Chọn dịch vụ')).toBeNull()
     expect(proceed).not.toHaveBeenCalled()
     expect(writes).toHaveLength(1)
@@ -293,7 +291,7 @@ it('previews a V1 draft, saves V2 only on confirmation without a legacy submissi
     expect(applies).toEqual(['CHANGE', 'RESTORE'])
     expect(screen.queryByText('Hoàn tác thay đổi')).toBeNull()
     expect(writes).toHaveLength(4)
-    fireEvent.click(screen.getByText('Chỉnh sửa đối tượng'))
+    fireEvent.click(screen.getByText('Quay lại'))
     await waitFor(() => expect(writes).toHaveLength(5))
     expect(writes[4].body).toMatchObject({
       step: 'OBJECTS',
@@ -359,15 +357,133 @@ async function setup(proceed?: (draft: Draft) => void) {
 }
 it('saves one whole area and confirms it without submitting an order', async () => {
   const save = await setup()
+  expect(screen.queryByText('Sửa khu vực')).toBeNull()
   fireEvent.click(screen.getByText('Toàn khu vực'))
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
   expect(save.mock.calls[0][2].objects).toMatchObject([
     { shape: 'WHOLE_AREA', geometry: null },
   ])
-  fireEvent.click(screen.getByText('Xác nhận đối tượng'))
+  fireEvent.click(screen.getByText('Tiếp tục'))
   await screen.findByText('Đã xác nhận đối tượng')
   expect(save.mock.calls[1][1]).toBe(4)
   expect(save).toHaveBeenCalledTimes(2)
+})
+it('allows going back to area selection from the bottom action bar', async () => {
+  await setup()
+  fireEvent.click(screen.getByText('Quay lại'))
+  await screen.findByText('Tiếp tục')
+  expect(screen.getByText('Quay lại')).toBeTruthy()
+})
+it('advances directly from object selection to the service picker when V2 service draft is enabled', async () => {
+  setLanguage('vi')
+  let current: Draft = {
+    ...draft,
+    body: {
+      ...draft.body,
+      objects: [
+        {
+          id: 'a',
+          name: 'Alpha',
+          description: '',
+          typeCode: 'WHOLE_AREA',
+          shape: 'WHOLE_AREA',
+          geometry: null,
+          answers: {},
+        },
+      ],
+    },
+  }
+  const onStep = vi.fn()
+  const writes: Draft[] = []
+  setHttpTransport(async (input, init) => {
+    const { pathname } = new URL(input, 'http://localhost')
+    const ok = (data: unknown) => Response.json({ success: true, data })
+    if (pathname === '/api/order-drafts/draft/service-options') {
+      return ok({
+        draftVersion: current.version,
+        catalogVersion: 1,
+        serviceConfigVersion: 1,
+        writable: true,
+        validation: {
+          completedObjectCount: 0,
+          objectCount: 1,
+          blockingIssues: [],
+          warnings: [],
+        },
+        limits: {
+          perObject: 1,
+          perOrder: 50,
+          customPerObject: 1,
+          customPerOrder: 10,
+          warningPercent: 80,
+        },
+        rules: [],
+        checklistAdvice: true,
+        outputAdvice: true,
+        allowCustom: false,
+        allowBulk: false,
+        allowPhotos: false,
+        customOutputs: [],
+        byType: {
+          WHOLE_AREA: [
+            {
+              serviceId: 'survey',
+              compatibility: 'RECOMMENDED',
+              configured: true,
+              displayOrder: 1,
+              guidanceVi: '',
+              guidanceEn: '',
+            },
+          ],
+        },
+        services: [
+          {
+            id: 'survey',
+            code: 'AREA_MONITORING',
+            nameVi: 'Khảo sát và ghi nhận hiện trạng',
+            nameEn: 'Site survey',
+            descriptionVi: 'Ghi nhận tổng quan',
+            descriptionEn: 'Overview',
+            outputs: [],
+            checklists: [],
+          },
+        ],
+      })
+    }
+    if (pathname === '/api/order-drafts' && init?.method === 'POST') {
+      const payload = JSON.parse(String(init.body))
+      current = { ...current, version: current.version + 1, body: payload.body }
+      writes.push(current)
+      return ok(current)
+    }
+    throw new Error(pathname)
+  })
+  render(
+    <Editor
+      sessionId={current.id}
+      draft={current}
+      catalog={catalog}
+      tr={(vi) => vi}
+      features={{
+        draft: true,
+        read: true,
+        admin: false,
+        review: true,
+        submit: false,
+      }}
+      onStep={onStep}
+      upgrade={() => {}}
+    />,
+  )
+  fireEvent.click(await screen.findByText('Tiếp tục'))
+  await screen.findByText('Dịch vụ cho đối tượng')
+  expect(screen.queryByText('Đã xác nhận đối tượng')).toBeNull()
+  expect(writes[0]?.body).toMatchObject({
+    schemaVersion: 2,
+    step: 'SERVICES',
+    serviceConfigVersion: 1,
+  })
+  await waitFor(() => expect(onStep).toHaveBeenLastCalledWith(2))
 })
 it('hands the confirmed version to the service step without sending an order', async () => {
   const proceed = vi.fn()
@@ -375,7 +491,7 @@ it('hands the confirmed version to the service step without sending an order', a
   fireEvent.click(screen.getByText('Toàn khu vực'))
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
   expect(screen.queryByText('Chọn dịch vụ')).toBeNull()
-  fireEvent.click(screen.getByText('Xác nhận đối tượng'))
+  fireEvent.click(screen.getByText('Tiếp tục'))
   fireEvent.click(await screen.findByText('Chọn dịch vụ'))
   expect(proceed).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -401,7 +517,7 @@ it('draws without Overpass and coalesces edits with an explicit unknown value', 
     { name: 'New', answers: { HEIGHT: { unknown: true, value: null } } },
   ])
 }, 10000)
-it('retains unsaved edits after a conflict', async () => {
+it('retains unsaved edits after a conflict and syncs when reloading latest', async () => {
   const save = await setup()
   save.mockRejectedValue(
     new ApiError('conflict', {
@@ -411,9 +527,15 @@ it('retains unsaved edits after a conflict', async () => {
     }),
   )
   fireEvent.click(screen.getByText('Toàn khu vực'))
-  await screen.findByText('Đối chiếu')
+  const reloadBtn = await screen.findByText('Tải bản mới nhất')
+  expect(screen.queryByText('Đối chiếu')).toBeNull()
+  expect(screen.queryByText(/Phiên bản trên máy chủ/)).toBeNull()
   expect(screen.getByDisplayValue('Toàn khu vực')).toBeTruthy()
   expect(save).toHaveBeenCalledTimes(1)
+  fireEvent.click(reloadBtn)
+  await waitFor(() =>
+    expect(screen.queryByText('Tải bản mới nhất')).toBeNull(),
+  )
 })
 
 it('creates a server draft from the checked area without using object search', async () => {
@@ -449,10 +571,122 @@ it('creates a server draft from the checked area without using object search', a
   })
   render(<Wizard legacy={() => {}} />)
   fireEvent.click(await screen.findByText('draw'))
-  fireEvent.click(screen.getByText('Xác nhận khu vực'))
-  fireEvent.click(await screen.findByText('Chọn đối tượng'))
+  fireEvent.click(screen.getByText('Tiếp tục'))
   await waitFor(() =>
     expect(routes).toContain('POST /api/order-drafts/sessions'),
   )
   expect(routes).not.toContain('GET /api/order-drafts')
 }, 10000)
+
+it('preserves session draft across unmount and resumes on reload without resetting to area selection', async () => {
+  setLanguage('vi')
+  const draftId = '11111111-2222-4333-8444-555555555555'
+  const owner = 'customer-1'
+  sessionStorage.setItem(
+    'fieldwise.user',
+    JSON.stringify({
+      id: owner,
+      fullName: 'Customer',
+      email: 'c@example.com',
+      role: 'CUSTOMER',
+    }),
+  )
+  sessionStorage.setItem('fieldwise.accessToken', 'tok')
+  sessionStorage.setItem(
+    'odms.order.creation.v1',
+    JSON.stringify({
+      id: draftId,
+      owner,
+      at: Date.now(),
+      server: true,
+      areaMode: false,
+    }),
+  )
+  vi.stubGlobal('performance', {
+    getEntriesByType: () => [{ type: 'reload' }],
+  })
+  const leaves: string[] = []
+  const restoredDraft: Draft = {
+    ...draft,
+    id: draftId,
+    version: 4,
+    body: {
+      area,
+      step: 'SERVICES',
+      catalogVersion: 1,
+      schemaVersion: 2,
+      serviceConfigVersion: 1,
+      serviceApplications: [],
+      customServiceRequests: [],
+      pairReasons: [],
+      objects: [
+        {
+          id: 'obj-1',
+          name: 'Nhà',
+          description: '',
+          typeCode: 'BUILDING',
+          shape: 'POLYGON',
+          geometry: area.coverageArea,
+          answers: {},
+        },
+      ],
+    },
+  }
+  const previousRead = env.objectServicesReadEnabled
+  Object.assign(env, { objectServicesReadEnabled: true })
+  try {
+    setHttpTransport(async (input) => {
+      const url = new URL(input, 'http://localhost')
+      const ok = (data: unknown) => Response.json({ success: true, data })
+      if (url.pathname.endsWith('/session') && url.searchParams.get('leave') === 'true') {
+        leaves.push(url.pathname)
+        return ok(true)
+      }
+      if (url.pathname === `/api/order-drafts/${draftId}/session/resume`) {
+        return ok(2)
+      }
+      if (url.pathname === `/api/order-drafts/${draftId}`) {
+        return ok(restoredDraft)
+      }
+      if (url.pathname === '/api/monitoring-objects/catalog') return ok(catalog)
+      if (url.pathname === '/api/monitoring-objects/service-features') {
+        return ok({ read: true, draft: true, admin: false, review: true, submit: false })
+      }
+      if (url.pathname === `/api/order-drafts/${draftId}/service-options`) {
+        return ok({
+          draftVersion: 4,
+          catalogVersion: 1,
+          serviceConfigVersion: 1,
+          writable: true,
+          validation: { completedObjectCount: 0, objectCount: 1, blockingIssues: [], warnings: [] },
+          limits: { perObject: 1, perOrder: 50, customPerObject: 1, customPerOrder: 10, warningPercent: 80 },
+          rules: [],
+          checklistAdvice: true,
+          outputAdvice: true,
+          allowCustom: false,
+          allowBulk: false,
+          allowPhotos: false,
+          customOutputs: [],
+          byType: { BUILDING: [] },
+          services: [],
+        })
+      }
+      throw new Error(url.pathname + url.search)
+    })
+    const view = render(
+      <ConfirmProvider>
+        <Wizard legacy={() => {}} />
+      </ConfirmProvider>,
+    )
+    await screen.findByText('Dịch vụ cho đối tượng')
+    expect(screen.queryByText('Xác nhận khu vực')).toBeNull()
+    view.unmount()
+    await Promise.resolve()
+    expect(leaves).toEqual([])
+    expect(sessionStorage.getItem('odms.order.creation.v1')).toBeTruthy()
+  } finally {
+    Object.assign(env, { objectServicesReadEnabled: previousRead })
+    sessionStorage.clear()
+    vi.unstubAllGlobals()
+  }
+})

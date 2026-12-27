@@ -1,3 +1,4 @@
+import { orderV2Flag } from '../../config/env'
 import { apiRequest } from '../api/httpClient'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { lazy, Suspense, type ReactNode } from 'react'
@@ -73,11 +74,11 @@ export function ObjectServiceOrder({
   const tr = (vi: string, en: string) => (lang === 'vi' ? vi : en)
   const summary = order.serviceSummary
   const survey =
-    import.meta.env.VITE_ORDER_V2_APPOINTMENT_ENABLED === 'true' &&
+    orderV2Flag(import.meta.env.VITE_ORDER_V2_APPOINTMENT_ENABLED) &&
     order.workflow?.stage === 'SURVEY'
   const editable =
     !manager &&
-    import.meta.env.VITE_ORDER_V2_SUBMIT_ENABLED === 'true' &&
+    orderV2Flag(import.meta.env.VITE_ORDER_V2_SUBMIT_ENABLED) &&
     order.workflow?.stage === 'SUBMITTED' &&
     order.workflow.status === 'PENDING'
   const edit = editable && order.workflow && (
@@ -104,7 +105,7 @@ export function ObjectServiceOrder({
   const closed = order.workflow?.stage === 'FINISHED'
   const closure = !manager &&
     order.workflow &&
-    import.meta.env.VITE_ORDER_V2_CLOSURE_ENABLED === 'true' && (
+    orderV2Flag(import.meta.env.VITE_ORDER_V2_CLOSURE_ENABLED) && (
       <OrderClosure
         orderCode={order.code}
         cancelTrigger={customerView && !closed}
@@ -136,13 +137,13 @@ export function ObjectServiceOrder({
         order.workflow &&
         (!customerView || !!order.workflow.dueAt) &&
         !['FINISHED', 'READY_FOR_QUOTATION'].includes(order.workflow.stage) &&
-        import.meta.env.VITE_ORDER_V2_DEADLINE_ENABLED === 'true' && (
+        orderV2Flag(import.meta.env.VITE_ORDER_V2_DEADLINE_ENABLED) && (
           <WorkflowDeadlines key={'clock/' + order.id} id={order.id} />
         )}
       {!customerView && closure}
       {!manager &&
         order.workflow &&
-        import.meta.env.VITE_ORDER_V2_OFFER_ENABLED === 'true' &&
+        orderV2Flag(import.meta.env.VITE_ORDER_V2_OFFER_ENABLED) &&
         record(
           '/api/order-offers/' + encodeURIComponent(order.id),
           <ScopeOffers
@@ -154,7 +155,7 @@ export function ObjectServiceOrder({
         )}
       {!manager &&
         order.workflow &&
-        import.meta.env.VITE_ORDER_V2_FIELD_REQUEST_ENABLED === 'true' &&
+        orderV2Flag(import.meta.env.VITE_ORDER_V2_FIELD_REQUEST_ENABLED) &&
         record(
           '/api/order-supplements/' + encodeURIComponent(order.id),
           <OrderSupplements
@@ -165,7 +166,7 @@ export function ObjectServiceOrder({
           />,
         )}
       {order.workflow &&
-        import.meta.env.VITE_ORDER_V2_REPORT_ENABLED === 'true' &&
+        orderV2Flag(import.meta.env.VITE_ORDER_V2_REPORT_ENABLED) &&
         record(
           '/api/order-surveys/' +
             encodeURIComponent(order.id) +

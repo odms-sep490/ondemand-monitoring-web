@@ -1,3 +1,4 @@
+import { orderV2Flag } from '../../config/env'
 import { useState, useEffect } from 'react'
 import { Alert, Button, Modal, Space, Tag } from 'antd'
 import { apiRequest } from '../api/httpClient'
@@ -103,7 +104,7 @@ export function ManagerPlan({
     !!body?.changes.some((e) => e.field.startsWith('output/'))
   const allowRework =
     page?.reworkAvailable &&
-    import.meta.env.VITE_ORDER_V2_REWORK_ENABLED === 'true' &&
+    orderV2Flag(import.meta.env.VITE_ORDER_V2_REWORK_ENABLED) &&
     rebuild &&
     body?.changes.every(
       (e) =>
@@ -257,7 +258,7 @@ export function ManagerPlan({
           <div style={{ display: 'grid', gap: 14 }}>
             <Space wrap>
               <ScopeHistory order={id} current={scope} pinned />
-              {import.meta.env.VITE_ORDER_V2_REPORT_ENABLED === 'true' && (
+              {orderV2Flag(import.meta.env.VITE_ORDER_V2_REPORT_ENABLED) && (
                 <SurveyReport id={id} manager />
               )}
               <Tag color={dirty ? 'orange' : 'green'}>
@@ -278,8 +279,7 @@ export function ManagerPlan({
               ))}
             </Space>
             {tab === 'edit' &&
-              import.meta.env.VITE_ORDER_V2_FIELD_REQUEST_ENABLED ===
-                'true' && (
+              orderV2Flag(import.meta.env.VITE_ORDER_V2_FIELD_REQUEST_ENABLED) && (
                 <SupplementMerge
                   path={path}
                   scope={scope}
@@ -306,7 +306,7 @@ export function ManagerPlan({
               />
             )}
             {tab === 'preview' &&
-              import.meta.env.VITE_ORDER_V2_OFFER_ENABLED === 'true' && (
+              orderV2Flag(import.meta.env.VITE_ORDER_V2_OFFER_ENABLED) && (
                 <ScopeOffers
                   id={id}
                   manager
@@ -481,7 +481,7 @@ export function ManagerPlan({
                     .filter(
                       (f) =>
                         !f.key.startsWith('output/') ||
-                        import.meta.env.VITE_ORDER_V2_REWORK_ENABLED === 'true',
+                        orderV2Flag(import.meta.env.VITE_ORDER_V2_REWORK_ENABLED),
                     )
                     .map((f) => (
                       <option value={f.key} key={f.key}>

@@ -1,4 +1,5 @@
 import { outcomeLabels } from './outcomeLabels'
+import type { Original, Snapshot } from './RequestPanel'
 import { useOrderConfirm } from '../useOrderConfirm'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Checkbox, Alert, Tag } from 'antd'
@@ -37,6 +38,10 @@ export type Task = {
   code: string
   titleVi: string
   titleEn: string
+  descriptionVi?: string
+  descriptionEn?: string
+  acceptanceVi?: string
+  acceptanceEn?: string
   similar: boolean
   media: 'IMAGE' | 'VIDEO'
   sources: Source[]
@@ -59,6 +64,14 @@ type Props = {
   serviceName: (id: string) => string
   upgrade?: (choices: Choice[]) => void
   editor?: {
+    back?: () => void
+    requests?: Snapshot[]
+    checklistOrder?: Record<string, string[]>
+    saveRequests?: (
+      requests: Original[],
+      choices?: Choice[],
+      checklistOrder?: Record<string, string[]>,
+    ) => void
     finishLabel?: string
     bulk?: BulkProps
     ready?: boolean
@@ -68,6 +81,7 @@ type Props = {
     pending: boolean
     change: (choices: Choice[]) => void
     review?: (options: import('./HistoryPanel').Allocation[]) => void
+    headerMetaContainer?: HTMLElement | null
   }
 }
 
@@ -339,14 +353,6 @@ function PreviewSession({
             )
           }
           {...editor}
-          change={
-            editor.review
-              ? (choices) =>
-                  editor.review?.([
-                    { label: tr('Đặt lại lựa chọn', 'Reset choices'), choices },
-                  ])
-              : editor.change
-          }
           draftId={id}
           body={body}
           tr={tr}
@@ -361,7 +367,7 @@ function PreviewSession({
   if (upgrade && writable)
     return (
       <Button type="primary" onClick={() => upgrade([])}>
-        {tr('Chọn checklist', 'Choose checklist')}
+        {tr('Chọn hạng mục', 'Choose items')}
       </Button>
     )
   return (
@@ -375,7 +381,7 @@ function PreviewSession({
           ? editor
             ? tr('Đặt lại mặc định', 'Reset defaults')
             : tr('Đặt lại lựa chọn thử', 'Reset preview')
-          : tr('Xem trước checklist', 'Preview checklist')}
+          : tr('Xem trước hạng mục', 'Preview items')}
       </Button>
       {failed && (
         <Alert

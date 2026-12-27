@@ -4,7 +4,7 @@ import { apiRequest } from '../api/httpClient'
 import { PolygonEdit } from './ProposalPolygon'
 const kinds = {
   MANUAL: ['Vẽ thêm', 'Draw'],
-  OSM: ['OpenStreetMap', 'OpenStreetMap'],
+  OSM: ['Chọn từ bản đồ', 'Selected from map'],
   EXCLUDE: ['Loại trừ', 'Exclude'],
   RETYPE: ['Đổi loại', 'Change type'],
   SPLIT: ['Tách', 'Split'],
@@ -161,7 +161,7 @@ export function ProposalObjects({
               <>
                 <Space wrap>
                   <Button loading={busy} onClick={() => void load(true, page)}>
-                    {t('Tìm / cập nhật OSM', 'Search / refresh OSM')}
+                    {t('Tìm / cập nhật từ bản đồ', 'Search / refresh map')}
                   </Button>
                   {result && (
                     <>

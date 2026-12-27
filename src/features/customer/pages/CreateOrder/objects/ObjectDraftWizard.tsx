@@ -36,6 +36,7 @@ import {
   type Launch,
 } from '../objectChecklists/ChecklistWorkspace'
 import {
+  adaptServices,
   saveDraft,
   scopedEdit,
   serviceDelay,
@@ -72,6 +73,8 @@ import './objects.css'
 // Switching the active form does not change the map or its search results.
 const OsmPanel = memo(OsmSuggestions)
 
+let tabOrder: OrderSession | undefined
+
 export default function ObjectDraftWizard({
   proceed,
 }: {
@@ -84,7 +87,20 @@ export default function ObjectDraftWizard({
   const [params] = useState(() => new URLSearchParams(window.location.search))
   const revision = params.get('revision') || params.get('copy')
   const owner = authSession.getUser()?.id ?? ''
-  const [resume] = useState(() => (revision ? undefined : restoreOrder(owner)))
+  const [resume] = useState(() => {
+    if (revision) return undefined
+    const reloaded = restoreOrder(owner)
+    if (reloaded) return reloaded
+    if (
+      owner &&
+      tabOrder?.owner === owner &&
+      Date.now() - tabOrder.at >= 0 &&
+      Date.now() - tabOrder.at < ttl
+    ) {
+      return tabOrder
+    }
+    return undefined
+  })
   const [fresh] = useState(() => crypto.randomUUID())
   const [id, setId] = useState(() => revision || resume?.id || fresh)
   const [restored, restore] = useState<Draft>()
@@ -93,16 +109,17 @@ export default function ObjectDraftWizard({
   const [catalog, setCatalog] = useState<Selection>()
   const [features, setFeatures] = useState<Flags>()
   const [error, fail] = useState(false)
+  const [reopenedRev, setReopenedRev] = useState(0)
   const [v3, launch] = useState<Launch | undefined>(
     revision ? { id } : undefined,
   )
   const [step, setStep] = useState(0)
   const [leaving, leave] = useState(false)
   const ended = useRef(false)
-  const current = useRef<symbol | undefined>(undefined)
   const sessionPath = '/api/order-drafts/' + id + '/session'
   const finish = useCallback(() => {
     if (revision || ended.current) return
+    if (tabOrder?.id === id) tabOrder = undefined
     forgetOrder(id)
     const token = authSession.getAccessToken()
     if (!token) return
@@ -152,17 +169,12 @@ export default function ObjectDraftWizard({
     window.addEventListener('keydown', activity)
     window.addEventListener('wheel', activity, { passive: true })
     window.addEventListener('pageshow', show)
-    const marker = Symbol()
-    current.current = marker
     return () => {
       clearInterval(beat)
       window.removeEventListener('pointerdown', activity)
       window.removeEventListener('keydown', activity)
       window.removeEventListener('wheel', activity)
       window.removeEventListener('pageshow', show)
-      queueMicrotask(() => {
-        if (current.current === marker) finish()
-      })
     }
   }, [finish, sessionPath, revision, id])
 
@@ -188,12 +200,16 @@ export default function ObjectDraftWizard({
           else if (schema === 1 || schema === 2) {
             initial = await api.get(current.id)
             if (current.launch?.version === initial.version)
-              checklist = current.launch
+              checklist = { ...current.launch, autoStart: true }
           } else if (current.server) current = undefined
         }
         if (live) {
           const next = current?.id ?? fresh
-          if (owner) startOrder({ ...current, id: next, owner, at: Date.now() })
+          if (owner) {
+            const entry = { ...current, id: next, owner, at: Date.now() }
+            tabOrder = entry
+            startOrder(entry)
+          }
           setId(next)
           restore(initial)
           launch(checklist)
@@ -242,7 +258,10 @@ export default function ObjectDraftWizard({
     )
       return
     leave(true)
-    if (!revision) forgetOrder(id)
+    if (!revision) {
+      if (tabOrder?.id === id) tabOrder = undefined
+      forgetOrder(id)
+    }
     if (!revision) {
       try {
         await apiRequest(sessionPath + '?leave=true', { method: 'POST' })
@@ -323,7 +342,7 @@ export default function ObjectDraftWizard({
               [tr('Đối tượng', 'Objects'), ApartmentOutlined],
               [tr('Dịch vụ', 'Services'), AppstoreOutlined],
               [
-                tr('Checklist và gửi đơn', 'Checklist & submit'),
+                tr('Hạng mục và gửi đơn', 'Items & submit'),
                 FileDoneOutlined,
               ],
             ] as const
@@ -359,10 +378,19 @@ export default function ObjectDraftWizard({
         <ChecklistWorkspace
           launch={v3}
           tr={tr}
-          exit={(saved) => {
+          exit={(saved, reopened) => {
             if (saved || revision) void exit()
             else {
-              rememberOrder(id, { launch: undefined })
+              rememberOrder(id, {
+                launch: undefined,
+                checklist: undefined,
+                areaMode: false,
+                pending: undefined,
+              })
+              if (reopened) {
+                restore(reopened)
+                setReopenedRev((n) => n + 1)
+              }
               launch(undefined)
             }
           }}
@@ -380,13 +408,15 @@ export default function ObjectDraftWizard({
             />
           ) : catalog && !(v3 && !restored && resume?.server) ? (
             <Editor
+              key={id + '/' + reopenedRev}
               draft={restored}
               resume={resume?.id === id ? resume : undefined}
               sessionId={id}
               onStep={setStep}
               upgrade={(data) => {
-                rememberOrder(id, { launch: data })
-                launch(data)
+                const nextLaunch = { ...data, autoStart: true }
+                rememberOrder(id, { launch: nextLaunch })
+                launch(nextLaunch)
               }}
               catalog={catalog}
               tr={tr}
@@ -473,6 +503,8 @@ export function Editor({
   )
   const [delay, setDelay] = useState(0)
   const [saving, setSaving] = useState(false)
+  const [continuing, setContinuing] = useState(false)
+  const [reloading, setReloading] = useState(false)
   const [failure, fail] = useState<{ message: string; conflict: boolean }>()
   const chooseSuggestion = useCallback(
     (loading: boolean, next?: Draft, objectId?: string) => {
@@ -502,7 +534,7 @@ export function Editor({
       locationConfirmedAt,
       locationStatus,
     } = f.form
-    rememberOrder(id, {
+    const patch = {
       active,
       areaMode,
       server: !!saved,
@@ -522,7 +554,9 @@ export function Editor({
       },
       pending:
         dirty && body ? { body, version: saved?.version ?? 0 } : undefined,
-    })
+    }
+    if (tabOrder?.id === id) tabOrder = { ...tabOrder, ...patch }
+    rememberOrder(id, patch)
   }, [id, active, areaMode, saved, body, dirty, f.form])
   const report =
     checked?.version === saved?.version ? checked?.report : undefined
@@ -551,7 +585,6 @@ export function Editor({
       live = false
     }
   }, [saved, stale, id, retry])
-  const [comparison, compare] = useState<Draft>()
   function change(next: Body, wait = 0) {
     if (pending) return
     if (!failure?.conflict) fail(undefined)
@@ -578,7 +611,6 @@ export function Editor({
       setAreaMode(false)
       select(result.body.objects[0]?.id)
       fail(undefined)
-      compare(undefined)
     } catch (e) {
       fail({
         message: tr(
@@ -725,11 +757,52 @@ export function Editor({
     f.setForm({
       ...f.form,
       ...body.area,
-      locationStatus: 'unconfirmed',
+      locationStatus: body.area.coverageArea ? 'confirmed' : 'unconfirmed',
     })
     setAreaMode(true)
   }
-  async function chooseArea() {
+  async function continueToServices() {
+    if (!body) return
+    if (features?.draft && saved) {
+      if (body.schemaVersion === 2) {
+        change({ ...body, step: 'SERVICES' })
+        return
+      }
+      setContinuing(true)
+      try {
+        const options = await api.serviceOptions(saved.id, saved.version)
+        const next = adaptServices(saved, options)
+        change({ ...next, step: 'SERVICES' })
+        fail(undefined)
+      } catch (e) {
+        if (e instanceof Error && e.message === 'CONFIG_CHANGED') {
+          change({ ...body, step: 'READY' })
+          return
+        }
+        fail({
+          message:
+            e instanceof Error && e.message
+              ? e.message
+              : tr(
+                  'Không thể tải danh mục dịch vụ.',
+                  'Could not load service catalog.',
+                ),
+          conflict: e instanceof ApiError && e.status === 409,
+        })
+      } finally {
+        setContinuing(false)
+      }
+      return
+    }
+    change({ ...body, step: 'READY' })
+  }
+  const sameSavedArea =
+    !!body &&
+    !!f.form.coverageArea &&
+    JSON.stringify(f.form.coverageArea.coordinates) ===
+      JSON.stringify(body.area.coverageArea.coordinates)
+
+  async function chooseArea(confirmedAddress?: string) {
     const {
       coverageArea,
       coverageAreaCenter,
@@ -737,13 +810,14 @@ export function Editor({
       radiusM,
       address,
     } = f.form
-    if (
-      !check.confirmed ||
-      !coverageArea ||
-      !coverageAreaShape ||
-      coverageAreaShape === 'FREEHAND'
-    )
+    if (!coverageArea || !coverageAreaShape || coverageAreaShape === 'FREEHAND')
       return
+    if (!check.confirmed && !confirmedAddress && !sameSavedArea) return
+    const nextAddress = confirmedAddress ?? address
+    if (sameSavedArea) {
+      setAreaMode(false)
+      return
+    }
     const changed =
       JSON.stringify(coverageArea.coordinates) !==
       JSON.stringify(body?.area.coverageArea.coordinates)
@@ -766,13 +840,26 @@ export function Editor({
         coverageAreaCenter,
         coverageAreaShape,
         radiusM,
-        address,
+        address: nextAddress,
       },
       objects,
       reasons: body?.reasons,
       step: 'OBJECTS',
     })
     setAreaMode(false)
+  }
+
+  async function continueArea() {
+    if (sameSavedArea) {
+      setAreaMode(false)
+      return
+    }
+    if (check.confirmed) {
+      await chooseArea()
+      return
+    }
+    const verified = await check.confirm()
+    if (verified) await chooseArea(verified.address)
   }
   function patch(changes: Partial<Item>) {
     update(
@@ -876,22 +963,33 @@ export function Editor({
           message={
             failure.conflict
               ? tr(
-                  'Thông tin hoặc cấu hình đã thay đổi. Nội dung của bạn vẫn ở đây.',
-                  'Draft or settings changed. Your edits are still here.',
+                  'Thông tin hoặc cấu hình đã được cập nhật mới hơn. Nhấn “Tải bản mới nhất” để đồng bộ.',
+                  'Draft or settings have been updated. Reload the latest version to sync.',
                 )
               : failure.message || tr('Không thể cập nhật', 'Save failed')
           }
           action={
             failure.conflict ? (
               <Button
-                onClick={() =>
+                loading={reloading}
+                onClick={() => {
+                  setReloading(true)
                   void api
                     .get(id)
-                    .then(compare)
+                    .then((latest) => {
+                      setSaved(latest)
+                      setBody(latest.body)
+                      select(
+                        latest.body.objects.find((o) => o.id === active)?.id ??
+                          latest.body.objects[0]?.id,
+                      )
+                      fail(undefined)
+                    })
                     .catch(() => fail({ ...failure, conflict: false }))
-                }
+                    .finally(() => setReloading(false))
+                }}
               >
-                {tr('Đối chiếu', 'Compare')}
+                {tr('Tải bản mới nhất', 'Reload latest')}
               </Button>
             ) : (
               <Button onClick={() => fail(undefined)}>
@@ -900,26 +998,6 @@ export function Editor({
             )
           }
         />
-      )}
-      {comparison && (
-        <div className="od-panel">
-          <strong>
-            {tr('Phiên bản trên máy chủ', 'Server version')}{' '}
-            {comparison.version}
-          </strong>
-          <pre>
-            {JSON.stringify(
-              comparison.body.schemaVersion === 2
-                ? comparison.body
-                : comparison.body.objects,
-              null,
-              2,
-            )}
-          </pre>
-          <Button onClick={() => compare(undefined)}>
-            {tr('Đóng', 'Close')}
-          </Button>
-        </div>
       )}
       {stale && body && !readOnly && (
         <Alert
@@ -1002,36 +1080,21 @@ export function Editor({
           <div className="od-bar od-next">
             {body && (
               <Button onClick={() => setAreaMode(false)}>
-                {tr('Hủy thay đổi', 'Cancel changes')}
+                {tr('Quay lại', 'Back')}
               </Button>
             )}
-            {check.confirmed ? (
-              <Button key="choose-objects" type="primary" onClick={chooseArea}>
-                {tr('Chọn đối tượng', 'Choose objects')}
-              </Button>
-            ) : (
-              <Button
-                type="primary"
-                loading={check.busy}
-                disabled={!check.canCheck}
-                onClick={() => void check.confirm()}
-              >
-                {tr('Xác nhận khu vực', 'Confirm area')}
-              </Button>
-            )}
+            <Button
+              type="primary"
+              loading={check.busy}
+              disabled={!sameSavedArea && !check.confirmed && !check.canCheck}
+              onClick={() => void continueArea()}
+            >
+              {tr('Tiếp tục', 'Continue')}
+            </Button>
           </div>
         </>
       ) : (
         <>
-          <div className="od-bar od-address">
-            <strong>
-              <EnvironmentOutlined />
-              {body.area.address}
-            </strong>
-            <Button disabled={editing || drawing || !!stale} onClick={editArea}>
-              {tr('Sửa khu vực', 'Edit area')}
-            </Button>
-          </div>
           {ready ? (
             <div className="od-panel oc-confirmed">
               <div className="oc-heading">
@@ -1113,21 +1176,6 @@ export function Editor({
                   onClick={() => setDrawing(true)}
                 >
                   {tr('Tự vẽ', 'Draw manually')}
-                </Button>
-                <Button
-                  type="primary"
-                  disabled={
-                    editing ||
-                    drawing ||
-                    !objects.length ||
-                    !!stale ||
-                    !!failure?.conflict ||
-                    !!blocked ||
-                    (!whole && (!report || dirty))
-                  }
-                  onClick={() => change({ ...body, step: 'READY' })}
-                >
-                  {tr('Xác nhận đối tượng', 'Confirm objects')}
                 </Button>
               </div>
               {catalog.settings.osmEnabled &&
@@ -1645,6 +1693,31 @@ export function Editor({
                   )}
                 </div>
               )}
+              <div className="od-bar od-next">
+                <Button
+                  disabled={editing || drawing || continuing || !!stale}
+                  onClick={editArea}
+                >
+                  {tr('Quay lại', 'Back')}
+                </Button>
+                <Button
+                  type="primary"
+                  loading={continuing}
+                  disabled={
+                    editing ||
+                    drawing ||
+                    continuing ||
+                    !objects.length ||
+                    !!stale ||
+                    !!failure?.conflict ||
+                    !!blocked ||
+                    (!whole && (!report || dirty))
+                  }
+                  onClick={() => void continueToServices()}
+                >
+                  {tr('Tiếp tục', 'Continue')}
+                </Button>
+              </div>
             </>
           )}
         </>
