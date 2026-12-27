@@ -1,20 +1,24 @@
 .mission-media {
-  margin-top: 20px;
+  margin-top: 0;
   overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: none;
 }
 
 .mission-media__body {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 22px;
+  gap: 16px;
+  padding: 18px 20px;
 }
 
 .mission-media__header,
 .mission-media__title-row,
 .mission-media__refresh,
 .mission-media__state,
-.mission-media__meta span,
+.mission-media__meta,
 .mission-media__card time,
 .mission-media__pager {
   display: flex;
@@ -23,55 +27,48 @@
 
 .mission-media__header {
   justify-content: space-between;
-  gap: 24px;
-}
-
-.mission-media__eyebrow {
-  display: block;
-  margin-bottom: 5px;
-  color: var(--ink, #1565e8);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f1f5f9;
 }
 
 .mission-media__title-row {
-  gap: 9px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .mission-media__title-row h3 {
   margin: 0;
-  font-size: clamp(19px, 2vw, 23px);
-  letter-spacing: -0.025em;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .mission-media__count {
-  min-width: 25px;
-  padding: 3px 8px;
+  min-width: 24px;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: var(--sel, #e8f1ff);
-  color: var(--ink, #1565e8);
+  background: #eff6ff;
+  color: #1d4ed8;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .mission-media__review-badge {
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
-  padding: 3px 9px;
+  padding: 2px 9px;
   border-radius: 999px;
   border: 1px solid transparent;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 11.5px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .mission-media__review-badge.is-compact {
   width: fit-content;
-  margin: 0 0 8px;
 }
 
 .mission-media__review-badge--pending {
@@ -93,37 +90,42 @@
 }
 
 .mission-media__header p {
-  margin: 7px 0 0;
-  color: var(--tx3, #5b6577);
-  font-size: 13.5px;
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 13px;
 }
 
 .mission-media__refresh {
   flex: none;
-  gap: 7px;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .mission-media__state {
   justify-content: center;
   gap: 10px;
-  min-height: 92px;
-  padding: 18px;
-  border: 1px dashed var(--bd2, #c9cfd9);
-  border-radius: 12px;
-  background: var(--sf2, #f7f8fa);
-  color: var(--tx3, #5b6577);
+  min-height: 88px;
+  padding: 16px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #64748b;
 }
 
 .mission-media__state--error {
   justify-content: space-between;
-  color: var(--red-fg, #9a1818);
+  color: #9a1818;
 }
 
 .mission-media__spinner {
   width: 18px;
   height: 18px;
-  border: 2px solid var(--bd2, #c9cfd9);
-  border-top-color: var(--ink, #1565e8);
+  border: 2px solid #cbd5e1;
+  border-top-color: #2563eb;
   border-radius: 50%;
   animation: mission-media-spin 0.8s linear infinite;
 }
@@ -135,8 +137,8 @@
 }
 
 .mission-media__opening {
-  margin: -10px 0 0;
-  color: var(--ink, #1565e8);
+  margin: -8px 0 0;
+  color: #2563eb;
   font-size: 12px;
   text-align: right;
 }
@@ -144,52 +146,53 @@
 .mission-media__empty {
   display: grid;
   justify-items: center;
-  gap: 7px;
-  padding: 42px 20px;
-  border: 1px dashed var(--bd2, #c9cfd9);
-  border-radius: 14px;
-  background: var(--sf2, #f7f8fa);
-  color: var(--tx3, #5b6577);
+  gap: 6px;
+  padding: 36px 20px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #64748b;
   text-align: center;
 }
 
 .mission-media__empty strong {
-  color: var(--tx, #11151c);
+  color: #0f172a;
 }
+
 .mission-media__empty-icon {
   display: grid;
-  width: 54px;
-  height: 54px;
+  width: 48px;
+  height: 48px;
   margin-bottom: 4px;
   place-items: center;
-  border-radius: 16px;
-  background: var(--sel, #e8f1ff);
-  color: var(--ink, #1565e8);
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #2563eb;
 }
 
 .mission-media__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  align-items: stretch;
+  gap: 14px;
 }
 
 .mission-media__card {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--bd, #e0e4ea);
-  border-radius: 14px;
-  background: var(--sf, #fff);
-  box-shadow: 0 1px 2px rgb(17 21 28 / 4%);
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
   transition:
-    transform 160ms ease,
-    border-color 160ms ease,
-    box-shadow 160ms ease;
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .mission-media__card:hover {
-  transform: translateY(-2px);
-  border-color: var(--bd2, #c9cfd9);
-  box-shadow: 0 10px 28px rgb(17 21 28 / 10%);
+  border-color: #93c5fd;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
 }
 
 .mission-media__preview {
@@ -200,12 +203,12 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  background: #101827;
+  background: #0f172a;
   cursor: pointer;
 }
 
 .mission-media__preview:focus-visible {
-  outline: 3px solid var(--focus, #1565e8);
+  outline: 3px solid #2563eb;
   outline-offset: -3px;
 }
 
@@ -213,11 +216,11 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 220ms ease;
+  transition: transform 200ms ease;
 }
 
 .mission-media__card:hover .mission-media__preview img {
-  transform: scale(1.025);
+  transform: scale(1.02);
 }
 
 .mission-media__video-placeholder {
@@ -226,29 +229,29 @@
   height: 100%;
   place-content: center;
   justify-items: center;
-  gap: 12px;
+  gap: 10px;
   color: #cbd5e1;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
 }
 
 .mission-media__play {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border: 1px solid rgb(255 255 255 / 35%);
   border-radius: 50%;
-  background: rgb(255 255 255 / 13%);
+  background: rgb(255 255 255 / 15%);
 }
 
 .mission-media__play::after {
   display: block;
   width: 0;
   height: 0;
-  margin: 15px 0 0 19px;
-  border-top: 9px solid transparent;
-  border-bottom: 9px solid transparent;
-  border-left: 14px solid #fff;
+  margin: 13px 0 0 17px;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-left: 13px solid #fff;
   content: '';
 }
 
@@ -258,95 +261,103 @@
   z-index: 1;
   color: #fff;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .mission-media__type {
-  top: 12px;
-  left: 12px;
-  padding: 5px 9px;
-  border: 1px solid rgb(255 255 255 / 25%);
+  top: 10px;
+  left: 10px;
+  padding: 3px 8px;
+  border: 1px solid rgb(255 255 255 / 22%);
   border-radius: 999px;
-  background: rgb(10 18 32 / 68%);
-  backdrop-filter: blur(6px);
+  background: rgb(15 23 42 / 72%);
+  backdrop-filter: blur(4px);
 }
 
 .mission-media__open-label {
-  right: 12px;
-  bottom: 12px;
-  padding: 6px 10px;
-  border-radius: 7px;
-  background: rgb(10 18 32 / 72%);
+  right: 10px;
+  bottom: 10px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgb(15 23 42 / 78%);
   opacity: 0;
-  transform: translateY(5px);
-  transition:
-    opacity 160ms ease,
-    transform 160ms ease;
+  transition: opacity 150ms ease;
 }
 
 .mission-media__card:hover .mission-media__open-label,
 .mission-media__preview:focus-visible .mission-media__open-label {
   opacity: 1;
-  transform: none;
 }
 
 .mission-media__card-body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  flex: 1;
+  gap: 8px;
+  padding: 12px;
 }
 
-.mission-media__card-body h4 {
+.mission-media__card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mission-media__card-head h4 {
   margin: 0;
   overflow: hidden;
-  color: var(--tx, #11151c);
-  font-size: 14px;
-  font-weight: 650;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 600;
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .mission-media__meta {
-  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   min-width: 0;
-  gap: 8px;
-  color: var(--tx3, #5b6577);
+  color: #64748b;
   font-size: 12px;
-}
-
-.mission-media__meta span {
-  min-width: 0;
-  gap: 5px;
-}
-
-.mission-media__meta span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mission-media__meta span:last-child {
-  flex: none;
-  margin-left: auto;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--sf2, #f7f8fa);
+  font-variant-numeric: tabular-nums;
 }
 
 .mission-media__card time {
-  gap: 6px;
-  color: var(--tx3, #5b6577);
+  gap: 4px;
+  color: #64748b;
   font-size: 12px;
+}
+
+.mission-media__card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.mission-media__card-actions .ant-btn,
+.mission-media__card-actions .odm-btn {
+  width: 100%;
 }
 
 .mission-media__pager {
   justify-content: center;
-  gap: 14px;
-  padding-top: 3px;
-  color: var(--tx2, #454e5e);
+  gap: 12px;
+  padding-top: 4px;
+  color: #475569;
   font-size: 13px;
+}
+
+.mission-media__reference {
+  margin: 0;
+  color: #0f766e;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 @media (max-width: 640px) {
@@ -354,17 +365,14 @@
     padding: 16px;
   }
   .mission-media__header {
+    flex-direction: column;
     align-items: flex-start;
-  }
-  .mission-media__header p {
-    max-width: 36ch;
   }
   .mission-media__grid {
     grid-template-columns: 1fr;
   }
   .mission-media__open-label {
     opacity: 1;
-    transform: none;
   }
 }
 
@@ -375,21 +383,11 @@
     transition: none;
   }
 
-  .mission-media__card:hover,
-  .mission-media__card:hover .mission-media__preview img,
-  .mission-media__open-label {
+  .mission-media__card:hover .mission-media__preview img {
     transform: none;
   }
 
   .mission-media__spinner {
     animation: none;
   }
-}
-
-.mission-media__reference {
-  margin: 4px 0 2px;
-  color: #0f766e;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
 }

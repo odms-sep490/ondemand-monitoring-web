@@ -171,6 +171,55 @@ describe('MissionDetailScreen', () => {
     expect(screen.queryByRole('link', { name: 'Kết nối GCS' })).toBeNull()
   })
 
+  it('shows read-only Hạng mục tab grouped by object without assessment wording before inspection', async () => {
+    setLanguage('vi')
+    vi.spyOn(operatorApi, 'getMission').mockResolvedValue({
+      ...mission,
+      backendStatus: 'SCHEDULED',
+      status: 'SCHEDULED',
+      myResponseStatus: 'ACCEPTED',
+      deviceAssignmentStatus: 'ASSIGNED',
+    })
+    vi.spyOn(missionApi, 'getPermissions').mockResolvedValue({
+      ...noActions,
+      canExecuteMonitoringChecklist: true,
+    })
+    vi.mocked(checklistExecutionApi.getMissionChecklistExecutions).mockResolvedValue({
+      missionId: 'm',
+      legacySnapshot: false,
+      readyForSubmission: false,
+      executions: [
+        {
+          id: 'e1',
+          orderChecklistItemId: 'h1',
+          objectId: 'obj-1',
+          objectName: 'Sân thể thao',
+          content: 'Chụp tổng quan đối tượng',
+          customerRequestDescription: 'Thấy trọn sân.',
+          displayOrder: 1,
+          sourceType: 'CUSTOMER_CUSTOM',
+          executionStatus: 'PENDING',
+          assessmentStatus: 'NOT_ASSESSED',
+          observation: null,
+          unableToVerifyReason: null,
+          startedAt: null,
+          completedAt: null,
+          lastModifiedBy: null,
+          createdAt: '2026-10-05T00:00:00Z',
+          updatedAt: null,
+          version: 0,
+        },
+      ],
+    })
+
+    render(<MissionDetailPage missionId="m" />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Hạng mục' }))
+
+    expect(await screen.findByRole('heading', { name: 'Hạng mục giám sát' })).toBeInTheDocument()
+    expect(screen.getByText('Sân thể thao')).toBeInTheDocument()
+    expect(screen.queryByText(/Cần đánh giá|Chưa đánh giá|đã đánh giá|Đánh giá checklist/)).toBeNull()
+  })
+
   it.each([
     ['OPERATOR', true, false],
     ['PILOT fallback', true, false],
@@ -214,7 +263,7 @@ describe('MissionDetailScreen', () => {
         ],
       })
       render(<MissionDetailPage missionId="m" />)
-      fireEvent.click(await screen.findByRole('tab', { name: 'Checklist' }))
+      fireEvent.click(await screen.findByRole('tab', { name: 'Hạng mục' }))
       await screen.findByText('Monitoring lịch sử')
       // Mission detail only hosts the assessment-only checklist now, so no
       // actor gets an item-update control here, regardless of permission.
@@ -279,7 +328,7 @@ describe('MissionDetailScreen', () => {
     }
     vi.mocked(missionApi.getMissionResult).mockResolvedValue(result)
     render(<MissionDetailPage missionId="m" />)
-    fireEvent.click(await screen.findByRole('tab', { name: 'Checklist' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'Hạng mục' }))
     await screen.findByText('Không có mục danh sách kiểm tra giám sát.')
     const resultCalls = vi.mocked(missionApi.getMissionResult).mock.calls.length
     vi.mocked(missionApi.getMissionResult).mockResolvedValue({

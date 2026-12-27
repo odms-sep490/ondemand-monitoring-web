@@ -29,7 +29,7 @@ export function ChecklistEvidencePicker({
   open: boolean
   requiredType?: string
   executionId?: string
-  executions?: ReadonlyArray<{ id: string; content: string }>
+  executions?: ReadonlyArray<{ id: string; content: string; objectName?: string | null }>
   alreadyAttached?: string[]
   loadCandidates?: EvidenceCandidateLoader
   onClose: () => void
@@ -46,6 +46,7 @@ export function ChecklistEvidencePicker({
   )
   const [search, setSearch] = useState('')
   const [type, setType] = useState('ALL')
+  const [onlyAvailable, setOnlyAvailable] = useState(false)
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(false)
   const [attachmentCode, setAttachmentCode] = useState<string | undefined>()
@@ -58,6 +59,7 @@ export function ChecklistEvidencePicker({
   useEffect(() => {
     setSelected({})
     setPage(0)
+    setOnlyAvailable(false)
   }, [missionId])
   useEffect(() => {
     if (!open) return
@@ -110,11 +112,17 @@ export function ChecklistEvidencePicker({
       : requiredType === 'VIDEO'
         ? item.mediaType === 'VIDEO'
         : true)
-  const filtered = items.filter(
-    (item) =>
-      (type === 'ALL' || item.mediaType === type) &&
-      item.fileName.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
-  )
+  const filtered = items
+    .filter(
+      (item) =>
+        (type === 'ALL' || item.mediaType === type) &&
+        (!onlyAvailable || eligible(item)) &&
+        item.fileName.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
+    )
+    .sort((a, b) => Number(eligible(b)) - Number(eligible(a)))
+  const availableCount = items.filter(
+    (item) => (type === 'ALL' || item.mediaType === type) && eligible(item),
+  ).length
   async function add() {
     if (disabled || busy || loading) return
     setBusy(true)
@@ -188,6 +196,13 @@ export function ChecklistEvidencePicker({
             { value: 'VIDEO', label: t.video },
           ]}
         />
+        <Button
+          aria-pressed={onlyAvailable}
+          type={onlyAvailable ? 'primary' : 'default'}
+          onClick={() => setOnlyAvailable((value) => !value)}
+        >
+          {t.onlyAvailable(availableCount)}
+        </Button>
       </div>
       {error === 'load' && (
         <p role="alert">
@@ -214,7 +229,10 @@ export function ChecklistEvidencePicker({
         <div className="checklist-evidence-picker">
           {!filtered.length && error !== 'load' && <p>{t.empty}</p>}
           {filtered.map((item) => (
-            <div key={item.mediaId} className="checklist-evidence-picker-row">
+            <div
+              key={item.mediaId}
+              className={`checklist-evidence-picker-row${!eligible(item) ? ' is-unavailable' : ''}`}
+            >
               <div className="checklist-evidence-picker-thumbnail">
                 <span className="evidence-picker-type">
                   {item.mediaType === 'VIDEO' ? <VideoCameraOutlined /> : <PictureOutlined />}
@@ -248,11 +266,14 @@ export function ChecklistEvidencePicker({
                 {Boolean(item.alreadyAttachedExecutionIds?.length) && (
                   <small className="checklist-picker-ownership">
                     <span className="checklist-picker-attached">{t.owned}</span>
-                    {executions?.filter(row => item.alreadyAttachedExecutionIds.includes(row.id)).map(row => (
-                      <span key={row.id} className="checklist-picker-owner" title={row.content}>
-                        {row.content}
-                      </span>
-                    ))}
+                    {executions?.filter(row => item.alreadyAttachedExecutionIds.includes(row.id)).map(row => {
+                      const label = row.objectName ? `${row.objectName} · ${row.content}` : row.content
+                      return (
+                        <span key={row.id} className="checklist-picker-owner" title={label}>
+                          {label}
+                        </span>
+                      )
+                    })}
                   </small>
                 )}
               </span>

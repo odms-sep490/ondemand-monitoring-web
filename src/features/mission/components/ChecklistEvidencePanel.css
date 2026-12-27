@@ -743,6 +743,10 @@
   min-width: 0;
 }
 .checklist-evidence-picker-row:hover { border-color: var(--ui-border-strong); }
+.checklist-evidence-picker-row.is-unavailable {
+  opacity: 0.72;
+  background: #f8fafc;
+}
 .checklist-evidence-picker-row:has(.ant-checkbox-checked) {
   border-color: var(--ui-primary);
   box-shadow: 0 0 0 1px var(--ui-primary);

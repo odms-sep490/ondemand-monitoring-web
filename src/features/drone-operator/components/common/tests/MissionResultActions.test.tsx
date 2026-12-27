@@ -178,7 +178,7 @@ describe('Exact Mission result actions', () => {
           path: '/result',
         }),
       ),
-    ).toBe('Checklist chưa hoàn tất hoặc chưa đủ bằng chứng hợp lệ.')
+    ).toBe('Các hạng mục chưa hoàn tất hoặc chưa đủ bằng chứng hợp lệ.')
   })
   it('explains wrong evidence type and insufficient evidence from backend blockers', () => {
     expect(

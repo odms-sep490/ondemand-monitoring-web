@@ -1,5 +1,5 @@
 import { Button, Space } from 'antd'
-import { CheckOutlined, EditOutlined, ExclamationCircleOutlined, InfoCircleOutlined } from '@ant-design/icons'
+import { CheckOutlined, DownOutlined, EditOutlined, ExclamationCircleOutlined, InfoCircleOutlined, ReloadOutlined } from '@ant-design/icons'
 import { monitoringChecklistMessages } from './MonitoringChecklistSection.messages'
 import type {
   ChecklistEvidenceRejections, EvidenceCandidateLoader } from '../types/checklistExecution'
@@ -21,6 +21,7 @@ import type {
   MissionChecklistResponse,
   EvidenceCandidate,
 } from '../types/checklistExecution'
+import { groupChecklistsByObject } from '../lib/checklistGrouping'
 import type { MissionResultApprovalStatus } from '../types/mission'
 import './MonitoringChecklistSection.css'
 import { ChecklistGuidance } from '../../../shared/components/ChecklistGuidance'
@@ -151,6 +152,27 @@ export function monitoringErrorMessage(error: unknown) {
   return t.failed
 }
 
+function renderCustomerRequest(item: MissionChecklistExecution) {
+  const desc = item.customerRequestDescription?.trim() || ''
+  const outputs = (item.customerExpectedOutputs ?? [])
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0 && value !== desc)
+  if (!desc && !outputs.length) return null
+  const vi = getLanguage() === 'vi'
+  return (
+    <div className="mc-customer-request">
+      <strong>{vi ? 'Yêu cầu khách hàng' : 'Customer request'}</strong>
+      {desc ? <p>{desc}</p> : null}
+      {outputs.length > 0 ? (
+        <p className="mc-customer-request__outputs">
+          <span>{vi ? 'Tiêu chí đạt:' : 'Acceptance:'}</span>{' '}
+          {outputs.join(' · ')}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
 export function MonitoringChecklistSection(props: ComponentProps<typeof MonitoringChecklistContent>) {
   const known = !props.preview && props.resultKnown !== false
   const [focusRequest, setFocusRequest] = useState<{
@@ -215,6 +237,7 @@ function MonitoringChecklistContent({
   evidenceRejections,
   assessmentOnly = false,
   preview = false,
+  readOnlyNotice,
   focusRequest = null,
 }: {
   missionId: string
@@ -261,6 +284,8 @@ function MonitoringChecklistContent({
   assessmentOnly?: boolean
   /** Read-only preview shown before the pilot accepts the mission. */
   preview?: boolean
+  /** Contextual calm notice shown when a screen hosts the checklist strictly for reference. */
+  readOnlyNotice?: string
   /** Triggered by correction workflows to scroll to and open a checklist row. */
   focusRequest?: { executionId?: string; nonce: number } | null
 }) {
@@ -399,8 +424,8 @@ function MonitoringChecklistContent({
             {data.legacySnapshot && <p className="mc-note">{t.legacy} </p>}
             {!rows.length && <p className="mc-note">{t.empty}</p>}
             {!hideImplementationHints && !editable && rows.length > 0 && (
-              <p className="mc-note">
-                {locked ? t.readOnlyLocked : t.readOnlyDenied}
+              <p className={`mc-note${readOnlyNotice ? ' is-info' : ''}`}>
+                {readOnlyNotice ?? (locked ? t.readOnlyLocked : t.readOnlyDenied)}
               </p>
             )}
             {!canChange &&
@@ -413,158 +438,206 @@ function MonitoringChecklistContent({
               )}
           </>
         ) : null}
-        {data && (
-          <ol className="mc-list">
-            {rows.map((item, index) => {
-              const open = item.id === activeId
-              const updatedBy = item.lastModifiedBy
-                ? staffNamesById?.[item.lastModifiedBy]
-                : undefined
-              const finished = terminal(displayStatus(item))
-              const tone = completionReadiness ? (finished ? 'is-done' : item.id === firstTodo?.id ? 'is-current' : '') : item.fulfilledByMissionId ? 'is-done' : assessmentOnly
-                ? item.assessmentStatus === 'COMPLIANT'
-                  ? 'is-done'
-                  : item.assessmentStatus === 'NON_COMPLIANT'
-                    ? 'is-unable'
-                    : item.id === firstTodo?.id
-                      ? 'is-current'
-                      : ''
-                : item.executionStatus === 'UNABLE_TO_VERIFY'
+        {data && rows.length > 0 && (() => {
+          const { groups: compactGroups, hasObjectGroups } =
+            groupChecklistsByObject(rows)
+          const rowIndexById = new Map(rows.map((r, i) => [r.id, i]))
+          const renderCompactRow = (item: MissionChecklistExecution) => {
+            const index = rowIndexById.get(item.id) ?? 0
+            const open = item.id === activeId
+            const updatedBy = item.lastModifiedBy
+              ? staffNamesById?.[item.lastModifiedBy]
+              : undefined
+            const finished = terminal(displayStatus(item))
+            const tone = completionReadiness ? (finished ? 'is-done' : item.id === firstTodo?.id ? 'is-current' : '') : item.fulfilledByMissionId ? 'is-done' : assessmentOnly
+              ? item.assessmentStatus === 'COMPLIANT'
+                ? 'is-done'
+                : item.assessmentStatus === 'NON_COMPLIANT'
                   ? 'is-unable'
-                  : finished
-                    ? 'is-done'
-                    : item.id === firstTodo?.id
-                      ? 'is-current'
-                      : ''
-              const badge = item.fulfilledByMissionId ? { label: t.fulfilledStatus, className: 'is-done' } : completionReadiness ? executionBadge(displayStatus(item)) : assessmentOnly
-                ? tone === 'is-current'
-                  ? { label: t.needsAssessment, className: 'is-todo' }
-                  : tone === 'is-unable'
-                    ? { label: t.nonCompliant, className: 'is-danger' }
-                    : null
-                : executionBadge(displayStatus(item))
-              const evidenceSummary = item.fulfilledByMissionId ? null : checklistEvidenceSummary(item)
-              return (
-                <li
-                  key={`evidence:${missionId}:${item.id}`}
-                  id={`monitoring-checklist-item-${missionId}-${item.id}`}
-                  className={`mc-item ${tone}${open ? ' is-open' : ''}`}
+                  : item.id === firstTodo?.id
+                    ? 'is-current'
+                    : ''
+              : item.executionStatus === 'UNABLE_TO_VERIFY'
+                ? 'is-unable'
+                : finished
+                  ? 'is-done'
+                  : item.id === firstTodo?.id
+                    ? 'is-current'
+                    : ''
+            const badge = item.fulfilledByMissionId
+              ? { label: t.fulfilledStatus, className: 'is-done' }
+              : completionReadiness
+                ? executionBadge(displayStatus(item))
+                : assessmentOnly && !hideAssessment && (canAssess || item.assessmentStatus !== 'NOT_ASSESSED')
+                  ? tone === 'is-current'
+                    ? { label: t.needsAssessment, className: 'is-todo' }
+                    : tone === 'is-unable'
+                      ? { label: t.nonCompliant, className: 'is-danger' }
+                      : null
+                  : executionBadge(displayStatus(item))
+            const evidenceSummary = item.fulfilledByMissionId ? null : checklistEvidenceSummary(item)
+            return (
+              <li
+                key={`evidence:${missionId}:${item.id}`}
+                id={`monitoring-checklist-item-${missionId}-${item.id}`}
+                className={`mc-item ${tone}${open ? ' is-open' : ''}`}
+              >
+                <button
+                  type="button"
+                  className="mc-row"
+                  aria-expanded={open}
+                  onClick={() => setOpenId(open ? '' : item.id)}
                 >
-                  <button
-                    type="button"
-                    className="mc-row"
-                    aria-expanded={open}
-                    onClick={() => setOpenId(open ? '' : item.id)}
-                  >
-                    <span className="mc-mark" aria-hidden="true">
-                      {tone === 'is-done'
-                        ? '✓'
-                        : tone === 'is-unable'
-                          ? '!'
-                          : index + 1}
-                    </span>
-                    <span className="mc-text">
+                  <span className="mc-mark" aria-hidden="true">
+                    {tone === 'is-done'
+                      ? '✓'
+                      : tone === 'is-unable'
+                        ? '!'
+                        : index + 1}
+                  </span>
+                  <span className="mc-text">
+                    <span className="mc-title-row">
                       <span className="mc-title">{item.content}</span>
-                      {item.fulfilledByMissionId && <small className="mc-sub">{t.fulfilledVia(item.fulfilledByMissionCode)}</small>}
-                      {!item.fulfilledByMissionId && <span className="mc-sub">
-                        {assessmentOnly && !completionReadiness
-                          ? assessments[item.assessmentStatus]
-                          : statusLabel(displayStatus(item))}
-                        {evidenceSummary ? ` · ${evidenceSummary}` : null}
-                        {!item.fulfilledByMissionId && item.executionStatus !== 'UNABLE_TO_VERIFY' &&
-                          evidenceShortfall(item) > 0 && (
-                            <>
-                              {t.missingPrefix} {evidenceShortfall(item)}
-                            </>
-                          )}
-                        {item.blockingReasons?.includes(
-                          'EVIDENCE_TYPE_NOT_ELIGIBLE',
-                        ) && t.wrongMediaType}
-                        {updatedBy
-                          ? ` · ${lang === 'vi' ? t.updatedBy : 'Updated by'} ${updatedBy}`
-                          : null}
-                        {item.updatedAt
-                          ? ` · ${formatUpdated(item.updatedAt)}`
-                          : null}
-                      </span>}
+                      {!hasObjectGroups && item.objectName?.trim() ? (
+                        <span className="mc-object-tag">{item.objectName}</span>
+                      ) : null}
                     </span>
-                    {badge && (
-                      <span className={`mc-chip ${badge.className}`}>
-                        {badge.label}
-                      </span>
-                    )}
-                    <span className="mc-caret" aria-hidden="true" />
-                  </button>
-                  {open && (
-                    <div className={`mc-detail${assessmentOnly ? ' is-inspection-review' : ''}`}>
+                    {item.fulfilledByMissionId && <small className="mc-sub">{t.fulfilledVia(item.fulfilledByMissionCode)}</small>}
+                    {!item.fulfilledByMissionId && <span className="mc-sub">
+                      {assessmentOnly && !hideAssessment && !completionReadiness && (canAssess || item.assessmentStatus !== 'NOT_ASSESSED')
+                        ? assessments[item.assessmentStatus]
+                        : statusLabel(displayStatus(item))}
+                      {evidenceSummary ? ` · ${evidenceSummary}` : null}
+                      {!item.fulfilledByMissionId && item.executionStatus !== 'UNABLE_TO_VERIFY' &&
+                        evidenceShortfall(item) > 0 && (
+                          <>
+                            {t.missingPrefix} {evidenceShortfall(item)}
+                          </>
+                        )}
+                      {item.blockingReasons?.includes(
+                        'EVIDENCE_TYPE_NOT_ELIGIBLE',
+                      ) && t.wrongMediaType}
+                      {updatedBy
+                        ? ` · ${lang === 'vi' ? t.updatedBy : 'Updated by'} ${updatedBy}`
+                        : null}
+                      {item.updatedAt
+                        ? ` · ${formatUpdated(item.updatedAt)}`
+                        : null}
+                    </span>}
+                  </span>
+                  {badge && (
+                    <span className={`mc-chip ${badge.className}`}>
+                      {badge.label}
+                    </span>
+                  )}
+                  <span className="mc-caret" aria-hidden="true" />
+                </button>
+                {open && (
+                  <div className={`mc-detail${assessmentOnly ? ' is-inspection-review' : ''}`}>
+                    <div className="mc-detail-guidance-grid">
+                      {renderCustomerRequest(item)}
                       <ChecklistGuidance
                         guidance={item}
                         defaultOpen={!assessmentOnly}
-                        showEmpty={item.sourceType === 'CUSTOMER_CUSTOM'}
+                        summaryLabel={lang === 'vi' ? 'Hướng dẫn của Manager' : 'Manager instructions'}
+                        sectionLabels={{
+                          description: lang === 'vi' ? 'Lưu ý thực hiện' : 'Execution notes',
+                        }}
+                        showEmpty={false}
                       />
-                      <SupplementFulfillment item={item}>
-                    <ChecklistExecutionItem
-                        key={`${missionId}:${item.id}`}
-                        item={item}
-                        missionId={missionId}
-                        canExecute={canEditExecution && !item.fulfilledByMissionId}
-                        canAssess={canEditAssessment && !item.fulfilledByMissionId}
-                        hideAssessment={hideAssessment}
-                        completionOnly={completionOnly}
-                        assessmentOnly={assessmentOnly}
-                        completeOnAssessment={
-                          assessmentOnly && canEditAssessment
-                        }
-                        rejected={resultStatus === 'REJECTED'}
-                        refresh={refresh}
-                        compact
-                      />
-                      <ChecklistEvidencePanel
-                        rejection={evidenceRejections?.[item.id]}
-                      selectionRows={rows}
-                      inspectionView={assessmentOnly || canAssess || canSelectForCustomer}
-                      canSelectForCustomer={canEditCustomerSelection(item)}
-                      refreshing={loading || Boolean(error)}
-                        missionId={missionId}
-                        item={item}
-                        canAttach={
-                          canAttach && (!evidenceStage || item.executionStatus !== 'PENDING') && !item.fulfilledByMissionId &&
-                          resultKnown &&
-                          !locked
-                        }
-                        canDetach={
-                          canDetach && !item.fulfilledByMissionId &&
-                          resultKnown &&
-                          !locked &&
-                          !loading &&
-                          !error
-                        }
-                        hideAssessmentRequirement={hideAssessment}
-                        refresh={refresh}
-                        loadCandidates={loadEvidenceCandidates}
-                        attachCandidate={attachEvidenceCandidate}
-                        attachCandidates={attachEvidenceCandidates}
-                        evidenceDetached={evidenceDetached}
-                        compact
-                      />
-                      </SupplementFulfillment>
-                      {item.updatedAt && (
-                        <small className="mc-updated">
-                          {lang === 'vi' ? t.updated : 'Updated'}{' '}
-                          {formatUpdated(item.updatedAt)}
-                        </small>
-                      )}
                     </div>
-                  )}
-                </li>
-              )
-            })}
-          </ol>
-        )}
+                    <SupplementFulfillment item={item}>
+                  <ChecklistExecutionItem
+                      key={`${missionId}:${item.id}`}
+                      item={item}
+                      missionId={missionId}
+                      canExecute={canEditExecution && !item.fulfilledByMissionId}
+                      canAssess={canEditAssessment && !item.fulfilledByMissionId}
+                      hideAssessment={hideAssessment}
+                      completionOnly={completionOnly}
+                      assessmentOnly={assessmentOnly}
+                      completeOnAssessment={
+                        assessmentOnly && canEditAssessment
+                      }
+                      rejected={resultStatus === 'REJECTED'}
+                      refresh={refresh}
+                      compact
+                    />
+                    <ChecklistEvidencePanel
+                      rejection={evidenceRejections?.[item.id]}
+                    selectionRows={rows}
+                    inspectionView={assessmentOnly || canAssess || canSelectForCustomer}
+                    canSelectForCustomer={canEditCustomerSelection(item)}
+                    refreshing={loading || Boolean(error)}
+                      missionId={missionId}
+                      item={item}
+                      canAttach={
+                        canAttach && (!evidenceStage || item.executionStatus !== 'PENDING') && !item.fulfilledByMissionId &&
+                        resultKnown &&
+                        !locked
+                      }
+                      canDetach={
+                        canDetach && !item.fulfilledByMissionId &&
+                        resultKnown &&
+                        !locked &&
+                        !loading &&
+                        !error
+                      }
+                      hideAssessmentRequirement={hideAssessment}
+                      refresh={refresh}
+                      loadCandidates={loadEvidenceCandidates}
+                      attachCandidate={attachEvidenceCandidate}
+                      attachCandidates={attachEvidenceCandidates}
+                      evidenceDetached={evidenceDetached}
+                      compact
+                    />
+                    </SupplementFulfillment>
+                    {item.updatedAt && (
+                      <small className="mc-updated">
+                        {lang === 'vi' ? t.updated : 'Updated'}{' '}
+                        {formatUpdated(item.updatedAt)}
+                      </small>
+                    )}
+                  </div>
+                )}
+              </li>
+            )
+          }
+
+          if (!hasObjectGroups) {
+            return <ol className="mc-list">{rows.map(renderCompactRow)}</ol>
+          }
+
+          return (
+            <div className="mc-compact-groups">
+              {compactGroups.map((group) => (
+                <details open key={group.key} className="mc-compact-group">
+                  <summary className="mc-compact-group-head">
+                    <strong>
+                      {group.label ||
+                        (lang === 'vi' ? 'Hạng mục chung' : 'General items')}
+                    </strong>
+                    <span className="mc-compact-group-right">
+                      <span className="mc-preview-group-count">
+                        {group.rows.length}{' '}
+                        {lang === 'vi' ? 'hạng mục' : 'items'}
+                      </span>
+                      <DownOutlined aria-hidden="true" className="mc-compact-group-caret" />
+                    </span>
+                  </summary>
+                  <ol className="mc-list">{group.rows.map(renderCompactRow)}</ol>
+                </details>
+              ))}
+            </div>
+          )
+        })()}
       </section>
     )
   }
   if (preview) {
+    const { groups: groupedPreviewRows, hasObjectGroups } =
+      groupChecklistsByObject(rows)
+
     return (
       <div className="monitoring-checklist mc-preview" aria-label={t.results}>
         <div className="mc-preview-notice" role="note">
@@ -581,29 +654,52 @@ function MonitoringChecklistContent({
           </div>
         ) : null}
         {data && !rows.length && !loading && <p>{t.empty}</p>}
-        {data && (
-          <ol className="mc-preview-list">
-            {rows.map((item) => (
-              <li key={`preview:${missionId}:${item.id}`}>
-                <span className="mc-preview-mark" aria-hidden="true">
-                  ○
-                </span>
-                <span className="mc-preview-text">
-                  <strong>{item.content}</strong>
-                  {item.description?.trim() && (
-                    <span className="mc-preview-description">
-                      {item.description}
+        {data && rows.length > 0 && (
+          <div className="mc-preview-groups">
+            {groupedPreviewRows.map((group) => (
+              <div key={group.key} className="mc-preview-group">
+                {hasObjectGroups ? (
+                  <div className="mc-preview-group-head">
+                    <strong>
+                      {group.label ||
+                        (lang === 'vi' ? 'Hạng mục chung' : 'General items')}
+                    </strong>
+                    <span className="mc-preview-group-count">
+                      {group.rows.length}{' '}
+                      {lang === 'vi' ? 'hạng mục' : 'items'}
                     </span>
-                  )}
-                  <small>
-                    {statusLabel(displayStatus(item))} ·{' '}
-                    {lang === 'vi' ? t.minimumEvidence : 'Minimum evidence:'}{' '}
-                    {item.minimumEvidenceCount ?? 0}
-                  </small>
-                </span>
-              </li>
+                  </div>
+                ) : null}
+                <ol className="mc-preview-list">
+                  {group.rows.map((item, idx) => {
+                    const evidenceSummary = checklistEvidenceSummary(item)
+                    return (
+                      <li key={`preview:${missionId}:${item.id}`}>
+                        <span className="mc-preview-mark" aria-hidden="true">
+                          {idx + 1}
+                        </span>
+                        <div className="mc-preview-text">
+                          <div className="mc-preview-item-head">
+                            <strong>{item.content}</strong>
+                            <span className="mc-preview-media">
+                              {evidenceSummary ||
+                                `${lang === 'vi' ? t.minimumEvidence : 'Minimum evidence:'} ${item.minimumEvidenceCount ?? 0}`}
+                            </span>
+                          </div>
+                          {renderCustomerRequest(item)}
+                          <ChecklistGuidance
+                            guidance={item}
+                            showEmpty={false}
+                            defaultOpen
+                          />
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </div>
             ))}
-          </ol>
+          </div>
         )}
       </div>
     )
@@ -617,13 +713,13 @@ function MonitoringChecklistContent({
         </div>
         <button
           type="button"
-          className="odm-btn"
+          className="odm-btn mc-reload-btn"
           onClick={refresh}
           disabled={loading}
           title={t.reloadHint}
         >
-          <span aria-hidden="true">↻</span>
-          {t.reload}{' '}
+          <ReloadOutlined aria-hidden="true" />
+          {t.reload}
         </button>
       </header>
       {loading && !data && <p role="status">{t.loadingResult}</p>}
@@ -641,20 +737,45 @@ function MonitoringChecklistContent({
             className={`monitoring-summary${finalReady ? ' is-ready' : ''}`}
             role="status"
           >
-            <strong>
-              {lang === 'vi'
-                ? finalReady
-                  ? t.ready
-                  : t.notReadyForInspection
-                : finalReady
-                  ? 'Ready for inspection'
-                  : 'Not ready for inspection'}
-            </strong>
-            <span>
-              {done} / {rows.length}
-              {t.terminalItems} {rows.length - done}
-              {t.remainingItems}{' '}
-            </span>
+            <div className="monitoring-summary__top">
+              <div className="monitoring-summary__headline">
+                <strong>
+                  {lang === 'vi'
+                    ? finalReady
+                      ? t.ready
+                      : t.notReadyForInspection
+                    : finalReady
+                      ? 'Ready for inspection'
+                      : 'Not ready for inspection'}
+                </strong>
+                <span>
+                  {done} / {rows.length} {t.terminalItems} {rows.length - done}{' '}
+                  {t.remainingItems}
+                </span>
+              </div>
+              {resultStatus ? (
+                <span
+                  className={`mc-chip ${
+                    resultStatus === 'APPROVED'
+                      ? 'is-done'
+                      : resultStatus === 'REJECTED'
+                        ? 'is-danger'
+                        : resultStatus === 'PENDING_MANAGER_APPROVAL'
+                          ? 'is-active'
+                          : 'is-todo'
+                  }`}
+                >
+                  {
+                    {
+                      DRAFT: t.draft,
+                      PENDING_MANAGER_APPROVAL: t.awaitingInspection,
+                      APPROVED: t.approved,
+                      REJECTED: t.rejectedEditable,
+                    }[resultStatus]
+                  }
+                </span>
+              ) : null}
+            </div>
             <span
               className="monitoring-progress"
               aria-hidden="true"
@@ -665,53 +786,53 @@ function MonitoringChecklistContent({
               }}
             />
           </div>
-          <div className="monitoring-notes">
-            {!rows.length &&
-              data.blockingReasons?.map((reason) => (
-                <p key={reason} role="status" className="is-warn">
-                  {getEvidenceReason(reason, lang)}
+          {((!rows.length && (data.blockingReasons?.length ?? 0) > 0) ||
+            (resultStatus === 'REJECTED' && resultNote) ||
+            (readinessNotMet && done === rows.length) ||
+            data.legacySnapshot ||
+            !rows.length ||
+            !hideImplementationHints) ? (
+            <div className="monitoring-notes">
+              {!rows.length &&
+                data.blockingReasons?.map((reason) => (
+                  <p key={reason} role="status" className="is-warn">
+                    {getEvidenceReason(reason, lang)}
+                  </p>
+                ))}
+              {resultStatus === 'REJECTED' && resultNote && (
+                <p>
+                  {t.managerNote} {resultNote}
                 </p>
-              ))}
-            {resultStatus && (
-              <p>
-                {t.resultStatus}{' '}
-                {
-                  {
-                    DRAFT: t.draft,
-                    PENDING_MANAGER_APPROVAL: t.awaitingInspection,
-                    APPROVED: t.approved,
-                    REJECTED: t.rejectedEditable,
-                  }[resultStatus]
-                }
-              </p>
-            )}
-            {resultStatus === 'REJECTED' && resultNote && (
-              <p>
-                {t.managerNote} {resultNote}
-              </p>
-            )}
-            {readinessNotMet && done === rows.length && (
-              <p role="alert" className="is-warn">
-                {t.serverNotReady}{' '}
-              </p>
-            )}
-            {data.legacySnapshot && <p>{t.legacyFull} </p>}
-            {!rows.length && <p>{t.empty}</p>}
-            {!hideImplementationHints && (
-              <p className="monitoring-hint">
-                {locked
-                  ? t.readOnlyLocked
-                  : editable
-                    ? t.editable
-                    : t.notStartedHint}
-              </p>
-            )}
-          </div>
+              )}
+              {readinessNotMet && done === rows.length && (
+                <p role="alert" className="is-warn">
+                  {t.serverNotReady}{' '}
+                </p>
+              )}
+              {data.legacySnapshot && <p>{t.legacyFull} </p>}
+              {!rows.length && <p>{t.empty}</p>}
+              {!hideImplementationHints && (
+                <p className="monitoring-hint">
+                  {locked
+                    ? t.readOnlyLocked
+                    : editable
+                      ? t.editable
+                      : t.notStartedHint}
+                </p>
+              )}
+            </div>
+          ) : null}
         </>
       ) : null}
-      {data && (
-        <ol className="mc-list mc-list--expanded">
-          {rows.map((item, index) => {
+      {data &&
+        (() => {
+          const { groups: expandedGroups, hasObjectGroups } =
+            groupChecklistsByObject(rows)
+          let globalIdx = 0
+          const renderExpandedRow = (
+            item: MissionChecklistExecution,
+          ) => {
+            const index = globalIdx++
             const open = item.id === openId
             const finished = terminal(displayStatus(item))
             const tone = completionReadiness ? (finished ? 'is-done' : item.id === firstTodo?.id ? 'is-current' : '') : item.fulfilledByMissionId ? 'is-done' : assessmentOnly
@@ -729,13 +850,17 @@ function MonitoringChecklistContent({
                   : item.id === firstTodo?.id
                     ? 'is-current'
                     : ''
-            const badge = item.fulfilledByMissionId ? { label: t.fulfilledStatus, className: 'is-done' } : completionReadiness ? executionBadge(displayStatus(item)) : assessmentOnly
-              ? tone === 'is-current'
-                ? { label: t.needsAssessment, className: 'is-todo' }
-                : tone === 'is-unable'
-                  ? { label: t.nonCompliant, className: 'is-danger' }
-                  : null
-              : executionBadge(displayStatus(item))
+            const badge = item.fulfilledByMissionId
+              ? { label: t.fulfilledStatus, className: 'is-done' }
+              : completionReadiness
+                ? executionBadge(displayStatus(item))
+                : assessmentOnly && !hideAssessment && (canAssess || item.assessmentStatus !== 'NOT_ASSESSED')
+                  ? tone === 'is-current'
+                    ? { label: t.needsAssessment, className: 'is-todo' }
+                    : tone === 'is-unable'
+                      ? { label: t.nonCompliant, className: 'is-danger' }
+                      : null
+                  : executionBadge(displayStatus(item))
             const evidenceSummary = item.fulfilledByMissionId ? null : checklistEvidenceSummary(item)
             return (
               <li
@@ -759,7 +884,7 @@ function MonitoringChecklistContent({
                     <span className="mc-title">{item.content}</span>
                       {item.fulfilledByMissionId && <small className="mc-sub">{t.fulfilledVia(item.fulfilledByMissionCode)}</small>}
                     {!item.fulfilledByMissionId && <span className="mc-sub">
-                      {assessmentOnly && !completionReadiness
+                      {assessmentOnly && !hideAssessment && !completionReadiness && (canAssess || item.assessmentStatus !== 'NOT_ASSESSED')
                         ? assessments[item.assessmentStatus]
                         : statusLabel(displayStatus(item))}
                       {evidenceSummary ? ` · ${evidenceSummary}` : null}
@@ -823,9 +948,39 @@ function MonitoringChecklistContent({
                 )}
               </li>
             )
-          })}
-        </ol>
-      )}
+          }
+
+          if (!hasObjectGroups) {
+            return (
+              <ol className="mc-list mc-list--expanded">
+                {rows.map(renderExpandedRow)}
+              </ol>
+            )
+          }
+
+          return (
+            <div className="mc-compact-groups">
+              {expandedGroups.map((group) => (
+                <details open key={group.key} className="mc-compact-group">
+                  <summary className="mc-compact-group-head">
+                    <strong>
+                      {group.label ||
+                        (lang === 'vi' ? 'Hạng mục chung' : 'General items')}
+                    </strong>
+                    <span className="mc-compact-group-right">
+                      <span className="mc-preview-group-count">
+                        {group.rows.length}{' '}
+                        {lang === 'vi' ? 'hạng mục' : 'items'}
+                      </span>
+                      <DownOutlined aria-hidden="true" className="mc-compact-group-caret" />
+                    </span>
+                  </summary>
+                  <ol className="mc-list">{group.rows.map(renderExpandedRow)}</ol>
+                </details>
+              ))}
+            </div>
+          )
+        })()}
     </section>
   )
 }
@@ -1049,6 +1204,17 @@ function ChecklistExecutionItem({
     if (assessmentOnly && !editable && !editing && !savedNote && !error) {
       return null
     }
+    if (
+      !assessmentOnly &&
+      !editable &&
+      !editing &&
+      !savedNote &&
+      !item.observation &&
+      !item.unableToVerifyReason &&
+      !error
+    ) {
+      return null
+    }
     return (
       <div className={`monitoring-item mc-item-body${assessmentOnly ? ' is-assessment-review' : ''}`}>
         {assessmentOnly && !hideAssessment && (
@@ -1229,11 +1395,15 @@ function ChecklistExecutionItem({
   }
   return (
     <div className="monitoring-item">
-      <h3>{item.content}</h3>
+      {renderCustomerRequest(item)}
       <ChecklistGuidance
         guidance={item}
         collapsible={false}
-        showEmpty={item.sourceType === 'CUSTOMER_CUSTOM'}
+        showEmpty={
+          !item.customerRequestDescription?.trim() &&
+          !(item.customerExpectedOutputs?.length) &&
+          item.sourceType === 'CUSTOMER_CUSTOM'
+        }
       />
       <div className="monitoring-meta">
         {!assessmentOnly && (

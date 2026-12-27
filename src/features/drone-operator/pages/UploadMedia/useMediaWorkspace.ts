@@ -29,7 +29,7 @@ import type { BackendMission } from '../../api/liveMission'
 
 const mediaWorkspaceMessages = defineMessages({
   vi: {
-    checklistItemNotInMission: 'Mục checklist không còn thuộc Mission này.',
+    checklistItemNotInMission: 'Hạng mục không còn thuộc nhiệm vụ này.',
     chooseOne: 'Chọn một mục để gắn bằng chứng.',
     owned: 'Tệp đã gắn vào mục khác. Mở mục đó để chuyển bằng chứng.',
     attachFailed: 'Không gắn được bằng chứng.',

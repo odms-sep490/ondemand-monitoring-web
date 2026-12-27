@@ -168,4 +168,18 @@ describe('live mission mapping', () => {
     expect(mapped.deviceReplacementCompleted).toBe(true)
     expect(mapped.deviceReplacementRequested).toBe(true)
   })
+
+  it('derives title and service label from monitoring objects for item-based orders', () => {
+    const mapped = toOperatorMission({
+      ...mission,
+      serviceName: null,
+      monitoringObjects: [
+        { id: 'obj-1', name: 'Sân thể thao', checklistCount: 2, imageCount: 4, videoCount: 0 },
+        { id: 'obj-2', name: 'Nhà và công trình', checklistCount: 2, imageCount: 4, videoCount: 0 },
+      ],
+    })
+
+    expect(mapped.title).toBe('Sân thể thao, Nhà và công trình')
+    expect(mapped.serviceLabel).toBe('Sân thể thao, Nhà và công trình')
+  })
 })

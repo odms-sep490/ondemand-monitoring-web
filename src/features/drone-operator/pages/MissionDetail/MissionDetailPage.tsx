@@ -125,6 +125,23 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
 
   const mission = query.data
   const checklistPreview = isAwaitingResponse(mission)
+  const canAssessChecklist =
+    monitoring.data?.permissions.canAssessMonitoringChecklist === true
+  const hasRecordedAssessment = Boolean(
+    resultApprovalStatus != null ||
+      monitoring.data?.checklist.executions?.some(
+        (row) =>
+          row.assessmentStatus !== 'NOT_ASSESSED' ||
+          Boolean(row.assessmentNote?.trim()),
+      ),
+  )
+  const showAssessmentView =
+    !checklistPreview &&
+    (canAssessChecklist ||
+      hasRecordedAssessment ||
+      mission.status === 'COMPLETED' ||
+      mission.backendStatus === 'AWAITING_REVIEW' ||
+      mission.backendStatus === 'PENDING_REVIEW')
   const {
     refreshWorkspace,
     handleAccept,
@@ -185,32 +202,50 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
         }
         monitoringSection={
           <MonitoringChecklistSection
-              canReviewCorrections={monitoring.data?.permissions.canAccessMissionInspection}
-      showInspectionCorrections
+            canReviewCorrections={
+              monitoring.data?.permissions.canAccessMissionInspection
+            }
+            showInspectionCorrections
             missionId={mission.id}
             data={monitoring.data?.checklist}
             loading={monitoring.loading && !monitoring.data}
             error={monitoring.data ? undefined : monitoring.error}
             canExecute={
-              monitoring.data?.permissions.canExecuteMonitoringChecklist
+              showAssessmentView
+                ? monitoring.data?.permissions.canExecuteMonitoringChecklist
+                : false
             }
-            canSelectForCustomer={
-              monitoring.data?.permissions.canAssessMonitoringChecklist === true
+            canSelectForCustomer={canAssessChecklist}
+            canAssess={canAssessChecklist}
+            canAttach={
+              showAssessmentView
+                ? monitoring.data?.permissions.canAttachChecklistEvidence
+                : false
             }
-            canAssess={
-              monitoring.data?.permissions.canAssessMonitoringChecklist === true
+            canDetach={
+              showAssessmentView
+                ? monitoring.data?.permissions.canDetachChecklistEvidence
+                : false
             }
-            canAttach={monitoring.data?.permissions.canAttachChecklistEvidence}
-            canDetach={monitoring.data?.permissions.canDetachChecklistEvidence}
             resultStatus={resultApprovalStatus}
             resultNote={monitoring.data?.result?.reviewNote}
             resultKnown={monitoringKnown}
             refresh={refreshWorkspace}
             compact={!checklistPreview}
             compactTitle={
-              checklistPreview ? undefined : t.checklistAssessmentTitle
+              checklistPreview
+                ? undefined
+                : showAssessmentView
+                  ? t.checklistAssessmentTitle
+                  : t.checklistMonitoringTitle
             }
-            assessmentOnly={!checklistPreview}
+            assessmentOnly={showAssessmentView}
+            hideAssessment={!showAssessmentView}
+            readOnlyNotice={
+              !checklistPreview && !showAssessmentView
+                ? t.checklistReadOnlyHint
+                : undefined
+            }
             preview={checklistPreview}
           />
         }

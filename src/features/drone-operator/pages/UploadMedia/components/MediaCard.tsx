@@ -1,3 +1,4 @@
+import { PictureOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import { ImagePreview } from '../../../../../shared/components/media/ImagePreview'
 import { mediaFeedback } from '../../../../media/i18n/mediaFeedback'
 import { useState } from 'react'
@@ -23,6 +24,13 @@ import type { UseApiQueryState } from '../../../../../shared/hooks/useApiQuery'
 import type { MissionChecklistResponse } from '../../../../mission/types/checklistExecution'
 import type { MissionResult } from '../../../../mission/types/mission'
 import type { MissionPermissions } from '../../../../mission/types/permissions'
+
+function formatFileSize(bytes?: number | null): string {
+  const safe = typeof bytes === 'number' && Number.isFinite(bytes) && bytes >= 0 ? bytes : 0
+  if (safe < 1024) return `${safe} B`
+  if (safe < 1_000_000) return `${Math.max(1, Math.round(safe / 1024))} KB`
+  return `${(safe / 1_000_000).toFixed(2)} MB`
+}
 
 export function MediaCard({
   item,
@@ -53,9 +61,11 @@ export function MediaCard({
   reviewMedia,
   onMediaRemoved,
   canRemoveMedia = false,
+  requireStartedChecklist = false,
 }: {
   onMediaRemoved?: (mediaId: string) => void
   canRemoveMedia?: boolean
+  requireStartedChecklist?: boolean
   item: LocalMedia
   setPreview?: (item: LocalMedia) => void
   onOpenPreview?: (item: LocalMedia) => void
@@ -103,9 +113,16 @@ export function MediaCard({
       className={`upload-media-card${isSelected ? ' is-selected' : ''}`}
       aria-current={isSelected ? 'true' : undefined}
     >
-      <div className="upload-media-thumb">
+      <div className={`upload-media-thumb${!imageSource && !videoSource ? ' is-placeholder' : ''}`}>
         {failed && serverOnly ? (
-          <p className="upload-media-unavailable">{invalidFormat ? t.wrongFormat : t.noPreview}</p>
+          <div className="upload-media-unavailable">
+            {item.mediaType === 'VIDEO' ? (
+              <VideoCameraOutlined aria-hidden="true" />
+            ) : (
+              <PictureOutlined aria-hidden="true" />
+            )}
+            <span>{invalidFormat ? t.wrongFormat : t.noPreview}</span>
+          </div>
         ) : item.mediaType === 'IMAGE' ? (
           imageSource ? (
             <span onErrorCapture={(event) => {
@@ -122,53 +139,63 @@ export function MediaCard({
               />
             </span>
           )
-            : <p className="upload-media-unavailable">{t.previewPending}</p>
+            : (
+              <div className="upload-media-unavailable">
+                <PictureOutlined aria-hidden="true" />
+                <span>{t.previewPending}</span>
+              </div>
+            )
         ) : (
           <VideoThumbnail src={videoSource} poster={sources.poster} fallbackPoster={sources.fallbackPoster}
             fileName={item.fileName} fileSize={item.fileSize} fallbackUrl={sources.videos[1]} />
         )}
       </div>
       <div className="upload-media-card-body">
-        <div className="odm-mono upload-media-filename" title={item.fileName}>
-          {item.fileName}
+        <div className="upload-media-card-head">
+          <div className="odm-mono upload-media-filename" title={item.fileName}>
+            {item.fileName}
+          </div>
+          <span className={`upload-media-status ${statusTone(status)}`}>
+            {invalidFormat ? t.wrongFormat : getUploadMediaStatusLabel(status, lang)}
+          </span>
         </div>
         <div className="upload-media-meta">
           <span>{getUploadMediaTypeLabel(item.mediaType, lang)}</span>
-          <span aria-hidden="true">•</span>
-          <span>{(item.fileSize / 1_000_000).toFixed(2)} MB</span>
-          {item.uploadChannel && (
+          <span aria-hidden="true">·</span>
+          <span>{formatFileSize(item.fileSize)}</span>
+          {item.sourceType ? (
             <>
-              <span aria-hidden="true">•</span>
-              <span>{item.uploadChannel === 'STAFF_FILE' ? t.staffFileChannel : t.flightControllerChannel}</span>
+              <span aria-hidden="true">·</span>
+              <span>{getUploadMediaSourceLabel(item.sourceType, lang)}</span>
             </>
-          )}
-          {item.sourceType && (
-            <>
-              <span aria-hidden="true">•</span>
-              <span>
-                {getUploadMediaSourceLabel(item.sourceType, lang)}
-              </span>
-            </>
-          )}
+          ) : null}
         </div>
-        <span className={`upload-media-status ${statusTone(status)}`}>
-          {invalidFormat ? t.wrongFormat : getUploadMediaStatusLabel(status, lang)}
-        </span>
-        {status === 'PENDING_MANAGER_APPROVAL' && (
-          <p className="upload-media-state-note">{t.managerReviewPending}</p>
-        )}
-        {status === 'AVAILABLE' && (
-          <p className="upload-media-state-note">{t.managerApproved}</p>
+        {(item.captureTimeSource || item.uploadChannel) && (
+          <div className="upload-media-submeta">
+            {item.captureTimeSource ? (
+              <span>
+                {new Intl.DateTimeFormat(lang === 'vi' ? 'vi-VN' : 'en-GB', {
+                  timeZone: 'Asia/Ho_Chi_Minh',
+                  dateStyle: 'short',
+                  timeStyle: 'short',
+                }).format(new Date(item.capturedAt))}{' '}
+                ({item.captureTimeSource === 'METADATA' ? t.metadataCaptureTime : t.staffCaptureTime})
+              </span>
+            ) : null}
+            {item.uploadChannel ? (
+              <span>
+                {item.uploadChannel === 'STAFF_FILE'
+                  ? t.staffFileChannel
+                  : t.flightControllerChannel}
+              </span>
+            ) : null}
+          </div>
         )}
         {status === 'REJECTED' && (
           <p className="upload-media-state-note is-danger" role="status">
             {t.managerRejected(item.reason)}
           </p>
         )}
-        {item.captureTimeSource && <p className="upload-media-state-note">
-          {new Intl.DateTimeFormat(lang === 'vi' ? 'vi-VN' : 'en-GB', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(item.capturedAt))} · UTC+7
-          {' · '}{item.captureTimeSource === 'METADATA' ? t.metadataCaptureTime : t.staffCaptureTime}
-        </p>}
         {item.previewError && (
           <p role="alert" className="upload-media-notice is-danger">
             {mediaFeedback(item.previewError, lang)}
@@ -271,6 +298,7 @@ export function MediaCard({
               fileName={item.fileName}
               mediaId={item.backendMediaId}
               mediaType={item.mediaType}
+              requireStarted={requireStartedChecklist}
               executions={monitoring.data.checklist.executions}
               selectedIds={selectedTargets[item.localMediaId] ?? []}
               disabled={isBusy || monitoring.loading}

@@ -12,6 +12,7 @@ import {
 } from 'antd'
 import { RetweetOutlined } from '@ant-design/icons'
 import { useId } from 'react'
+import { formatDeliveryMediaLabel } from '../../../../delivery/formatDeliveryMediaLabel'
 import { ChecklistGuidance } from '../../../../../shared/components/ChecklistGuidance'
 import './ReworkMissionContextPanel.css'
 import { useI18n } from '../../../../../shared/i18n'
@@ -29,12 +30,20 @@ function feedbackReason(
 
 function EvidencePreview({
   evidence,
+  index,
   t,
 }: {
   evidence: MissionReworkContext['checklists'][number]['customerFeedback'][number]['evidence'][number]
+  index: number
   t: typeof reworkMissionContextMessages.vi
 }) {
   const isVideo = evidence.mediaType.toUpperCase().includes('VIDEO')
+  const fileLabel = formatDeliveryMediaLabel(
+    evidence.fileName,
+    index + 1,
+    isVideo,
+    t,
+  )
   const unavailableText = evidence.unavailableReason === 'RETENTION_EXPIRED'
     ? t.evidenceExpired
     : evidence.url
@@ -43,20 +52,20 @@ function EvidencePreview({
   return (
     <div className="rework-context-evidence" key={evidence.roundEvidenceId}>
       {isVideo && evidence.previewUrl ? (
-        <VideoThumbnail src={evidence.previewUrl} poster={evidence.thumbnailUrl} fileName={evidence.fileName} fallbackUrl={evidence.url} />
+        <VideoThumbnail src={evidence.previewUrl} poster={evidence.thumbnailUrl} fileName={fileLabel} fallbackUrl={evidence.url} />
       ) : !isVideo && evidence.previewUrl ? (
         <ImagePreview
           src={evidence.thumbnailUrl ?? evidence.previewUrl}
           previewSrc={evidence.previewUrl}
-          fileName={evidence.fileName}
+          fileName={fileLabel}
         />
       ) : (
         <div className="rework-context-evidence__unavailable">
           {unavailableText}
         </div>
       )}
-      <Typography.Text ellipsis={{ tooltip: evidence.fileName }}>
-        {evidence.fileName}
+      <Typography.Text ellipsis={{ tooltip: fileLabel }}>
+        {fileLabel}
       </Typography.Text>
     </div>
   )
@@ -147,10 +156,12 @@ export function ReworkMissionContextPanel({
                         >
                           <div className="rework-context-feedback-main">
                             <div className="rework-context-feedback-meta">
-                              <Tag color="orange">
-                                {feedbackReason(t, feedback.reasonCode)}
-                              </Tag>
-                              <span>{t.round(feedback.roundNumber)}</span>
+                              <div className="rework-context-feedback-tags">
+                                <Tag color="gold">
+                                  {feedbackReason(t, feedback.reasonCode)}
+                                </Tag>
+                                <span>{t.round(feedback.roundNumber)}</span>
+                              </div>
                               <time dateTime={feedback.submittedAt}>
                                 {new Date(feedback.submittedAt).toLocaleString(
                                   locale,
@@ -166,10 +177,11 @@ export function ReworkMissionContextPanel({
                           </div>
                           {feedback.evidence.length > 0 && (
                             <div className="rework-context-evidence-list">
-                              {feedback.evidence.map((evidence) => (
+                              {feedback.evidence.map((evidence, evIndex) => (
                                 <EvidencePreview
                                   key={evidence.roundEvidenceId}
                                   evidence={evidence}
+                                  index={evIndex}
                                   t={t}
                                 />
                               ))}

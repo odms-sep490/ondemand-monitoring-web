@@ -89,11 +89,26 @@ export function MissionListTable({
                 : baseAction
             const deviceLabel = formatDeviceLabel(mission)
             const title = mission.title.trim()
-            const service = mission.serviceLabel.trim()
+            const rawService = mission.serviceLabel.trim()
+            const service = rawService === '—' ? '' : rawService
             const missionCode = (mission.missionCode ?? mission.id).trim()
-            const jobTitle = title.toLowerCase() === missionCode.toLowerCase()
-              ? service
-              : title || service
+            const objects = mission.monitoringObjects ?? []
+            const objectNames = objects
+              .map((obj) => obj.name?.trim())
+              .filter((name): name is string => Boolean(name))
+            const totalChecklistItems = objects.reduce(
+              (sum, obj) => sum + (obj.checklistCount ?? 0),
+              0,
+            )
+            const objectSummary =
+              objectNames.length > 2
+                ? `${objectNames.slice(0, 2).join(', ')} +${objectNames.length - 2}`
+                : objectNames.join(', ')
+            const fallbackJobTitle =
+              title.toLowerCase() === missionCode.toLowerCase()
+                ? service
+                : title || service
+            const jobTitle = objectSummary || fallbackJobTitle || '—'
             const waitingForHandover = currentStatus === 'PENDING_CONFIRMATION' &&
               mission.deviceAssignmentStatus === 'READY_TO_FLY' &&
               (mission.acceptedStaffCount ?? 0) >= (mission.assignedStaffCount ?? 0)
@@ -129,9 +144,20 @@ export function MissionListTable({
                   {mission.location && (
                     <div className="odm-opr-mission-location">{mission.location}</div>
                   )}
-                  {service && service.toLowerCase() !== jobTitle.toLowerCase() ? (
-                    <span className="odm-opr-chip">{service}</span>
-                  ) : null}
+                  {(totalChecklistItems > 0 || (service && service.toLowerCase() !== jobTitle.toLowerCase())) && (
+                    <div className="odm-opr-mission-chips">
+                      {totalChecklistItems > 0 && (
+                        <span className="odm-opr-chip">
+                          {lang === 'vi'
+                            ? `${totalChecklistItems} hạng mục`
+                            : `${totalChecklistItems} items`}
+                        </span>
+                      )}
+                      {service && service.toLowerCase() !== jobTitle.toLowerCase() ? (
+                        <span className="odm-opr-chip is-muted">{service}</span>
+                      ) : null}
+                    </div>
+                  )}
                 </td>
                 <td>
                   <div className="odm-tn">

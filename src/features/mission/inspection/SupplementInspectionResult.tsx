@@ -14,7 +14,7 @@ const messages = defineMessages({
     refresh: 'Làm mới', note: 'Ghi chú nghiệm thu', checklistCount: (count: number) => `${count} hạng mục`, fileCount: (count: number) => `${count} tệp`, retry: 'Thử lại', open: 'Mở nhiệm vụ bổ sung', completed: 'Hoàn tất nghiệm thu',
     selectedFile: 'Gửi khách hàng', passed: 'Đạt yêu cầu', failedAssessment: 'Không đạt yêu cầu', pending: 'Chưa đánh giá',
     evidence: 'Bằng chứng đã nghiệm thu', selected: (count: number) => `${count} tệp được chọn gửi khách hàng`,
-    noEvidence: 'Chưa có bằng chứng để hiển thị.', empty: 'Không có checklist để hiển thị.',
+    noEvidence: 'Chưa có bằng chứng để hiển thị.', empty: 'Không có hạng mục để hiển thị.',
     hint: 'Rà soát bằng chứng bổ sung trước khi xác nhận và bàn giao kết quả.',
   },
   en: {

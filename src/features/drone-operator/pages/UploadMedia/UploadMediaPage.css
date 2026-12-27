@@ -202,7 +202,7 @@
 }
 .upload-media-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
   gap: 16px;
 }
 .upload-media-grid.has-single-item {
@@ -242,6 +242,12 @@
   overflow: hidden;
   background: #0f172a;
 }
+.upload-media-thumb.is-placeholder {
+  display: grid;
+  place-items: center;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+}
 .upload-media-thumb > span,
 .upload-media-thumb > .media-video-thumbnail {
   position: absolute;
@@ -272,10 +278,19 @@
   background: #0f172a;
 }
 .upload-media-unavailable {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
   margin: 0;
-  padding: 14px;
+  padding: 16px 20px;
+  text-align: center;
   font-size: 12.5px;
-  color: var(--mgr-muted);
+  line-height: 1.45;
+  color: #64748b;
+}
+.upload-media-unavailable .anticon {
+  font-size: 24px;
+  color: #94a3b8;
 }
 .upload-media-expand {
   position: absolute;
@@ -298,15 +313,25 @@
 .upload-media-card-body {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  flex: 1 1 auto;
+  align-items: stretch;
   gap: 8px;
-  padding: 12px 14px 14px;
+  padding: 14px;
+  min-width: 0;
+}
+.upload-media-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   min-width: 0;
 }
 .upload-media-filename {
-  max-width: 100%;
-  font-size: 13px;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13.5px;
   font-weight: 600;
+  color: var(--mgr-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -315,9 +340,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 6px;
-  font-size: 12px;
+  gap: 4px 6px;
+  font-size: 12.5px;
   color: var(--mgr-muted);
+}
+.upload-media-submeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 12px;
+  color: #64748b;
 }
 .upload-media-chip {
   margin-left: 6px;
@@ -369,12 +402,17 @@
   flex-wrap: wrap;
   gap: 8px;
   width: 100%;
+  margin-top: 2px;
+}
+.upload-media-actions > .ant-btn {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  border-radius: 8px;
 }
 .upload-media-actions .odm-btn {
   min-width: 0;
   max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   min-height: 34px;
   padding: 4px 12px;
   font-size: 13px;

@@ -246,7 +246,7 @@ export function MissionDashboard({
         <div className="mds-pending-grid">
           <div className="mds-col mds-pending-primary">
             <MissionMapCard mission={mission} />
-            <details className="odm-card mds-pending-checklist">
+            <details open className="odm-card mds-pending-checklist">
               <summary>
                 <span>{t.checklistExecutionTitle}</span>
                 <small>

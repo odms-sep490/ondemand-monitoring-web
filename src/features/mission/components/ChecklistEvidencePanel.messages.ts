@@ -14,7 +14,7 @@ export const checklistEvidencePanelMessages = defineMessages({
     evidenceVideo: 'Video bằng chứng',
     evidenceImage: 'Ảnh bằng chứng',
     detachConfirm:
-      'Gỡ tệp này khỏi checklist? Nếu không còn được sử dụng, tệp sẽ tự xóa sau thời gian chờ. Gắn lại trước khi dọn để giữ tệp. Tệp đã bàn giao được giữ nguyên.',
+      'Gỡ tệp này khỏi hạng mục? Nếu không còn được sử dụng, tệp sẽ tự xóa sau thời gian chờ. Gắn lại trước khi dọn để giữ tệp. Tệp đã bàn giao được giữ nguyên.',
     ineligible:
       'Ảnh/video không phù hợp. Chọn đúng loại ảnh/video và nguồn bằng chứng được hỗ trợ.',
     updateFailed:
@@ -75,7 +75,7 @@ export const checklistEvidencePanelMessages = defineMessages({
     view: 'Xem',
     reasons: {
       EVIDENCE_MEDIA_QUANTITY_NOT_MET: 'Chưa đủ ảnh/video riêng biệt cho nhiệm vụ. Hãy chụp/quay và gắn bổ sung.',
-      CUSTOMER_MEDIA_ALREADY_SELECTED: 'Lựa chọn bàn giao đã thay đổi. Hãy tải lại checklist và chọn tệp thuộc mục này.',
+      CUSTOMER_MEDIA_ALREADY_SELECTED: 'Lựa chọn bàn giao đã thay đổi. Hãy tải lại danh sách hạng mục và chọn tệp thuộc mục này.',
       DELIVERY_MEDIA_QUANTITY_NOT_MET: 'Chưa đủ ảnh/video riêng biệt để bàn giao.',
       EVIDENCE_SOURCE_NOT_ELIGIBLE:
         'Nguồn ảnh/video không hợp lệ. Bằng chứng hỗ trợ máy ảnh trên drone và ảnh vệ tinh của hệ thống.',

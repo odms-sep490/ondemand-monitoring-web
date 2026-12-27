@@ -91,43 +91,62 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: stretch;
-  border-bottom: 1px solid var(--mgr-border);
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--mgr-border);
+  border-radius: 12px;
+  background: var(--mgr-card-2);
 }
 
 .postflight-review-tabs [role='tab'] {
   display: flex;
   min-width: 0;
-  min-height: 48px;
+  min-height: 54px;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 3px;
-  padding: 7px 10px 6px;
-  border: 0;
-  border-bottom: 2px solid transparent;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
   background: transparent;
   color: var(--mgr-muted);
   cursor: pointer;
   font: inherit;
   text-align: left;
-  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .postflight-review-tabs [role='tab']:hover {
-  background: var(--ui-primary-soft);
+  border-color: color-mix(in srgb, var(--ui-primary) 24%, var(--mgr-border));
+  background: color-mix(in srgb, var(--mgr-card) 80%, transparent);
   color: var(--ui-primary-text);
 }
 
 .postflight-review-tabs [role='tab'][aria-selected='true'] {
-  border-bottom-color: var(--ui-primary);
+  border-color: color-mix(in srgb, var(--ui-primary) 32%, var(--mgr-border));
+  background: var(--mgr-card);
   color: var(--ui-primary-text);
   font-weight: 750;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
 }
 
-.postflight-review-tabs [role='tab'] > span {
-  overflow-wrap: anywhere;
+.postflight-review-tab-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
   font-size: 14px;
   line-height: 1.35;
+}
+
+.postflight-review-tab-head .anticon {
+  flex: none;
+  font-size: 14px;
+}
+
+.postflight-review-tab-head > span {
+  overflow-wrap: anywhere;
 }
 
 .postflight-review-tabs [role='tab'] > small {
@@ -167,30 +186,57 @@
 
 .postflight-review-section > header {
   display: flex;
-  min-height: 46px;
+  min-height: 52px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 14px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--mgr-border);
   background: var(--mgr-card);
+}
+
+.postflight-review-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.postflight-review-section-icon {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--ui-primary) 24%, var(--mgr-border));
+  border-radius: 8px;
+  background: var(--ui-primary-soft);
+  color: var(--ui-primary-text);
+  font-size: 14px;
 }
 
 .postflight-review-section > header h2 {
   min-width: 0;
   margin: 0;
   color: var(--ui-primary-text);
-  font-size: 17px;
+  font-size: 16px;
+  font-weight: 750;
   line-height: 1.35;
 }
 
+.postflight-review-section-detail,
 .postflight-review-section > header > span {
   min-width: 0;
   max-width: 58%;
+  padding: 4px 10px;
+  border: 1px solid var(--mgr-border);
+  border-radius: 999px;
+  background: var(--mgr-card-2);
   color: var(--mgr-muted);
-  font-size: 13px;
-  font-weight: 750;
-  line-height: 1.4;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
   text-align: end;
   overflow-wrap: anywhere;
 }
@@ -378,29 +424,37 @@
   color: var(--mgr-text);
 }
 
+.postflight-review-weather-status {
+  padding: 10px 12px;
+  border: 1px solid var(--mgr-border);
+  border-radius: 10px;
+  background: var(--mgr-card-2);
+}
+
 .postflight-review-weather-status time {
   text-align: end;
+  font-size: 12px;
 }
 
 .postflight-review-weather-grid,
 .postflight-review-telemetry {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
   margin-top: 12px;
 }
 
 .postflight-review-weather-metric {
   display: flex;
   min-width: 0;
-  min-height: 62px;
+  min-height: 66px;
   flex-direction: column;
   justify-content: center;
   gap: 4px;
   padding: 10px 12px;
   border: 1px solid var(--mgr-border);
-  border-radius: 9px;
-  background: var(--mgr-card-2);
+  border-radius: 10px;
+  background: var(--mgr-card);
 }
 
 .postflight-review-weather-metric.is-wide {
@@ -409,13 +463,52 @@
 
 .postflight-review-weather-metric span {
   color: var(--mgr-muted);
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .postflight-review-weather-metric strong {
   overflow-wrap: anywhere;
   color: var(--mgr-text);
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.postflight-review-location-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--mgr-border);
+  border-radius: 10px;
+  background: var(--mgr-card-2);
+}
+
+.postflight-review-location-row .anticon {
+  margin-top: 2px;
+  color: var(--ui-primary-text);
+  font-size: 14px;
+}
+
+.postflight-review-location-row > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.postflight-review-location-row span {
+  color: var(--mgr-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.postflight-review-location-row strong {
+  color: var(--mgr-text);
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
 }
 
 .postflight-review-advisories {
@@ -449,26 +542,37 @@
 
 .postflight-review-media-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   gap: 12px;
 }
 
 .postflight-review-media-card {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--mgr-border);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--mgr-card);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
-.postflight-review-media-card > a {
+.postflight-review-media-card:hover {
+  border-color: color-mix(in srgb, var(--ui-primary) 35%, var(--mgr-border));
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.postflight-review-media-thumb {
+  position: relative;
   display: grid;
-  min-height: 150px;
+  min-height: 170px;
   place-items: center;
+  overflow: hidden;
+  border-bottom: 1px solid var(--mgr-border);
   background: var(--mgr-card-2);
-  color: var(--ui-primary-text);
-  text-decoration: none;
 }
 
+.postflight-review-media-thumb img,
+.postflight-review-media-thumb video,
 .postflight-review-media-card img,
 .postflight-review-media-card video {
   display: block;
@@ -477,19 +581,52 @@
   object-fit: cover;
 }
 
+.postflight-review-media-type-chip {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
 .postflight-review-file-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 18px;
-  font-size: 14px;
-  font-weight: 750;
+  color: var(--mgr-muted);
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.postflight-review-file-placeholder .anticon {
+  font-size: 22px;
+  color: var(--ui-primary-text);
 }
 
 .postflight-review-media-caption {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   padding: 10px 12px;
   color: var(--mgr-muted);
-  font-size: 13px;
+  font-size: 12px;
+}
+
+.postflight-review-media-caption-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .postflight-review-media-caption strong {
@@ -734,12 +871,18 @@
 }
 
 .postflight-acceptance .postflight-review-tabs {
-  gap: 4px;
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--mgr-border);
+  border-radius: 12px;
+  background: var(--mgr-card-2);
 }
 
 .postflight-acceptance .postflight-review-tabs [aria-selected='true'] {
-  border-radius: 8px 8px 0 0;
-  background: var(--ui-primary-soft);
+  border-color: color-mix(in srgb, var(--ui-primary) 32%, var(--mgr-border));
+  border-radius: 9px;
+  background: var(--mgr-card);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
 }
 
 @media (max-width: 48rem) {
@@ -749,15 +892,49 @@
 }
 
 .postflight-acceptance .postflight-review-content { max-width: 1200px; gap: 16px; }
-.postflight-acceptance .postflight-review-tabs { gap: 6px; padding: 4px; border: 0; border-radius: 12px; background: var(--mgr-card-2); }
-.postflight-acceptance .postflight-review-tabs [role='tab'] { border: 1px solid transparent; border-radius: 8px; }
-.postflight-acceptance .postflight-review-tabs [aria-selected='true'] { border-color: var(--mgr-border); border-radius: 8px; background: var(--mgr-card); }
+.postflight-acceptance .postflight-review-tabs [role='tab'] { border: 1px solid transparent; border-radius: 9px; }
 .postflight-device-result { cursor: pointer; }
 .postflight-device-result:focus-visible, .postflight-device-results summary:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
-.postflight-device-results { display: grid; gap: 8px; }
-.postflight-device-results details { padding: 8px 12px; border: 1px solid var(--mgr-border); border-radius: 10px; }
-.postflight-device-results summary { min-height: 36px; cursor: pointer; }
-.postflight-device-results summary strong { margin-inline: 6px 12px; }
+.postflight-device-results { display: grid; gap: 10px; }
+.postflight-device-results details {
+  padding: 10px 14px;
+  border: 1px solid var(--mgr-border);
+  border-radius: 10px;
+  background: var(--mgr-card);
+}
+.postflight-device-results summary {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+.postflight-device-results summary::-webkit-details-marker { display: none; }
+.postflight-device-summary-left {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.postflight-device-summary-left strong { margin-inline: 0; color: var(--mgr-text); font-size: 14px; }
+.postflight-device-time { color: var(--mgr-muted); font-size: 12px; }
+.postflight-device-summary-right {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.postflight-device-caret {
+  color: var(--mgr-muted);
+  font-size: 12px;
+  transition: transform 140ms ease;
+}
+.postflight-device-results details[open] .postflight-device-caret {
+  transform: rotate(180deg);
+}
 .postflight-acceptance .postflight-review-actions { border-color: var(--mgr-border); background: var(--mgr-card-2); }
 
 .postflight-acceptance .mc-detail {

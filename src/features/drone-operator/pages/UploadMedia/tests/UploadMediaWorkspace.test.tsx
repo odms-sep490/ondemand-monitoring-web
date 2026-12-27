@@ -415,7 +415,7 @@ describe('Upload media and monitoring workspace', () => {
     const attach = vi.spyOn(checklistEvidenceApi, 'batch').mockResolvedValue([])
     render(<UploadMediaPage missionId="m" />)
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Gắn vào danh sách kiểm tra' }),
+      await screen.findByRole('button', { name: 'Gắn vào hạng mục' }),
     )
     fireEvent.click(
       await screen.findByRole('checkbox', { name: /Quan sát hàng rào/ }),
@@ -450,7 +450,7 @@ describe('Upload media and monitoring workspace', () => {
       .mockResolvedValue([])
     render(<UploadMediaPage missionId="m" />)
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Gắn vào danh sách kiểm tra' }),
+      await screen.findByRole('button', { name: 'Gắn vào hạng mục' }),
     )
     fireEvent.click(
       await screen.findByRole('checkbox', { name: /Quan sát hàng rào/ }),
@@ -561,7 +561,7 @@ describe('Upload media and monitoring workspace', () => {
     await screen.findByAltText('capture.jpg')
     expect(screen.queryByText('Chỉnh sửa')).not.toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'Danh sách kiểm tra thực hiện' }),
+      screen.getByRole('link', { name: 'Hạng mục giám sát thực hiện' }),
     ).toHaveAttribute('href', '#portal/staff/checklist/m')
     expect(screen.queryByText('Upload ảnh')).not.toBeInTheDocument()
   })
@@ -914,5 +914,91 @@ describe('Laptop execution workspace', () => {
     await waitFor(() => expect(window.location.hash).toBe('#portal/staff/postflight/m'))
     expect(missionApi.markReturning).toHaveBeenCalledTimes(1)
     expect(missionApi.startPostflight).toHaveBeenCalledTimes(2)
+  })
+
+  it('groups items by monitoring object, shows customer request + manager guidance, and exposes the map', async () => {
+    setup()
+    vi.mocked(missionApi.getMissionById).mockResolvedValue({
+      id: 'm',
+      status: 'IN_PROGRESS',
+      missionCode: 'MS-1',
+      address: 'Tăng Nhơn Phú, Hồ Chí Minh',
+      latitude: 10.84,
+      longitude: 106.79,
+      monitoringObjects: [
+        { id: 'obj-1', name: 'Sân thể thao', checklistCount: 1, imageCount: 2, videoCount: 0 },
+        { id: 'obj-2', name: 'Nhà và công trình', checklistCount: 1, imageCount: 2, videoCount: 0 },
+      ],
+    } as never)
+    const baseline = await checklistExecutionApi.getMissionChecklistExecutions('m')
+    const first = baseline.executions[0]
+    vi.mocked(checklistExecutionApi.getMissionChecklistExecutions).mockResolvedValue({
+      ...baseline,
+      executions: [
+        {
+          ...first,
+          id: 'ex-1',
+          objectId: 'obj-1',
+          objectName: 'Sân thể thao',
+          content: 'Chụp tổng quan đối tượng',
+          customerRequestDescription: 'Thấy trọn sân bóng và vạch biên.',
+          customerExpectedOutputs: ['Rõ toàn bộ mặt sân'],
+          description: 'Bay ở độ cao 45m giữ góc nghiêng 60 độ.',
+          executionSteps: ['Chụp 2 góc đối diện'],
+        },
+        {
+          ...first,
+          id: 'ex-2',
+          objectId: 'obj-2',
+          objectName: 'Nhà và công trình',
+          content: 'Chụp tổng quan đối tượng',
+          customerRequestDescription: 'Bao quát mái nhà và lối vào.',
+          customerExpectedOutputs: ['Rõ phần mái'],
+        },
+      ],
+    })
+
+    render(<MissionExecutionPage missionId="m" />)
+
+    expect(await screen.findByRole('heading', { name: 'Thực hiện hạng mục giám sát MS-1' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Bản đồ vệ tinh nhiệm vụ' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Xem trên bản đồ' })).toHaveLength(2)
+    expect(screen.getAllByText('Sân thể thao').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('Nhà và công trình').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('Thấy trọn sân bóng và vạch biên.').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText('Bay ở độ cao 45m giữ góc nghiêng 60 độ.')).toBeInTheDocument()
+    expect(screen.getAllByText('Bao quát mái nhà và lối vào.').length).toBeGreaterThanOrEqual(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thu gọn đối tượng: Sân thể thao' }))
+    expect(screen.getAllByText('Bao quát mái nhà và lối vào.').length).toBeGreaterThanOrEqual(1)
+    expect(screen.queryByText('Bay ở độ cao 45m giữ góc nghiêng 60 độ.')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thu gọn bản đồ' }))
+    expect(screen.queryByRole('region', { name: 'Bản đồ vệ tinh nhiệm vụ' })).toBeNull()
+  })
+
+  it('starts only the selected object pending items when clicking Bắt đầu đối tượng', async () => {
+    setup()
+    const baseline = await checklistExecutionApi.getMissionChecklistExecutions('m')
+    const first = baseline.executions[0]
+    vi.mocked(checklistExecutionApi.getMissionChecklistExecutions).mockResolvedValue({
+      ...baseline,
+      executions: [
+        { ...first, id: 'o1-a', objectId: 'obj-1', objectName: 'Sân thể thao', version: 1 },
+        { ...first, id: 'o1-b', objectId: 'obj-1', objectName: 'Sân thể thao', version: 2 },
+        { ...first, id: 'o2-a', objectId: 'obj-2', objectName: 'Nhà và công trình', version: 3 },
+      ],
+    })
+    const update = vi.spyOn(checklistExecutionApi, 'updateMissionChecklistExecution')
+      .mockResolvedValue({ ...first, executionStatus: 'IN_PROGRESS' })
+
+    render(<MissionExecutionPage missionId="m" />)
+    const startButtons = await screen.findAllByRole('button', { name: /Bắt đầu đối tượng/ })
+    expect(startButtons).toHaveLength(2)
+    fireEvent.click(startButtons[0])
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(2))
+    expect(update).toHaveBeenNthCalledWith(1, 'm', 'o1-a', expect.objectContaining({ executionStatus: 'IN_PROGRESS', expectedVersion: 1 }))
+    expect(update).toHaveBeenNthCalledWith(2, 'm', 'o1-b', expect.objectContaining({ executionStatus: 'IN_PROGRESS', expectedVersion: 2 }))
   })
 })

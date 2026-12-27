@@ -11,7 +11,7 @@ export const missionResultActionsMessages = defineMessages({
       'Có ảnh/video bằng chứng bị từ chối. Cần bổ sung bằng chứng hợp lệ.',
     unvalidated: 'Ảnh/video bằng chứng chưa xác thực thành công.',
     notReady:
-      'Cần nghiệm thu đạt yêu cầu và chọn đủ ảnh/video gửi khách hàng cho từng mục checklist.',
+      'Cần nghiệm thu đạt yêu cầu và chọn đủ ảnh/video gửi khách hàng cho từng hạng mục.',
     awaiting: 'Hồ sơ đang chờ xác nhận nghiệm thu.',
     completed: 'Nhiệm vụ đã hoàn thành.',
     afterFlight:
@@ -39,7 +39,7 @@ export const missionResultActionsMessages = defineMessages({
       'Một hoặc nhiều mục có media sai loại. Thay bằng đúng loại ảnh/video theo yêu cầu của từng mục.',
     errorInsufficient:
       'Chưa đủ bằng chứng hợp lệ theo số lượng yêu cầu. Kiểm tra tiến độ từng mục và bổ sung phần còn thiếu.',
-    errorNotReady: 'Checklist chưa hoàn tất hoặc chưa đủ bằng chứng hợp lệ.',
+    errorNotReady: 'Các hạng mục chưa hoàn tất hoặc chưa đủ bằng chứng hợp lệ.',
     errorFallback:
       'Không thể thực hiện thao tác. Dữ liệu mới đang được cập nhật; vui lòng kiểm tra và thử lại.',
   },

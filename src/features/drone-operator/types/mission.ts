@@ -2,8 +2,12 @@ import type {
   MissionStatus,
   MissionDeviceAssignmentStatus,
   MissionDeviceCheckStatus,
+  MissionMonitoringObject,
 } from '../../mission/types/mission'
 import type { GeoJsonPolygon } from '../../../shared/types/geo'
+
+export type OperatorMissionMonitoringObject = MissionMonitoringObject
+
 export type OperatorMissionStatus =
   MissionStatus | 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'UNKNOWN'
 
@@ -70,6 +74,7 @@ export type OperatorMission = {
   ceilingMeters?: number
   latitude?: number | null
   longitude?: number | null
+  monitoringObjects?: OperatorMissionMonitoringObject[]
   targetX?: number | null
   targetY?: number | null
   photoCount?: number

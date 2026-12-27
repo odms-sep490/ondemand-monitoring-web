@@ -176,6 +176,30 @@ describe('MissionListTable', () => {
     expect(screen.queryByText('Đã đổi drone')).toBeNull()
   })
 
+  it('renders monitoring object summary and checklist count for item-based missions', () => {
+    act(() => setLanguage('vi'))
+    render(
+      <MissionListTable
+        missions={[
+          {
+            ...missions[0],
+            missionCode: 'MS-33569',
+            title: 'MS-33569',
+            serviceLabel: 'Giám sát khu vực',
+            monitoringObjects: [
+              { id: 'obj-1', name: 'Sân thể thao', checklistCount: 2, imageCount: 4, videoCount: 0 },
+              { id: 'obj-2', name: 'Nhà và công trình', checklistCount: 2, imageCount: 4, videoCount: 0 },
+            ],
+          },
+        ]}
+        now={new Date('2026-09-20T00:00:00+07:00')}
+      />,
+    )
+    expect(screen.getByText('Sân thể thao, Nhà và công trình')).toBeInTheDocument()
+    expect(screen.getByText('4 hạng mục')).toBeInTheDocument()
+    expect(screen.getByText('Giám sát khu vực')).toBeInTheDocument()
+  })
+
   it('renders the vietnamese empty state', () => {
     render(<MissionListTable missions={[]} now={new Date()} />)
     expect(screen.getByText('Không có nhiệm vụ')).toBeTruthy()
