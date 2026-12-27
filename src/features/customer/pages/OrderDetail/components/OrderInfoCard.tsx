@@ -107,8 +107,12 @@ export function OrderInfoCard({
   const time =
     order.timeName || order.timeId ? timeLabel({ id: order.timeId, name: order.timeName }) : null
   const schedule = formatDateRange(order.dateFrom, order.dateTo, locale)
-  const serviceName = order.serviceName
-    ? localizeServiceName(order.serviceId ?? order.serviceName, lang, order.serviceName)
+  const primaryService =
+    order.serviceName ||
+    order.serviceSummary?.serviceNames?.filter(Boolean).join(', ') ||
+    null
+  const serviceName = primaryService
+    ? localizeServiceName(order.serviceId ?? primaryService, lang, primaryService)
     : DASH
   const preferredSchedule = [schedule, time].filter(Boolean).join(' · ') || DASH
   const coordinates =

@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Alert, Button, Skeleton } from 'antd'
 import {
-  CheckCircleFilled,
+  CameraOutlined,
+  CompassOutlined,
   DownOutlined,
+  EnvironmentOutlined,
   UnorderedListOutlined,
+  VideoCameraOutlined,
 } from '@ant-design/icons'
 import { apiRequest } from '../../../../../shared/api/httpClient'
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
@@ -63,27 +66,58 @@ function RequestRow({
     .filter(Boolean)
     .join(', ')
   const amount = evidence(r, tr)
+  const desc = r.description?.trim()
+  const expected = r.expectedResult?.trim()
   return (
     <div className="oso-extra">
-      {context && <small>{context}</small>}
-      <strong>{r.name}</strong>
-      {r.priority === 'HIGH' && <em>{tr('Ưu tiên cao', 'High priority')}</em>}
-      <p>{r.description}</p>
-      {r.location && (
-        <p>
-          {tr('Vị trí', 'Location')} · {r.location}
-        </p>
+      <div className="oso-extra-head">
+        <div className="oso-extra-title">
+          {context && <small>{context}</small>}
+          <strong>{r.name}</strong>
+          {r.kind === 'WORK' ? (
+            <span className="oso-kind-tag">
+              {tr('Tự tạo', 'Custom')}
+            </span>
+          ) : (
+            <span className="oso-kind-tag is-advice">
+              {tr('Nhờ tư vấn', 'Advice')}
+            </span>
+          )}
+          {r.priority === 'HIGH' && <em>{tr('Ưu tiên cao', 'High priority')}</em>}
+        </div>
+        {amount && (
+          <span className="oso-media-pill">
+            {r.videos ? <VideoCameraOutlined /> : <CameraOutlined />}
+            <span>{amount}</span>
+          </span>
+        )}
+      </div>
+      {desc && <p className="oso-task-desc">{desc}</p>}
+      {(r.angles || r.location || (expected && expected !== desc)) && (
+        <div className="oso-spec-list">
+          {r.angles && (
+            <div className="oso-spec-item">
+              <span className="oso-spec-badge is-angle">{tr('Góc chụp', 'Angles')}</span>
+              <span>{r.angles}</span>
+            </div>
+          )}
+          {r.location && (
+            <div className="oso-spec-item">
+              <span className="oso-spec-badge">{tr('Vị trí', 'Location')}</span>
+              <span>{r.location}</span>
+            </div>
+          )}
+          {expected && expected !== desc && (
+            <div className="oso-spec-item">
+              <span className="oso-spec-badge is-accept">{tr('Nghiệm thu', 'Acceptance')}</span>
+              <span>{expected}</span>
+            </div>
+          )}
+        </div>
       )}
-      {r.expectedResult && (
-        <p>
-          {tr('Kết quả mong muốn', 'Expected result')} · {r.expectedResult}
-        </p>
-      )}
-      {amount && <p>{amount}</p>}
-      {(r.kind === 'ADVICE' || advice) && (
-        <b>
-          {tr('Nhờ tư vấn', 'Advice requested')}
-          {advice && ' · ' + advice}
+      {advice && (
+        <b className="oso-advice-note">
+          {tr('Cần tư vấn:', 'Advice on:')} {advice}
         </b>
       )}
     </div>
@@ -127,6 +161,18 @@ export function SubmittedObjects({ order, scope, revision }: Props) {
         (t) => t.level === 'ORDER' || objects.some((o) => o.id === t.objectId),
       ),
   )
+  const scopeTotals = data
+    ? {
+        items: data.checklist.items.length,
+        requests: data.checklist.requests.filter((r) => r.kind === 'WORK').length,
+        images:
+          data.checklist.items.reduce((sum, item) => sum + (item.images ?? 0), 0) +
+          data.checklist.requests.reduce((sum, req) => sum + (req.images ?? 0), 0),
+        videos:
+          data.checklist.items.reduce((sum, item) => sum + (item.videos ?? 0), 0) +
+          data.checklist.requests.reduce((sum, req) => sum + (req.videos ?? 0), 0),
+      }
+    : null
   return (
     <Card
       className="oso"
@@ -141,12 +187,36 @@ export function SubmittedObjects({ order, scope, revision }: Props) {
             }
           >
             {all
-              ? tr('Thu gọn', 'Collapse all')
+              ? tr('Thu gọn tất cả', 'Collapse all')
               : tr('Mở tất cả', 'Expand all')}
           </Button>
         )
       }
     >
+      {scopeTotals && objects.length > 0 && (
+        <div className="oso-overview-strip">
+          <span>
+            <strong>{objects.length}</strong> {tr('đối tượng', 'objects')}
+          </span>
+          <span>
+            <strong>{scopeTotals.items + scopeTotals.requests}</strong>{' '}
+            {tr('hạng mục', 'items')}
+          </span>
+          {evidence(
+            { images: scopeTotals.images, videos: scopeTotals.videos },
+            tr,
+          ) && (
+            <span>
+              <strong>
+                {evidence(
+                  { images: scopeTotals.images, videos: scopeTotals.videos },
+                  tr,
+                )}
+              </strong>
+            </span>
+          )}
+        </div>
+      )}
       {query.error ? (
         <Alert
           type="warning"
@@ -205,6 +275,55 @@ export function SubmittedObjects({ order, scope, revision }: Props) {
                 .map((s) => s.name)
                 .join(' · ')
             const expanded = active.has(o.id)
+            const zone = data.snapshot.report?.zones?.find((z) => z.id === o.id)
+            const catalogType = data.snapshot.catalog?.types?.find(
+              (type) => type.code === o.typeCode,
+            )
+            const typeLabel = catalogType
+              ? tr(catalogType.nameVi, catalogType.nameEn)
+              : null
+            const sourceLabel = zone?.source
+              ? zone.source === 'OSM'
+                ? 'OpenStreetMap'
+                : zone.source === 'OSM_EDITED'
+                  ? tr('OpenStreetMap (đã chỉnh)', 'OpenStreetMap (edited)')
+                  : tr('Tự vẽ trên bản đồ', 'Drawn on map')
+              : o.shape === 'WHOLE_AREA'
+                ? tr('Toàn khu vực', 'Whole area')
+                : null
+            const areaLabel = zone?.areaM2
+              ? `${Math.round(zone.areaM2).toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')} m²`
+              : null
+            const answerEntries = Object.entries(o.answers ?? {}).map(
+              ([code, ans]) => {
+                const field = data.snapshot.catalog?.fields?.find(
+                  (f) => f.code === code,
+                )
+                const label = field ? tr(field.nameVi, field.nameEn) : code
+                const formatVal = (val: unknown) => {
+                  if (typeof val === 'boolean') return val ? tr('Có', 'Yes') : tr('Không', 'No')
+                  const opt = field?.options?.find((optItem) => optItem.code === val)
+                  return opt ? tr(opt.nameVi, opt.nameEn) : String(val)
+                }
+                const display = ans.unknown
+                  ? tr('Không rõ', 'Unknown')
+                  : [...(Array.isArray(ans.value) ? ans.value : [ans.value])]
+                      .filter((v) => v !== null && v !== undefined && String(v).trim() !== '')
+                      .map(formatVal)
+                      .join(', ') + (field?.unit ? ` ${field.unit}` : '')
+                return display.trim() ? { code, label, display: display.trim() } : null
+              },
+            ).filter((entry): entry is { code: string; label: string; display: string } => Boolean(entry))
+            const totalImages =
+              tasks.reduce((sum, item) => sum + (item.images ?? 0), 0) +
+              requests.reduce((sum, req) => sum + (req.images ?? 0), 0)
+            const totalVideos =
+              tasks.reduce((sum, item) => sum + (item.videos ?? 0), 0) +
+              requests.reduce((sum, req) => sum + (req.videos ?? 0), 0)
+            const totalMediaText = evidence(
+              { images: totalImages, videos: totalVideos },
+              tr,
+            )
             return (
               <section key={o.id} className="oso-object">
                 <button
@@ -221,26 +340,65 @@ export function SubmittedObjects({ order, scope, revision }: Props) {
                   <span className="oso-icon">
                     <Icon />
                   </span>
-                  <span>
-                    <strong>{o.name}</strong>
-                    <span className="oso-service">
-                      {services.map((s) => s.name).join(' · ')}
+                  <span className="oso-header-main">
+                    <span className="oso-title-line">
+                      <strong>{o.name}</strong>
+                      {typeLabel && typeLabel.toLowerCase() !== o.name.trim().toLowerCase() && (
+                        <span className="oso-type-chip">{typeLabel}</span>
+                      )}
+                    </span>
+                    <span className="oso-meta-line">
+                      {services.length > 0 && (
+                        <span className="oso-service-tag">
+                          {services.map((s) => s.name).join(' · ')}
+                        </span>
+                      )}
+                      {areaLabel && (
+                        <span className="oso-meta-chip">
+                          <CompassOutlined /> {areaLabel}
+                        </span>
+                      )}
+                      {sourceLabel && (
+                        <span className="oso-meta-chip">
+                          <EnvironmentOutlined /> {sourceLabel}
+                        </span>
+                      )}
                     </span>
                   </span>
                   <span className="oso-badges">
                     <span>
-                      {tasks.length} {tr('công việc', 'tasks')}
+                      {tasks.length} {tr('hạng mục', 'items')}
                     </span>
+                    {totalMediaText && (
+                      <span className="is-media">{totalMediaText}</span>
+                    )}
                     {requests.length > 0 && (
-                      <span>
-                        {requests.length} {tr('yêu cầu', 'requests')}
+                      <span className="is-extra">
+                        {requests.length} {tr('bổ sung', 'extra')}
                       </span>
                     )}
                   </span>
-                  <DownOutlined />
+                  <span className="oso-chevron-wrap" aria-hidden="true">
+                    <DownOutlined />
+                  </span>
                 </button>
                 {expanded && (
                   <div className="oso-detail">
+                    {(o.description?.trim() || answerEntries.length > 0) && (
+                      <div className="oso-obj-meta">
+                        {answerEntries.map((entry) => (
+                          <span className="oso-answer-chip" key={entry.code}>
+                            <strong>{entry.label}:</strong> {entry.display}
+                          </span>
+                        ))}
+                        {o.description?.trim() && (
+                          <p>
+                            <strong>{tr('Ghi chú đối tượng:', 'Object note:')}</strong>{' '}
+                            {o.description.trim()}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     {services.map(({ app, name, custom }) => {
                       const lines = [
                         custom?.description,
@@ -262,50 +420,115 @@ export function SubmittedObjects({ order, scope, revision }: Props) {
                         </div>
                       ) : null
                     })}
-                    <h4>{tr('Checklist đã chọn', 'Selected checklist')}</h4>
+                    <div className="oso-section-head">
+                      <h4>{tr('Hạng mục đã chọn', 'Selected checklist items')}</h4>
+                      <span>{tasks.length}</span>
+                    </div>
                     {!tasks.length && (
-                      <p>
+                      <p className="oso-empty-copy">
                         {tr(
-                          'Chưa có công việc trong checklist.',
-                          'No checklist tasks yet.',
+                          'Chưa có hạng mục nào được chọn.',
+                          'No checklist items selected yet.',
                         )}
                       </p>
                     )}
-                    {tasks.map((t) => (
-                      <div className="oso-task" key={t.id}>
-                        <CheckCircleFilled />
-                        <div>
-                          {t.title}
-                          {services.length > 1 && <small>{names(t)}</small>}
-                          {[
-                            ...new Set(
-                              t.sources?.map((s) => s.notes).filter(Boolean),
-                            ),
-                          ].map((note) => (
-                            <p key={note}>{note}</p>
-                          ))}
-                        </div>
-                        <b>
-                          {evidence(
-                            {
-                              ...t,
-                              seconds: t.groups?.reduce(
+                    <div className="oso-task-list">
+                      {tasks.map((t, index) => {
+                        const desc = t.description?.trim() || ''
+                        const outputs = (t.expectedOutputs ?? [])
+                          .map((entry) => entry.trim())
+                          .filter((entry) => entry.length > 0 && entry !== desc)
+                        const angles = [
+                          ...new Set(
+                            (t.groups ?? [])
+                              .flatMap((g) => g.angles ?? [])
+                              .map((a) => a.trim())
+                              .filter(Boolean),
+                          ),
+                        ]
+                        const notes = [
+                          ...new Set(
+                            (t.sources ?? [])
+                              .map((s) => s.notes?.trim())
+                              .filter((n): n is string => Boolean(n) && n !== desc),
+                          ),
+                        ]
+                        const mediaLabel = evidence(
+                          {
+                            ...t,
+                            seconds:
+                              t.seconds ??
+                              t.groups?.reduce(
                                 (n, g) => n + (g.totals?.seconds ?? 0),
                                 0,
                               ),
-                            },
-                            tr,
-                          )}
-                        </b>
-                      </div>
-                    ))}
+                          },
+                          tr,
+                        )
+                        return (
+                          <div className="oso-task-card" key={t.id}>
+                            <div className="oso-task-top">
+                              <span className="oso-task-num">
+                                {String(index + 1).padStart(2, '0')}
+                              </span>
+                              <div className="oso-task-title-wrap">
+                                <strong>{t.title}</strong>
+                                {services.length > 1 && <small>{names(t)}</small>}
+                              </div>
+                              {mediaLabel && (
+                                <span className="oso-media-pill">
+                                  {t.videos > 0 ? <VideoCameraOutlined /> : <CameraOutlined />}
+                                  <span>{mediaLabel}</span>
+                                </span>
+                              )}
+                            </div>
+                            {(desc || outputs.length > 0 || angles.length > 0 || notes.length > 0) && (
+                              <div className="oso-task-content">
+                                {desc && <p className="oso-task-desc">{desc}</p>}
+                                {(outputs.length > 0 || angles.length > 0 || notes.length > 0) && (
+                                  <div className="oso-spec-list">
+                                    {outputs.length > 0 && (
+                                      <div className="oso-spec-item">
+                                        <span className="oso-spec-badge is-accept">
+                                          {tr('Nghiệm thu', 'Acceptance')}
+                                        </span>
+                                        <span>{outputs.join(' · ')}</span>
+                                      </div>
+                                    )}
+                                    {angles.length > 0 && (
+                                      <div className="oso-spec-item">
+                                        <span className="oso-spec-badge is-angle">
+                                          {tr('Góc chụp', 'Angles')}
+                                        </span>
+                                        <span>{angles.join(', ')}</span>
+                                      </div>
+                                    )}
+                                    {notes.map((note) => (
+                                      <div className="oso-spec-item" key={note}>
+                                        <span className="oso-spec-badge">
+                                          {tr('Ghi chú', 'Note')}
+                                        </span>
+                                        <span>{note}</span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
                     {requests.length > 0 && (
-                      <h4>
-                        {tr(
-                          'Yêu cầu bổ sung và tư vấn',
-                          'Additional requests and advice',
-                        )}
-                      </h4>
+                      <div className="oso-section-head">
+                        <h4>
+                          {tr(
+                            'Hạng mục tự tạo và yêu cầu bổ sung',
+                            'Custom items and additional requests',
+                          )}
+                        </h4>
+                        <span>{requests.length}</span>
+                      </div>
                     )}
                     {requests.map((r) => {
                       const target = r.targets?.find((t) => t.objectId === o.id)

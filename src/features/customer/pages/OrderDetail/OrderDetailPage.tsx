@@ -1,9 +1,10 @@
-import { CustomerObjectDetail } from './components/CustomerObjectDetail'
 import { useOrderRefresh } from '../../../notifications/useOrderRefresh'
+import { HistoryOutlined } from '@ant-design/icons'
 import { Badge, Tabs } from 'antd'
 import { subscribeNotificationRefresh } from '../../../notifications/notificationRealtime'
 import { useCallback, useEffect, useState } from 'react'
 
+import { Card } from '../../components/common/ui'
 import { ErrorState, LoadingState } from '../../components/common/StateView'
 import { useI18n } from '../../../../shared/i18n'
 import { ContextAwareHelpWidget } from '../../../support/components/ContextAwareHelpWidget'
@@ -21,7 +22,12 @@ import { ChecklistSnapshotCard } from '../../components/checklist/ChecklistSnaps
 import { OrderHeader } from './components/OrderHeader'
 import { ScopeHistory } from '../../../../shared/components/ScopeHistory'
 import { ChecklistHistory } from '../../../../shared/components/ChecklistHistory'
-import { ObjectServiceOrder } from '../../../../shared/components/ObjectServiceOrder'
+import {
+  ObjectServiceOrder,
+  type CustomerOrderParts,
+} from '../../../../shared/components/ObjectServiceOrder'
+import { OrderWorkflowTimeline } from '../../../../shared/components/OrderWorkflowTimeline'
+import { SubmittedObjects } from './components/SubmittedObjects'
 import { ApiError } from '../../../../shared/api/httpClient'
 import { workflowMessages } from '../../../../shared/lib/orderWorkflow'
 import { objectServices } from '../../../../shared/lib/orderServices'
@@ -179,9 +185,11 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
     order && selectedTab?.orderId === order.id ? selectedTab.tab : undefined
   const objectOrder = !!order && objectServices(order)
   const activeTab: DetailTab = objectOrder
-    ? requestedTab && requestedTab !== 'results' && (requestedTab !== 'monitoring' || order?.scopeRevisionId)
+    ? requestedTab &&
+      (requestedTab !== 'results' || hasResults) &&
+      (requestedTab !== 'monitoring' || !!order?.scopeRevisionId)
       ? requestedTab
-      : 'order'
+      : defaultTab
     : requestedTab && requestedTab !== 'history' && (requestedTab !== 'results' || hasResults)
       ? requestedTab
       : defaultTab
@@ -255,156 +263,243 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       {financeContent}
     </div>
   )
-  if (objectOrder) return (
-    <ObjectServiceOrder key={order.id} order={order} refresh={detail.reload}
-      customerLayout={(parts) => (
-        <CustomerObjectDetail
-          order={order}
-          parts={parts}
-          refresh={handleRefreshAll}
-          activeTab={activeTab}
-          onTabChange={handleTabChange}
-          sharedTabs={sharedTabs}
-          financePanel={financePanel}
-          acknowledgeQuote={acknowledgeQuote}
-        />
-      )}
-    />
-  )
-
-  const orderContent = (
-    <div className="od-order-panel">
-      {order.scopeRevisionId && <ScopeHistory key={order.scopeRevisionId} order={order.id} current={order.scopeRevisionId} />}
-      <OrderInfoCard
-        order={order}
-        canEdit={
-          (['PENDING', 'NEEDS_INFO'].includes(order.status) &&
-            !(order.status === 'NEEDS_INFO' && order.requestedUpdateScope)) ||
-          (order.status === 'APPROVED' &&
-            finance.quote?.status !== 'ACCEPTED_BY_CUSTOMER' &&
-            !finance.invoice)
-        }
-        onUpdated={detail.reload}
-      />
-    </div>
-  )
-  const monitoringContent = (
-    <div className="od-monitoring-panel cus-stack">
-      <ChecklistHistory order={order.id} legacy />
-      <ChecklistSnapshotCard
-        title={<CardTitle icon="drone">{checklistT.title}</CardTitle>}
-        items={order.checklistItems}
-        snapshotAt={order.checklistSnapshotAt}
-        order={order}
-        canEdit={
-          order.canEditChecklist &&
-          ((['PENDING', 'NEEDS_INFO'].includes(order.status) &&
-            !(
-              order.status === 'NEEDS_INFO' &&
-              order.requestedUpdateScope &&
-              order.requestedUpdateScope !== 'CHECKLIST'
-            )) ||
-            (order.status === 'APPROVED' &&
-              finance.quote?.status !== 'ACCEPTED_BY_CUSTOMER' &&
-              !finance.invoice)) &&
-          missions.filter((m) => m.status !== 'CANCELLED').length === 0
-        }
-        blockedReason={
-          order.checklistEditBlockedReason ??
-          (finance.quote?.status === 'ACCEPTED_BY_CUSTOMER' || finance.invoice
-            ? 'QUOTE_ACCEPTED'
-            : order.status === 'NEEDS_INFO' &&
-                order.requestedUpdateScope &&
-                order.requestedUpdateScope !== 'CHECKLIST'
-              ? 'NEEDS_INFO_SCOPE_RESTRICTED'
-              : missions.some((m) => m.status !== 'CANCELLED')
-                ? 'EXECUTION_STARTED'
-                : null)
-        }
-        onUpdated={detail.reload}
-      />
-      <OrderOverviewVisualCard order={order} />
-    </div>
-  )
-  return (
-    <div className="cus-page od-page" onChangeCapture={onChangeCapture}>
-      <OrderHeader
-        order={order}
-        onUpdated={detail.reload}
-        onRefresh={handleRefreshAll}
-        refreshing={detail.loading || missionQuery.loading || finance.loading}
-      />
-      {order.status === 'CANCELLED' && (
-        <OrderCancellationNotice
-          orderId={order.id}
-          note={order.cancellationNote}
-        />
-      )}
-      <ReviewNotice
-        order={order}
-        onInformationSubmitted={detail.reload}
-        onReviewChecklist={() => handleTabChange('monitoring')}
-      />
-
-      <div className="od-detail-layout">
-        <div className="od-detail-main">
-          <Tabs
-            id="customer-order-tabs"
-            className="od-tabs"
-            activeKey={activeTab}
-            aria-label={t.pageTabs}
-            onChange={handleTabChange}
-            onTabClick={(key) => {
-              if (key === 'finance') acknowledgeQuote()
-            }}
-            items={[
-              ...(hasResults
-                ? [
-                    {
-                      key: 'results',
-                      label: t.tabResults,
-                      forceRender: true,
-                      children: (
-                        <div className="od-results-panel">
-                          <OrderFeedbackCard
-                            orderId={order.id}
-                            refreshKey={
-                              cachedDelivery?.delivery?.deliveryStatus
-                            }
-                          />
-                          <CustomerDeliveryPanel
-                            key={order.id}
-                            orderId={order.id}
-                            initialDelivery={cachedDelivery?.delivery ?? null}
-                            onStateChange={updateDelivery}
-                            onOpenPayment={openMissionPayment}
-                            onOpenFinance={openMissionPayment}
-                            onPaymentCompleted={() => {
-                              setFinanceRefreshVersion((version) => version + 1)
-                              detail.reload()
-                            }}
-                          />
-                        </div>
-                      ),
-                    },
-                  ]
-                : []),
-              {
-                key: 'order',
-                label: t.tabOverview,
-                children: activeTab === 'order' ? orderContent : null,
-              },
-              {
-                key: 'monitoring',
-                label: t.tabMonitoring,
-                children: activeTab === 'monitoring' ? monitoringContent : null,
-              },
-              ...sharedTabs,
-            ]}
+  const tr = (vi: string, en: string) => (lang === 'vi' ? vi : en)
+  function renderOrderDetailPage(parts?: CustomerOrderParts) {
+    const orderContent = (
+      <div className="od-order-panel">
+        {!objectOrder && order!.scopeRevisionId && (
+          <ScopeHistory
+            key={order!.scopeRevisionId}
+            order={order!.id}
+            current={order!.scopeRevisionId}
           />
-          {financePanel}
+        )}
+        {parts?.survey}
+        {objectOrder && order!.workflow && parts?.tools}
+        <OrderInfoCard
+          order={order!}
+          canEdit={
+            objectOrder
+              ? false
+              : (['PENDING', 'NEEDS_INFO'].includes(order!.status) &&
+                  !(
+                    order!.status === 'NEEDS_INFO' &&
+                    order!.requestedUpdateScope
+                  )) ||
+                (order!.status === 'APPROVED' &&
+                  finance.quote?.status !== 'ACCEPTED_BY_CUSTOMER' &&
+                  !finance.invoice)
+          }
+          onUpdated={detail.reload}
+        />
+      </div>
+    )
+    const monitoringContent = (
+      <div className="od-monitoring-panel cus-stack">
+        {objectOrder ? (
+          order!.scopeRevisionId && (
+            <SubmittedObjects
+              key={
+                order!.id +
+                '/' +
+                order!.scopeRevisionId +
+                '/' +
+                order!.checklistRevision
+              }
+              order={order!.id}
+              scope={order!.scopeRevisionId}
+              revision={order!.checklistRevision}
+            />
+          )
+        ) : (
+          <>
+            <ChecklistHistory order={order!.id} legacy />
+            <ChecklistSnapshotCard
+              title={<CardTitle icon="drone">{checklistT.title}</CardTitle>}
+              items={order!.checklistItems}
+              snapshotAt={order!.checklistSnapshotAt}
+              order={order!}
+              canEdit={
+                order!.canEditChecklist &&
+                ((['PENDING', 'NEEDS_INFO'].includes(order!.status) &&
+                  !(
+                    order!.status === 'NEEDS_INFO' &&
+                    order!.requestedUpdateScope &&
+                    order!.requestedUpdateScope !== 'CHECKLIST'
+                  )) ||
+                  (order!.status === 'APPROVED' &&
+                    finance.quote?.status !== 'ACCEPTED_BY_CUSTOMER' &&
+                    !finance.invoice)) &&
+                missions.filter((m) => m.status !== 'CANCELLED').length === 0
+              }
+              blockedReason={
+                order!.checklistEditBlockedReason ??
+                (finance.quote?.status === 'ACCEPTED_BY_CUSTOMER' ||
+                finance.invoice
+                  ? 'QUOTE_ACCEPTED'
+                  : order!.status === 'NEEDS_INFO' &&
+                      order!.requestedUpdateScope &&
+                      order!.requestedUpdateScope !== 'CHECKLIST'
+                    ? 'NEEDS_INFO_SCOPE_RESTRICTED'
+                    : missions.some((m) => m.status !== 'CANCELLED')
+                      ? 'EXECUTION_STARTED'
+                      : null)
+              }
+              onUpdated={detail.reload}
+            />
+          </>
+        )}
+        <OrderOverviewVisualCard order={order!} />
+      </div>
+    )
+    const historyContent = (
+      <div className="od-order-panel">
+        <Card
+          icon={<HistoryOutlined />}
+          title={tr('Lịch sử xử lý đơn', 'Order history')}
+        >
+          {order!.workflow ? (
+            <OrderWorkflowTimeline
+              key={order!.id + '/' + order!.workflow.workflowVersion}
+              order={order!.id}
+              renderScope={(event) => (
+                <SubmittedObjects
+                  key={event.scopeRevisionId}
+                  order={order!.id}
+                  scope={event.scopeRevisionId}
+                  revision={event.checklistRevision}
+                />
+              )}
+            />
+          ) : (
+            <p>
+              {tr(
+                'Chưa có cập nhật cho đơn hàng này.',
+                'No updates for this order yet.',
+              )}
+            </p>
+          )}
+        </Card>
+      </div>
+    )
+    return (
+      <div className="cus-page od-page" onChangeCapture={onChangeCapture}>
+        <OrderHeader
+          order={order!}
+          onUpdated={detail.reload}
+          onRefresh={handleRefreshAll}
+          refreshing={detail.loading || missionQuery.loading || finance.loading}
+          orderAction={
+            objectOrder ? (
+              <>
+                {parts?.edit}
+                {parts?.closure}
+              </>
+            ) : undefined
+          }
+        />
+        {order!.status === 'CANCELLED' && (
+          <OrderCancellationNotice
+            orderId={order!.id}
+            note={order!.cancellationNote}
+          />
+        )}
+        {!objectOrder && (
+          <ReviewNotice
+            order={order!}
+            onInformationSubmitted={detail.reload}
+            onReviewChecklist={() => handleTabChange('monitoring')}
+          />
+        )}
+
+        <div className="od-detail-layout">
+          <div className="od-detail-main">
+            <Tabs
+              id="customer-order-tabs"
+              className="od-tabs"
+              activeKey={activeTab}
+              aria-label={t.pageTabs}
+              onChange={handleTabChange}
+              onTabClick={(key) => {
+                if (key === 'finance') acknowledgeQuote()
+              }}
+              items={[
+                ...(hasResults
+                  ? [
+                      {
+                        key: 'results',
+                        label: t.tabResults,
+                        forceRender: true,
+                        children: (
+                          <div className="od-results-panel">
+                            <OrderFeedbackCard
+                              orderId={order!.id}
+                              refreshKey={
+                                cachedDelivery?.delivery?.deliveryStatus
+                              }
+                            />
+                            <CustomerDeliveryPanel
+                              key={order!.id}
+                              orderId={order!.id}
+                              initialDelivery={cachedDelivery?.delivery ?? null}
+                              onStateChange={updateDelivery}
+                              onOpenPayment={openMissionPayment}
+                              onOpenFinance={openMissionPayment}
+                              onPaymentCompleted={() => {
+                                setFinanceRefreshVersion((version) => version + 1)
+                                detail.reload()
+                              }}
+                            />
+                          </div>
+                        ),
+                      },
+                    ]
+                  : []),
+                {
+                  key: 'order',
+                  label: t.tabOverview,
+                  children: activeTab === 'order' ? orderContent : null,
+                },
+                ...(!objectOrder || order!.scopeRevisionId
+                  ? [
+                      {
+                        key: 'monitoring',
+                        label: objectOrder
+                          ? tr('Đối tượng và dịch vụ', 'Objects and services')
+                          : t.tabMonitoring,
+                        children:
+                          activeTab === 'monitoring' ? monitoringContent : null,
+                      },
+                    ]
+                  : []),
+                ...sharedTabs,
+                ...(objectOrder
+                  ? [
+                      {
+                        key: 'history',
+                        label: tr('Lịch sử', 'History'),
+                        children:
+                          activeTab === 'history' ? historyContent : null,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+            {financePanel}
+          </div>
         </div>
       </div>
-    </div>
-  )
+    )
+  }
+
+  if (objectOrder)
+    return (
+      <ObjectServiceOrder
+        key={order.id}
+        order={order}
+        refresh={detail.reload}
+        customerLayout={(parts) => renderOrderDetailPage(parts)}
+      />
+    )
+  return renderOrderDetailPage()
 }
