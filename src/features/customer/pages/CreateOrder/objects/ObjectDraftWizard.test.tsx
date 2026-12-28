@@ -364,6 +364,17 @@ it('saves one whole area and confirms it without submitting an order', async () 
     { shape: 'WHOLE_AREA', geometry: null },
   ])
   fireEvent.click(screen.getByText('Tiếp tục'))
+  expect(
+    screen.getByText(
+      'Vui lòng nhập đầy đủ Tên khu vực và Mô tả trước khi tiếp tục.',
+    ),
+  ).toBeInTheDocument()
+  expect(save).toHaveBeenCalledTimes(1)
+
+  fireEvent.change(screen.getByPlaceholderText(/Ưu tiên khu nhà chính/), {
+    target: { value: 'Khu vực tòa nhà chính và sân trước' },
+  })
+  fireEvent.click(screen.getByText('Tiếp tục'))
   await screen.findByText('Đã xác nhận đối tượng')
   expect(save.mock.calls[1][1]).toBe(4)
   expect(save).toHaveBeenCalledTimes(2)
@@ -384,7 +395,7 @@ it('advances directly from object selection to the service picker when V2 servic
         {
           id: 'a',
           name: 'Alpha',
-          description: '',
+          description: 'Khu vực khảo sát toàn bộ',
           typeCode: 'WHOLE_AREA',
           shape: 'WHOLE_AREA',
           geometry: null,
@@ -490,6 +501,9 @@ it('hands the confirmed version to the service step without sending an order', a
   const save = await setup(proceed)
   fireEvent.click(screen.getByText('Toàn khu vực'))
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+  fireEvent.change(screen.getByPlaceholderText(/Ưu tiên khu nhà chính/), {
+    target: { value: 'Khu vực khảo sát' },
+  })
   expect(screen.queryByText('Chọn dịch vụ')).toBeNull()
   fireEvent.click(screen.getByText('Tiếp tục'))
   fireEvent.click(await screen.findByText('Chọn dịch vụ'))
@@ -501,7 +515,7 @@ it('hands the confirmed version to the service step without sending an order', a
     }),
   )
 })
-it('draws without Overpass and coalesces edits with an explicit unknown value', async () => {
+it('draws without Overpass and coalesces edits with an estimated height', async () => {
   const save = await setup()
   fireEvent.click(screen.getByText('Tự vẽ'))
   fireEvent.click(screen.getByText('draw'))
@@ -510,11 +524,13 @@ it('draws without Overpass and coalesces edits with an explicit unknown value', 
   const name = screen.getByDisplayValue('Nhà')
   fireEvent.change(name, { target: { value: 'abc' } })
   fireEvent.change(name, { target: { value: 'New' } })
-  fireEvent.click(screen.getByText('Không rõ'))
+  fireEvent.change(screen.getByLabelText('Chiều cao ước tính (m)'), {
+    target: { value: '24' },
+  })
   expect(save).toHaveBeenCalledTimes(1)
   await waitFor(() => expect(save).toHaveBeenCalledTimes(2), { timeout: 4000 })
   expect(save.mock.calls[1][2].objects).toMatchObject([
-    { name: 'New', answers: { HEIGHT: { unknown: true, value: null } } },
+    { name: 'New', answers: { HEIGHT: { unknown: false, value: 24 } } },
   ])
 }, 10000)
 it('retains unsaved edits after a conflict and syncs when reloading latest', async () => {
@@ -690,3 +706,38 @@ it('preserves session draft across unmount and resumes on reload without resetti
     vi.unstubAllGlobals()
   }
 })
+
+it('blocks continuing when estimated height is missing or exceeds maximum', async () => {
+  const save = await setup()
+  fireEvent.click(screen.getByText('Tự vẽ'))
+  fireEvent.click(screen.getByText('draw'))
+  fireEvent.click(screen.getByText('Thêm đối tượng'))
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+  expect(screen.getByText('Thiếu: Mô tả, Chiều cao')).toBeInTheDocument()
+
+  fireEvent.change(screen.getByPlaceholderText(/Tòa A/), {
+    target: { value: 'Kiểm tra mặt đứng tòa A' },
+  })
+  expect(screen.getByText('Thiếu: Chiều cao')).toBeInTheDocument()
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(2), { timeout: 4000 })
+  await waitFor(() =>
+    expect(screen.getByText('Tiếp tục').closest('button')).toBeEnabled(),
+  )
+  fireEvent.click(screen.getByText('Tiếp tục'))
+  expect(
+    screen.getByText(
+      'Vui lòng nhập chiều cao ước tính để phục vụ xin phép bay.',
+    ),
+  ).toBeInTheDocument()
+  expect(save).toHaveBeenCalledTimes(2)
+
+  const heightInput = screen.getByLabelText('Chiều cao ước tính (m)')
+  fireEvent.change(heightInput, { target: { value: '150' } })
+  expect(
+    screen.getAllByText('Chiều cao ước tính quá lớn (tối đa 120 m).').length,
+  ).toBeGreaterThanOrEqual(1)
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(3), { timeout: 4000 })
+  fireEvent.click(screen.getByText('Tiếp tục'))
+  expect(screen.queryByText('Đã xác nhận đối tượng')).toBeNull()
+  expect(save).toHaveBeenCalledTimes(3)
+}, 10000)

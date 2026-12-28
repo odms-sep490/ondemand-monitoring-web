@@ -592,7 +592,7 @@ export function LocationStep({ form, errors, update, check }: Props) {
   }
 
   function changeRadius(radius: number) {
-    const nextRadius = Math.min(1500, Math.max(100, radius))
+    const nextRadius = Math.min(250, Math.max(50, radius))
     const nextArea = circleCenter
       ? circleCoverageArea(circleCenter, nextRadius)
       : form.coverageArea
@@ -1047,19 +1047,19 @@ export function LocationStep({ form, errors, update, check }: Props) {
                   <input
                     id="co-radius-range"
                     type="range"
-                    min={100}
-                    max={1500}
-                    step={50}
-                    value={form.radiusM}
+                    min={50}
+                    max={250}
+                    step={25}
+                    value={Math.min(250, Math.max(50, form.radiusM))}
                     disabled={!circleCenter}
-                    aria-valuetext={`${form.radiusM} m`}
+                    aria-valuetext={`${Math.min(250, Math.max(50, form.radiusM))} m`}
                     onChange={(event) =>
                       changeRadius(Number(event.target.value))
                     }
                   />
                   <div>
-                    <span>100 m</span>
-                    <span>1,500 m</span>
+                    <span>50 m</span>
+                    <span>250 m</span>
                   </div>
                   {!circleCenter && (
                     <p className="co-area-empty-state">{t.circleCenterHint}</p>
@@ -1191,7 +1191,14 @@ export function LocationStep({ form, errors, update, check }: Props) {
           )}
           {limits?.minMonitoringAreaM2 && limits.maxMonitoringAreaM2 && !result && (
             <p className="co-area-shape-hint">
-              {vi ? 'Diện tích cho phép' : 'Allowed area'} {limits.minMonitoringAreaM2.toLocaleString(locale)} – {limits.maxMonitoringAreaM2.toLocaleString(locale)} m²
+              {vi ? 'Diện tích cho phép' : 'Allowed area'}{' '}
+              {limits.minMonitoringAreaM2.toLocaleString(locale)} –{' '}
+              {limits.maxMonitoringAreaM2.toLocaleString(locale)} m² (
+              {vi ? 'tối đa' : 'max'}{' '}
+              {(limits.maxMonitoringAreaM2 / 10_000).toLocaleString(locale, {
+                maximumFractionDigits: 1,
+              })}{' '}
+              ha)
             </p>
           )}
           {check?.error && <Alert showIcon type="error" message={check.error} />}

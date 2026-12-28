@@ -163,15 +163,15 @@ export function SubmittedObjects({ order, scope, revision }: Props) {
   )
   const scopeTotals = data
     ? {
-        items: data.checklist.items.length,
-        requests: data.checklist.requests.filter((r) => r.kind === 'WORK').length,
-        images:
-          data.checklist.items.reduce((sum, item) => sum + (item.images ?? 0), 0) +
-          data.checklist.requests.reduce((sum, req) => sum + (req.images ?? 0), 0),
-        videos:
-          data.checklist.items.reduce((sum, item) => sum + (item.videos ?? 0), 0) +
-          data.checklist.requests.reduce((sum, req) => sum + (req.videos ?? 0), 0),
-      }
+      items: data.checklist.items.length,
+      requests: data.checklist.requests.filter((r) => r.kind === 'WORK').length,
+      images:
+        data.checklist.items.reduce((sum, item) => sum + (item.images ?? 0), 0) +
+        data.checklist.requests.reduce((sum, req) => sum + (req.images ?? 0), 0),
+      videos:
+        data.checklist.items.reduce((sum, item) => sum + (item.videos ?? 0), 0) +
+        data.checklist.requests.reduce((sum, req) => sum + (req.videos ?? 0), 0),
+    }
     : null
   return (
     <Card
@@ -206,15 +206,15 @@ export function SubmittedObjects({ order, scope, revision }: Props) {
             { images: scopeTotals.images, videos: scopeTotals.videos },
             tr,
           ) && (
-            <span>
-              <strong>
-                {evidence(
-                  { images: scopeTotals.images, videos: scopeTotals.videos },
-                  tr,
-                )}
-              </strong>
-            </span>
-          )}
+              <span>
+                <strong>
+                  {evidence(
+                    { images: scopeTotals.images, videos: scopeTotals.videos },
+                    tr,
+                  )}
+                </strong>
+              </span>
+            )}
         </div>
       )}
       {query.error ? (
@@ -252,8 +252,8 @@ export function SubmittedObjects({ order, scope, revision }: Props) {
               const custom =
                 body.schemaVersion === 2
                   ? body.customServiceRequests.find(
-                      (q) => q.requestId === app.customRequestId,
-                    )
+                    (q) => q.requestId === app.customRequestId,
+                  )
                   : undefined
               const fallback = tasks
                 .flatMap((t) => t.sources ?? [])
@@ -261,8 +261,8 @@ export function SubmittedObjects({ order, scope, revision }: Props) {
               const name = profile
                 ? tr(profile.nameVi, profile.nameEn)
                 : custom?.name ||
-                  (fallback && tr(fallback.vi, fallback.en)) ||
-                  tr('Dịch vụ theo yêu cầu', 'Custom service')
+                (fallback && tr(fallback.vi, fallback.en)) ||
+                tr('Dịch vụ theo yêu cầu', 'Custom service')
               return { app, name, custom }
             })
             const names = (task: Task) =>
@@ -308,9 +308,9 @@ export function SubmittedObjects({ order, scope, revision }: Props) {
                 const display = ans.unknown
                   ? tr('Không rõ', 'Unknown')
                   : [...(Array.isArray(ans.value) ? ans.value : [ans.value])]
-                      .filter((v) => v !== null && v !== undefined && String(v).trim() !== '')
-                      .map(formatVal)
-                      .join(', ') + (field?.unit ? ` ${field.unit}` : '')
+                    .filter((v) => v !== null && v !== undefined && String(v).trim() !== '')
+                    .map(formatVal)
+                    .join(', ') + (field?.unit ? ` ${field.unit}` : '')
                 return display.trim() ? { code, label, display: display.trim() } : null
               },
             ).filter((entry): entry is { code: string; label: string; display: string } => Boolean(entry))
@@ -523,8 +523,8 @@ export function SubmittedObjects({ order, scope, revision }: Props) {
                       <div className="oso-section-head">
                         <h4>
                           {tr(
-                            'Hạng mục tự tạo và yêu cầu bổ sung',
-                            'Custom items and additional requests',
+                            'Yêu cầu thực hiện',
+                            'Work requests',
                           )}
                         </h4>
                         <span>{requests.length}</span>

@@ -104,7 +104,7 @@ export function OperatingAreasTab() {
     setError('')
     setVertices(area ? area.geometry.coordinates[0].slice(0, -1) : [])
     setEditor(area ? { id: area.id, name: area.name, active: area.active,
-      min: area.minMonitoringAreaM2, max: area.maxMonitoringAreaM2 } : { name: '', active: true, min: 25, max: 1000000 })
+      min: area.minMonitoringAreaM2, max: area.maxMonitoringAreaM2 } : { name: '', active: true, min: 25, max: 200000 })
   }
 
   async function save() {

@@ -124,3 +124,22 @@ it('shows a private preview and unlinks without deleting storage', async () => {
   unmount()
   expect(revoke).toHaveBeenCalledWith('blob:test')
 })
+
+it('scales order photo limit by item count (5 per item) without fixed 30-photo or 100MB cap text', () => {
+  const { rerender } = render(<ReferencePhotos {...props} objects={[item]} />)
+  expect(
+    screen.getByText('Tối đa 5 ảnh cho mỗi đối tượng'),
+  ).toBeInTheDocument()
+  expect(screen.queryByText(/Tổng cả đơn/)).toBeNull()
+
+  const manyObjects: Item[] = Array.from({ length: 8 }, (_, index) => ({
+    ...item,
+    id: `obj-${index}`,
+  }))
+  rerender(<ReferencePhotos {...props} objects={manyObjects} />)
+  expect(
+    screen.getByText('Tổng cả đơn: 0/40 ảnh (5 ảnh × 8 đối tượng)'),
+  ).toBeInTheDocument()
+  expect(screen.getByText('JPG, PNG, WebP · tối đa 10 MB/ảnh')).toBeInTheDocument()
+  expect(screen.queryByText(/sau tối ưu/i)).toBeNull()
+})

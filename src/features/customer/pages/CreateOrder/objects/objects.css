@@ -703,9 +703,10 @@ body:has(.od-wizard) .ui-modal-overlay {
   padding-bottom: 14px;
   border-bottom: 1px solid #e4ebf5;
 }
-.od-object-form > label:not(.ant-checkbox-wrapper),
-.od-object-form .od-field strong,
-.od-object-form .od-field .od-bar > span {
+.od-panel > label:not(.ant-checkbox-wrapper),
+.od-panel .od-field strong,
+.od-panel .od-field > .od-field-label,
+.od-panel .od-field .od-bar > span {
   font-weight: 600;
   color: #223959;
   font-size: 14px;
@@ -746,8 +747,45 @@ body:has(.od-wizard) .ui-modal-overlay {
 }
 .od-object-fields .ant-select,
 .od-object-fields .ant-input-number-input,
+.od-height-field .ant-input-number-input,
 .od-object-form > .od-field .ant-select {
   min-height: 36px;
+}
+.od-height-field {
+  display: grid;
+  gap: 6px;
+}
+.od-height-field .od-bar {
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.od-height-field .ant-checkbox-wrapper {
+  font-size: 13px;
+  color: #536782;
+}
+.od-panel .od-field-label {
+  display: inline;
+}
+.od-panel .od-required-star {
+  color: #dc2626;
+  font-weight: 700;
+}
+.od-panel .od-field-error {
+  display: block;
+  margin-top: 4px;
+  color: #dc2626;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.od-object-list .od-object-status {
+  display: block;
+  margin-top: 2px;
+  color: #b45309;
+  font-size: 12px;
+  font-weight: 500;
+}
+.od-object-list .od-object-status.is-error {
+  color: #dc2626;
 }
 .od-object-fields .od-field > strong {
   line-height: 22px;

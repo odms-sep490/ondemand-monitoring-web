@@ -699,7 +699,7 @@ it('opens V1 in memory without losing scope or rewriting a V2 selection', () => 
     step: 'OBJECTS',
   })
 })
-it('explains the service groups before selection without counting unsupported services', async () => {
+it('counts available services before selection without listing unsupported services', async () => {
   const base = options.byType.WHOLE_AREA[0]
   vi.spyOn(api, 'serviceOptions').mockResolvedValue({
     ...options,
@@ -718,11 +718,8 @@ it('explains the service groups before selection without counting unsupported se
   await screen.findByText('Chọn dịch vụ')
   const groups = container.querySelectorAll('.oc-tags [data-kind]')
   expect(Array.from(groups, (g) => g.textContent)).toEqual([
-    '1 dịch vụ được đề xuất',
-    '1 dịch vụ khác có thể chọn',
-    '1 dịch vụ cần quản lý xem xét',
+    '3 dịch vụ khả dụng',
   ])
-  expect(screen.getByText(/Hãy nêu lý do ở bước tiếp theo/)).toBeVisible()
 })
 it('reads once per mounted draft version and upgrades only on confirmation', async () => {
   const load = vi.spyOn(api, 'serviceOptions').mockResolvedValue(options)

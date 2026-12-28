@@ -24,7 +24,7 @@ import {
   UndoButton,
   useDraftChanges,
 } from '../objectServices/DraftChanges'
-import { Alert, Button, Checkbox, Select, Spin } from 'antd'
+import { Alert, Button, Select, Spin } from 'antd'
 import { useLanguage } from '../../../../../shared/i18n'
 import { ApiError } from '../../../../../shared/api/httpClient'
 import { env } from '../../../../../config/env'
@@ -63,9 +63,11 @@ import { AllocationDialog } from '../objectServices/AllocationDialog'
 import { allocate, allocations } from '../objectServices/scopeAllocation'
 import { exampleFor } from './objectExamples'
 import { ReferencePhotos } from './ReferencePhotos'
-import { DynamicFields } from './DynamicFields'
-import { GeometryEditor } from './GeometryEditor'
-import { Relations, zoneText } from './Relations'
+import {
+  DynamicFields,
+  objectValidationState,
+} from './DynamicFields'
+import { zoneText } from './Relations'
 import { polygons, type Report } from './draft'
 import OsmSuggestions, { AreaPreview } from './OsmPanel'
 import './objects.css'
@@ -490,7 +492,7 @@ export function Editor({
   )
   const [allocation, assign] = useState<Item[]>()
   const [redraw, setRedraw] = useState(false)
-  const [editing, setEditing] = useState(false)
+  const editing = false
   const [checked, setChecked] = useState<{ version: number; report: Report }>()
   const [checkError, setCheckError] = useState(false)
   const [retry, recheck] = useState(0)
@@ -503,6 +505,7 @@ export function Editor({
   )
   const [delay, setDelay] = useState(0)
   const [saving, setSaving] = useState(false)
+  const [showValidation, setShowValidation] = useState(false)
   const [continuing, setContinuing] = useState(false)
   const [reloading, setReloading] = useState(false)
   const [failure, fail] = useState<{ message: string; conflict: boolean }>()
@@ -763,6 +766,15 @@ export function Editor({
   }
   async function continueToServices() {
     if (!body) return
+    const firstIncomplete = objects.find(
+      (x) => objectValidationState(x, catalog, tr).hasAnyError,
+    )
+    if (firstIncomplete) {
+      setShowValidation(true)
+      select(firstIncomplete.id)
+      return
+    }
+    setShowValidation(false)
     if (features?.draft && saved) {
       if (body.schemaVersion === 2) {
         change({ ...body, step: 'SERVICES' })
@@ -1341,20 +1353,24 @@ export function Editor({
                                       : ''}
                                   </small>
                                 ))}
-                              {(!x.name.trim() ||
-                                (x.typeCode === 'OTHER' &&
-                                  !x.description.trim()) ||
-                                catalog.types
-                                  .find((t) => t.code === x.typeCode)
-                                  ?.fields.some(
-                                    (b) =>
-                                      b.required && !x.answers[b.fieldCode],
-                                  )) && (
-                                <small>
-                                  {' '}
-                                  · {tr('Thiếu dữ liệu', 'Incomplete')}
-                                </small>
-                              )}
+                              {(() => {
+                                const itemValidation = objectValidationState(
+                                  x,
+                                  catalog,
+                                  tr,
+                                )
+                                return itemValidation.statusLabel ? (
+                                  <small
+                                    className={
+                                      itemValidation.immediateHeightError
+                                        ? 'od-object-status is-error'
+                                        : 'od-object-status'
+                                    }
+                                  >
+                                    {itemValidation.statusLabel}
+                                  </small>
+                                ) : null
+                              })()}
                             </span>
                           </button>
                         )
@@ -1425,184 +1441,6 @@ export function Editor({
                           {tr('Bỏ đối tượng', 'Remove object')}
                         </Button>
                       </div>
-                      {selected.geometry && (
-                        <>
-                          <details
-                            className="od-advanced"
-                            open={
-                              zone && zone.status !== 'INSIDE'
-                                ? true
-                                : undefined
-                            }
-                          >
-                            <summary
-                              onClick={(e) => {
-                                if (editing) e.preventDefault()
-                              }}
-                            >
-                              {tr(
-                                'Điều chỉnh nâng cao',
-                                'Advanced adjustments',
-                              )}
-                            </summary>
-                            <div className="od-source-tools">
-                              {zone?.origin?.osmKey && (
-                                <div className="od-bar">
-                                  <a
-                                    href={
-                                      'https://www.openstreetmap.org/' +
-                                      zone.origin.osmKey
-                                    }
-                                    target="_blank"
-                                    rel="noreferrer"
-                                  >
-                                    {tr(
-                                      'Xem trên OpenStreetMap',
-                                      'View on OpenStreetMap',
-                                    )}
-                                  </a>
-                                  <span>
-                                    {zone.source === 'OSM_EDITED'
-                                      ? tr('Đã chỉnh sửa', 'Edited')
-                                      : zone.source === 'MANUAL'
-                                        ? tr(
-                                            'Đã chuyển sang tự vẽ',
-                                            'Converted to manual',
-                                          )
-                                        : null}
-                                  </span>
-                                  {zone.source !== 'MANUAL' &&
-                                    type?.allowManual && (
-                                      <Button
-                                        disabled={
-                                          saving ||
-                                          dirty ||
-                                          editing ||
-                                          !!failure?.conflict
-                                        }
-                                        onClick={async () => {
-                                          if (
-                                            !saved ||
-                                            !(await askOrder(
-                                              tr(
-                                                'Chuyển sang tự vẽ',
-                                                'Draw manually',
-                                              ),
-                                              tr(
-                                                'Chuyển sang tự vẽ và giữ lịch sử nguồn? Hình tự vẽ có tối đa 100 đỉnh.',
-                                                'Convert to manual and retain source history? Manual shapes allow 100 vertices.',
-                                              ),
-                                            ))
-                                          )
-                                            return
-                                          lock(true)
-                                          try {
-                                            const result =
-                                              body.schemaVersion === 2
-                                                ? await review(
-                                                    saved,
-                                                    {
-                                                      ...body,
-                                                      step: 'OBJECTS',
-                                                    },
-                                                    selected.id,
-                                                  )
-                                                : await api.save(
-                                                    id,
-                                                    saved.version,
-                                                    {
-                                                      ...body,
-                                                      step: 'OBJECTS',
-                                                    },
-                                                    selected.id,
-                                                  )
-                                            if (!result) return
-                                            setSaved(result)
-                                            setBody(result.body)
-                                            fail(undefined)
-                                          } catch (e) {
-                                            fail({
-                                              message:
-                                                e instanceof Error
-                                                  ? e.message
-                                                  : '',
-                                              conflict:
-                                                e instanceof ApiError &&
-                                                e.status === 409,
-                                            })
-                                          } finally {
-                                            lock(false)
-                                          }
-                                        }}
-                                      >
-                                        {tr(
-                                          'Chuyển sang tự vẽ',
-                                          'Convert to manual',
-                                        )}
-                                      </Button>
-                                    )}
-                                </div>
-                              )}
-                              <Checkbox
-                                checked={!!selected.aggregate}
-                                onChange={(e) =>
-                                  patch({ aggregate: e.target.checked })
-                                }
-                              >
-                                {tr(
-                                  'Đại diện toàn bộ khuôn viên',
-                                  'Represents entire site',
-                                )}
-                              </Checkbox>
-                            </div>
-                            <GeometryEditor
-                              key={
-                                selected.id +
-                                JSON.stringify(selected.geometry.coordinates)
-                              }
-                              item={selected}
-                              body={body}
-                              zone={zone}
-                              report={report}
-                              tr={tr}
-                              id={id}
-                              version={saved?.version ?? 0}
-                              pending={dirty || saving || !report}
-                              apply={apply}
-                              redraw={() => {
-                                setRedraw(true)
-                                setDrawing(true)
-                              }}
-                              editing={setEditing}
-                            />
-                          </details>
-                          <Relations
-                            item={selected}
-                            body={body}
-                            report={report}
-                            tr={tr}
-                            patch={patch}
-                            reason={(key, text) => {
-                              const reasons = { ...body.reasons }
-                              if (text.trim()) reasons[key] = text
-                              else delete reasons[key]
-                              change(
-                                { ...body, step: 'OBJECTS', reasons },
-                                2000,
-                              )
-                            }}
-                          />
-                        </>
-                      )}
-                      {type && (zone?.areaM2 ?? size) < type.warnAreaM2 && (
-                        <Alert
-                          type="warning"
-                          message={tr(
-                            'Diện tích nhỏ hơn mức khuyến nghị.',
-                            'Below recommended area.',
-                          )}
-                        />
-                      )}
                       {!whole && (
                         <div className="od-field od-object-type">
                           <strong>{tr('Loại đối tượng', 'Object type')}</strong>
@@ -1660,7 +1498,49 @@ export function Editor({
                         catalog={catalog}
                         tr={tr}
                         patch={patch}
+                        showErrors={showValidation}
                       />
+                      {(() => {
+                        const validation = objectValidationState(
+                          selected,
+                          catalog,
+                          tr,
+                        )
+                        if (validation.immediateHeightError) {
+                          return (
+                            <Alert
+                              type="error"
+                              showIcon
+                              message={validation.immediateHeightError}
+                            />
+                          )
+                        }
+                        if (showValidation && validation.hasAnyError) {
+                          return (
+                            <Alert
+                              type="error"
+                              showIcon
+                              message={
+                                whole
+                                  ? tr(
+                                      'Vui lòng nhập đầy đủ Tên khu vực và Mô tả trước khi tiếp tục.',
+                                      'Please enter both Area name and Description before continuing.',
+                                    )
+                                  : validation.heightField
+                                    ? tr(
+                                        'Vui lòng nhập đầy đủ Tên đối tượng, Mô tả và Chiều cao ước tính trước khi tiếp tục.',
+                                        'Please enter Object name, Description, and Estimated height before continuing.',
+                                      )
+                                    : tr(
+                                        'Vui lòng nhập đầy đủ Tên đối tượng và Mô tả trước khi tiếp tục.',
+                                        'Please enter both Object name and Description before continuing.',
+                                      )
+                              }
+                            />
+                          )
+                        }
+                        return null
+                      })()}
                       <ReferencePhotos
                         draftId={id}
                         item={selected}

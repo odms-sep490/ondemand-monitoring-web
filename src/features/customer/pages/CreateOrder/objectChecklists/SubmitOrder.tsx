@@ -197,9 +197,9 @@ export function SubmitOrder({
       />
     )
   return (
-    <div>
+    <div className="od-submit-actions">
       {editing && (
-        <label>
+        <label className="od-submit-confirm">
           <input
             type="checkbox"
             checked={confirmed}
@@ -212,7 +212,14 @@ export function SubmitOrder({
           )}
         </label>
       )}
-      {error && <Alert type="warning" message={error} />}
+      {error && (
+        <Alert
+          className="od-submit-alert"
+          type="warning"
+          showIcon
+          message={error}
+        />
+      )}
       <Button
         type="primary"
         loading={busy}

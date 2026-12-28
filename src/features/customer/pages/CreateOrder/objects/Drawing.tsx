@@ -16,12 +16,26 @@ import type {
 import { polygons } from './draft'
 import { nextObjectName } from './objectName'
 import type { Body, Item, Shape, Selection, Tr } from './draft'
+
+type DrawMode = Shape | 'POINT'
+
 type Sketch = {
   geometry: CoverageAreaGeometry | null
   center: GeoPosition | null
   radius: number
 }
-const blank: Sketch = { geometry: null, center: null, radius: 10 }
+
+const DEFAULT_POINT_RADIUS_M = 5
+const DEFAULT_CIRCLE_RADIUS_M = 10
+
+function blankSketch(mode: DrawMode): Sketch {
+  return {
+    geometry: null,
+    center: null,
+    radius: mode === 'POINT' ? DEFAULT_POINT_RADIUS_M : DEFAULT_CIRCLE_RADIUS_M,
+  }
+}
+
 export function Drawing({
   body,
   catalog,
@@ -41,31 +55,48 @@ export function Drawing({
   const types = catalog.types.filter((x) => x.allowManual)
   const [code, setCode] = useState(existing?.typeCode ?? types[0]?.code)
   const type = types.find((x) => x.code === code)
-  const [shape, setShape] = useState<Shape>('POLYGON')
-  const [history, setHistory] = useState([blank])
+  const [mode, setMode] = useState<DrawMode>('POLYGON')
+  const [history, setHistory] = useState<Sketch[]>([blankSketch('POLYGON')])
   const [index, setIndex] = useState(0)
   const sketch = history[index]
+  const mapShape: Shape = mode === 'POINT' ? 'CIRCLE' : mode
+
   function push(next: Sketch) {
     const updated = [...history.slice(0, index + 1), next].slice(-110)
     setHistory(updated)
     setIndex(updated.length - 1)
   }
+
   const geometry = sketch.geometry
   const metrics = coverageAreaMetrics(geometry)
+  const belowMinArea =
+    !!metrics &&
+    catalog.settings.manualMin > 0 &&
+    metrics.areaM2 < catalog.settings.manualMin
   const valid =
-    isValidCoverageArea(geometry) && !!metrics && metrics.vertexCount <= 100
+    isValidCoverageArea(geometry) &&
+    !!metrics &&
+    metrics.vertexCount <= 100 &&
+    !belowMinArea
+
   const label =
-    shape === 'POLYGON'
+    mode === 'POINT'
       ? tr(
-          'Chọn các đỉnh rồi bấm lại điểm đầu để khép kín.',
-          'Select vertices, then click the first point to close.',
+          'Chấm 1 điểm lên bản đồ để tạo vùng thao tác an toàn (mặc định bán kính 5 m). Có thể kéo tâm hoặc chỉnh bán kính.',
+          'Click a point on the map to create a safety zone (default radius 5 m). Drag the center or adjust the radius.',
         )
-      : shape === 'CIRCLE'
-        ? tr('Chọn tâm trên bản đồ.', 'Click the map to place the center.')
-        : tr(
-            'Kéo từ góc này đến góc đối diện.',
-            'Drag between opposite corners.',
+      : mode === 'POLYGON'
+        ? tr(
+            'Chọn các đỉnh rồi bấm lại điểm đầu để khép kín.',
+            'Select vertices, then click the first point to close.',
           )
+        : mode === 'CIRCLE'
+          ? tr('Chọn tâm trên bản đồ.', 'Click the map to place the center.')
+          : tr(
+              'Kéo từ góc này đến góc đối diện.',
+              'Drag between opposite corners.',
+            )
+
   return (
     <div className="od-panel">
       <div className="od-bar">
@@ -80,27 +111,36 @@ export function Drawing({
           value={code}
           onChange={setCode}
         />
-        <Segmented<Shape>
+        <Segmented<DrawMode>
           options={[
             { label: tr('Đa giác', 'Polygon'), value: 'POLYGON' },
             { label: tr('Chữ nhật', 'Rectangle'), value: 'RECTANGLE' },
             { label: tr('Hình tròn', 'Circle'), value: 'CIRCLE' },
+            { label: tr('Chấm điểm', 'Point pin'), value: 'POINT' },
           ]}
-          value={shape}
-          onChange={(s) => {
-            setShape(s)
-            setHistory([blank])
+          value={mode}
+          onChange={(nextMode) => {
+            setMode(nextMode)
+            setHistory([blankSketch(nextMode)])
             setIndex(0)
           }}
         />
-        {shape === 'CIRCLE' && (
+        {(mode === 'CIRCLE' || mode === 'POINT') && (
           <label>
-            {tr('Bán kính (m)', 'Radius (m)')}{' '}
+            {mode === 'POINT'
+              ? tr('Bán kính an toàn (m)', 'Safety radius (m)')
+              : tr('Bán kính (m)', 'Radius (m)')}{' '}
             <InputNumber
+              aria-label={
+                mode === 'POINT'
+                  ? tr('Bán kính an toàn (m)', 'Safety radius (m)')
+                  : tr('Bán kính (m)', 'Radius (m)')
+              }
               min={1}
+              max={500}
               value={sketch.radius}
               onChange={(r) => {
-                if (r)
+                if (typeof r === 'number' && Number.isFinite(r) && r >= 1) {
                   push({
                     ...sketch,
                     radius: r,
@@ -108,6 +148,7 @@ export function Drawing({
                       ? circleCoverageArea(sketch.center, r)
                       : null,
                   })
+                }
               }}
             />
           </label>
@@ -128,7 +169,7 @@ export function Drawing({
         latitude=""
         longitude=""
         locationSelected={false}
-        areaShape={shape}
+        areaShape={mapShape}
         area={geometry}
         circleCenter={sketch.center}
         radiusM={sketch.radius}
@@ -155,16 +196,20 @@ export function Drawing({
         }
         onUndo={() => setIndex(index - 1)}
         onRedo={() => setIndex(index + 1)}
-        onDeleteArea={() => push(blank)}
+        onDeleteArea={() => push(blankSketch(mode))}
       />
       <div className="od-bar">
         {metrics && (
           <span>
-            {metrics.areaM2.toFixed(1)} m² · {metrics.vertexCount}/100{' '}
-            {tr('đỉnh', 'vertices')}
+            {mode === 'CIRCLE' || mode === 'POINT'
+              ? `${tr('Bán kính', 'Radius')} ${sketch.radius} m · ${metrics.areaM2.toFixed(1)} m²`
+              : `${metrics.areaM2.toFixed(1)} m² · ${metrics.vertexCount}/100 ${tr('đỉnh', 'vertices')}`}
+            {belowMinArea
+              ? ` · ${tr('Tối thiểu', 'Min')} ${catalog.settings.manualMin} m²`
+              : ''}
           </span>
         )}
-        {geometry && shape === 'POLYGON' && !valid && metrics && (
+        {geometry && mode === 'POLYGON' && !valid && metrics && (
           <Button
             onClick={() =>
               push({
@@ -192,7 +237,7 @@ export function Drawing({
                   body.objects,
                 ),
                 description: '',
-                shape,
+                shape: mapShape,
                 typeCode: type.code,
                 geometry,
                 answers: {},

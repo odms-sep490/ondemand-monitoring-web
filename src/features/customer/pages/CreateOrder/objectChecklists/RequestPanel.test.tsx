@@ -81,7 +81,7 @@ it.each(['WORK', 'ADVICE'])(
     )
     fireEvent.click(
       screen.getByText(
-        kind === 'WORK' ? '+ Thêm yêu cầu bổ sung' : 'Nhờ tư vấn',
+        kind === 'WORK' ? '+ Thêm yêu cầu' : 'Nhờ tư vấn',
       ),
     )
     const button = await fill()

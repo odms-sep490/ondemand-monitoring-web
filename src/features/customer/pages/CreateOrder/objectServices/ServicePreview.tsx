@@ -119,21 +119,13 @@ export function ServicePreview({
   const next = adaptServices(draft, options)
   const current = next.serviceConfigVersion === options.serviceConfigVersion
   const interactive = canWrite && options.writable
-  const hasReview = draft.body.objects.some((item) =>
-    options.byType[item.typeCode]?.some(
-      (row) => row.compatibility === 'REVIEW_REQUIRED',
-    ),
-  )
-  const groups = {
-    RECOMMENDED: tr('được đề xuất', 'recommended'),
-    AVAILABLE: tr('khác có thể chọn', 'also available'),
-    REVIEW_REQUIRED: tr('cần quản lý xem xét', 'requiring manager review'),
-  }
   return (
     <section className="oc-preview">
       <div className="oc-list">
         {draft.body.objects.map((item) => {
-          const rows = options.byType[item.typeCode] ?? []
+          const rows = (options.byType[item.typeCode] ?? []).filter(
+            (row) => row.compatibility !== 'NOT_SUPPORTED',
+          )
           const selected = next.serviceApplications.filter(
             (a) => a.objectId === item.id,
           )
@@ -155,20 +147,17 @@ export function ServicePreview({
                       )}
                     </span>
                   )}
-                  {(
-                    ['RECOMMENDED', 'AVAILABLE', 'REVIEW_REQUIRED'] as const
-                  ).map((kind) => {
-                    const count = rows.filter(
-                      (row) => row.compatibility === kind,
-                    ).length
-                    return count > 0 ? (
-                      <span key={kind} data-kind={kind}>
-                        <b>{count}</b>{' '}
-                        {tr('dịch vụ', count === 1 ? 'service' : 'services')}{' '}
-                        {groups[kind]}
-                      </span>
-                    ) : null
-                  })}
+                  {rows.length > 0 && (
+                    <span data-kind="AVAILABLE">
+                      <b>{rows.length}</b>{' '}
+                      {tr(
+                        'dịch vụ khả dụng',
+                        rows.length === 1
+                          ? 'available service'
+                          : 'available services',
+                      )}
+                    </span>
+                  )}
                 </span>
               </div>
               {!interactive && (
@@ -191,8 +180,8 @@ export function ServicePreview({
                   {!rows.length && (
                     <p>
                       {tr(
-                        'Chưa có dịch vụ phù hợp đang hoạt động.',
-                        'No matching active services yet.',
+                        'Chưa có dịch vụ khả dụng.',
+                        'No active services yet.',
                       )}
                     </p>
                   )}
@@ -206,7 +195,6 @@ export function ServicePreview({
                         <summary>
                           <ServiceIllustration code={p.code} tr={tr} />
                           <strong>{tr(p.nameVi, p.nameEn)}</strong>
-                          <span>{serviceLabel(row.compatibility, tr)}</span>
                           {selected.some((a) => a.serviceId === p.id) && (
                             <strong>{tr('Đã chọn', 'Selected')}</strong>
                           )}
@@ -214,7 +202,6 @@ export function ServicePreview({
                         </summary>
                         <div>
                           <p>{tr(p.descriptionVi, p.descriptionEn)}</p>
-                          <p>{tr(row.guidanceVi, row.guidanceEn)}</p>
                           <p>
                             {tr('Bàn giao', 'Deliverables')} ·{' '}
                             {p.outputs.map((o) => o.name).join(', ')}
@@ -264,15 +251,9 @@ export function ServicePreview({
           <div className="oc-actions">
             <span>
               {tr(
-                'Hệ thống đề xuất dịch vụ theo loại đối tượng.',
-                'Recommendations are based on the object type.',
+                'Chọn hình thức thu thập dữ liệu phù hợp cho từng đối tượng ở bước tiếp theo.',
+                'Choose the capture service for each object in the next step.',
               )}
-              {hasReview &&
-                ' ' +
-                  tr(
-                    'Bạn vẫn có thể chọn dịch vụ cần xem xét. Hãy nêu lý do ở bước tiếp theo để quản lý đánh giá mức độ phù hợp.',
-                    'You can still select services requiring review. Explain your needs in the next step so a manager can assess suitability.',
-                  )}
             </span>
             <Button
               type="primary"

@@ -19,7 +19,6 @@ import {
   SearchOutlined,
 } from '@ant-design/icons'
 import { useLanguage } from '../../../../../shared/i18n'
-import { ServiceConfigEntry } from '../../ServiceConfig/Entry'
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
 import { ApiError } from '../../../../../shared/api/httpClient'
 import {
@@ -255,7 +254,6 @@ function CatalogPanel({
         </Tag>
       </div>
       <div className="mo-nav">
-        <ServiceConfigEntry />
         {(
           [
             'types',

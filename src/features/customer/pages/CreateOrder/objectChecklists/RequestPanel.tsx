@@ -149,9 +149,7 @@ export function RequestPanel({ body, tr, disabled, save, scope }: Props) {
     LOCATION: tr('Vị trí', 'Location'),
     CRITERIA: tr('Tiêu chí nghiệm thu', 'Acceptance criteria'),
   }
-  const work = scope
-    ? tr('Thêm yêu cầu bổ sung', 'Add a task')
-    : tr('Thêm yêu cầu', 'Add request')
+  const work = tr('Thêm yêu cầu', 'Add a task')
   const advice = tr('Nhờ tư vấn', 'Ask for advice')
   function start(kind: Original['kind']) {
     set({
@@ -210,7 +208,7 @@ export function RequestPanel({ body, tr, disabled, save, scope }: Props) {
             ? body.objects[0].name +
               ' · ' +
               tr('Yêu cầu riêng', 'Custom requests')
-            : tr('Yêu cầu bổ sung và tư vấn', 'Custom tasks and advice')}{' '}
+            : tr('Yêu cầu thực hiện và tư vấn', 'Tasks and advice')}{' '}
           · {rows.length}
         </strong>
         <Button
@@ -453,8 +451,8 @@ export function RequestPanel({ body, tr, disabled, save, scope }: Props) {
             {(scope?.otherWork ?? 0) > 0 && (
               <small>
                 {tr(
-                  'Yêu cầu bổ sung ở đối tượng khác',
-                  'Additional tasks on other objects',
+                  'Yêu cầu ở đối tượng khác',
+                  'Tasks on other objects',
                 )}{' '}
                 · {scope?.otherWork}/30
               </small>

@@ -399,16 +399,7 @@ function Picker({
       ].join(' '),
     ).includes(normalizeSearch(search)),
   )
-  const collapsed =
-    choices.length > 6
-      ? matches.filter(
-          (c) =>
-            !c.app &&
-            c.link.compatibility === 'REVIEW_REQUIRED' &&
-            !normalizeSearch(search),
-        )
-      : []
-  function card({ service: s, app, link, block }: (typeof choices)[number]) {
+  function card({ service: s, app, block }: (typeof choices)[number]) {
     const imgSrc = resolveImage(s)
     const taskCount =
       s.checksByObject == null
@@ -439,13 +430,7 @@ function Picker({
                 <span className="osp-picked">
                   <CheckCircleFilled /> {tr('Đã chọn', 'Selected')}
                 </span>
-              ) : (
-                link.compatibility !== 'AVAILABLE' && (
-                  <span className="osp-badge" data-kind={link.compatibility}>
-                    {serviceLabel(link.compatibility, tr)}
-                  </span>
-                )
-              )}
+              ) : null}
             </div>
             <p>{tr(s.descriptionVi, s.descriptionEn)}</p>
             {(s.outputs.length > 0 || taskCount > 0) && (
@@ -726,25 +711,6 @@ function Picker({
               ))}
             />
           )}
-          {choices.map(
-            ({ app, link, service }) =>
-              app &&
-              link.compatibility === 'REVIEW_REQUIRED' && (
-                <div key={app.applicationId}>
-                  {reason(name(service.id), app.reason, (v) =>
-                    edit(
-                      {
-                        ...body,
-                        serviceApplications: body.serviceApplications.map(
-                          (a) => (a === app ? { ...a, reason: v } : a),
-                        ),
-                      },
-                      serviceDelay.text,
-                    ),
-                  )}
-                </div>
-              ),
-          )}
           {pairs.map(({ a, b, rule, reason: value, objectId }) => (
             <div key={a + b}>
               <Alert
@@ -776,29 +742,7 @@ function Picker({
                   {tr('Không có dịch vụ phù hợp.', 'No matching services.')}
                 </p>
               )}
-              <div className="osp-grid">
-                {matches.filter((c) => !collapsed.includes(c)).map(card)}
-              </div>
-              {!!collapsed.length && (
-                <details key={item.id} className="osp-review">
-                  <summary>
-                    <span>
-                      {tr(
-                        'Dịch vụ khác cần quản lý xem xét',
-                        'Other services requiring review',
-                      )}
-                    </span>
-                    <b>{collapsed.length}</b>
-                  </summary>
-                  <p>
-                    {tr(
-                      'Bạn vẫn có thể chọn các dịch vụ này. Quản lý sẽ xem xét mức độ phù hợp với đối tượng.',
-                      'You can select these services. A manager will review their suitability.',
-                    )}
-                  </p>
-                  <div className="osp-grid">{collapsed.map(card)}</div>
-                </details>
-              )}
+              <div className="osp-grid">{matches.map(card)}</div>
             </>
           )}
         </section>

@@ -6,27 +6,28 @@ import type { Item, Selection } from './draft'
 
 afterEach(cleanup)
 
-function Fields({ single = false }: { single?: boolean }) {
-  const code = single ? 'INDUSTRY' : 'VEHICLE'
+function HeightForm({ showErrors = false }: { showErrors?: boolean }) {
   const [item, set] = useState<Item>({
     id: 'one',
-    name: 'A',
-    typeCode: single ? 'INDUSTRIAL' : 'PARKING',
+    name: 'Nhà A',
+    typeCode: 'BUILDING',
     geometry: null,
     shape: 'POLYGON',
     description: '',
     answers: {},
   })
   const catalog = {
-    types: [{ code: item.typeCode, fields: [{ fieldCode: code }] }],
+    types: [{ code: 'BUILDING', fields: [{ fieldCode: 'HEIGHT', required: true }] }],
     fields: [
       {
-        code,
-        kind: single ? 'SINGLE' : 'MULTIPLE',
-        nameVi: 'Loại',
-        options: (single ? ['Factory', 'Warehouse'] : ['Cars', 'Trucks']).map(
-          (name, i) => ({ code: 'V' + i, nameVi: name, nameEn: name }),
-        ),
+        code: 'HEIGHT',
+        kind: 'DECIMAL',
+        nameVi: 'Chiều cao ước tính',
+        nameEn: 'Estimated height',
+        unit: 'm',
+        minimum: 0,
+        maximum: 120,
+        options: [],
       },
     ],
   } as unknown as Selection
@@ -37,31 +38,81 @@ function Fields({ single = false }: { single?: boolean }) {
         catalog={catalog}
         patch={(delta) => set({ ...item, ...delta })}
         tr={(vi) => vi}
+        showErrors={showErrors}
       />
       <output>{JSON.stringify(item.answers)}</output>
     </>
   )
 }
-const click = (text: string) => fireEvent.click(screen.getByText(text))
+
 const answers = () => JSON.parse(screen.getByRole('status').textContent || '{}')
-it('keeps vehicle selections as codes and clears them when unknown is selected', () => {
-  render(<Fields />)
-  click('Cars')
-  click('Trucks')
-  expect(answers().VEHICLE.value).toEqual(['V0', 'V1'])
-  click('Cars')
-  expect(answers().VEHICLE.value).toEqual(['V1'])
-  click('Không rõ')
-  expect(answers().VEHICLE).toEqual({ unknown: true, value: null })
-  click('Trucks')
-  click('Trucks')
-  expect(answers()).toEqual({})
+
+it('renders red required stars, omits Unknown on height, and validates upper bound', () => {
+  const { container } = render(<HeightForm showErrors />)
+  expect(screen.getByText('Tên đối tượng')).toBeInTheDocument()
+  expect(screen.getByText('Mô tả')).toBeInTheDocument()
+  expect(screen.getByText('Chiều cao ước tính (m)')).toBeInTheDocument()
+  expect(screen.queryByText('Không rõ')).toBeNull()
+  expect(container.querySelectorAll('.od-required-star')).toHaveLength(3)
+  expect(screen.queryByText('Đặc điểm đối tượng')).not.toBeInTheDocument()
+  expect(
+    screen.getByText('Vui lòng nhập mô tả đối tượng cần thực hiện.'),
+  ).toBeInTheDocument()
+  expect(
+    screen.getByText('Vui lòng nhập chiều cao ước tính để phục vụ xin phép bay.'),
+  ).toBeInTheDocument()
+
+  const heightInput = screen.getByLabelText('Chiều cao ước tính (m)')
+  fireEvent.change(heightInput, { target: { value: '150' } })
+  expect(answers().HEIGHT).toEqual({ unknown: false, value: 150 })
+  expect(
+    screen.getByText('Chiều cao ước tính quá lớn (tối đa 120 m).'),
+  ).toBeInTheDocument()
+
+  fireEvent.change(heightInput, { target: { value: '18' } })
+  expect(answers().HEIGHT).toEqual({ unknown: false, value: 18 })
+  expect(
+    screen.queryByText('Chiều cao ước tính quá lớn (tối đa 120 m).'),
+  ).toBeNull()
 })
-it('replaces one illustrated choice without changing the single-value payload', () => {
-  render(<Fields single />)
-  click('Factory')
-  click('Warehouse')
-  expect(answers().INDUSTRY).toEqual({ unknown: false, value: 'V1' })
-  click('Warehouse')
-  expect(answers()).toEqual({})
+
+it('renders required estimated height on WHOLE_AREA as well', () => {
+  const wholeCatalog = {
+    types: [{ code: 'WHOLE_AREA', fields: [{ fieldCode: 'HEIGHT', required: true }] }],
+    fields: [
+      {
+        code: 'HEIGHT',
+        kind: 'DECIMAL',
+        nameVi: 'Chiều cao ước tính',
+        nameEn: 'Estimated height',
+        unit: 'm',
+        minimum: 0,
+        maximum: 120,
+        options: [],
+      },
+    ],
+  } as unknown as Selection
+  const wholeItem: Item = {
+    id: 'whole',
+    name: 'Toàn khu vực',
+    typeCode: 'WHOLE_AREA',
+    geometry: null,
+    shape: 'WHOLE_AREA',
+    description: 'Giám sát toàn khu vực',
+    answers: {},
+  }
+  render(
+    <DynamicFields
+      item={wholeItem}
+      catalog={wholeCatalog}
+      patch={() => {}}
+      tr={(vi) => vi}
+      showErrors
+    />,
+  )
+  expect(screen.getByText('Tên khu vực')).toBeInTheDocument()
+  expect(screen.getByLabelText('Chiều cao ước tính (m)')).toBeInTheDocument()
+  expect(
+    screen.getByText('Vui lòng nhập chiều cao ước tính để phục vụ xin phép bay.'),
+  ).toBeInTheDocument()
 })

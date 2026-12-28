@@ -97,14 +97,16 @@ export function ReferencePhotos({
   const [errors, setErrors] = useState<Task[]>([])
   const [warning, warn] = useState('')
   const [busy, setBusy] = useState(false)
+  const perObject = limits.photosPerObject
+  const orderMaxPhotos = Math.max(perObject, objects.length * perObject)
   const ids = item.referenceIds ?? []
   const total =
     usage?.total ??
     objects.reduce((n, o) => n + (o.referenceIds?.length ?? 0), 0)
   const room = Math.min(
     usage?.room ?? Infinity,
-    limits.photosPerObject - ids.length,
-    limits.photosPerOrder - total,
+    perObject - ids.length,
+    orderMaxPhotos - total,
   )
   const path = '/api/order-drafts/' + draftId + '/references'
   const title = tr('Ảnh tham khảo', 'Reference photos')
@@ -172,11 +174,18 @@ export function ReferencePhotos({
       style={{ borderTop: '1px solid #dbe3ef', paddingTop: 14, marginTop: 16 }}
     >
       <strong>
-        {title} · {ids.length}/{usage?.max ?? limits.photosPerObject}
+        {title} · {ids.length}/{usage?.max ?? perObject}
       </strong>
       <p>
-        {tr('Cả đơn', 'Draft')} {total}/{limits.photosPerOrder} ·{' '}
-        {limits.totalMb} MB {tr('sau tối ưu', 'after optimization')}
+        {objects.length > 1
+          ? tr(
+              `Tổng cả đơn: ${total}/${orderMaxPhotos} ảnh (${perObject} ảnh × ${objects.length} đối tượng)`,
+              `Order total: ${total}/${orderMaxPhotos} photos (${perObject} × ${objects.length} objects)`,
+            )
+          : tr(
+              `Tối đa ${perObject} ảnh cho mỗi đối tượng`,
+              `Up to ${perObject} photos per object`,
+            )}
       </p>
       <Upload.Dragger
         accept="image/jpeg,image/png,image/webp"
@@ -198,7 +207,8 @@ export function ReferencePhotos({
             : tr('Chọn hoặc thả ảnh vào đây', 'Choose or drop photos here')}
         </div>
         <small>
-          JPG, PNG, WebP · {limits.photoMb} MB/{tr('ảnh', 'photo')}
+          JPG, PNG, WebP ·{' '}
+          {tr(`tối đa ${limits.photoMb} MB/ảnh`, `up to ${limits.photoMb} MB/photo`)}
         </small>
       </Upload.Dragger>
       {warning && <p role="alert">{warning}</p>}
