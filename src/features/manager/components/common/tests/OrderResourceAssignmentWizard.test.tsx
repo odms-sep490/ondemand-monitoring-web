@@ -343,7 +343,7 @@ it('scoped submit returns to its origin and never mutates Order/Mission completi
   ).toBeInTheDocument()
   const permitSteps = screen.getByRole('region', { name: 'Nhiệm vụ' })
   expect(
-    within(permitSteps).getByText('Giấy phép bay').closest('li'),
+    within(permitSteps).getByText('Thực hiện').closest('li'),
   ).toHaveClass('is-current')
   expect(screen.queryByLabelText('Chọn tệp giấy phép')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Tải tệp lên' })).not.toBeInTheDocument()
@@ -364,7 +364,7 @@ it('all assignments submitted provides an explicit navigation-only finish', asyn
   const close = vi.fn()
   render(<OrderResourceAssignmentWizard orderId="o" onClose={close} />)
   const missionSteps = await screen.findByRole('region', { name: 'Nhiệm vụ' })
-  expect(within(missionSteps).getByText('Giấy phép bay')).toBeInTheDocument()
+  expect(within(missionSteps).getByText('Thực hiện')).toBeInTheDocument()
   fireEvent.click(
     await screen.findByRole('button', { name: 'Hoàn tất phân công' }),
   )
