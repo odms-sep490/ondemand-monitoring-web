@@ -64,7 +64,7 @@
 }
 
 /* Keep the results flat inside the main review area; only media use individual cards. */
-.inspection-corrections--review .supplement-review { border: 0; border-radius: 0; }
+.inspection-corrections .supplement-review { border: 0; border-radius: 0; padding: 4px 0 0; }
 .inspection-corrections .supplement-review__header { padding: 0 0 12px; border-bottom: 0; }
 .inspection-corrections .supplement-review__heading h4 { font-size: 15px; margin: 0; }
 .supplement-review__summary { padding: 12px 14px; border: 1px solid var(--ui-border, #dce4ef); border-radius: 10px; gap: 10px 16px; }

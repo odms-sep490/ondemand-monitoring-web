@@ -264,7 +264,7 @@ describe('Checklist evidence', () => {
     ).toBeInTheDocument()
     expect(
       within(unableView.container).getByText(
-        /Quy trình ngoại lệ: Miễn nộp bằng chứng do không thể xác minh/,
+        /Miễn nộp bằng chứng do không thể thực hiện/,
       ),
     ).toBeInTheDocument()
     expect(

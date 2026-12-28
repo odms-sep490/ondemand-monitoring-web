@@ -15,6 +15,9 @@ export type MissionChecklistExecution = {
   content: string
   customerRequestDescription?: string | null
   customerExpectedOutputs?: string[] | null
+  customerAngles?: string | null
+  customerFocusLocation?: string | null
+  requestedVideoDurationSeconds?: number | null
   description?: string | null
   executionSteps?: string[] | null
   inputRequirements?: string[] | null

@@ -291,6 +291,7 @@ function ScopedCustomerDeliveryPanel({
           if (
             delivery?.deliveryStatus === 'AWAITING_MISSION_PAYMENT' &&
             delivery.remainingAmount === 0 &&
+            (delivery.paidAmount ?? 0) > 0 &&
             allocation.allocationTargetAmount === 0 &&
             (allocation.milestones.length === 0 ||
               allocation.milestones.every((m) => m.status === 'PAID')) &&

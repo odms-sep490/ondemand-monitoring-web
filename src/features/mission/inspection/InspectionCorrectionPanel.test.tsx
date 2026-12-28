@@ -198,7 +198,7 @@ it('Manager sees only supplemental planning when a request is open', async () =>
   ).toBeNull()
   expect(
     screen.queryByText(
-      'Inspector nghiệm thu và công bố kết quả trực tiếp cho khách hàng.',
+      'Nghiệm thu viên nghiệm thu và công bố kết quả trực tiếp cho khách hàng.',
     ),
   ).toBeNull()
   expect(
@@ -519,4 +519,47 @@ it('does not offer a reinspection decision until every requested checklist is as
   render(<InspectionCorrectionPanel missionId="m1" rows={[rows[0], { ...rows[1], assessmentStatus: 'NOT_ASSESSED' }]} canRequest />)
   await screen.findByText('Kiểm tra lại hồ sơ')
   expect(screen.queryByRole('radio', { name: 'Cần thực hiện chuyến bay bổ sung' })).not.toBeInTheDocument()
+})
+
+it('creates a rework flight mission directly from UNABLE_TO_VERIFY checklists without dossier media adjustment', async () => {
+  vi.spyOn(inspectionCorrectionApi, 'list').mockResolvedValue([])
+  const request = vi
+    .spyOn(inspectionCorrectionApi, 'request')
+    .mockResolvedValue({ ...batch, mode: 'SUPPLEMENTAL_FLIGHT' })
+  const unableRows = [
+    {
+      id: 'unable-1',
+      content: 'Chụp mái phía tây',
+      version: 4,
+      executionStatus: 'UNABLE_TO_VERIFY',
+      assessmentStatus: 'NOT_ASSESSED',
+      unableToVerifyReason: 'Vướng cây lớn che khuất hoàn toàn',
+      evidence: [],
+    },
+    rows[1],
+  ] as unknown as MissionChecklistExecution[]
+
+  render(<InspectionCorrectionPanel missionId="m1" rows={unableRows} canRequest />)
+
+  const reasonInput = await screen.findByLabelText('Nội dung cần bổ sung: Chụp mái phía tây')
+  expect(reasonInput).toHaveValue('Vướng cây lớn che khuất hoàn toàn')
+  expect(screen.getByRole('radio', { name: 'Điều chỉnh hồ sơ bằng dữ liệu đã có' })).toBeDisabled()
+  expect(screen.getByRole('radio', { name: 'Cần thực hiện chuyến bay bổ sung' })).toBeChecked()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Tạo nhiệm vụ bay bổ sung' }))
+  await waitFor(() =>
+    expect(request).toHaveBeenCalledWith(
+      'm1',
+      expect.any(String),
+      [
+        {
+          executionId: 'unable-1',
+          expectedVersion: 4,
+          reason: 'Vướng cây lớn che khuất hoàn toàn',
+          mediaIds: [],
+        },
+      ],
+      'SUPPLEMENTAL_FLIGHT',
+    ),
+  )
 })

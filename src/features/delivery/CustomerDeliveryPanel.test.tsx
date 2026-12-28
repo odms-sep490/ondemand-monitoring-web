@@ -615,13 +615,14 @@ describe('CustomerDeliveryPanel', () => {
     ).not.toBeNull()
   })
 
-  it('reconciles a zero-remaining AWAITING_MISSION_PAYMENT delivery automatically', async () => {
+  it('reconciles a zero-remaining paid AWAITING_MISSION_PAYMENT delivery automatically', async () => {
     setLanguage('vi')
     const stuckZero: Delivery = {
       ...pending,
       deliveryStatus: 'AWAITING_MISSION_PAYMENT',
       invoiceStatus: 'ISSUED',
-      paidAmount: 0,
+      totalAmount: 500_000,
+      paidAmount: 500_000,
       remainingAmount: 0,
     }
     const unlockedZero: Delivery = {

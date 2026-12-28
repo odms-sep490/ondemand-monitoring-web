@@ -46,7 +46,7 @@ export function CustomerEvidenceSelection({
       .map((link) => link.evidenceId),
   )
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [conflict, setConflict] = useState(false)
   const [saved, setSaved] = useState(false)
   const [suggestion, setSuggestion] = useState<{
@@ -91,7 +91,7 @@ export function CustomerEvidenceSelection({
     )
       return
     setBusy(true)
-    setError(false)
+    setError(null)
     try {
       await checklistEvidenceApi.selectForCustomer(missionId, item.id, {
         expectedVersion: item.version,
@@ -108,7 +108,7 @@ export function CustomerEvidenceSelection({
           cause.status === 409 &&
           (!cause.code || cause.code === 'CONCURRENT_UPDATE'),
       )
-      setError(true)
+      setError(cause instanceof ApiError && cause.code ? cause.code : 'UNKNOWN')
       refresh()
     } finally {
       setBusy(false)
@@ -126,9 +126,13 @@ export function CustomerEvidenceSelection({
   ).length
   const locked = readOnly || busy || mutationBusy || conflict || saved
   const duplicateSelection = new Set(selected.map(mediaIdentity)).size !== selected.length
-  const failureText = vi
-    ? 'Không thể lưu lựa chọn. Tải lại checklist và kiểm tra điều kiện bằng chứng trước khi thử lại.'
-    : 'Unable to save the selection. Reload the checklist and review the evidence requirements before retrying.'
+  const failureText = error === 'CUSTOMER_MEDIA_ALREADY_SELECTED'
+    ? vi
+      ? 'Không thể lưu lựa chọn: Tệp ảnh/video bị trùng nội dung với tệp đã chọn bàn giao ở hạng mục khác hoặc nhiệm vụ gốc. Hãy chọn tệp khác.'
+      : 'Unable to save the selection: this file duplicates content already selected for delivery in another checklist item or mission. Choose a different file.'
+    : vi
+      ? 'Không thể lưu lựa chọn. Tải lại checklist và kiểm tra điều kiện bằng chứng trước khi thử lại.'
+      : 'Unable to save the selection. Reload the checklist and review the evidence requirements before retrying.'
   const suggestionText = deliverySuggestionMessages[lang]
   const needsImageSuggestions =
     item.evidencePolicyVersion === 3

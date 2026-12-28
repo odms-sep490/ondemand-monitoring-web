@@ -17,13 +17,8 @@ export function isWeatherCheckFresh(
 
 export function isWeatherCheckFreshAfterPermit(
   weather: WeatherPreflightStatus | null | undefined,
-  flightPermitUpdatedAt?: string | null,
+  _flightPermitUpdatedAt?: string | null,
   now = Date.now(),
 ) {
-  if (!isWeatherCheckFresh(weather, now)) return false
-  if (!flightPermitUpdatedAt) return true
-
-  const permitUpdatedAt = Date.parse(flightPermitUpdatedAt)
-  const checkedAt = Date.parse(weather!.checkedAt)
-  return Number.isFinite(permitUpdatedAt) && checkedAt > permitUpdatedAt
+  return isWeatherCheckFresh(weather, now)
 }

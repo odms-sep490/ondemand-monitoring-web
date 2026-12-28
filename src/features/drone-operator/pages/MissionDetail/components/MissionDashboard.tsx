@@ -35,7 +35,6 @@ import { PostcheckCard } from './PostcheckCard'
 import { MissionUploadedMedia } from '../../../../media/components/MissionUploadedMedia'
 import { useI18n } from '../../../../../shared/i18n'
 import { missionDetailPageMessages } from '../MissionDetailPage.messages'
-import { StatusBadge } from '../../../../../shared/components/odm/StatusBadge'
 
 type MissionTab = 'overview' | 'checklist' | 'checks' | 'weather' | 'media'
 
@@ -102,8 +101,6 @@ export function MissionDashboard({
     mission.status === 'COMPLETED' ||
     (mission.backendStatus === 'AWAITING_REVIEW' ||
       mission.backendStatus === 'PENDING_REVIEW')
-  const flightPermitApproved = mission.flightPermitStatus === 'APPROVED'
-  const flightPermitRejected = mission.flightPermitStatus === 'REJECTED'
   const tabs: Array<{ id: MissionTab; label: string }> = [
     { id: 'overview', label: t.tabOverview },
     { id: 'checklist', label: t.tabChecklist },
@@ -302,12 +299,11 @@ export function MissionDashboard({
         canOperatePayload={access?.canOperatePayload}
       />
 
-      {(access?.canStartMission === true || showWeatherDuringRefresh) && flightPermitApproved ? (
+      {(access?.canStartMission === true || showWeatherDuringRefresh) ? (
         <div className="mds-weather-review">
           <WeatherCard
             weather={weatherStatus}
             location={mission.location || undefined}
-            weatherNotBefore={mission.flightPermitUpdatedAt}
             loading={weatherLoading}
             reviewMode
             canCheckWeather
@@ -319,28 +315,6 @@ export function MissionDashboard({
             approvingWeather={submitting || showWeatherDuringRefresh}
             onApproveWeather={onAcceptWeather}
           />
-        </div>
-      ) : access?.canStartMission === true ? (
-        <div className="mds-weather-review">
-          <section className="odm-card" aria-labelledby="mds-flight-permit-heading">
-            <div className="odm-card-header">
-              <h2 id="mds-flight-permit-heading" className="mds-card-heading">
-                {t.flightPermitTitle}
-              </h2>
-              <StatusBadge tone={flightPermitRejected ? 'red' : 'yellow'}>
-                {flightPermitRejected
-                  ? t.flightPermitRejected
-                  : t.flightPermitPending}
-              </StatusBadge>
-            </div>
-            <div className="odm-card-body">
-              <p role="status" aria-live="polite">
-                {flightPermitRejected
-                  ? t.flightPermitRejectedHelp
-                  : t.flightPermitPendingHelp}
-              </p>
-            </div>
-          </section>
         </div>
       ) : null}
 
@@ -427,27 +401,6 @@ export function MissionDashboard({
                 preflight={preflightStatus}
                 weather={weatherStatus}
               />
-              {access?.canStartMission !== true && !flightPermitApproved ? (
-                <section className="odm-card" aria-labelledby="mds-flight-permit-checks-heading">
-                  <div className="odm-card-header">
-                    <h2 id="mds-flight-permit-checks-heading" className="mds-card-heading">
-                      {t.flightPermitTitle}
-                    </h2>
-                    <StatusBadge tone={flightPermitRejected ? 'red' : 'yellow'}>
-                      {flightPermitRejected
-                        ? t.flightPermitRejected
-                        : t.flightPermitPending}
-                    </StatusBadge>
-                  </div>
-                  <div className="odm-card-body">
-                    <p role="status">
-                      {flightPermitRejected
-                        ? t.flightPermitRejectedHelp
-                        : t.flightPermitPendingHelp}
-                    </p>
-                  </div>
-                </section>
-              ) : null}
             </div>
             <div className="mds-col">
               <PostcheckCard postflight={postflightStatus} />
@@ -460,7 +413,6 @@ export function MissionDashboard({
           <WeatherCard
             weather={weatherStatus}
             location={mission.location || undefined}
-            weatherNotBefore={mission.flightPermitUpdatedAt}
             loading={weatherLoading}
           />
         ) : null}

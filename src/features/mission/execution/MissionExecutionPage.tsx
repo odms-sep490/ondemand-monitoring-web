@@ -3,9 +3,10 @@ import {
   ExclamationCircleFilled, FileOutlined, InfoCircleFilled, OrderedListOutlined,
   PictureOutlined, SafetyCertificateOutlined, VideoCameraOutlined,
 } from '@ant-design/icons'
-import { Alert, Button, Tag, theme } from 'antd'
-import { useRef, useState } from 'react'
+import { Alert, Button, Image, Spin, Tag, theme } from 'antd'
+import { useEffect, useRef, useState } from 'react'
 import { useApiQuery } from '../../../shared/hooks/useApiQuery'
+import { apiRequest } from '../../../shared/api/httpClient'
 import { defineMessages, useI18n } from '../../../shared/i18n'
 import { LoadingState } from '../../../shared/components/odm/StateView'
 import { operatorHref } from '../../drone-operator/routes'
@@ -30,9 +31,20 @@ const messages = defineMessages({
     title: 'Thực hiện hạng mục giám sát', back: 'Chi tiết nhiệm vụ', overview: 'Xem yêu cầu',
     media: 'Tải ảnh/video', evidence: 'Gắn bằng chứng', submit: 'Kiểm tra kết quả',
     steps: 'Các bước thực hiện', inputs: 'Kiểm tra trước khi thực hiện', outputs: 'Cần nộp',
-    customerRequest: 'Yêu cầu của khách hàng', customerAcceptance: 'Tiêu chí đạt khách mong muốn',
-    managerGuideTitle: 'Hướng dẫn của Manager', managerGuidance: 'Lưu ý thực hiện',
-    hasManagerGuide: 'Có hướng dẫn Manager',
+    customerRequest: 'Yêu cầu của khách hàng',
+    customerMethod: 'Mô tả thực hiện & góc chụp',
+    customerAngles: 'Góc chụp',
+    customerFocusLocation: 'Vị trí cần chú ý',
+    customerVideoRequirement: 'Thời lượng video yêu cầu',
+    customerAcceptance: 'Tiêu chí nghiệm thu',
+    videoDurationBadge: (seconds: number) => `· ${seconds}s/video`,
+    videoDurationText: (count: number, seconds: number) => `${count} video × ${seconds} giây/video`,
+    objectDescription: 'Mô tả đối tượng',
+    objectHeight: (meters: number) => `Chiều cao ước tính: ${meters} m`,
+    objectReferences: (count: number) => `Ảnh tham khảo (${count})`,
+    referencePhotoLabel: (index: number) => `Ảnh tham khảo ${index}`,
+    managerGuideTitle: 'Hướng dẫn của Quản lý', managerGuidance: 'Lưu ý thực hiện',
+    hasManagerGuide: 'Có hướng dẫn của Quản lý',
     generalItems: 'Hạng mục chung',
     itemCount: (count: number) => `${count} hạng mục`,
     startObject: (count: number) => `Bắt đầu đối tượng (${count})`,
@@ -68,7 +80,18 @@ const messages = defineMessages({
     title: 'Execute monitoring items', back: 'Mission details', overview: 'Requirements',
     media: 'Upload files', evidence: 'Attach evidence', submit: 'Review results',
     steps: 'Instructions', inputs: 'Before you start', outputs: 'Deliverables',
-    customerRequest: 'Customer request', customerAcceptance: 'Customer acceptance criteria',
+    customerRequest: 'Customer request',
+    customerMethod: 'Instructions & camera angles',
+    customerAngles: 'Camera angles',
+    customerFocusLocation: 'Focus location',
+    customerVideoRequirement: 'Video duration',
+    customerAcceptance: 'Acceptance criteria',
+    videoDurationBadge: (seconds: number) => `· ${seconds}s/video`,
+    videoDurationText: (count: number, seconds: number) => `${count} video(s) × ${seconds}s/video`,
+    objectDescription: 'Object description',
+    objectHeight: (meters: number) => `Est. height: ${meters} m`,
+    objectReferences: (count: number) => `Reference photos (${count})`,
+    referencePhotoLabel: (index: number) => `Reference photo ${index}`,
     managerGuideTitle: 'Manager instructions', managerGuidance: 'Execution notes',
     hasManagerGuide: 'Manager guidance',
     generalItems: 'General items',
@@ -102,6 +125,49 @@ const messages = defineMessages({
 
 const order = ['overview', 'media', 'evidence', 'submit'] as const
 type Step = typeof order[number]
+
+function ObjectReferencePhoto({ path, label }: { path: string; label: string }) {
+  const [src, setSrc] = useState('')
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    const ctrl = new AbortController()
+    let objectUrl = ''
+    apiRequest<Blob>(path, { responseType: 'blob', signal: ctrl.signal })
+      .then(blob => {
+        if (!ctrl.signal.aborted) {
+          objectUrl = URL.createObjectURL(blob)
+          setSrc(objectUrl)
+        }
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setSrc('error')
+      })
+    return () => {
+      ctrl.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [path, retry])
+  if (src === 'error') {
+    return (
+      <Button size="small" onClick={() => setRetry(prev => prev + 1)}>
+        ↻ {label}
+      </Button>
+    )
+  }
+  return src ? (
+    <Image
+      src={src}
+      alt={label}
+      width={72}
+      height={54}
+      className="execution-object-ref-thumb"
+    />
+  ) : (
+    <span className="execution-object-ref-loading">
+      <Spin size="small" />
+    </span>
+  )
+}
 
 export function MissionExecutionPage({ missionId, initialStep = 'overview' }: {
   missionId: string; initialStep?: Step
@@ -216,6 +282,15 @@ export function MissionExecutionPage({ missionId, initialStep = 'overview' }: {
     const customerOutputs = (row.customerExpectedOutputs ?? [])
       .map(value => value.trim())
       .filter(value => value.length > 0 && value !== customerDesc)
+    const customerAngles = row.customerAngles?.trim() || ''
+    const showAngles = Boolean(
+      customerAngles && !customerDesc.toLowerCase().includes(customerAngles.toLowerCase()),
+    )
+    const customerFocusLocation = row.customerFocusLocation?.trim() || ''
+    const videoSeconds =
+      (row.minimumVideoCount ?? 0) > 0 && (row.requestedVideoDurationSeconds ?? 0) > 0
+        ? row.requestedVideoDurationSeconds!
+        : null
     const managerDesc =
       row.description?.trim() && row.description.trim() !== customerDesc
         ? row.description.trim()
@@ -228,7 +303,13 @@ export function MissionExecutionPage({ missionId, initialStep = 'overview' }: {
           value !== managerDesc &&
           !customerOutputs.includes(value),
       )
-    const hasCustomerReq = Boolean(customerDesc || customerOutputs.length)
+    const hasCustomerReq = Boolean(
+      customerDesc ||
+        customerOutputs.length ||
+        showAngles ||
+        customerFocusLocation ||
+        videoSeconds,
+    )
     const hasManagerGuide = Boolean(
       managerDesc || executionSteps?.length || inputRequirements?.length || distinctOutputs.length,
     )
@@ -270,7 +351,10 @@ export function MissionExecutionPage({ missionId, initialStep = 'overview' }: {
               <strong>
                 {row.eligibleVideoCount ?? 0}/{row.minimumVideoCount}
               </strong>
-              <span>{t.videos}</span>
+              <span>
+                {t.videos}
+                {videoSeconds ? ` ${t.videoDurationBadge(videoSeconds)}` : ''}
+              </span>
             </span>
           )}
           {!row.minimumImageCount && !row.minimumVideoCount && (
@@ -299,14 +383,41 @@ export function MissionExecutionPage({ missionId, initialStep = 'overview' }: {
         {expandable ? (
           <details open={rows.length <= 8 || rowNumber === 1}>
             <summary>{summary}</summary>
-            <div className="execution-row__guide" style={{ fontSize: token.fontSizeLG }}>
+            <div className="execution-row__guide">
               {hasCustomerReq && (
                 <section className="execution-row__customer">
                   <h3>{t.customerRequest}</h3>
-                  {customerDesc && <p>{customerDesc}</p>}
+                  {customerDesc && (
+                    <div className="execution-row__customer-field">
+                      <span className="execution-row__customer-label">{t.customerMethod}</span>
+                      <p>{customerDesc}</p>
+                    </div>
+                  )}
+                  {showAngles && (
+                    <div className="execution-row__customer-field">
+                      <span className="execution-row__customer-label">{t.customerAngles}</span>
+                      <p>{customerAngles}</p>
+                    </div>
+                  )}
+                  {customerFocusLocation && (
+                    <div className="execution-row__customer-field">
+                      <span className="execution-row__customer-label">
+                        <EnvironmentOutlined aria-hidden="true" /> {t.customerFocusLocation}
+                      </span>
+                      <p>{customerFocusLocation}</p>
+                    </div>
+                  )}
+                  {videoSeconds && (
+                    <div className="execution-row__customer-field">
+                      <span className="execution-row__customer-label">
+                        <VideoCameraOutlined aria-hidden="true" /> {t.customerVideoRequirement}
+                      </span>
+                      <p>{t.videoDurationText(row.minimumVideoCount ?? 1, videoSeconds)}</p>
+                    </div>
+                  )}
                   {customerOutputs.length > 0 && (
                     <div className="execution-row__customer-outputs">
-                      <strong>{t.customerAcceptance}:</strong>
+                      <strong>{t.customerAcceptance}</strong>
                       <ul>{customerOutputs.map((value, i) => <li key={i}>{value}</li>)}</ul>
                     </div>
                   )}
@@ -525,9 +636,50 @@ export function MissionExecutionPage({ missionId, initialStep = 'overview' }: {
                       </div>
                     </header>
                     {!isCollapsed && (
-                      <div className="execution-object-group__rows">
-                        {group.rows.map(renderExecutionRow)}
-                      </div>
+                      <>
+                        {matchingObject &&
+                        (matchingObject.description?.trim() ||
+                          (matchingObject.estimatedHeightM ?? 0) > 0 ||
+                          (matchingObject.referencePhotoUrls?.length ?? 0) > 0) ? (
+                          <div className="execution-object-context">
+                            <div className="execution-object-context__info">
+                              {(matchingObject.estimatedHeightM ?? 0) > 0 ? (
+                                <span className="execution-object-height-pill">
+                                  {t.objectHeight(matchingObject.estimatedHeightM!)}
+                                </span>
+                              ) : null}
+                              {matchingObject.description?.trim() ? (
+                                <div className="execution-object-context__desc">
+                                  <span>{t.objectDescription}:</span>
+                                  <p>{matchingObject.description.trim()}</p>
+                                </div>
+                              ) : null}
+                            </div>
+                            {(matchingObject.referencePhotoUrls?.length ?? 0) > 0 ? (
+                              <div className="execution-object-context__refs">
+                                <span className="execution-object-context__refs-label">
+                                  <PictureOutlined aria-hidden="true" />{' '}
+                                  {t.objectReferences(matchingObject.referencePhotoUrls!.length)}
+                                </span>
+                                <div className="execution-object-ref-list">
+                                  <Image.PreviewGroup>
+                                    {matchingObject.referencePhotoUrls!.map((url, idx) => (
+                                      <ObjectReferencePhoto
+                                        key={url}
+                                        path={url}
+                                        label={t.referencePhotoLabel(idx + 1)}
+                                      />
+                                    ))}
+                                  </Image.PreviewGroup>
+                                </div>
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        <div className="execution-object-group__rows">
+                          {group.rows.map(renderExecutionRow)}
+                        </div>
+                      </>
                     )}
                   </section>
                 )

@@ -11,7 +11,7 @@ export const inspectionCorrectionMessages = defineMessages({
     reviewDecision: 'Kết luận kiểm tra',
     receiveSupplement: 'Đồng bộ kết quả đã nghiệm thu',
     acceptedSupplementHint:
-      'Inspector nhiệm vụ bổ sung đã nghiệm thu. Đồng bộ để ghi nhận yêu cầu đã xử lý và công bố khi đủ điều kiện bàn giao.',
+      'Nghiệm thu viên nhiệm vụ bổ sung đã nghiệm thu. Đồng bộ để ghi nhận yêu cầu đã xử lý và công bố khi đủ điều kiện bàn giao.',
     sourceRemainingTitle: 'Cần hoàn tất các hạng mục còn lại của nhiệm vụ gốc',
     sourceRemainingHint: (count: number) =>
       `Kết quả nhiệm vụ bổ sung đã được tổng hợp. Nhiệm vụ gốc còn ${count} hạng mục cần đánh giá đạt và chọn đủ bằng chứng gửi khách trước khi hoàn tất nghiệm thu.`,
@@ -42,12 +42,16 @@ export const inspectionCorrectionMessages = defineMessages({
     openChecklist: 'Điều chỉnh bằng chứng',
     title: 'Yêu cầu bổ sung kết quả',
     subtitle:
-      'Inspector nghiệm thu và công bố kết quả trực tiếp cho khách hàng.',
+      'Nghiệm thu viên nghiệm thu và công bố kết quả trực tiếp cho khách hàng.',
     composerSubtitle:
       'Chọn hướng xử lý và ghi rõ nội dung cần khắc phục cho các mục không đạt trước khi gửi.',
     failedBadge: 'Không đạt',
+    unableBadge: 'Không thể thực hiện',
+    unableReworkNotice:
+      'Có hạng mục được đội bay báo cáo không thể thực hiện (chưa thu thập được dữ liệu). Hệ thống sẽ tạo trực tiếp nhiệm vụ bay bổ sung mà không cần bổ sung ảnh/video ở nhiệm vụ gốc.',
+    createRework: 'Tạo nhiệm vụ bay bổ sung',
     composeSummary: (count: number, modeLabel: string) =>
-      `${count} mục không đạt · ${modeLabel}`,
+      `${count} mục cần xử lý · ${modeLabel}`,
     inspectorRole: 'Nghiệm thu kết quả',
     dualRoleGuide:
       'Bạn có quyền thực hiện cả bổ sung và nghiệm thu trong nhiệm vụ này. Ghi nhận yêu cầu, bổ sung dữ liệu rồi gửi lại để kiểm tra; mỗi bước vẫn được lưu riêng.',
@@ -58,16 +62,16 @@ export const inspectionCorrectionMessages = defineMessages({
     inspectorGuide:
       'Ghi nhận các mục cần bổ sung. Khi dữ liệu được cập nhật, kiểm tra lại và xác nhận đạt trước khi công bố cho khách hàng.',
     staffGuide:
-      'Bổ sung ảnh/video và cập nhật đúng các mục bên dưới, sau đó gửi lại cho Inspector kiểm tra.',
+      'Bổ sung ảnh/video và cập nhật đúng các mục bên dưới, sau đó gửi lại cho nghiệm thu viên kiểm tra.',
     managerGuide:
-      'Theo dõi yêu cầu của Inspector và lập kế hoạch bay bổ sung nếu cần. Inspector chịu trách nhiệm nghiệm thu; phản hồi sau bàn giao của khách hàng do Manager xử lý.',
+      'Theo dõi yêu cầu của nghiệm thu viên và lập kế hoạch bay bổ sung nếu cần. Nghiệm thu viên chịu trách nhiệm nghiệm thu; phản hồi sau bàn giao của khách hàng do Quản lý xử lý.',
     requestedStep: 'Yêu cầu bổ sung',
     submittedStep: 'Kiểm tra lại',
     resolvedStep: 'Xác nhận đạt',
     waitingStaff: 'Đang chờ bổ sung',
     waitingInspector: 'Sẵn sàng kiểm tra lại',
     resolvedHint:
-      'Yêu cầu đã được Inspector xác nhận. Kết quả được công bố khi hoàn tất nghiệm thu nhiệm vụ.',
+      'Yêu cầu đã được nghiệm thu viên xác nhận. Kết quả được công bố khi hoàn tất nghiệm thu nhiệm vụ.',
     itemCount: (count: number) => `${count} mục cần bổ sung`,
     cancel: 'Hủy soạn yêu cầu',
     planHint: 'Chỉ tạo chuyến bay mới khi không thể bổ sung từ dữ liệu đã có.',
@@ -76,7 +80,7 @@ export const inspectionCorrectionMessages = defineMessages({
     loadFailed:
       'Không tải được yêu cầu bổ sung. Hãy thử lại trước khi xác nhận kết quả.',
     failed: 'Không thể thực hiện thao tác. Hãy làm mới và thử lại.',
-    notReady: 'Checklist hoặc nhiệm vụ bổ sung chưa được nghiệm thu đầy đủ.',
+    notReady: 'Danh sách kiểm tra hoặc nhiệm vụ bổ sung chưa được nghiệm thu đầy đủ.',
     forbidden: 'Bạn không có quyền thực hiện thao tác này.',
     resourceConflict:
       'Thiết bị hoặc nhân sự chưa sẵn sàng hoặc đang trùng lịch. Hãy kiểm tra lại phân công.',
@@ -85,7 +89,7 @@ export const inspectionCorrectionMessages = defineMessages({
     pending: 'Cần xử lý yêu cầu bổ sung trước khi xác nhận và công bố kết quả.',
     empty: 'Chưa có yêu cầu bổ sung.',
     newRequest: 'Tạo yêu cầu bổ sung',
-    choose: 'Các checklist không đạt cần bổ sung',
+    choose: 'Các hạng mục cần bổ sung',
     reason: 'Nội dung cần bổ sung',
     media: 'Tệp chưa đạt cần thay thế',
     selectFailed: 'Chọn ít nhất một tệp chưa đạt. Số ảnh/video đã chọn là số tệp mới tối thiểu phải thay thế.',
@@ -106,22 +110,22 @@ export const inspectionCorrectionMessages = defineMessages({
     finalize: 'Chốt kế hoạch nhiệm vụ bổ sung',
     supplement: 'Nhiệm vụ bổ sung',
     fieldNote:
-      'Chỉ thực hiện lại các checklist trong yêu cầu. Nhiệm vụ gốc giữ nguyên lịch sử; nhiệm vụ bổ sung có lịch bay và phân công riêng.',
-    confirmPlan: 'Tôi đã kiểm tra checklist, lịch bay, thiết bị và nhân sự.',
+      'Chỉ thực hiện lại các hạng mục trong yêu cầu. Nhiệm vụ gốc giữ nguyên lịch sử; nhiệm vụ bổ sung có lịch bay và phân công riêng.',
+    confirmPlan: 'Tôi đã kiểm tra danh sách hạng mục, lịch bay, thiết bị và nhân sự.',
     status: {
       OPEN: 'Chờ bổ sung dữ liệu',
-      SUBMITTED: 'Chờ Inspector kiểm tra lại',
+      SUBMITTED: 'Chờ nghiệm thu viên kiểm tra lại',
       RESOLVED: 'Đã xử lý',
     },
     action: {
       SUPPLEMENT_ACCEPTED: 'Đã nhận kết quả nhiệm vụ bổ sung',
-      INTERNAL_MISSION_CREATED: 'Manager đã tạo nhiệm vụ bổ sung',
-      INTERNAL_PLAN_FINALIZED: 'Manager đã chốt kế hoạch bổ sung',
+      INTERNAL_MISSION_CREATED: 'Quản lý đã tạo nhiệm vụ bổ sung',
+      INTERNAL_PLAN_FINALIZED: 'Quản lý đã chốt kế hoạch bổ sung',
       FLIGHT_REQUIRED: 'Người thực hiện xác nhận cần bay bổ sung',
-      REQUESTED: 'Inspector yêu cầu bổ sung',
+      REQUESTED: 'Nghiệm thu viên yêu cầu bổ sung',
       RESUBMITTED: 'Đã gửi lại dữ liệu bổ sung',
-      RETURNED: 'Inspector yêu cầu sửa tiếp',
-      RESOLVED: 'Inspector xác nhận đạt',
+      RETURNED: 'Nghiệm thu viên yêu cầu sửa tiếp',
+      RESOLVED: 'Nghiệm thu viên xác nhận đạt',
     },
     findings:
       'Tất cả checklist không đạt được tổng hợp bên dưới. Kiểm tra nội dung và ghi nhận yêu cầu để bắt đầu bổ sung.',
@@ -174,8 +178,12 @@ export const inspectionCorrectionMessages = defineMessages({
     composerSubtitle:
       'Select a handling option and confirm the required fixes for failed checklist items before sending.',
     failedBadge: 'Failed',
+    unableBadge: 'Unable to perform',
+    unableReworkNotice:
+      'One or more items were reported unable to perform (no captured data). A supplemental rework flight mission will be created directly without dossier media replacement.',
+    createRework: 'Create rework flight mission',
     composeSummary: (count: number, modeLabel: string) =>
-      `${count} failed ${count === 1 ? 'item' : 'items'} · ${modeLabel}`,
+      `${count} ${count === 1 ? 'item' : 'items'} to correct · ${modeLabel}`,
     inspectorRole: 'Result inspection',
     dualRoleGuide:
       'You can both correct and inspect this Mission. Record the request, update the evidence, then submit it for review. Each step is recorded separately.',

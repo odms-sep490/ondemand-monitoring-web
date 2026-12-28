@@ -212,7 +212,7 @@ describe('MonitoringChecklistSection', () => {
     )
     fireEvent.click(screen.getByText('Cập nhật mục'))
     fireEvent.click(screen.getByRole('button', { name: 'Đặt lại' }))
-    expect(screen.queryByLabelText('Lý do không thể xác minh')).toBeNull()
+    expect(screen.queryByLabelText('Lý do không thể thực hiện')).toBeNull()
     fireEvent.click(screen.getByText('Lưu mục'))
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith(
@@ -667,13 +667,13 @@ describe('MonitoringChecklistSection', () => {
     render(<MonitoringChecklistSection {...props} data={{ ...data, executions: [{ ...item, executionStatus: 'IN_PROGRESS', evidenceRequirementSatisfied: true }] }} />)
     fireEvent.click(screen.getByText('Cập nhật mục'))
     fireEvent.click(screen.getByRole('button', { name: 'Báo cáo không thể thực hiện' }))
-    fireEvent.change(screen.getByLabelText('Lý do không thể xác minh'), {
+    fireEvent.change(screen.getByLabelText('Lý do không thể thực hiện'), {
       target: { value: '   ' },
     })
     fireEvent.click(screen.getByText('Lưu mục'))
     expect(screen.getByRole('alert')).toHaveTextContent('Vui lòng nhập lý do')
     expect(save).not.toHaveBeenCalled()
-    fireEvent.change(screen.getByLabelText('Lý do không thể xác minh'), {
+    fireEvent.change(screen.getByLabelText('Lý do không thể thực hiện'), {
       target: { value: '  che khuất  ' },
     })
     fireEvent.click(screen.getByText('Lưu mục'))
@@ -902,4 +902,39 @@ it.each([true, false])('hides terminal Pilot status editing while keeping unfini
   view.rerender(<MonitoringChecklistSection {...common}
     data={{ ...data, executions: [{ ...item, executionStatus: 'IN_PROGRESS' }] }} />)
   expect(view.container.querySelector(compact ? '.mc-edit' : '.odm-btn')).not.toBeNull()
+})
+
+it('supports compact UNABLE_TO_VERIFY report workflow with clean validation and Gửi báo cáo CTA', async () => {
+  const save = vi
+    .spyOn(checklistExecutionApi, 'updateMissionChecklistExecution')
+    .mockResolvedValue({ ...item, version: 8, executionStatus: 'UNABLE_TO_VERIFY', unableToVerifyReason: 'Cây cao che khuất góc chụp' })
+  render(
+    <MonitoringChecklistSection
+      {...props}
+      compact
+      hideAssessment
+      canAssess={false}
+      data={{ ...data, executions: [{ ...item, executionStatus: 'IN_PROGRESS' }] }}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Báo cáo không thể thực hiện' }))
+  expect(screen.queryByLabelText('Ghi nhận thực hiện')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Ghi chú' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Gửi báo cáo' }))
+  expect(screen.getByRole('alert')).toHaveTextContent('Vui lòng nhập lý do không thể thực hiện.')
+  expect(save).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('Lý do không thể thực hiện'), {
+    target: { value: 'Cây cao che khuất góc chụp' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Gửi báo cáo' }))
+  await waitFor(() =>
+    expect(save).toHaveBeenCalledWith(
+      'm',
+      'e',
+      expect.objectContaining({
+        executionStatus: 'UNABLE_TO_VERIFY',
+        unableToVerifyReason: 'Cây cao che khuất góc chụp',
+      }),
+    ),
+  )
 })

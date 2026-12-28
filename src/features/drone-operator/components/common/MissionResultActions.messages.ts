@@ -2,6 +2,8 @@ import { defineMessages } from '../../../../shared/i18n'
 export const missionResultActionsMessages = defineMessages({
   vi: {
     distinctEvidence: 'Chưa đủ ảnh/video riêng biệt. Hãy chụp/quay và gắn bổ sung trước khi hoàn tất nhiệm vụ.',
+    duplicateCustomerMedia: 'Có tệp ảnh/video bị trùng nội dung giữa các hạng mục hoặc giữa nhiệm vụ gốc và nhiệm vụ bổ sung. Hãy chọn tệp khác nhau cho từng hạng mục.',
+    distinctDelivery: 'Chưa đủ số lượng ảnh/video riêng biệt gửi khách hàng theo định mức.',
     verifying: 'Đang xác nhận danh mục kiểm tra và quyền thao tác.',
     remaining: (count: number) => `Còn ${count} mục danh mục kiểm tra chưa hoàn tất.`,
     unableReason: 'Cần bổ sung lý do cho mục không thể xác minh.',
@@ -45,6 +47,8 @@ export const missionResultActionsMessages = defineMessages({
   },
   en: {
     distinctEvidence: 'Capture and attach enough distinct evidence files before finishing the mission.',
+    duplicateCustomerMedia: 'Duplicate image or video content is selected across checklist items or supplemental missions. Select distinct files for each item.',
+    distinctDelivery: 'Not enough distinct customer images or videos are selected to satisfy the delivery quota.',
     verifying: 'Checking checklist data and permissions.',
     remaining: (count: number) => `${count} checklist item(s) are incomplete.`,
     unableReason: 'Provide a reason for items that cannot be verified.',

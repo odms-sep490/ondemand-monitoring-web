@@ -146,6 +146,9 @@ export type MissionMonitoringObject = {
   checklistCount: number
   imageCount: number
   videoCount: number
+  description?: string | null
+  estimatedHeightM?: number | null
+  referencePhotoUrls?: string[] | null
 }
 
 export interface Mission {

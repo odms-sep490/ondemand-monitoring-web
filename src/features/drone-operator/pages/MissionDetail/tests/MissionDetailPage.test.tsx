@@ -481,7 +481,7 @@ describe('MissionDetailScreen', () => {
     expect(screen.queryByText('Mở nghiệm thu nhiệm vụ')).not.toBeInTheDocument()
   })
 
-  it('keeps an accepted mission READY and waits for the flight permit before Start', async () => {
+  it('allows an accepted READY mission to check weather without waiting for a flight permit', async () => {
     vi.spyOn(operatorApi, 'getMission').mockResolvedValue({
       ...mission,
       status: 'ACCEPTED',
@@ -499,8 +499,11 @@ describe('MissionDetailScreen', () => {
     render(<MissionDetailPage missionId="m" />)
 
     expect(
-      await screen.findAllByText('Chờ quản lý duyệt giấy phép bay'),
-    ).not.toHaveLength(0)
+      await screen.findByRole('button', { name: 'Kiểm tra thời tiết' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText('Chờ quản lý duyệt giấy phép bay'),
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Bắt đầu nhiệm vụ' }),
     ).not.toBeInTheDocument()

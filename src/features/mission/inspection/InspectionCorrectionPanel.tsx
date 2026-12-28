@@ -98,12 +98,24 @@ function CorrectionContent({
   })
   const failedRows = rows.filter(
     (row) =>
-      !row.fulfilledByMissionId && row.assessmentStatus === 'NON_COMPLIANT' &&
+      !row.fulfilledByMissionId &&
+      (row.assessmentStatus === 'NON_COMPLIANT' ||
+        (row.executionStatus === 'UNABLE_TO_VERIFY' &&
+          row.assessmentStatus !== 'COMPLIANT')) &&
       (!active || active.items.some(item => item.executionId === row.id)),
   )
+  const hasUnableToVerify = failedRows.some(
+    (row) => row.executionStatus === 'UNABLE_TO_VERIFY',
+  )
+  const effectiveMode: CorrectionMode = hasUnableToVerify
+    ? 'SUPPLEMENTAL_FLIGHT'
+    : mode
   const selected = failedRows.map((row) => row.id)
   const reasonFor = (row: MissionChecklistExecution) =>
-    reasons[`${row.id}:${row.version}`] ?? row.assessmentNote ?? ''
+    reasons[`${row.id}:${row.version}`] ??
+    row.assessmentNote ??
+    row.unableToVerifyReason ??
+    ''
 
   useMissionWorkspaceUpdates(missionId, ['corrections'], query.reload)
   async function act(operation: () => Promise<unknown>) {
@@ -149,7 +161,9 @@ function CorrectionContent({
     && active.items.every(item => rows.some(row => row.id === item.executionId && row.assessmentStatus !== 'NOT_ASSESSED'))
     && failedRows.length > 0
   const creatingRequest = canRequest && !active && failedRows.length > 0
-  const requiresSelection = (row: MissionChecklistExecution) => mode === 'DOSSIER_ADJUSTMENT' || Boolean(row.evidence?.length)
+  const requiresSelection = (row: MissionChecklistExecution) =>
+    effectiveMode === 'DOSSIER_ADJUSTMENT' ||
+    (row.executionStatus !== 'UNABLE_TO_VERIFY' && Boolean(row.evidence?.length))
   const selectedMedia = (row: MissionChecklistExecution) => (media[`${row.id}:${row.version}`] ?? [])
     .filter(id => row.evidence?.some(link => link.mediaId === id))
   const composingBelowChecklist = creatingRequest && !(query.data?.length)
@@ -389,8 +403,15 @@ function CorrectionContent({
               <div className="inspection-corrections__meta">
                 <h4>{t.strategy}</h4>
               </div>
-              <Radio.Group className="inspection-corrections__strategy" aria-label={t.strategy} value={mode} onChange={e => setMode(e.target.value)} disabled={disabled}>
-                <Radio value="DOSSIER_ADJUSTMENT" aria-label={t.dossier}>
+              {hasUnableToVerify && (
+                <Alert
+                  type="info"
+                  showIcon
+                  message={t.unableReworkNotice}
+                />
+              )}
+              <Radio.Group className="inspection-corrections__strategy" aria-label={t.strategy} value={effectiveMode} onChange={e => setMode(e.target.value)} disabled={disabled}>
+                <Radio value="DOSSIER_ADJUSTMENT" aria-label={t.dossier} disabled={disabled || hasUnableToVerify}>
                   <span className="inspection-corrections__strategy-copy">
                     <strong className="inspection-corrections__strategy-title">{t.dossier}</strong>
                     <span className="inspection-corrections__strategy-desc">{t.dossierHint}</span>
@@ -420,7 +441,9 @@ function CorrectionContent({
                       <span className="inspection-corrections__item-number">{index + 1}</span>
                       <strong>{row.content}</strong>
                     </div>
-                    <Tag color="red">{t.failedBadge}</Tag>
+                    <Tag color="red">
+                      {row.executionStatus === 'UNABLE_TO_VERIFY' ? t.unableBadge : t.failedBadge}
+                    </Tag>
                   </div>
                   {selected.includes(row.id) && (
                     <>
@@ -468,7 +491,7 @@ function CorrectionContent({
                 <span className="inspection-corrections__submit-summary">
                   {t.composeSummary(
                     selected.length,
-                    mode === 'DOSSIER_ADJUSTMENT' ? t.dossier : t.flight,
+                    effectiveMode === 'DOSSIER_ADJUSTMENT' ? t.dossier : t.flight,
                   )}
                 </span>
                 <Button
@@ -482,11 +505,17 @@ function CorrectionContent({
                     const requested = failedRows.map(row => ({ executionId: row.id, expectedVersion: row.version,
                       reason: reasonFor(row).trim(), mediaIds: selectedMedia(row) }))
                     void act(() => returningRequest && active
-                      ? inspectionCorrectionApi.decide(missionId, active, 'return', requested.map(item => item.reason).join('\n').slice(0, 2000), requested, mode)
-                      : inspectionCorrectionApi.request(missionId, command.current, requested, mode))
+                      ? inspectionCorrectionApi.decide(missionId, active, 'return', requested.map(item => item.reason).join('\n').slice(0, 2000), requested, effectiveMode)
+                      : inspectionCorrectionApi.request(missionId, command.current, requested, effectiveMode))
                   }}
                 >
-                  {returningRequest ? mode === 'SUPPLEMENTAL_FLIGHT' ? t.recheckFlight : t.return : t.send}
+                  {returningRequest
+                    ? effectiveMode === 'SUPPLEMENTAL_FLIGHT'
+                      ? t.recheckFlight
+                      : t.return
+                    : hasUnableToVerify
+                      ? t.createRework
+                      : t.send}
                 </Button>
               </div>
             </div>
