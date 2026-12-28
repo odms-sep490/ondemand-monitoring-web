@@ -78,7 +78,7 @@ export function OrderAreaCheck({
 
       {order.monitoringAreaWarning && (
         <Alert type="warning" showIcon message={order.monitoringAreaWarning === 'RESTRICTED'
-          ? (lang === 'vi' ? 'Khi gửi đơn, vùng giám sát giao với vùng hạn chế. Kiểm tra phạm vi và giấy phép.' : 'Restriction detected at submission. Check coverage and permits.')
+          ? (lang === 'vi' ? 'Khi gửi đơn, vùng giám sát giao với vùng hạn chế. Kiểm tra lại phạm vi bay.' : 'Restriction detected at submission. Recheck coverage.')
           : (lang === 'vi' ? 'Chưa xác minh được vùng bay khi gửi đơn. Vui lòng kiểm tra lại.' : 'Airspace unverified at submission. Please recheck.')} />
       )}
       {scopeSnapshot ? (

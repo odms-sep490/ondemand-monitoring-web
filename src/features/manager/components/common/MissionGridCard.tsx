@@ -850,12 +850,6 @@ export function MissionGridCard({
       </div>
 
       <div className="odm-mcard-navigation">
-        <div className="odm-mcard-permit">
-          <span>{t.permitLabel}</span>
-          <StatusBadge tone={mission.flightPermitStatus === 'APPROVED' ? 'success' : mission.flightPermitStatus === 'REJECTED' ? 'danger' : 'warning'}>
-            {mission.flightPermitStatus === 'APPROVED' ? t.permitApproved : mission.flightPermitStatus === 'REJECTED' ? t.permitRejected : t.permitPending}
-          </StatusBadge>
-        </div>
         <div className="odm-mcard-navigation-actions">
           <a className="odm-btn odm-btn-sm" href={managerHref({ screen: 'missionDetail', missionId: mission.id })}>{t.viewMission}</a>
           {planningHref && <a className="odm-btn odm-btn-sm odm-btn-p" href={planningHref}>{t.openPlanning}</a>}
