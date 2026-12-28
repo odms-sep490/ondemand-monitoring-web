@@ -149,6 +149,7 @@ export function ManagerPricingPanel({
   const reviewComplete = pendingReviewCount === 0
   const systemPrice =
     query.data?.systemCalculation?.systemCalculatedAmount ??
+    query.data?.basePackagePrice ??
     amount(draft.packagePrice)
   // Until the draft prices are initialised an item is at its own starting price, i.e. not adjusted.
   const startingPrices = approvedPrices(
@@ -305,6 +306,11 @@ export function ManagerPricingPanel({
     if (pendingCustomCount > 0) {
       setMessage(null)
       setError(t.pendingCustom(pendingCustomCount))
+      return
+    }
+    if (total <= 0) {
+      setMessage(null)
+      setError(t.zeroTotalBlocked)
       return
     }
     setBusy(true)
@@ -506,7 +512,11 @@ export function ManagerPricingPanel({
           outOfRangeCount={outOfRangeMissingReasonCount}
           adjustmentReasonRequired={requiresGlobalAdjustmentReason}
           approveBlockedReason={
-            missingGuidance.length ? g.pending : approveBlockedReason
+            missingGuidance.length
+              ? g.pending
+              : total <= 0
+                ? t.zeroTotalBlocked
+                : approveBlockedReason
           }
           approve={() => prepareQuote()}
           data={query.data}

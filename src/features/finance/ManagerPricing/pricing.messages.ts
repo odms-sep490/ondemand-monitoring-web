@@ -63,7 +63,9 @@ export const pricingMessages = defineMessages({
     outOfRangeReasonMissing: (n: number) =>
       `Còn ${n} mục có giá ngoài khoảng đề nghị chưa có lý do đủ rõ.`,
     pendingCustom: (n: number) =>
-      `Còn ${n} yêu cầu bổ sung của khách hàng chưa được phân loại.`,
+      `Còn ${n} hạng mục của khách hàng chưa được phân loại.`,
+    zeroTotalBlocked:
+      'Tổng báo giá phải lớn hơn 0 đ. Hãy kiểm tra lại đơn giá hoặc từ chối đơn nếu tất cả hạng mục đều không thực hiện được.',
     approveSuccess:
       'Duyệt báo giá thành công. Báo giá đã sẵn sàng để khách hàng chấp nhận.',
     filterAll: 'Tất cả',
@@ -89,7 +91,7 @@ export const pricingMessages = defineMessages({
     quoteNoteLabel: 'Ghi chú báo giá (tùy chọn)',
     quoteNotePlaceholder: 'Thêm ghi chú cho báo giá...',
     approveTitlePending:
-      'Phân loại các yêu cầu bổ sung trước khi duyệt báo giá',
+      'Phân loại các hạng mục trước khi duyệt báo giá',
     approveTitleOutOfRange: 'Ghi lý do cho giá ngoài khoảng đề nghị',
     approved: 'Đã duyệt thành công',
     approve: 'Gửi báo giá',
@@ -121,7 +123,7 @@ export const pricingMessages = defineMessages({
     breakdownFallbackName: 'Nội dung',
     breakdownOrderLevel: 'Theo đơn hàng',
 
-    sourceSuggested: 'Từ dịch vụ',
+    sourceSuggested: 'Từ gợi ý',
     sourceCustom: 'Hạng mục tự tạo',
     customerRequestLabel: 'Yêu cầu khách',
     customerExpectedLabel: 'Tiêu chí đạt',
@@ -216,6 +218,8 @@ export const pricingMessages = defineMessages({
       `${n} item(s) outside the suggested range still need a reason.`,
     pendingCustom: (n: number) =>
       `${n} additional customer request(s) have not been classified yet.`,
+    zeroTotalBlocked:
+      'Quote total must be greater than 0 VND. Review item prices or reject the order if all items are excluded.',
     approveSuccess:
       'Quote approved successfully. It is ready for the customer to accept.',
     filterAll: 'All',

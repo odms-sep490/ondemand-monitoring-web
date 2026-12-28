@@ -32,7 +32,7 @@ describe('quote acceptance guidance', () => {
         accept={async () => {}}
       />,
     )
-    expect(screen.queryByText('Hướng dẫn thực hiện yêu cầu bổ sung')).toBeNull()
+    expect(screen.queryByText('Hướng dẫn thực hiện hạng mục')).toBeNull()
     expect(screen.queryByText(/Báo giá chưa có hướng dẫn/)).toBeNull()
     view.rerender(
       <QuoteSection
@@ -44,7 +44,7 @@ describe('quote acceptance guidance', () => {
         accept={async () => {}}
       />,
     )
-    expect(screen.queryByText('Hướng dẫn thực hiện yêu cầu bổ sung')).toBeNull()
+    expect(screen.queryByText('Hướng dẫn thực hiện hạng mục')).toBeNull()
   })
 
   it('shows every section of the quote snapshot alongside acceptance', () => {
@@ -74,7 +74,7 @@ describe('quote acceptance guidance', () => {
         accept={async () => {}}
       />,
     )
-    expect(screen.getByRole('heading', { name: 'Hướng dẫn thực hiện yêu cầu bổ sung' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Hướng dẫn thực hiện hạng mục' })).toBeInTheDocument()
     // Collapsed by default so the quote summary stays compact until expanded
     expect(screen.queryByRole('heading', { name: 'Nội dung sẽ thực hiện' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Xem hướng dẫn/i }))
@@ -84,7 +84,7 @@ describe('quote acceptance guidance', () => {
     expect(screen.queryByText('Hướng dẫn thuộc báo giá này')).toBeNull()
     expect(screen.queryByText('Chi tiết thực hiện')).toBeNull()
     act(() => setLanguage('en'))
-    expect(screen.getByRole('heading', { name: 'Additional request work details' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Task execution guidance' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'What you will receive' })).toBeInTheDocument()
     for (const text of [
       'Frozen scope',
@@ -125,5 +125,77 @@ describe('quote acceptance guidance', () => {
     expect(
       screen.getByText('No detailed guidance available'),
     ).toBeInTheDocument()
+  })
+
+  it('groups item guidance under its monitoring object and strips legacy suffixes', () => {
+    render(
+      <QuoteSection
+        quote={{
+          ...quote,
+          items: [
+            {
+              id: 'l1',
+              orderChecklistItemId: 'i1',
+              type: 'CHECKLIST',
+              description: 'Chụp tổng quan · Checklist ngoài danh mục',
+              quantity: 1,
+              unitPrice: 280000,
+              amount: 280000,
+              displayOrder: 0,
+              objectId: 'obj-1',
+              objectName: 'Sân thể thao',
+            },
+            {
+              id: 'l2',
+              orderChecklistItemId: 'i2',
+              type: 'CHECKLIST',
+              description: 'Ghi nhận toàn cảnh · Checklist ngoài danh mục',
+              quantity: 1,
+              unitPrice: 200000,
+              amount: 200000,
+              displayOrder: 1,
+              objectId: 'obj-2',
+              objectName: 'Khu văn phòng',
+            },
+          ],
+          checklistGuidanceSnapshot: {
+            schemaVersion: 1,
+            items: [
+              {
+                itemId: 'i1',
+                checklistRevision: 1,
+                guidanceVersion: 1,
+                description: 'Chụp 4 góc sân',
+                executionSteps: ['Bay 30m'],
+                inputRequirements: [],
+                expectedOutputs: [],
+              },
+              {
+                itemId: 'i2',
+                checklistRevision: 1,
+                guidanceVersion: 1,
+                description: 'Bao quát mái',
+                executionSteps: ['Bay 40m'],
+                inputRequirements: [],
+                expectedOutputs: [],
+              },
+            ],
+          },
+        }}
+        legalReady
+        invoice={null}
+        busy={false}
+        legalStatus="APPROVED"
+        accept={async () => {}}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Xem hướng dẫn/i }))
+    expect(screen.getByText('Chi tiết báo giá')).toBeInTheDocument()
+    expect(screen.queryByText('v1')).toBeNull()
+    expect(screen.getByRole('region', { name: 'Sân thể thao' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Khu văn phòng' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Chụp tổng quan' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ghi nhận toàn cảnh' })).toBeInTheDocument()
+    expect(screen.queryByText(/Checklist ngoài danh mục/)).toBeNull()
   })
 })

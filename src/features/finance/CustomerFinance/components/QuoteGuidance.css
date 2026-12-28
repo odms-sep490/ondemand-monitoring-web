@@ -69,7 +69,49 @@
 }
 .finance-quote-guidance__list {
   display: grid;
+  gap: 12px;
+}
+.finance-quote-guidance__object-group {
+  border: 1px solid #d5e2f4;
+  border-radius: 12px;
+  background: #f8fbff;
+  overflow: hidden;
+}
+.finance-quote-guidance__object-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-bottom: 1px solid #e1eaf6;
+  background: #eef4ff;
+}
+.finance-quote-guidance__object-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #163052;
+  font-size: 14px;
+}
+.finance-quote-guidance__object-title .anticon {
+  color: var(--ui-primary);
+}
+.finance-quote-guidance__object-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #cfe0f7;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1f54a6;
+  white-space: nowrap;
+}
+.finance-quote-guidance__object-body {
+  display: grid;
   gap: 10px;
+  padding: 12px;
 }
 .finance-quote-guidance__empty {
   margin: 0;

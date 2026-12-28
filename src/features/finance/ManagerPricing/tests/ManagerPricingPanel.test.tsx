@@ -874,4 +874,18 @@ describe('checklist manager note autosave', () => {
       }),
     )
   })
+
+  it('blocks sending a quote when total amount is 0 VND', async () => {
+    vi.spyOn(financeApi, 'getPricingReview').mockResolvedValue(reviewWith(0))
+    const save = vi.spyOn(financeApi, 'saveDraft')
+    const approve = vi.spyOn(financeApi, 'approveQuote')
+
+    render(<ManagerPricingPanel orderId="order-1" />)
+
+    const prepare = await screen.findByRole('button', { name: 'Gửi báo giá' })
+    expect(prepare).toBeDisabled()
+    fireEvent.click(prepare)
+    expect(save).not.toHaveBeenCalled()
+    expect(approve).not.toHaveBeenCalled()
+  })
 })

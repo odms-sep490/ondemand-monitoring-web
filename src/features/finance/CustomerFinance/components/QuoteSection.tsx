@@ -8,6 +8,7 @@ import { QuoteLines } from './QuoteLines'
 import { Summary } from './Summary'
 import { DeadlineCountdown } from './DeadlineCountdown'
 import type { CustomerQuote, Invoice } from '../../types'
+import { formatVnd } from '../../../../shared/lib/formatVnd'
 import { OrderIcon } from '../../../manager/components/common/OrderIcon'
 
 export function QuoteSection({
@@ -54,20 +55,67 @@ export function QuoteSection({
     quote.status === 'EXPIRED' ||
     (acceptancePending &&
       (deadlineReached || expiredDeadlineKey === deadlineKey))
+  const boqChecklistIds = new Set(
+    quote.items
+      .filter((item) => item.type !== 'ADJUSTMENT' && Boolean(item.orderChecklistItemId))
+      .map((item) => item.orderChecklistItemId as string),
+  )
+  const boqObjectKeys = new Set(
+    quote.items
+      .filter((item) => Boolean(item.objectId || item.objectName))
+      .map((item) => item.objectId || item.objectName || ''),
+  )
+  const hasItemizedBoq = quote.items.some(
+    (item) =>
+      Boolean(item.objectName) ||
+      (Boolean(item.orderChecklistItemId) && item.type !== 'ADDITIONAL'),
+  )
+  const part1Amount = quote.items
+    .filter((item) => item.type !== 'ADJUSTMENT' && Boolean(item.orderChecklistItemId))
+    .reduce((total, item) => total + item.amount, 0)
+  const part2Amount = quote.finalOrderAmount - part1Amount
+
   return (
     <div className="customer-quote-body">
       <div className="customer-quote-layout">
         <div className="customer-quote-main">
           <section
-            className="customer-quote-services"
+            className="customer-quote-services customer-quote-boq-sheet"
             aria-label={t.serviceColumn}
           >
-            <div className="customer-quote-table-head" aria-hidden="true">
-              <span>{t.serviceColumn}</span>
-              <span>{t.priceColumn}</span>
-              <span>{t.priceDetails}</span>
+            <div className="customer-quote-boq-docbar">
+              <div className="customer-quote-boq-doc-title">
+                <span className="customer-quote-boq-doc-icon" aria-hidden="true">
+                  <OrderIcon name="doc" size={18} />
+                </span>
+                <div>
+                  <strong>{t.boqTitle}</strong>
+                  <p>{t.boqSubtitle}</p>
+                </div>
+              </div>
+              {boqChecklistIds.size > 0 ? (
+                <div className="customer-quote-boq-doc-stats">
+                  {boqObjectKeys.size > 0 ? (
+                    <span>{t.boqObjectUnitLabel(boqObjectKeys.size)}</span>
+                  ) : null}
+                  <span>{t.boqItemUnitLabel(boqChecklistIds.size)}</span>
+                </div>
+              ) : null}
+            </div>
+            <div className="customer-quote-table-head customer-quote-boq-head" aria-hidden="true">
+              <span className="customer-quote-boq-stt">{t.boqNoCol}</span>
+              <span>{t.boqDescCol}</span>
+              <span className="customer-quote-boq-qty">{t.boqQtyCol}</span>
+              <span className="customer-quote-boq-unit">{t.boqUnitPriceCol}</span>
+              <span className="customer-quote-boq-amount">{t.priceColumn}</span>
             </div>
             <QuoteLines items={quote.items} />
+            {quote.items.length > 0 ? (
+              <div className="customer-quote-boq-footer">
+                <span>{t.boqSheetTotal}</span>
+                <strong>{formatVnd(quote.finalOrderAmount)}</strong>
+              </div>
+            ) : null}
           </section>
           <QuoteGuidance quote={quote} />
           <div className="customer-quote-financial-summary">
@@ -81,12 +129,16 @@ export function QuoteSection({
               </h3>
               <dl className="finance-summary customer-summary">
                 <Summary
-                  label={t.estimated}
-                  value={quote.estimatedBaseAmount}
+                  label={hasItemizedBoq ? t.boqPart1Summary : t.estimated}
+                  value={hasItemizedBoq ? part1Amount : quote.estimatedBaseAmount}
                 />
                 <Summary
-                  label={t.additional}
-                  value={quote.approvedAdditionalServiceAmount}
+                  label={hasItemizedBoq ? t.boqPart2Summary : t.additional}
+                  value={
+                    hasItemizedBoq
+                      ? part2Amount
+                      : quote.approvedAdditionalServiceAmount
+                  }
                 />
                 <Summary
                   label={t.orderTotal}

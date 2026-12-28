@@ -91,6 +91,8 @@ export type QuoteItem = {
   unitPrice: number
   amount: number
   displayOrder: number
+  objectId?: string | null
+  objectName?: string | null
 }
 
 export type Quote = {

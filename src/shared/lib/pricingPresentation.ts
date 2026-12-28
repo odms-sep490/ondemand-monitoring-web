@@ -40,6 +40,8 @@ const descriptions: Record<string, string> = {
   'Urgent operation': 'Yêu cầu thực hiện khẩn cấp',
   'Permit/special operation estimate':
     'Chi phí giấy phép hoặc vận hành đặc biệt',
+  'Approved order adjustment': 'Điều chỉnh giá cấp đơn được phê duyệt',
+  'Checklist ngoài danh mục': 'Đơn giá thực hiện hạng mục',
 }
 
 const labels: Record<string, string> = {
@@ -127,6 +129,7 @@ export function pricingLabel(value: string | null | undefined) {
 const descriptionsEn: Record<string, string> = {
   'Video theo yêu cầu': 'Requested video output',
   'Làm tròn tổng giá checklist đến 1.000 VND': 'Round checklist total to nearest 1,000 VND',
+  'Checklist ngoài danh mục': 'Custom checklist execution fee',
 }
 
 export function pricingDescription(value: string | null | undefined) {

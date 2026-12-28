@@ -46,7 +46,8 @@ export function lineText(
   }
   const text = pricingDescription(row.description)
   const prefix = checklistName ? `${checklistName} · ` : ''
-  return prefix && text.startsWith(prefix) ? text.slice(prefix.length) : text
+  const stripped = prefix && text.startsWith(prefix) ? text.slice(prefix.length) : text
+  return stripped !== text ? pricingDescription(stripped) : stripped
 }
 
 /** Terminal order state takes precedence over the historical quote acceptance. */
