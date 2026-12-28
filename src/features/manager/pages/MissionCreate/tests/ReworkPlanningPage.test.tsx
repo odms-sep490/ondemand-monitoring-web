@@ -612,7 +612,7 @@ it('shows derived Missions with shared cards while keeping edits inside their sc
   for (const code of ['MS-REWORK', 'MS-INTERNAL']) {
     const card = within(screen.getByRole('article', { name: code }))
     expect(card.queryByRole('button', { name: 'Chỉnh sửa' })).toBeNull()
-    expect(card.getByText('Giấy phép bay')).toBeInTheDocument()
+    expect(card.queryByText('Giấy phép bay')).toBeNull()
     expect(
       card.getByRole('link', { name: 'Xem chi tiết nhiệm vụ' }),
     ).toBeInTheDocument()
@@ -787,21 +787,19 @@ it('keeps internal correction planning writable when source is a REWORK mission 
   expect(screen.getByRole('button', { name: 'Chốt kế hoạch' })).toBeInTheDocument()
 })
 
-it('blocks customer rework finalization with less than seven days for the permit', async () => {
+it('allows customer rework finalization within seven days without permit lead time', async () => {
   const mission = reworkMission()
   mission.scheduledStartAt = new Date(Date.now() + 3 * 86400000).toISOString()
   mission.scheduledEndAt = new Date(Date.now() + 3 * 86400000 + 3600000).toISOString()
   missions.push(mission)
   assignments['rework-1'] = ['A', 'B']
-  const finalize = vi.spyOn(planningApi, 'finalizeExecutionPlan')
   render(<ReworkPlanningPage orderId="order" caseId="case" />)
   await screen.findByRole('article', { name: 'MS-REWORK' })
-  expect(screen.getByRole('button', { name: 'Chốt kế hoạch' })).toBeDisabled()
-  expect(screen.getByText('Vui lòng chọn giờ cất cánh cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép bay.')).toBeInTheDocument()
-  expect(finalize).not.toHaveBeenCalled()
+  expect(screen.getByRole('button', { name: 'Chốt kế hoạch' })).not.toBeDisabled()
+  expect(screen.queryByText('Vui lòng chọn giờ cất cánh cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép bay.')).toBeNull()
 })
 
-it('blocks inspector supplemental flight finalization inside the permit lead time', async () => {
+it('allows inspector supplemental flight finalization within seven days without permit lead time', async () => {
   vi.mocked(ordersApi.getOrder).mockResolvedValue({
     id: 'order',
     status: 'IN_PROGRESS',
@@ -832,12 +830,10 @@ it('blocks inspector supplemental flight finalization inside the permit lead tim
   vi.spyOn(inspectionCorrectionApi, 'list').mockImplementation(async () =>
     structuredClone([correction]),
   )
-  const finalize = vi.spyOn(inspectionCorrectionApi, 'finalize')
   render(<InternalCorrectionPlanningPage orderId="order" sourceMissionId="original" correctionId="correction" />)
   const button = await screen.findByRole('button', { name: 'Chốt kế hoạch' })
-  expect(button).toBeDisabled()
-  expect(screen.getByText('Vui lòng chọn giờ cất cánh cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép bay.')).toBeInTheDocument()
-  expect(finalize).not.toHaveBeenCalled()
+  expect(button).not.toBeDisabled()
+  expect(screen.queryByText('Vui lòng chọn giờ cất cánh cách thời điểm chốt kế hoạch ít nhất 7 ngày để xin giấy phép bay.')).toBeNull()
 })
 
 it('excludes duplicate and rejected requests from the original mission assignment workspace', async () => {

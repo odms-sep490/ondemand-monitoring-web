@@ -22,7 +22,7 @@ const evidenceQueueStageLabel: Record<string, string> = {
   QUEUED: 'Đang chờ tải lên',
   PREPARING: 'Đang chuẩn bị media',
   TRANSFERRING: 'Đang tải media lên',
-  ATTACHING: 'Đang gắn vào checklist',
+  ATTACHING: 'Đang gắn vào hạng mục',
   VALIDATING: 'Đang xác thực media',
 }
 

@@ -17,13 +17,11 @@ import type { MissionStatus } from '../../../../../shared/types/domain'
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
 import { ordersApi, toOrderMissionBrief } from '../../../api/ordersApi'
 import { planningApi } from '../../../api/planningApi'
-import { reworkFlightStartAllowed } from '../../../lib/reworkFlightSchedule'
 import { planningError, finalizeError } from '../../../lib/planningErrors'
 import { MasterChecklistSidebar } from '../../../components/common/MasterChecklistSidebar'
 import { MissionGridCard } from '../../../components/common/MissionGridCard'
 import { MissionUpdatePanel } from '../../../components/common/MissionUpdatePanel'
 import { ReasonModal } from '../../../components/common/ReasonModal'
-import { FlightPermitCard } from '../../../components/common/FlightPermitCard'
 import { MissionCreatePage } from '../../MissionCreate/MissionCreatePage'
 import '../../../components/common/planning.css'
 import { usePlanningConfirmation } from '../../../components/common/usePlanningConfirmation'
@@ -60,7 +58,6 @@ export function OrderMissionPlanningSection({
   initialOrder,
   viewingDeposit,
   onWorkflowInfo,
-  activeTab = 'planning',
   onBackToPlanning,
 }: {
   reworkCaseId?: string
@@ -82,7 +79,6 @@ export function OrderMissionPlanningSection({
       initialOrder={initialOrder}
       viewingDeposit={viewingDeposit}
       onWorkflowInfo={onWorkflowInfo}
-      activeTab={activeTab}
       onBackToPlanning={onBackToPlanning}
     />
   )
@@ -95,7 +91,6 @@ function OrderPlanningWorkspace({
   initialOrder,
   viewingDeposit,
   onWorkflowInfo,
-  activeTab = 'planning',
   onBackToPlanning,
 }: {
   reworkCaseId?: string
@@ -104,7 +99,6 @@ function OrderPlanningWorkspace({
   initialOrder?: OrderDetail
   viewingDeposit?: boolean
   onWorkflowInfo?: (info: PlanningWorkflowInfo) => void
-  activeTab?: 'planning' | 'permit'
   onBackToPlanning?: () => void
 }) {
   const { t: ts } = useI18n(orderMissionPlanningSectionMessages)
@@ -440,14 +434,10 @@ function OrderPlanningWorkspace({
           ['APPROVED', 'IN_PROGRESS'].includes(data.order.status)),
     )
 
-  const permitLeadBlocked = Boolean((reworkCaseId || inspectionContext) && workspaceMissions.some(
-    mission => mission.status === 'PLANNING' && !reworkFlightStartAllowed(mission.scheduledStartAt),
-  ))
   const canConfirmPlan = Boolean(
     data &&
     writable &&
     !busy &&
-    !permitLeadBlocked &&
     data.plan.planStatus === 'DRAFT' &&
     workspaceMissions.length > 0 &&
     data.plan.coverage.uncovered === 0,
@@ -521,10 +511,6 @@ function OrderPlanningWorkspace({
 
   async function handleFinalizePlan() {
     if (!data || !writable || busy) return
-    if ((reworkCaseId || inspectionContext) && workspaceMissions.some(mission => mission.status === 'PLANNING' && !reworkFlightStartAllowed(mission.scheduledStartAt))) {
-      setCoverageWarning(reworkT.permitLeadTimeRequired)
-      return
-    }
     if (
       !(await confirmation.confirm({
         title: ts.finalizeTitle,
@@ -673,7 +659,6 @@ function OrderPlanningWorkspace({
           {message}
         </p>
       )}
-      {permitLeadBlocked && <p role="alert" className="odm-planning-notice">{reworkT.permitLeadTimeRequired}</p>}
       {coverageWarning && (
         <p role="alert" className="odm-planning-notice">
           {coverageWarning}
@@ -760,44 +745,7 @@ function OrderPlanningWorkspace({
                   }}
                 />
               )}
-              {activeTab === 'permit' && !inspectionContext && !reworkCaseId ? (
-                <div className="odm-flight-permits-container">
-                  {effective.length === 0 ? (
-                    <div className="odm-plan-empty">
-                      <h3>{ts.noMissions}</h3>
-                      <p>{ts.permitEmptyHint}</p>
-                    </div>
-                  ) : (
-                    <ShowMoreList>
-                      {effective.map((mission) => (
-                        <FlightPermitCard
-                          key={mission.id}
-                          mission={mission}
-                          readOnly={Boolean(
-                            (reworkCaseId || inspectionContext) &&
-                            (!writable ||
-                              ['COMPLETED', 'FAILED', 'CANCELLED'].includes(
-                                mission.status,
-                              )),
-                          )}
-                          onChanged={query.reload}
-                          depositPaid={depositPaid}
-                          orderPermitRejected={
-                            data.order.legalReviewStatus === 'REJECTED'
-                          }
-                          refundEligible={Boolean(
-                            data.order.status === 'APPROVED' &&
-                            data.order.legalReviewStatus === 'REJECTED' &&
-                            mission.flightPermitStatus === 'REJECTED' &&
-                            depositPaid,
-                          )}
-                        />
-                      ))}
-                    </ShowMoreList>
-                  )}
-                </div>
-              ) : (
-                /* Planning stage: master checklist beside the missions workspace */
+              {/* Planning stage: master checklist beside the missions workspace */}
                 <div
                   className={`odm-planning-split-layout ${sidebarCollapsed ? 'is-collapsed' : ''}`}
                 >
@@ -913,7 +861,6 @@ function OrderPlanningWorkspace({
                   )}
                 </div>
                 </div>
-              )}
           {derivedMissions.length > 0 && (
             <section className="odm-or-card">
               <header className="odm-or-card-head">
@@ -923,16 +870,7 @@ function OrderPlanningWorkspace({
                 <p className="odm-or-muted">{ts.derivedHint}</p>
                 <div className="odm-workspace-grid odm-unified-mission-list">
                   <ShowMoreList>
-                    {derivedMissions.map((mission) =>
-                      activeTab === 'permit' ? (
-                        <FlightPermitCard
-                          key={mission.id}
-                          mission={mission}
-                          readOnly
-                          depositPaid={depositPaid}
-                          onChanged={query.reload}
-                        />
-                      ) : (
+                    {derivedMissions.map((mission) => (
                         <MissionGridCard
                           key={mission.id}
                           mission={mission}
@@ -962,8 +900,7 @@ function OrderPlanningWorkspace({
                               : undefined
                           }
                         />
-                      ),
-                    )}
+                      ))}
                   </ShowMoreList>
                 </div>
               </div>

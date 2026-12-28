@@ -28,6 +28,8 @@ export type ResultReviewItem = {
   expectedOutputs: string[]
   missionId: string | null
   missionCode: string | null
+  objectId?: string | null
+  objectName?: string | null
   evidence: ResultReviewEvidence[]
   changedInRound?: boolean
   canRequestRevision?: boolean
@@ -127,6 +129,8 @@ export type ManagerChecklistDelivery = {
   checklists: {
     orderChecklistItemId: string
     title: string
+    objectId?: string | null
+    objectName?: string | null
     minimumImageCount: number
     minimumVideoCount: number
     minimumEvidenceCount: number
@@ -149,6 +153,8 @@ export type ResultRevisionCase = {
     caseItemId: string
     orderChecklistItemId: string
     title: string
+    objectId?: string | null
+    objectName?: string | null
     scopeDecision: 'PENDING' | 'IN_SCOPE' | 'OUT_OF_SCOPE'
     strategy: 'UNDECIDED' | 'RESERVE_MEDIA' | 'REWORK'
     status: string

@@ -159,13 +159,7 @@ function nextGuidedStep(
     Boolean(form.monitoringRelationship) &&
     (form.monitoringRelationship !== 'OTHER' ||
       Boolean(form.otherMonitoringRelationship.trim())) &&
-    form.monitoringAuthorizationConfirmed &&
-    form.altitudeM >= 10 &&
-    form.altitudeM <= 120 &&
-    (form.permitStatus !== 'HAVE_PERMIT' ||
-      (Boolean(form.permitNumber.trim()) &&
-        form.permitDocuments.length > 0 &&
-        Boolean(form.permitExpiresOn)))
+    form.monitoringAuthorizationConfirmed
   if (!siteDetailsComplete) return 4
   if (
     !form.preferredDateFrom ||

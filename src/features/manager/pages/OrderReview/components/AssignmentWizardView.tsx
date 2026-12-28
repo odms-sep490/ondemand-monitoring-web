@@ -52,7 +52,7 @@ export function AssignmentWizardView({
               ? null
               : assigningMissionId,
             lang,
-            assignStep >= 8 ? 'review' : 'permit',
+            assignStep >= 8 ? 'review' : 'execute',
           )}
         />
         <div className="odm-assign-context" aria-label={t.serviceEyebrow}>

@@ -20,17 +20,16 @@ export const ORDER_STAGES = [
 export type OrderStage = (typeof ORDER_STAGES)[number]
 
 export const MISSION_STAGES = [
-  'permit',
   'execute',
   'done',
 ] as const
 export type MissionStage = (typeof MISSION_STAGES)[number]
 
 /**
- * The Order planning flow ends after the flight permit. Execution and result
+ * The Order planning flow ends once missions are planned. Execution and result
  * review live on the dedicated Mission detail screen.
  */
-export const MISSION_PLANNING_STAGES = MISSION_STAGES.slice(0, 2) as readonly MissionStage[]
+export const MISSION_PLANNING_STAGES = MISSION_STAGES.slice(0, 1) as readonly MissionStage[]
 
 /** done = can be reopened read-only; blocked = cannot continue (e.g. after a rejection). */
 export type StageState = 'done' | 'current' | 'waiting' | 'upcoming' | 'blocked'
@@ -113,30 +112,27 @@ export type MissionProgress = {
 
 export function missionProgress(
   status: MissionStatus,
-  flightPermitStatus?: 'NOT_REQUESTED' | 'PENDING' | 'APPROVED' | 'REJECTED' | null,
+  _flightPermitStatus?: 'NOT_REQUESTED' | 'PENDING' | 'APPROVED' | 'REJECTED' | null,
 ): MissionProgress {
   if (status === 'COMPLETED')
     return { current: 'done', finished: true, terminal: null }
   if (status === 'FAILED')
     return { current: 'execute', finished: false, terminal: 'failed' }
   if (status === 'CANCELLED')
-    return { current: 'permit', finished: false, terminal: 'cancelled' }
-  let stage: MissionStage = (
+    return { current: 'execute', finished: false, terminal: 'cancelled' }
+  const stage: MissionStage = (
     {
-      PLANNING: 'permit',
-      CREATED: 'permit',
-      WAITING_DEPOSIT: 'permit',
-      PENDING_CONFIRMATION: 'permit',
-      READY: 'permit',
-      SCHEDULED: 'permit',
+      PLANNING: 'execute',
+      CREATED: 'execute',
+      WAITING_DEPOSIT: 'execute',
+      PENDING_CONFIRMATION: 'execute',
+      READY: 'execute',
+      SCHEDULED: 'execute',
       IN_PROGRESS: 'execute',
       AWAITING_REVIEW: 'done',
       PENDING_REVIEW: 'done',
     } as Record<MissionStatus, MissionStage>
   )[status]
-  if (flightPermitStatus === 'APPROVED' && stage === 'permit') {
-    stage = 'execute'
-  }
   return { current: stage, finished: false, terminal: null }
 }
 

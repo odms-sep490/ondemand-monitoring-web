@@ -14,6 +14,7 @@ import { isValidCoverageArea } from '../../../lib/createOrder/coverageGeometry'
 import { buildCoverageArea } from '../../../lib/createOrder/payload'
 import type { CoverageAreaGeometry, FormErrors, FormState, UpdateField } from '../../../lib/createOrder/types'
 import type { OrderDetailView } from '../../../lib/orders/types'
+import { useMonitoringArea } from '../../CreateOrder/hooks/useMonitoringArea'
 import { LocationStep } from '../../CreateOrder/components/LocationStep'
 import { monitoringAreaMessages } from '../../CreateOrder/components/MonitoringArea.messages'
 import '../../CreateOrder/CreateOrder.css'
@@ -42,7 +43,7 @@ function initialLocation(order: OrderDetailView): FormState {
     radiusM,
     coverageArea,
     // Stored boundaries are edited as polygons so their original vertices are preserved.
-    coverageAreaShape: coverageArea ? 'POLYGON' : '',
+    coverageAreaShape: 'POLYGON',
   }
 }
 
@@ -66,6 +67,7 @@ export function LocationCorrectionForm({ order, onSaved }: {
     setForm(current => ({ ...current, [field]: value }))
     setError('')
   }
+  const check = useMonitoringArea(form, update)
   const latitude = Number(form.latitude)
   const longitude = Number(form.longitude)
   const point = { latitude, longitude }
@@ -84,7 +86,7 @@ export function LocationCorrectionForm({ order, onSaved }: {
   } else if (locationValid && !isLocationInsideCoverageArea(point, form.coverageArea)) {
     errors.coverageArea = areaText.locationOutsideArea
   }
-  const valid = Object.keys(errors).length === 0
+  const valid = check.confirmed && Object.keys(errors).length === 0
 
   async function save() {
     if (!valid || busy) return
@@ -94,6 +96,7 @@ export function LocationCorrectionForm({ order, onSaved }: {
       await apiRequest(`/api/orders/${encodeURIComponent(order.id)}`, {
         method: 'PATCH',
         body: {
+          baseScopeRevisionId: order.scopeRevisionId,
           address: form.normalizedAddress.trim() || form.address.trim() ||
             `${latitude.toFixed(7)}, ${longitude.toFixed(7)}`,
           latitude,
@@ -115,14 +118,16 @@ export function LocationCorrectionForm({ order, onSaved }: {
       <strong>{t.heading}</strong>
       <p>{t.intro}</p>
       <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        {mapReady ? <LocationStep form={form} errors={errors} update={update} /> : (
+        {mapReady ? <LocationStep check={check} form={form} errors={check.confirmed ? errors : {}} update={update} /> : (
           <div className="od-location-map-loading">{t.openingMap}</div>
         )}
       </fieldset>
       {error ? <p role="alert">{error}</p> : null}
-      <Button type="primary" loading={busy} disabled={busy || !valid} onClick={() => void save()}>
+      {!check.confirmed ? <Button key="confirm-area" type="primary" loading={check.busy} disabled={!check.canCheck} onClick={check.confirm}>
+        {lang === 'vi' ? 'Xác nhận khu vực' : 'Confirm area'}
+      </Button> : <Button key="save-area" type="primary" loading={busy} disabled={busy || !valid} onClick={() => void save()}>
         {busy ? t.sending : t.submit}
-      </Button>
+      </Button>}
     </div>
   )
 }

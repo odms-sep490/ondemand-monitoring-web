@@ -51,10 +51,17 @@ const busyScheduleApiRoutes = parseRealApiRoutes(
   ].join(','),
 )
 const realApiRoutes = [
+  ...parseRealApiRoutes('GET /api/order-drafts*,POST /api/order-drafts*,DELETE /api/order-drafts*'),
+  ...parseRealApiRoutes('GET /api/admin/monitoring-objects*,POST /api/admin/monitoring-objects*,PUT /api/admin/monitoring-objects*,DELETE /api/admin/monitoring-objects*,GET /api/monitoring-objects/catalog'),
   ...parseRealApiRoutes(import.meta.env.VITE_REAL_API_ROUTES),
   ...parseRealApiRoutes('GET /api/manager/missions/*/financial-summary'),
   ...parseRealApiRoutes('GET /api/missions/*/workspace-version'),
   ...parseRealApiRoutes([
+    'GET /api/orders/*/scope-revisions*',
+    'POST /api/orders/*/scope-revisions/*/checklist-review',
+    'POST /api/orders/*/scope-revisions/*/checklist-review/readiness',
+    'POST /api/orders/*/scope-revisions/*/checklist-review/suggestions',
+    'GET /api/orders/*/checklist-history*',
   ].join(',')),
   ...depositRefundApiRoutes,
   ...busyScheduleApiRoutes,
@@ -65,7 +72,18 @@ const realApiRoutes = [
   ...parseRealApiRoutes('GET /api/admin/ai-ops/traces/*'),
 ]
 
+/** Order v2 and object-order flags default to enabled in app builds unless explicitly set to 'false'. */
+export function orderV2Flag(value: string | undefined): boolean {
+  if (value === 'true') return true
+  if (value === 'false') return false
+  return import.meta.env.MODE !== 'test'
+}
+
 export const env = {
+  objectsAdminEnabled: orderV2Flag(import.meta.env.VITE_ODMS_OBJECTS_ADMIN_ENABLED),
+  objectServicesAdminEnabled: orderV2Flag(import.meta.env.VITE_ODMS_OBJECT_SERVICES_ADMIN_ENABLED),
+  objectsWizardEnabled: orderV2Flag(import.meta.env.VITE_ODMS_OBJECTS_WIZARD_ENABLED),
+  objectServicesReadEnabled: orderV2Flag(import.meta.env.VITE_ODMS_OBJECT_SERVICES_READ_ENABLED),
   apiBaseUrl: apiBaseUrl ?? 'http://localhost:8080',
   cognitoDomain,
   cognitoClientId,

@@ -24,6 +24,8 @@ export const reworkMissionContextMessages = defineMessages({
     loading: 'Đang tải yêu cầu thực hiện lại…',
     loadFailed: 'Không tải được yêu cầu và phản hồi cũ của khách hàng.',
     retry: 'Thử lại',
+    mediaFallbackImage: (index: number) => `Ảnh tham chiếu #${index}`,
+    mediaFallbackVideo: (index: number) => `Video tham chiếu #${index}`,
   },
   en: {
     title: (code: string) => `Rework mission · ${code}`,
@@ -49,5 +51,7 @@ export const reworkMissionContextMessages = defineMessages({
     loading: 'Loading rework instructions…',
     loadFailed: 'Could not load the original request and customer feedback.',
     retry: 'Retry',
+    mediaFallbackImage: (index: number) => `Reference image #${index}`,
+    mediaFallbackVideo: (index: number) => `Reference video #${index}`,
   },
 })

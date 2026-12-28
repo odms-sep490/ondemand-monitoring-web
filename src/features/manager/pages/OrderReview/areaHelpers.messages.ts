@@ -5,7 +5,7 @@ export const areaHelpersMessages = defineMessages({
     options: {
       notRequired: {
         label: 'Khu vực phù hợp sơ bộ',
-        hint: 'Có thể tiếp tục duyệt đơn và phân nguồn lực. Hồ sơ xin phép bay được thực hiện ở bước sau.',
+        hint: 'Có thể tiếp tục duyệt đơn và phân công nguồn lực.',
       },
       rejected: {
         label: 'Khu vực không khả thi',
@@ -40,7 +40,7 @@ export const areaHelpersMessages = defineMessages({
     options: {
       notRequired: {
         label: 'Area preliminarily suitable',
-        hint: 'You can continue reviewing the order and assigning resources. The flight permit application is handled in a later step.',
+        hint: 'You can continue reviewing the order and assigning resources.',
       },
       rejected: {
         label: 'Area not feasible',

@@ -1,0 +1,82 @@
+.od-photos,
+.od-photo-detail,
+.od-mark-editor {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.od-photos {
+  border: 1px solid #d9e4f2;
+  background: white;
+  border-radius: 14px;
+  padding: 16px;
+  margin-block: 16px;
+}
+.od-photo-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.od-photo-tools strong,
+.od-photo-tools .ant-checkbox-wrapper {
+  flex: 1 1 200px;
+}
+.od-photo-tools > div {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.od-photo-tools select,
+.od-photo-picker {
+  max-width: 100%;
+  border-radius: 8px;
+  padding: 8px;
+  background: white;
+  border: 1px solid #ccd9eb;
+}
+.od-photo-picker {
+  position: relative;
+  cursor: pointer;
+  color: #1756b8;
+  text-align: center;
+  font-weight: 600;
+  overflow: hidden;
+}
+.od-photo-picker:focus-within {
+  outline: 2px solid #1567ca;
+}
+.od-photo-picker:has(:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+.od-photo-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+.od-photo-canvas {
+  position: relative;
+  max-width: 100%;
+  width: fit-content;
+  margin: auto;
+}
+.od-photo-canvas img {
+  display: block;
+  max-width: 100%;
+  max-height: 52vh;
+}
+.od-photo-canvas svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+.od-photos small,
+.od-mark-editor small {
+  color: #506689;
+}

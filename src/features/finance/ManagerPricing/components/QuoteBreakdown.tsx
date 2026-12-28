@@ -34,14 +34,16 @@ export function QuoteBreakdown({
       <summary>{t.breakdownTitle(items.length)}</summary>
       <div className="finance-breakdown-content">
         {[...groups.entries()].map(([id, lines]) => {
-          const name =
-            checklistItems.find((entry) => entry.id === id)?.content ??
-            t.breakdownFallbackName
+          const entry = checklistItems.find((item) => item.id === id)
+          const name = entry?.content ?? t.breakdownFallbackName
+          const heading = entry?.objectName
+            ? `${entry.objectName} · ${name}`
+            : name
           const subtotal = lines.reduce((sum, line) => sum + line.amount, 0)
           return (
             <section key={id} className="finance-breakdown-group">
               <header>
-                <strong title={name}>{name}</strong>
+                <strong title={heading}>{heading}</strong>
                 <b>{formatVnd(subtotal)}</b>
               </header>
               <ul>

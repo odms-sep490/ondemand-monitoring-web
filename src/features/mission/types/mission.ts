@@ -138,6 +138,19 @@ export interface MissionPlan {
   waypoints: PlanWaypoint[]
 }
 
+export type MissionMonitoringObject = {
+  id: string
+  name: string
+  typeCode?: string | null
+  geometry?: Record<string, unknown> | null
+  checklistCount: number
+  imageCount: number
+  videoCount: number
+  description?: string | null
+  estimatedHeightM?: number | null
+  referencePhotoUrls?: string[] | null
+}
+
 export interface Mission {
   id: string
   orderId?: string
@@ -170,6 +183,7 @@ export interface Mission {
   longitude?: number
   radiusM?: number | null
   coverageArea?: GeoJsonPolygon | null
+  monitoringObjects?: MissionMonitoringObject[] | null
   address?: string
   scheduledStartAt?: string
   scheduledEndAt?: string

@@ -407,3 +407,18 @@ it('keeps an inherited historical flight read-only without requesting a replacem
   expect(screen.queryByRole('button', {name: 'Xác nhận đã được cấp phép'})).not.toBeInTheDocument()
   expect(screen.queryByLabelText('Chọn tệp giấy phép')).not.toBeInTheDocument()
 })
+
+it.each([null, 'PENDING'] as const)('records a first application without requiring an issued permit (%s)', async (flightPermitStatus) => {
+  const update = vi.spyOn(missionsApi, 'updateFlightPermit').mockResolvedValue(rejectedMission)
+  render(
+    <FlightPermitCard
+      mission={{ ...rejectedMission, flightPermitStatus, flightPermitNote: null }}
+      onChanged={vi.fn()}
+      depositPaid
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Đã nộp hồ sơ' }))
+  await waitFor(() => expect(update).toHaveBeenCalledWith(
+    rejectedMission.id, expect.objectContaining({ status: 'PENDING', dataUrl: null, note: 'Đã nộp hồ sơ' }),
+  ))
+})

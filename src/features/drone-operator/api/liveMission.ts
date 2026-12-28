@@ -70,6 +70,7 @@ export type BackendMission = {
   radiusMeters?: number | null
   coverageArea?: GeoJsonPolygon | null
   altitudeM?: number | null
+  monitoringObjects?: OperatorMission['monitoringObjects'] | null
   address?: string | null
   scheduledStartAt?: string | null
   scheduledEndAt?: string | null
@@ -260,6 +261,11 @@ export function toOperatorMission(
     (assignment) => assignment.deviceRole === 'MAIN',
   )
   const staffAssignments = source.staffAssignments
+  const objectNames = (source.monitoringObjects ?? [])
+    .map((obj) => obj.name?.trim())
+    .filter((name): name is string => Boolean(name))
+  const serviceNameText = source.serviceName?.trim() || ''
+  const objectLabel = objectNames.length > 0 ? objectNames.join(', ') : ''
   return {
     id: source.id,
     missionCode: source.missionCode ?? source.id,
@@ -275,13 +281,21 @@ export function toOperatorMission(
         : myResponseStatus === 'PENDING'
           ? 'PENDING'
           : undefined,
-    title: source.missionCode ?? source.id,
+    title:
+      objectLabel ||
+      serviceNameText ||
+      source.missionCode ||
+      source.id,
     description: source.description ?? '',
     location: source.address ?? '',
     date: scheduled.date,
     startTime: scheduled.time,
     endTime: end.time,
-    serviceLabel: source.serviceName ?? source.mediaType ?? '—',
+    serviceLabel:
+      serviceNameText ||
+      objectLabel ||
+      source.mediaType?.trim() ||
+      '—',
     managerName: source.managerName ?? undefined,
     managerEmail: source.managerEmail ?? undefined,
     managerPhone: source.managerPhone ?? undefined,
@@ -333,6 +347,7 @@ export function toOperatorMission(
     ceilingMeters: source.plan?.maxPlannedAltitudeM ?? undefined,
     latitude: source.latitude,
     longitude: source.longitude,
+    monitoringObjects: source.monitoringObjects ?? undefined,
     targetX: source.longitude,
     targetY: source.latitude,
     planSummary: source.plan

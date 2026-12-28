@@ -9,7 +9,7 @@ export const normalizeGuidanceList = (values: string[]) => [
 ]
 export function needsGuidance(item: PricingChecklistItem) {
   return (
-    item.sourceType === 'CUSTOMER_CUSTOM' &&
+    item.sourceType !== 'SERVICE_TEMPLATE' &&
     !['REJECTED', 'DUPLICATE'].includes(item.reviewStatus) &&
     item.guidanceReady !== true
   )

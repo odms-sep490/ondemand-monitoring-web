@@ -9,20 +9,22 @@ import {
   Empty,
   Skeleton,
   Space,
+  Tabs,
   Tag,
   Typography,
   notification,
 } from 'antd'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../../shared/api/httpClient'
 import {
   requestOriginalMediaDownload,
   startOriginalMediaDownload,
 } from '../../shared/api/originalMediaDownload'
 import { useI18n } from '../../shared/i18n'
-import { deliveryApi } from './api'
+import { deliveryApi, type ResultReviewHistory } from './api'
 import { customerDeliveryPanelMessages } from './customerDeliveryPanel.messages'
 import { CustomerResultReview } from './CustomerResultReview'
+import { DeliveryRoundHistory } from './DeliveryRoundHistory'
 import { formatDeliveryMediaLabel } from './formatDeliveryMediaLabel'
 import { ImagePreview } from '../../shared/components/media/ImagePreview'
 import { DeliveryProgress, DeliveryStatusPill } from './DeliveryProgress'
@@ -108,6 +110,20 @@ function ScopedCustomerDeliveryPanel({
     null,
   )
   const [paymentError, setPaymentError] = useState<string | null>(null)
+  const [historyRounds, setHistoryRounds] = useState<
+    ResultReviewHistory['rounds']
+  >([])
+  const [activeReviewRoundId, setActiveReviewRoundId] = useState<string | null>(
+    null,
+  )
+  const [activeTab, setActiveTab] = useState<'latest' | 'history'>('latest')
+  const zeroBalanceReconciledRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    setActiveTab('latest')
+    setActiveReviewRoundId(null)
+    zeroBalanceReconciledRef.current = null
+  }, [orderId, missionId])
 
   const currentTicket =
     submittedTicket?.orderId === orderId ? submittedTicket : null
@@ -220,6 +236,14 @@ function ScopedCustomerDeliveryPanel({
         setDelivery(detailed)
         setLoadState('ready')
         setError(null)
+        void deliveryApi
+          .getResultReviewHistory(orderId, undefined, missionId)
+          .then((history) => {
+            setHistoryRounds(history?.rounds ?? [])
+          })
+          .catch(() => {
+            setHistoryRounds([])
+          })
       } catch (cause) {
         if (isNotReady(cause)) {
           setDelivery(null)
@@ -261,7 +285,22 @@ function ScopedCustomerDeliveryPanel({
           orderId,
           signal,
         )
-        if (!signal?.aborted) setMissionPayments(allocation)
+        if (!signal?.aborted) {
+          setMissionPayments(allocation)
+          const scopeKey = `${orderId}:${missionId ?? ''}`
+          if (
+            delivery?.deliveryStatus === 'AWAITING_MISSION_PAYMENT' &&
+            delivery.remainingAmount === 0 &&
+            (delivery.paidAmount ?? 0) > 0 &&
+            allocation.allocationTargetAmount === 0 &&
+            (allocation.milestones.length === 0 ||
+              allocation.milestones.every((m) => m.status === 'PAID')) &&
+            zeroBalanceReconciledRef.current !== scopeKey
+          ) {
+            zeroBalanceReconciledRef.current = scopeKey
+            void load(false)
+          }
+        }
       } catch {
         if (!signal?.aborted) setMissionPayments(null)
       } finally {
@@ -422,48 +461,16 @@ function ScopedCustomerDeliveryPanel({
   const actionableMilestone = needsMissionPayment
     ? (getActionableHandedOverMilestones(missionPayments, missionId)[0] ?? null)
     : null
-  return (
-    <section
-      id="customer-delivery-panel"
-      className="ui-card delivery-shell delivery-customer delivery-customer-results"
-      aria-labelledby="delivery-title"
-      aria-busy={loadState === 'loading'}
-      tabIndex={-1}
-    >
-      {notificationHolder}
-      <header className="delivery-hero">
-        <div className="delivery-hero__copy">
-          <span className="delivery-customer-results__icon" aria-hidden="true"><FileImageOutlined /></span>
-          <span className="delivery-eyebrow">{t.eyebrow}</span>
-          <h2 id="delivery-title">{t.title}</h2>
-          <p>{t.subtitle}</p>
-        </div>
-        <span role="status" aria-live="polite">
-          <DeliveryStatusPill
-            status={delivery.deliveryStatus}
-            label={
-              acceptedAwaitingPayment
-                ? t.acceptedAwaitingPayment
-                : partiallyDownloadable
-                  ? t.originalsPartial(
-                      downloadableCount,
-                      delivery.assets.length,
-                    )
-                  : undefined
-            }
-            tone={
-              acceptedAwaitingPayment || partiallyDownloadable
-                ? 'warning'
-                : undefined
-            }
-          />
-        </span>
-      </header>
-      <DeliveryProgress
-        status={delivery.deliveryStatus}
-        originalsAvailable={allOriginalsAvailable}
-      />
-      <div className="delivery-content">
+  const tabHistoryRounds = canReview
+    ? historyRounds.filter(
+        (round) => round.reviewRoundId !== activeReviewRoundId,
+      )
+    : delivery.deliveryStatus === 'REVISION_REQUESTED' ||
+        historyRounds.length > 1
+      ? historyRounds
+      : []
+  const latestContent = (
+    <>
         {needsMissionPayment ? (
           <div className="delivery-status-first">
             <DeliveryMissionPaymentCard
@@ -523,7 +530,21 @@ function ScopedCustomerDeliveryPanel({
             </div>
           </div>
         ) : null}
-        {delivery.assets.length > 0 ? (
+        {delivery.assets.length > 0 && canReview ? (
+          <div className="delivery-preview-summary">
+            <div className="delivery-preview-summary__head">
+              <div>
+                <strong>{t.previews}</strong>
+                <span>{t.previewSummaryHint}</span>
+              </div>
+              <span className="delivery-access-badge">{t.badgePreview}</span>
+            </div>
+            <div className="delivery-customer-results__counts" aria-label={t.mediaSummary}>
+              <span><PictureOutlined aria-hidden="true" />{t.imageCount(imageCount)}</span>
+              <span><VideoCameraOutlined aria-hidden="true" />{t.videoCount(videoCount)}</span>
+            </div>
+          </div>
+        ) : delivery.assets.length > 0 ? (
           <section
             className="delivery-section"
             aria-labelledby="customer-assets-title"
@@ -660,6 +681,8 @@ function ScopedCustomerDeliveryPanel({
           <CustomerResultReview
             orderId={orderId}
             missionId={missionId}
+            hideHistory
+            onRoundLoaded={setActiveReviewRoundId}
             onComplete={() => void load()}
             onSubmitted={handleRevisionSubmitted}
           />
@@ -704,6 +727,79 @@ function ScopedCustomerDeliveryPanel({
             }
           />
         ) : null}
+    </>
+  )
+  return (
+    <section
+      id="customer-delivery-panel"
+      className="ui-card delivery-shell delivery-customer delivery-customer-results"
+      aria-labelledby="delivery-title"
+      aria-busy={loadState === 'loading'}
+      tabIndex={-1}
+    >
+      {notificationHolder}
+      <header className="delivery-hero">
+        <div className="delivery-hero__copy">
+          <span className="delivery-customer-results__icon" aria-hidden="true"><FileImageOutlined /></span>
+          <span className="delivery-eyebrow">{t.eyebrow}</span>
+          <h2 id="delivery-title">{t.title}</h2>
+          <p>{t.subtitle}</p>
+        </div>
+        <span role="status" aria-live="polite">
+          <DeliveryStatusPill
+            audience="customer"
+            status={delivery.deliveryStatus}
+            label={
+              acceptedAwaitingPayment
+                ? t.acceptedAwaitingPayment
+                : partiallyDownloadable
+                  ? t.originalsPartial(
+                      downloadableCount,
+                      delivery.assets.length,
+                    )
+                  : undefined
+            }
+            tone={
+              acceptedAwaitingPayment || partiallyDownloadable
+                ? 'warning'
+                : undefined
+            }
+          />
+        </span>
+      </header>
+      <DeliveryProgress
+        audience="customer"
+        status={delivery.deliveryStatus}
+        originalsAvailable={allOriginalsAvailable}
+      />
+      <div className="delivery-content">
+        {tabHistoryRounds.length > 0 ? (
+          <Tabs
+            className="delivery-customer-tabs"
+            activeKey={activeTab}
+            onChange={(key) => setActiveTab(key as 'latest' | 'history')}
+            items={[
+              {
+                key: 'latest',
+                label: t.latestResultTab,
+                children: (
+                  <div className="delivery-customer-tab-pane">
+                    {latestContent}
+                  </div>
+                ),
+              },
+              {
+                key: 'history',
+                label: t.historyTab(tabHistoryRounds.length),
+                children: (
+                  <DeliveryRoundHistory rounds={tabHistoryRounds} />
+                ),
+              },
+            ]}
+          />
+        ) : (
+          latestContent
+        )}
       </div>
     </section>
   )

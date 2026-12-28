@@ -4,6 +4,7 @@ import { MediaInspectionAction } from './MediaInspectionAction'
 import { ResilientMedia } from '../../../shared/components/media/MediaRecovery'
 import { VideoPoster } from '../../../shared/components/media/VideoThumbnail'
 import { useEffect, useRef, useState } from 'react'
+import { ClockCircleOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Icon } from '../../../shared/components/Icon'
 import { useI18n } from '../../../shared/i18n'
 import {
@@ -188,7 +189,6 @@ function Gallery({
       <div className="odm-card-body mission-media__body">
         <header className="mission-media__header">
           <div>
-            <span className="mission-media__eyebrow">{t.eyebrow}</span>
             <div className="mission-media__title-row">
               <h3>{t.title}</h3>
               {data ? (
@@ -214,7 +214,7 @@ function Gallery({
               onChanged?.()
             }}
           >
-            <Icon name="activity" width={16} height={16} aria-hidden="true" />
+            <ReloadOutlined aria-hidden="true" />
             {t.refresh}
           </button>
         </header>
@@ -300,35 +300,29 @@ function Gallery({
                     </span>
                   </button>
                   <div className="mission-media__card-body">
-                    <MediaInspectionAction missionId={missionId} mediaId={item.mediaId}
-                      mediaType={item.mediaType} fileName={item.fileName} />
-                    <h4 title={item.fileName}>{item.fileName}</h4>
-                    {approveMedia &&
-                    (!item.status ||
-                      item.status === 'PENDING_MANAGER_APPROVAL') ? (
-                      <button
-                        type="button"
-                        className="odm-btn"
-                        disabled={
-                          approving !== null || approved.includes(item.mediaId)
-                        }
-                        onClick={() => void approve(item.mediaId)}
-                      >
-                        {approved.includes(item.mediaId)
-                          ? t.approveInSession
-                          : approving === item.mediaId
-                            ? t.approving
-                            : t.approveForCustomer}
-                      </button>
-                    ) : null}
-                    {item.status === 'AVAILABLE' ||
-                    approved.includes(item.mediaId) ? (
-                      <span className="mission-media__review-badge mission-media__review-badge--approved is-compact">
-                        {t.approved}
-                      </span>
-                    ) : null}
+                    <div className="mission-media__card-head">
+                      <h4 title={item.fileName}>{item.fileName}</h4>
+                      {item.status === 'AVAILABLE' ||
+                      approved.includes(item.mediaId) ? (
+                        <span className="mission-media__review-badge mission-media__review-badge--approved is-compact">
+                          {t.approved}
+                        </span>
+                      ) : null}
+                    </div>
                     <div className="mission-media__meta">
                       <span>{formatFileSize(item.fileSize)}</span>
+                      <span aria-hidden="true">·</span>
+                      <time
+                        dateTime={
+                          item.capturedAt &&
+                          !Number.isNaN(new Date(item.capturedAt).getTime())
+                            ? item.capturedAt
+                            : undefined
+                        }
+                      >
+                        <ClockCircleOutlined aria-hidden="true" />
+                        {formatCapturedAt(item.capturedAt, locale, t)}
+                      </time>
                     </div>
                     {isReference(item) ? (
                       <p className="mission-media__reference">
@@ -346,22 +340,33 @@ function Gallery({
                           : ''}
                       </p>
                     ) : null}
-                    <time
-                      dateTime={
-                        item.capturedAt &&
-                        !Number.isNaN(new Date(item.capturedAt).getTime())
-                          ? item.capturedAt
-                          : undefined
-                      }
-                    >
-                      <Icon
-                        name="clock"
-                        width={14}
-                        height={14}
-                        aria-hidden="true"
+                    <div className="mission-media__card-actions">
+                      <MediaInspectionAction
+                        missionId={missionId}
+                        mediaId={item.mediaId}
+                        mediaType={item.mediaType}
+                        fileName={item.fileName}
                       />
-                      {formatCapturedAt(item.capturedAt, locale, t)}
-                    </time>
+                      {approveMedia &&
+                      (!item.status ||
+                        item.status === 'PENDING_MANAGER_APPROVAL') ? (
+                        <button
+                          type="button"
+                          className="odm-btn"
+                          disabled={
+                            approving !== null ||
+                            approved.includes(item.mediaId)
+                          }
+                          onClick={() => void approve(item.mediaId)}
+                        >
+                          {approved.includes(item.mediaId)
+                            ? t.approveInSession
+                            : approving === item.mediaId
+                              ? t.approving
+                              : t.approveForCustomer}
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
                 </article>
               ))}

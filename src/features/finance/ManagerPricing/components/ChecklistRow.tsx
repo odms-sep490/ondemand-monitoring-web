@@ -1,4 +1,4 @@
-import { Button, Modal, Input, Select } from 'antd'
+import { Button, Modal, Input, Select, Tag } from 'antd'
 import { CopyOutlined, StopOutlined, InfoCircleOutlined } from '@ant-design/icons'
 import './ChecklistReviewModal.css'
 import './ChecklistReviewSummary.css'
@@ -40,6 +40,9 @@ export function ChecklistRow({
   priceRange,
   openNote,
   setOpenNote,
+  hideObjectTag = false,
+  minimal = false,
+  rowIndex,
 }: {
   item: PricingChecklistItem
   onEditGuidance: (item: PricingChecklistItem) => void
@@ -58,6 +61,9 @@ export function ChecklistRow({
   priceRange: (system: number) => { min: number; max: number } | null
   openNote: string | null
   setOpenNote: Dispatch<SetStateAction<string | null>>
+  hideObjectTag?: boolean
+  minimal?: boolean
+  rowIndex?: number
 }) {
   const { t, lang } = useI18n(pricingMessages)
   const { t: g } = useI18n(guidanceMessages)
@@ -66,6 +72,7 @@ export function ChecklistRow({
   const [reviewReason, setReviewReason] = useState('')
   const [originalId, setOriginalId] = useState<string | undefined>()
   const [savingReview, setSavingReview] = useState(false)
+  const [requestOpen, setRequestOpen] = useState(false)
   const excluded =
     item.reviewStatus === 'DUPLICATE' || item.reviewStatus === 'REJECTED'
   const originals = data.checklistItems.filter(
@@ -80,8 +87,9 @@ export function ChecklistRow({
   }, [item.id, item.managerNote])
   const statusDraft = item.reviewStatus
   const isCustom = item.sourceType === 'CUSTOMER_CUSTOM'
+  const canComposeGuidance = item.sourceType !== 'SERVICE_TEMPLATE'
   const showPricingEditor = isManagerPriced(item)
-  const showCustomDock = isCustom || showPricingEditor
+  const showCustomDock = canComposeGuidance || showPricingEditor
   const noteOpen = openNote === item.id
   const pending = statusDraft === 'PENDING'
   const system = liveSystemPrice(item, data?.systemCalculation?.items)
@@ -91,28 +99,124 @@ export function ChecklistRow({
   const outsideRange = isOutsidePriceRange(proposed, system, range)
   const priceReason =
     draft.priceReasons[item.id] ?? item.managerPriceAdjustmentReason ?? ''
+  const customerDesc = item.customerRequestDescription?.trim() || ''
+  const customerOutputs = (item.customerExpectedOutputs ?? [])
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0 && entry !== customerDesc)
+  const customerSummaryText =
+    customerDesc || customerOutputs.join(' · ')
+  const hasCustomerRequest = Boolean(customerDesc || customerOutputs.length > 0)
+  const distinctOutputs = (item.expectedOutputs ?? [])
+    .map((entry) => entry.trim())
+    .filter(
+      (entry) =>
+        entry.length > 0 && entry !== (item.description?.trim() ?? ''),
+    )
+  const guidanceSections: Array<'description' | 'steps' | 'inputs' | 'outputs'> =
+    distinctOutputs.length > 0
+      ? ['description', 'steps', 'inputs', 'outputs']
+      : ['description', 'steps', 'inputs']
+  const guidanceHasExtraBeyondCustomer =
+    isCustom ||
+    (item.executionSteps?.length ?? 0) > 0 ||
+    (item.inputRequirements?.length ?? 0) > 0 ||
+    (Boolean(item.description?.trim()) &&
+      item.description?.trim() !== customerDesc) ||
+    distinctOutputs.some((entry) => !customerOutputs.includes(entry))
+  const showGuidanceToggle =
+    !excluded &&
+    hasChecklistGuidance(item, guidanceSections) &&
+    (!hasCustomerRequest || guidanceHasExtraBeyondCustomer)
+  const hasManagerGuidance =
+    hasChecklistGuidance(item, guidanceSections) &&
+    (!hasCustomerRequest || guidanceHasExtraBeyondCustomer)
+  const showGuidancePill =
+    hasManagerGuidance || item.guidanceReady === false
   return (
     <div
-      className={`finance-requirement is-${item.reviewStatus.toLowerCase()}${noteOpen ? ' is-note-open' : ''}${isCustom ? ' is-customer-custom' : ''}`}
+      className={`finance-requirement is-${item.reviewStatus.toLowerCase()}${noteOpen ? ' is-note-open' : ''}${isCustom ? ' is-customer-custom' : ''}${minimal ? ' is-minimal-row' : ''}`}
     >
       <span className="finance-index">
-        {String(data!.checklistItems.indexOf(item) + 1).padStart(2, '0')}
+        {String(rowIndex ?? data!.checklistItems.indexOf(item) + 1).padStart(
+          2,
+          '0',
+        )}
       </span>
       <div className="finance-requirement-main">
         <div className="finance-req-title-row">
-          <strong>{item.content}</strong>
-          {item.sourceType !== 'SERVICE_TEMPLATE' ? (
-            <span className="finance-source-chip">{t.sourceCustom}</span>
+          {!hideObjectTag && item.objectName ? (
+            <Tag color="geekblue" style={{ marginInlineEnd: 4 }}>
+              {item.objectName}
+            </Tag>
           ) : null}
+          <strong>{item.content}</strong>
         </div>
-        {(item.requestedImageCount ?? 0) + (item.requestedVideoCount ?? 0) >
-        0 ? (
-          <span className="finance-req-media-meta">
-            {t.customerRequested(
-              item.requestedImageCount ?? 0,
-              item.requestedVideoCount ?? 0,
+        {(item.sourceType !== 'SERVICE_TEMPLATE' ||
+          (item.requestedImageCount ?? 0) + (item.requestedVideoCount ?? 0) >
+            0) ? (
+          <div className="finance-req-meta-row">
+            {item.sourceType !== 'SERVICE_TEMPLATE' ? (
+              <span
+                className={`finance-source-chip${item.sourceType === 'CUSTOMER_SELECTED' ? ' is-suggested' : ''}`}
+              >
+                {item.sourceType === 'CUSTOMER_SELECTED'
+                  ? t.sourceSuggested
+                  : t.sourceCustom}
+              </span>
+            ) : null}
+            {(item.requestedImageCount ?? 0) + (item.requestedVideoCount ?? 0) >
+            0 ? (
+              <span className="finance-req-media-meta">
+                {t.customerRequested(
+                  item.requestedImageCount ?? 0,
+                  item.requestedVideoCount ?? 0,
+                )}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        {!excluded && hasCustomerRequest ? (
+          <div className="finance-customer-request-wrap">
+            {!requestOpen ? (
+              <button
+                type="button"
+                className="finance-req-preview-btn"
+                aria-expanded={false}
+                onClick={() => setRequestOpen(true)}
+              >
+                <span className="finance-req-preview-label">
+                  {t.customerRequestLabel}:
+                </span>
+                <span className="finance-req-preview-text">
+                  {customerSummaryText}
+                </span>
+                <span className="finance-req-preview-action">
+                  {t.requestDetailsShow} ▾
+                </span>
+              </button>
+            ) : (
+              <div className="finance-customer-request">
+                <div className="finance-customer-request-head">
+                  <span>{t.customerRequestLabel}</span>
+                  <button
+                    type="button"
+                    className="finance-req-collapse-btn"
+                    aria-expanded={true}
+                    onClick={() => setRequestOpen(false)}
+                  >
+                    {t.requestDetailsHide} ▴
+                  </button>
+                </div>
+                {customerDesc ? <p>{customerDesc}</p> : null}
+                {customerOutputs.length > 0 ? (
+                  <p className="is-expected">
+                    <span>{t.customerExpectedLabel}:</span>{' '}
+                    {customerOutputs.join(' · ')}
+                  </p>
+                ) : null}
+              </div>
             )}
-          </span>
+          </div>
         ) : null}
         {excluded ? <div className={`finance-review-summary is-${item.reviewStatus.toLowerCase()}`}>
           <p className="finance-review-summary__label">{item.reviewStatus === 'DUPLICATE' ? t.statusDuplicate : t.reviewRejectionReason}</p>
@@ -158,13 +262,15 @@ export function ChecklistRow({
           </select>
         </label>
       )}
-      <div className="finance-system-price-col">
-        <small className="finance-system-price">
-          <span>{t.systemPriceInline}</span>
-          <strong>{formatVnd(excluded ? 0 : system)}</strong>
-        </small>
-      </div>
-      {item.sourceType !== 'SERVICE_TEMPLATE' ? (
+      {!minimal || (!excluded && system > 0) ? (
+        <div className="finance-system-price-col">
+          <small className="finance-system-price">
+            <span>{t.systemPriceInline}</span>
+            <strong>{formatVnd(excluded ? 0 : system)}</strong>
+          </small>
+        </div>
+      ) : null}
+      {!minimal && item.sourceType !== 'SERVICE_TEMPLATE' ? (
         <span
           className={`finance-review-badge is-${item.reviewStatus.toLowerCase()}`}
         >
@@ -192,31 +298,29 @@ export function ChecklistRow({
       </button>
       {!excluded && showCustomDock ? (
         <div className="finance-custom-dock">
-          {isCustom ? (
+          {canComposeGuidance ? (
             <div
               className={`finance-guidance-status ${
-                item.guidanceReady
+                hasManagerGuidance && item.guidanceReady
                   ? 'is-ready'
-                  : hasChecklistGuidance(item)
+                  : item.guidanceReady === false
                     ? 'is-draft'
-                    : 'is-missing'
+                    : 'is-optional'
               }`}
             >
-              <span className="finance-guidance-pill" role="status">
-                <span className="finance-guidance-dot" aria-hidden="true" />
-                {item.guidanceReady
-                  ? g.ready
-                  : hasChecklistGuidance(item)
-                    ? g.draft
-                    : g.missing}
-              </span>
+              {showGuidancePill ? (
+                <span className="finance-guidance-pill" role="status">
+                  <span className="finance-guidance-dot" aria-hidden="true" />
+                  {item.guidanceReady ? g.ready : g.draft}
+                </span>
+              ) : null}
               {!accepted && item.canEditGuidance === true ? (
                 <Button size="small" onClick={() => onEditGuidance(item)}>
                   {g.title}
                 </Button>
-              ) : (
+              ) : item.canEditGuidance === false && showGuidancePill ? (
                 <small title={g.blocked}>{g.blocked}</small>
-              )}
+              ) : null}
             </div>
           ) : null}
           {showPricingEditor ? (
@@ -224,6 +328,7 @@ export function ChecklistRow({
               <div className="finance-item-price-row">
                 <MoneyInput
                   label={t.approvedPriceLabel}
+                  compact={minimal}
                   value={draft.prices[item.id] ?? String(initialPrice)}
                   onChange={(value) =>
                     setDraft((state) => {
@@ -283,9 +388,13 @@ export function ChecklistRow({
           ) : null}
         </div>
       ) : null}
-      {!excluded && hasChecklistGuidance(item) && (
+      {showGuidanceToggle && (
         <div className="finance-requirement-guidance">
-          <ChecklistGuidance guidance={item} summaryLabel={t.workDetails} />
+          <ChecklistGuidance
+            guidance={item}
+            sections={guidanceSections}
+            summaryLabel={t.workDetails}
+          />
         </div>
       )}
       {noteOpen ? (

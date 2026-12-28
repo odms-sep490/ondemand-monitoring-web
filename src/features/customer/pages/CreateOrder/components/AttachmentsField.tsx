@@ -40,18 +40,20 @@ type Props = {
 /** Optional reference images; stored in `form.attachments` and sent with the order payload. */
 export function AttachmentsField({ attachments, update }: Props) {
   const { t } = useI18n(attachmentsFieldMessages)
+  const [invalid, setInvalid] = useState(false)
   const [dragging, setDragging] = useState(false)
 
   async function attach(files: FileList | File[] | null) {
     const list = files ? Array.from(files) : []
     if (!list.length) return
+    setInvalid(false)
     try {
       const added = await Promise.all(list.map(readImageAttachment))
       const existing = new Map(attachments.map((item) => [item.id, item]))
       for (const attachment of added) existing.set(attachment.id, attachment)
       update('attachments', Array.from(existing.values()))
     } catch {
-      window.alert(t.invalidImage)
+      setInvalid(true)
     }
   }
 
@@ -59,6 +61,11 @@ export function AttachmentsField({ attachments, update }: Props) {
     <div>
       <FormField id="co-attachments" label={t.label}>
         <p className="co-hint">{t.hint}</p>
+        {invalid && (
+          <p style={{ color: 'var(--ui-danger, #bd3030)' }} role="alert">
+            {t.invalidImage}
+          </p>
+        )}
         <div className="co-upload">
           <input
             id="co-attachments"
@@ -101,7 +108,11 @@ export function AttachmentsField({ attachments, update }: Props) {
         <ul className="co-attach-list">
           {attachments.map((attachment) => (
             <li key={attachment.id} className="co-attach-item">
-              <ImagePreview className="shared-image-preview--attachment" src={attachment.dataUrl} fileName={attachment.fileName} />
+              <ImagePreview
+                className="shared-image-preview--attachment"
+                src={attachment.dataUrl}
+                fileName={attachment.fileName}
+              />
               <span className="co-attach-name" title={attachment.fileName}>
                 {attachment.fileName}
               </span>

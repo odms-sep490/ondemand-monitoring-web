@@ -1,6 +1,9 @@
+import type { Draft } from './objects/draft'
 import { Button } from 'antd'
 import { BorderOutlined, EnvironmentOutlined } from '@ant-design/icons'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { env } from '../../../../config/env'
+const ObjectDraftWizard = lazy(() => import('./objects/ObjectDraftWizard'))
 
 import { ErrorState, LoadingState } from '../../components/common/StateView'
 import { Modal } from '../../components/common/ui'
@@ -28,29 +31,39 @@ import {
   formatAreaM2,
   isValidCoverageArea,
 } from '../../lib/createOrder/coverageGeometry'
+import { useMonitoringArea } from './hooks/useMonitoringArea'
+import { stepPosition } from './hooks/useWizard'
 import type { Step } from '../../lib/createOrder/types'
 
-/** Customer wizard: service, location, content, site details, schedule, then confirmation. */
+/** Customer wizard: location, service, content, site details, schedule, then confirmation. */
 export function CreateOrderPage() {
+  const [scope, setScope] = useState<Draft>()
+  const [legacy, setLegacy] = useState(false)
   const [draftVersion, setDraftVersion] = useState(0)
 
   function restartDraft() {
-    clearStoredDraft()
+    if (scope) setScope(undefined)
+    else clearStoredDraft()
     setDraftVersion((version) => version + 1)
   }
 
-  return <CreateOrderDraft key={draftVersion} onRestart={restartDraft} />
+  if (env.objectsWizardEnabled && !legacy && !scope) {
+    return <Suspense fallback={<progress />}><ObjectDraftWizard proceed={setScope} legacy={() => setLegacy(true)} /></Suspense>
+  }
+  return <CreateOrderDraft scope={scope} key={draftVersion} onRestart={restartDraft} />
 }
 
-function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
+function CreateOrderDraft({ onRestart, scope }: { onRestart: () => void; scope?: Draft }) {
   const pageRef = useRef<HTMLDivElement>(null)
   const confirmTriggerRef = useRef<HTMLElement | null>(null)
   const restartTriggerRef = useRef<HTMLButtonElement | null>(null)
   const [restartConfirmOpen, setRestartConfirmOpen] = useState(false)
-  const { t } = useI18n(createOrderPageMessages)
+  const { t, lang } = useI18n(createOrderPageMessages)
   const { f, meta, wizard, submit, service, time, checklist } =
-    useCreateOrderWizard()
+    useCreateOrderWizard(undefined, scope)
   const { form, step } = f
+  const areaCheck = useMonitoringArea(form, f.update, scope?.body.area.address)
+  const needsCheck = step === 2 && !areaCheck.confirmed
   const estimate = selectionEstimate(
     meta.pricingEstimate,
     checklist.quote.preview,
@@ -84,7 +97,7 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
         <span className="co-area-footer-chip">
           <BorderOutlined aria-hidden="true" />
           <span>
-            {t.areaSummaryValue} {formatAreaM2(areaMetrics.areaM2)}
+            {t.areaSummaryValue} {formatAreaM2(areaCheck.result?.areaM2 ?? areaMetrics.areaM2)}
           </span>
         </span>
       )}
@@ -144,11 +157,13 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
   const footer = (
     <nav className="co-action-dock" aria-label={t.navigationLabel}>
       <WizardFooter
-        step={step}
-        nextLabel={t.stepLabels[Math.min(6, step + 1) as Step]}
+        step={wizard.position}
+        checkLabel={needsCheck ? (lang === 'vi' ? 'Xác nhận khu vực' : 'Confirm area') : undefined}
+        checking={step === 2 && areaCheck.busy}
+        nextLabel={t.stepLabels[stepPosition(Math.min(6, wizard.position + 1) as Step)]}
         submitDisabled={meta.loading || submit.submitting || !checklist.valid}
         submitting={submit.submitting}
-        nextDisabled={step === 3 && !checklist.valid}
+        nextDisabled={(needsCheck && !areaCheck.canCheck) || (step === 3 && !checklist.valid)}
         blockedReason={
           (step === 3 || step === 6) && !checklist.valid
             ? t.blockedChecklist
@@ -161,7 +176,7 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
         cancelDisabled={submit.submitting}
         onCancel={openRestartConfirmation}
         onBack={wizard.back}
-        onNext={wizard.next}
+        onNext={needsCheck ? areaCheck.confirm : wizard.next}
         onSubmit={openSubmitConfirmation}
       />
     </nav>
@@ -181,8 +196,15 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
           additionalChecklists={additionalChecklists}
         />
       )}
-      {step === 2 && (
-        <LocationStep form={form} errors={f.errors} update={f.update} />
+      {step === 2 && scope && (
+        <div className="co-notice" role="status">
+          {areaCheck.error || areaCheck.result?.errors.join(' ') || areaCheck.result?.warnings.join(' ') ||
+            (areaCheck.confirmed ? (lang === 'vi' ? 'Đã kiểm tra khu vực' : 'Area checked') :
+            (lang === 'vi' ? 'Xác nhận lại khu vực đã lưu trước khi chọn dịch vụ.' : 'Confirm the saved area before selecting a service.'))}
+        </div>
+      )}
+      {step === 2 && !scope && (
+        <LocationStep check={areaCheck} form={form} errors={f.errors} update={f.update} />
       )}
       {step === 3 && (
         <ContentStep
@@ -265,7 +287,16 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
         />
       )}
 
-      <MiMiFloatingVoiceAgent
+      {scope ? (
+        <div className="co-notice">
+          <strong>{scope.body.objects[0].name}</strong> · {scope.body.area.address}
+          <p>{scope.body.objects[0].description}</p>
+          {lang === 'vi' ? 'Ảnh tham khảo' : 'Reference photos'} · {scope.body.objects[0].referenceIds?.length ?? 0}
+          <Button type="link" disabled={submit.submitting} onClick={openRestartConfirmation}>
+            {lang === 'vi' ? 'Quay lại bản nháp' : 'Back to drafts'}
+          </Button>
+        </div>
+      ) : <MiMiFloatingVoiceAgent
         form={form}
         setForm={f.setForm}
         step={step}
@@ -351,7 +382,7 @@ function CreateOrderDraft({ onRestart }: { onRestart: () => void }) {
             return rows.length
           },
         }}
-      />
+      />}
       {renderOrderStep(step)}
       {f.submitError && !submit.confirmOpen && (
         <div className="co-notice is-danger" role="alert">

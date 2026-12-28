@@ -260,15 +260,64 @@ describe('CustomerResultReview', () => {
       />,
     )
 
+    fireEvent.click(
+      await screen.findByRole('tab', { name: /Chụp ảnh tổng quan công trình/ }),
+    )
+    expect(await screen.findByText('Ảnh kết quả #1')).toBeInTheDocument()
+    expect(screen.queryByText(uuidFilename)).not.toBeInTheDocument()
+
+    const historyTab = await screen.findByRole('tab', {
+      name: /Lịch sử các đợt \(1\)/,
+    })
+    expect(
+      screen.queryByText('Trạng thái: Đã yêu cầu chỉnh sửa'),
+    ).not.toBeInTheDocument()
+    fireEvent.click(historyTab)
     expect(
       await screen.findByText('Trạng thái: Đã yêu cầu chỉnh sửa'),
     ).toBeInTheDocument()
     expect(screen.queryByText(/REVISION_REQUESTED/)).not.toBeInTheDocument()
+  })
 
-    fireEvent.click(
-      screen.getByRole('tab', { name: /Chụp ảnh tổng quan công trình/ }),
+  it('groups items by monitoring object and hides round delta tags on round 1', async () => {
+    setLanguage('vi')
+    vi.spyOn(deliveryApi, 'getResultReview').mockResolvedValue({
+      ...result,
+      roundNumber: 1,
+      totalItems: 2,
+      items: [
+        {
+          ...result.items[0],
+          roundItemId: 'ri-1',
+          objectId: 'obj-1',
+          objectName: 'Sân thể thao',
+          title: 'Chụp tổng quan đối tượng',
+          description: 'Thấy trọn đối tượng và mốc nhận diện xung quanh.',
+          changedInRound: true,
+        },
+        {
+          ...result.items[0],
+          roundItemId: 'ri-2',
+          objectId: 'obj-2',
+          objectName: 'Nhà và công trình',
+          title: 'Chụp tổng quan đối tượng',
+          description: 'Kiểm tra toàn bộ công trình.',
+          changedInRound: false,
+        },
+      ],
+    })
+    render(
+      <CustomerResultReview
+        orderId="order-1"
+        onComplete={() => undefined}
+        onSubmitted={() => undefined}
+      />,
     )
-    expect(await screen.findByText('Ảnh kết quả #1')).toBeInTheDocument()
-    expect(screen.queryByText(uuidFilename)).not.toBeInTheDocument()
+
+    expect(await screen.findByText('Sân thể thao')).toBeInTheDocument()
+    expect(screen.getByText('Nhà và công trình')).toBeInTheDocument()
+    expect(screen.getAllByText('1 hạng mục · 1 tệp')).toHaveLength(2)
+    expect(screen.queryByText('Nội dung được cập nhật trong đợt này')).not.toBeInTheDocument()
+    expect(screen.queryByText('Kết quả đã gửi ở đợt trước')).not.toBeInTheDocument()
   })
 })

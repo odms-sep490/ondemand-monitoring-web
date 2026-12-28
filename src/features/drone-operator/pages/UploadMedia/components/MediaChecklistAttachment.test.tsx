@@ -40,7 +40,7 @@ describe('Media checklist attachment picker', () => {
         onSave={save}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Gắn vào danh sách kiểm tra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Gắn vào hạng mục' }))
     const dialog = await screen.findByRole('dialog')
     fireEvent.click(
       within(dialog).getByRole('checkbox', { name: /Ghi nhận toàn cảnh/ }),
@@ -59,7 +59,7 @@ describe('Media checklist attachment picker', () => {
       expect(save).toHaveBeenCalledExactlyOnceWith(['b']),
     )
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Đã gắn bằng chứng vào danh sách kiểm tra.',
+      'Đã gắn bằng chứng vào hạng mục.',
     )
   })
 
@@ -74,7 +74,7 @@ describe('Media checklist attachment picker', () => {
         onSave={save}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Chọn mục danh sách kiểm tra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn hạng mục' }))
     const dialog = await screen.findByRole('dialog')
     fireEvent.click(
       within(dialog).getByRole('checkbox', { name: /Kiểm tra mái/ }),
@@ -95,7 +95,7 @@ describe('Media checklist attachment picker', () => {
         onSave={save}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Gắn vào danh sách kiểm tra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Gắn vào hạng mục' }))
     const dialog = await screen.findByRole('dialog')
     fireEvent.click(
       within(dialog).getByRole('checkbox', { name: /Kiểm tra mái/ }),
@@ -129,7 +129,7 @@ describe('Media checklist attachment picker', () => {
         onSave={save}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Gắn vào danh sách kiểm tra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Gắn vào hạng mục' }))
     const dialog = await screen.findByRole('dialog')
     expect(
       within(dialog).getByRole('checkbox', { name: /Kiểm tra mái/ }),
@@ -168,5 +168,30 @@ describe('Media checklist attachment picker', () => {
     confirm.mockReturnValue(true)
     fireEvent.click(screen.getByRole('button', { name: 'Gỡ khỏi mục này' }))
     await waitFor(() => expect(detach).toHaveBeenCalledExactlyOnceWith('a'))
+  })
+  it('disables PENDING items with Chưa bắt đầu tag when requireStarted is enabled', async () => {
+    render(
+      <MediaChecklistAttachment
+        fileName="photo.jpg"
+        mediaId="m"
+        requireStarted
+        executions={[
+          { ...rows[0], executionStatus: 'PENDING', evidencePolicyVersion: 3 },
+          { ...rows[1], executionStatus: 'IN_PROGRESS', evidencePolicyVersion: 3 },
+        ]}
+        selectedIds={[]}
+        disabled={false}
+        onSave={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Gắn vào hạng mục' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Chưa bắt đầu')).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('checkbox', { name: /Ghi nhận toàn cảnh/ }),
+    ).toBeDisabled()
+    expect(
+      within(dialog).getByRole('checkbox', { name: /Kiểm tra mái/ }),
+    ).toBeEnabled()
   })
 })

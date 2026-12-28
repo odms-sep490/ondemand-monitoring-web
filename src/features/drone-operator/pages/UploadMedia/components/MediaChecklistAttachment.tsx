@@ -16,6 +16,7 @@ export function MediaChecklistAttachment({
   autoUpload = false,
   onDetach,
   mediaType,
+  requireStarted = false,
 }: {
   fileName: string
   mediaId?: string | null
@@ -26,6 +27,7 @@ export function MediaChecklistAttachment({
   autoUpload?: boolean
   onDetach?: (executionId: string) => Promise<void>
   mediaType?: string
+  requireStarted?: boolean
 }) {
   const { t } = useI18n(mediaChecklistAttachmentMessages)
   const [open, setOpen] = useState(false)
@@ -41,10 +43,16 @@ export function MediaChecklistAttachment({
       )
       .map((row) => row.id),
   )
+  const typeCompatible = (row: MissionChecklistExecution) =>
+    !mediaType ||
+    (!(row.requiredEvidenceType === 'IMAGE' && mediaType !== 'IMAGE') &&
+      !(row.requiredEvidenceType === 'VIDEO' && mediaType !== 'VIDEO'))
+  const startedOk = (row: MissionChecklistExecution) =>
+    !requireStarted ||
+    row.executionStatus !== 'PENDING' ||
+    (row.evidencePolicyVersion ?? 1) <= 0
   const compatible = (row: MissionChecklistExecution) =>
-    !row.fulfilledByMissionId && (!mediaType ||
-      (!(row.requiredEvidenceType === 'IMAGE' && mediaType !== 'IMAGE') &&
-      !(row.requiredEvidenceType === 'VIDEO' && mediaType !== 'VIDEO')))
+    !row.fulfilledByMissionId && typeCompatible(row) && startedOk(row)
   const selected = new Set(
     draft.filter(
       (id) =>
@@ -56,7 +64,7 @@ export function MediaChecklistAttachment({
     (row) => attachedIds.has(row.id) || selectedIds.includes(row.id),
   )
   const visible = executions.filter((row) =>
-    `${row.content} ${row.description ?? ''}`
+    `${row.objectName ?? ''} ${row.content} ${row.description ?? ''}`
       .toLocaleLowerCase()
       .includes(search.trim().toLocaleLowerCase()),
   )
@@ -105,7 +113,9 @@ export function MediaChecklistAttachment({
             .filter((row) => !onDetach || !attachedIds.has(row.id))
             .slice(0, 2)
             .map((row) => (
-              <span key={row.id}>{row.content}</span>
+              <span key={row.id}>
+                {row.objectName ? `${row.objectName} · ${row.content}` : row.content}
+              </span>
             ))}
           {summary.length > 2 && <span>{t.more(summary.length - 2)}</span>}
         </div>
@@ -220,9 +230,16 @@ export function MediaChecklistAttachment({
                   }
                 >
                   <span className="media-checklist-picker__heading">
-                    <strong>{row.content}</strong>
-                    {!compatible(row) ? (
+                    <span className="media-checklist-picker__title-group">
+                      <strong>{row.content}</strong>
+                      {row.objectName ? (
+                        <Tag color="cyan">{row.objectName}</Tag>
+                      ) : null}
+                    </span>
+                    {!typeCompatible(row) ? (
                       <Tag color="orange">{t.wrongType}</Tag>
+                    ) : !startedOk(row) ? (
+                      <Tag>{t.notStarted}</Tag>
                     ) : attached ? (
                       <Tag color="green">{t.alreadyAttached}</Tag>
                     ) : selected.has(row.id) ? (

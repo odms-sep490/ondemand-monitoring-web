@@ -64,6 +64,15 @@
   margin: 0; padding: var(--ui-space-3) var(--ui-space-4); border-radius: var(--ui-radius-lg);
   background: var(--ui-primary-soft); color: var(--ui-primary-text); font-size: 13px;
 }
+.mgr-plan > .ant-alert {
+  border-radius: var(--mgr-radius, var(--ui-radius-lg));
+}
+.mgr-plan > .ant-collapse {
+  border-radius: var(--mgr-radius, var(--ui-radius-lg));
+  border-color: var(--mgr-border, var(--ui-border));
+  overflow: hidden;
+  background: var(--mgr-card, var(--ui-surface));
+}
 .mgr-plan .odm-planning-complete { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); flex-wrap: wrap; background: var(--ui-success-soft); color: var(--ui-success-text); }
 
 /* Planning workspace: same 16px rhythm and side/main split as the mission detail page. */

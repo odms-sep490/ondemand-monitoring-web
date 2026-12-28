@@ -77,14 +77,19 @@ const stepFourErrors: Array<keyof FormErrors> = [
   'monitoringAuthorizationDocuments',
 ]
 
+// Keep existing semantic step IDs for the voice agent, saved drafts and review links.
+export function stepPosition(step: Step): Step {
+  return step === 2 ? 1 : step === 1 ? 2 : step
+}
+
 function firstInvalidStep(errors: FormErrors): Step {
+  if (stepTwoErrors.some((key) => Boolean(errors[key]))) return 2
   if (
     errors.serviceId ||
     errors.flightPurpose ||
     errors.otherFlightPurpose
   )
     return 1
-  if (stepTwoErrors.some((key) => Boolean(errors[key]))) return 2
   if (stepFourErrors.some((key) => Boolean(errors[key]))) return 4
   if (
     errors.preferredDateFrom ||
@@ -98,10 +103,11 @@ function firstInvalidStep(errors: FormErrors): Step {
 /** Step navigation: validate the current step before moving forward. */
 export function useWizard(o: Options) {
   // The furthest step the customer has reached: tabs up to it stay clickable after going back.
-  const [reached, setReached] = useState<Step>(o.step)
+  const position = stepPosition(o.step)
+  const [reached, setReached] = useState<Step>(position)
   useEffect(() => {
-    setReached((current) => (o.step > current ? o.step : current))
-  }, [o.step])
+    setReached((current) => (position > current ? position : current))
+  }, [position])
 
   function showErrors(errors: FormErrors) {
     o.setErrors(errors)
@@ -111,7 +117,7 @@ export function useWizard(o: Options) {
   }
 
   function validate(target: Step) {
-    const errors = validateStep(target, o.form, o.location, o.messages)
+    const errors = validateStep(stepPosition(target), o.form, o.location, o.messages, true)
     o.setErrors(errors)
     const valid = Object.keys(errors).length === 0
     if (!valid) showErrors(errors)
@@ -123,18 +129,19 @@ export function useWizard(o: Options) {
     showErrors,
     next: () => {
       if (validate(o.step) && (o.canAdvance?.(o.step) ?? true))
-        o.setStep((c) => Math.min(6, c + 1) as Step)
+        o.setStep(stepPosition(Math.min(6, position + 1) as Step))
     },
-    back: () => o.setStep((c) => Math.max(1, c - 1) as Step),
+    back: () => o.setStep(stepPosition(Math.max(1, position - 1) as Step)),
+    position,
     reached,
     /** Back is always allowed; forward only to a reached step, and only if every step in between is still valid. */
     goTo: (target: Step) => {
       if (target === o.step) return
-      if (target < o.step) return o.setStep(target)
-      if (target > reached) return
-      for (let current = o.step; current < target; current++) {
-        if (!validate(current as Step)) return
-        if (!(o.canAdvance?.(current as Step) ?? true)) return
+      if (stepPosition(target) < position) return o.setStep(target)
+      if (stepPosition(target) > reached) return
+      for (let current = position; current < stepPosition(target); current++) {
+        if (!validate(stepPosition(current as Step))) return
+        if (!(o.canAdvance?.(stepPosition(current as Step)) ?? true)) return
       }
       o.setStep(target)
     },

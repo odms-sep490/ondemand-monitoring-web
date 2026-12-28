@@ -14,6 +14,7 @@ import { notificationsMessages } from './notifications.messages'
 import type { AppNotification } from './types'
 
 const iconByType = {
+  ORDER_WORKFLOW_UPDATED: FileTextOutlined,
   MANAGER_MISSION_ACTION_REQUIRED: AlertOutlined,
   ORDER_CREATED: CalendarOutlined,
   ORDER_INFORMATION_SUBMITTED: FileTextOutlined,
@@ -59,6 +60,7 @@ export function notificationCopy(
     description: t.missionActionDescription.replace('{reference}', reference),
   }
   const copy = {
+    ORDER_WORKFLOW_UPDATED: [t.workflowTitle, t.workflowDescription],
     ORDER_CREATED: [t.orderTitle, t.orderDescription],
     ORDER_INFORMATION_SUBMITTED: [
       t.informationSubmittedTitle,

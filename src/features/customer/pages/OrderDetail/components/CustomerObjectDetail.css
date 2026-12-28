@@ -1,0 +1,372 @@
+.od-customer-objects .oco-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.oco-main,
+.oco-aside {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.od-customer-objects .ant-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.oco-progress > .ant-card-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.oco-progress > .ant-card-body > .ant-space:has(.ant-steps) {
+  width: 100%;
+  min-width: 0;
+  border-bottom: 1px solid var(--ui-border, #e1eaf6);
+  padding-bottom: 18px;
+}
+.oco-progress > .ant-card-body > .ant-space:not(:has(.ant-steps)) {
+  flex: 1;
+  min-width: min(100%, 240px);
+}
+.oco-progress > .ant-card-body > section:has(button[aria-expanded='true']) {
+  width: 100%;
+}
+.oco-progress .ant-steps {
+  width: 100%;
+}
+.oco-progress .ant-steps-item-title {
+  font-weight: 500;
+}
+.oco-edit:empty,
+.oco-tools:has(> .ant-card-body:empty),
+.oco-progress:has(> .ant-card-body:empty) {
+  display: none;
+}
+.oco-edit:not(:empty) {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.oco-tools > .ant-card-body {
+  display: grid;
+  gap: 8px;
+}
+.oco-tools > .ant-card-body > button {
+  display: flex;
+  justify-content: space-between;
+  min-height: 42px;
+  height: auto;
+  padding: 9px 14px;
+  white-space: normal;
+  text-align: left;
+  border-radius: 10px;
+  background: var(--ui-surface-2, #f5f8fe);
+  border-color: transparent;
+  box-shadow: none;
+}
+.oco-tools > .ant-card-body > button::after {
+  content: '›';
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ui-primary, #1763df);
+}
+.oco-aside .od-map-panel {
+  overflow: hidden;
+  border-radius: 0 0 14px 14px;
+  isolation: isolate;
+}
+@media (max-width: 960px) {
+  .od-customer-objects .oco-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .oco-aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .oco-aside > .ant-card:has(.od-map-panel) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 650px) {
+  .oco-aside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .oco-progress > .ant-card-body,
+  .oco-aside > .ant-card:not(:has(.od-map-panel)) > .ant-card-body {
+    padding: 14px;
+  }
+  .oco-edit > button {
+    width: 100%;
+  }
+}
+
+.od-customer-objects .mgr-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.od-customer-objects .mgr-card-title {
+  margin: 0;
+  font-weight: 650;
+  font-size: 17px;
+}
+.od-customer-objects .mgr-card-head > .mgr-tile {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(130deg, #488aff, #155fe2);
+  color: #fff;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+.od-customer-objects .mgr-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.od-customer-objects .mgr-page-head-title {
+  font-size: clamp(22px, 2vw, 27px);
+  margin: 8px 0 10px;
+  font-weight: 700;
+}
+.od-customer-objects .mgr-page-head-desc {
+  margin: 0;
+}
+.od-customer-objects .od-order-summary-head:empty {
+  display: none;
+}
+.od-customer-objects .od-order-summary {
+  margin: 0;
+}
+.od-customer-objects .oco-edit:has(> :not(button)) {
+  width: 100%;
+  min-width: 0;
+}
+.od-customer-objects .oco-edit > button:first-child {
+  background: var(--ui-primary, #1664eb);
+  color: white;
+  border-color: transparent;
+}
+.od-customer-objects .oco-toggle {
+  display: none;
+}
+.od-customer-objects .oco-progress .ant-card-head-title {
+  white-space: normal;
+}
+@media (max-width: 850px) {
+  .od-customer-objects .oco-progress:has(.ant-steps) .oco-toggle {
+    display: inline-flex;
+    padding-inline: 0;
+  }
+  .oco-progress:not(.is-expanded) .ant-steps {
+    display: none;
+  }
+  .oco-progress:not(.is-expanded)
+    > .ant-card-body
+    > .ant-space:has(.ant-steps) {
+    border: 0;
+    padding: 0;
+  }
+  .oco-progress:not(.is-expanded)
+    > .ant-card-body
+    > .ant-space:has(.ant-steps):not(:has(button)) {
+    display: none;
+  }
+  .oco-progress.is-expanded .ant-steps-horizontal {
+    min-width: 880px;
+  }
+  .oco-progress.is-expanded > .ant-card-body > .ant-space:has(.ant-steps) {
+    overflow-x: auto;
+  }
+}
+@media (max-width: 650px) {
+  .od-customer-objects .mgr-page-head {
+    gap: 8px;
+  }
+  .od-customer-objects .oco-progress > .ant-card-head {
+    padding: 0 14px;
+  }
+  .od-customer-objects .oco-progress .mgr-card-title {
+    font-size: 15px;
+  }
+  .oco-progress > .ant-card-body > section,
+  .oco-progress > .ant-card-body > section > button,
+  .oco-edit {
+    width: 100%;
+  }
+}
+
+.oco-tabs > .ant-tabs-nav {
+  background: var(--ui-surface, #fff);
+  border: 1px solid var(--ui-border, #e1eaf6);
+  border-radius: 14px;
+  padding-inline: 20px;
+}
+.oco-tabs > .ant-tabs-nav::before {
+  display: none;
+}
+.oco-tabs > .ant-tabs-nav .ant-tabs-tab {
+  padding-block: 16px;
+  font-weight: 600;
+}
+.oco-tabs .ant-timeline time {
+  color: var(--ui-text-2, #506583);
+  font-size: 13px;
+}
+@media (max-width: 650px) {
+  .oco-tabs > .ant-tabs-nav {
+    padding-inline: 8px;
+  }
+
+  .oco-tabs > .ant-tabs-nav .ant-tabs-tab {
+    font-size: 13px;
+    margin-inline-start: 0;
+    padding: 12px 5px;
+  }
+
+  .oco-edit > button {
+    flex: 1;
+    height: auto;
+    white-space: normal;
+  }
+}
+
+/* The map shares this row, so use the available card width. */
+.od-customer-objects .od-info-stack {
+  container: order-info / inline-size;
+  grid-template-columns: minmax(0, 1fr);
+}
+.od-customer-objects .od-order-summary dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 28px;
+}
+.od-customer-objects .od-order-summary-item dd {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.od-customer-objects .od-order-summary-item dd > svg {
+  margin-top: 3px;
+}
+.od-page.od-customer-objects .od-order-panel .od-info-list .od-field dd {
+  overflow-wrap: anywhere;
+}
+.od-customer-objects .order-policy-receipt {
+  box-sizing: border-box;
+  padding: 0;
+  border: none;
+}
+.od-customer-objects .order-policy-receipt > button {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+}
+@container order-info (max-width: 830px) {
+  .od-page.od-customer-objects .od-order-panel .od-info-list .od-field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+@container order-info (max-width: 700px) {
+  .od-page.od-customer-objects .od-order-panel .od-info-sections {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container order-info (max-width: 580px) {
+  .od-customer-objects .od-order-summary dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .od-page.od-customer-objects .od-order-panel .od-info-section {
+    padding: 13px;
+  }
+}
+
+@media (max-width: 960px) {
+  .od-customer-objects .oco-tabs > .ant-tabs-nav {
+    padding: 6px;
+  }
+  .od-customer-objects .oco-tabs .ant-tabs-nav-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    transform: none !important;
+  }
+  .od-customer-objects .oco-tabs .ant-tabs-nav-wrap {
+    overflow: visible;
+  }
+  .od-customer-objects .oco-tabs .ant-tabs-tab {
+    margin: 0;
+    padding: 8px 4px;
+    min-height: 44px;
+    justify-content: center;
+    border-radius: 9px;
+  }
+  .od-customer-objects .oco-tabs .ant-tabs-tab-btn,
+  .od-customer-objects .oco-tabs .od-finance-tab-label {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.35;
+  }
+  .od-customer-objects .oco-tabs .ant-tabs-tab-active {
+    background: var(--ui-primary-soft, #edf5ff);
+  }
+  .od-customer-objects .oco-tabs .ant-tabs-ink-bar,
+  .od-customer-objects .oco-tabs .ant-tabs-nav-operations {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .od-customer-objects .oco-tabs .ant-tabs-nav-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.od-customer-objects .mgr-page-head-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+}
+.od-customer-objects .od-finance-panel .mgr-empty {
+  display:grid;
+  justify-items:center;
+  align-content:center;
+  gap:10px;
+  text-align:center;
+  min-height:200px;
+  padding:32px 20px;
+}
+.od-customer-objects .od-finance-panel .mgr-empty > .mgr-tile {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border-radius:14px;
+  color:white;
+  background:linear-gradient(130deg,#488aff,#155fe2);
+  font-size:21px;
+}
+.od-customer-objects .od-finance-panel .mgr-empty-title {
+  font-weight:650;
+  max-width:48ch;
+}
+.od-customer-objects .od-finance-panel .mgr-empty-desc {
+  color:var(--ui-text-2,#526783);
+  max-width:58ch;
+  line-height:1.6;
+}
+.od-customer-objects .od-support-panel .ant-btn {
+  max-width:100%;
+  white-space:normal;
+  height:auto;
+  min-height:32px;
+  overflow-wrap:anywhere;
+}

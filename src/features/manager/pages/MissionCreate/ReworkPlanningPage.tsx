@@ -4,6 +4,9 @@ import { PageHeader } from '../../components/common/PageHeader'
 import { managerHref } from '../../routes'
 import { OrderMissionPlanningSection } from '../OrderReview/components/OrderMissionPlanningSection'
 import { missionCreatePageMessages } from './MissionCreatePage.messages'
+import '../../manager.css'
+import '../OrderReview/orderReview.scss'
+import '../../components/layout/mgrLayout.css'
 
 /** Reuses the current Order planning workspace, scoped to one revision case. */
 export function ReworkPlanningPage({
@@ -15,7 +18,7 @@ export function ReworkPlanningPage({
 }) {
   const { t } = useI18n(missionCreatePageMessages)
   return (
-    <div className="odm-or mgr-view">
+    <div className="odm-or odm-or-review-page mgr-view mgr-or">
       <PageHeader
         title={t.reworkWorkspaceTitle}
         description={t.reworkDescription}

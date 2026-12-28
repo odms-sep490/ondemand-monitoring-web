@@ -171,6 +171,55 @@ describe('MissionDetailScreen', () => {
     expect(screen.queryByRole('link', { name: 'Kết nối GCS' })).toBeNull()
   })
 
+  it('shows read-only Hạng mục tab grouped by object without assessment wording before inspection', async () => {
+    setLanguage('vi')
+    vi.spyOn(operatorApi, 'getMission').mockResolvedValue({
+      ...mission,
+      backendStatus: 'SCHEDULED',
+      status: 'SCHEDULED',
+      myResponseStatus: 'ACCEPTED',
+      deviceAssignmentStatus: 'ASSIGNED',
+    })
+    vi.spyOn(missionApi, 'getPermissions').mockResolvedValue({
+      ...noActions,
+      canExecuteMonitoringChecklist: true,
+    })
+    vi.mocked(checklistExecutionApi.getMissionChecklistExecutions).mockResolvedValue({
+      missionId: 'm',
+      legacySnapshot: false,
+      readyForSubmission: false,
+      executions: [
+        {
+          id: 'e1',
+          orderChecklistItemId: 'h1',
+          objectId: 'obj-1',
+          objectName: 'Sân thể thao',
+          content: 'Chụp tổng quan đối tượng',
+          customerRequestDescription: 'Thấy trọn sân.',
+          displayOrder: 1,
+          sourceType: 'CUSTOMER_CUSTOM',
+          executionStatus: 'PENDING',
+          assessmentStatus: 'NOT_ASSESSED',
+          observation: null,
+          unableToVerifyReason: null,
+          startedAt: null,
+          completedAt: null,
+          lastModifiedBy: null,
+          createdAt: '2026-10-05T00:00:00Z',
+          updatedAt: null,
+          version: 0,
+        },
+      ],
+    })
+
+    render(<MissionDetailPage missionId="m" />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Hạng mục' }))
+
+    expect(await screen.findByRole('heading', { name: 'Hạng mục giám sát' })).toBeInTheDocument()
+    expect(screen.getByText('Sân thể thao')).toBeInTheDocument()
+    expect(screen.queryByText(/Cần đánh giá|Chưa đánh giá|đã đánh giá|Đánh giá checklist/)).toBeNull()
+  })
+
   it.each([
     ['OPERATOR', true, false],
     ['PILOT fallback', true, false],
@@ -214,7 +263,7 @@ describe('MissionDetailScreen', () => {
         ],
       })
       render(<MissionDetailPage missionId="m" />)
-      fireEvent.click(await screen.findByRole('tab', { name: 'Checklist' }))
+      fireEvent.click(await screen.findByRole('tab', { name: 'Hạng mục' }))
       await screen.findByText('Monitoring lịch sử')
       // Mission detail only hosts the assessment-only checklist now, so no
       // actor gets an item-update control here, regardless of permission.
@@ -279,7 +328,7 @@ describe('MissionDetailScreen', () => {
     }
     vi.mocked(missionApi.getMissionResult).mockResolvedValue(result)
     render(<MissionDetailPage missionId="m" />)
-    fireEvent.click(await screen.findByRole('tab', { name: 'Checklist' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'Hạng mục' }))
     await screen.findByText('Không có mục danh sách kiểm tra giám sát.')
     const resultCalls = vi.mocked(missionApi.getMissionResult).mock.calls.length
     vi.mocked(missionApi.getMissionResult).mockResolvedValue({
@@ -432,7 +481,7 @@ describe('MissionDetailScreen', () => {
     expect(screen.queryByText('Mở nghiệm thu nhiệm vụ')).not.toBeInTheDocument()
   })
 
-  it('keeps an accepted mission READY and waits for the flight permit before Start', async () => {
+  it('allows an accepted READY mission to check weather without waiting for a flight permit', async () => {
     vi.spyOn(operatorApi, 'getMission').mockResolvedValue({
       ...mission,
       status: 'ACCEPTED',
@@ -450,8 +499,11 @@ describe('MissionDetailScreen', () => {
     render(<MissionDetailPage missionId="m" />)
 
     expect(
-      await screen.findAllByText('Chờ quản lý duyệt giấy phép bay'),
-    ).not.toHaveLength(0)
+      await screen.findByRole('button', { name: 'Kiểm tra thời tiết' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText('Chờ quản lý duyệt giấy phép bay'),
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Bắt đầu nhiệm vụ' }),
     ).not.toBeInTheDocument()
@@ -651,7 +703,13 @@ describe('Inspector weather-to-start workflow', () => {
     const check = vi.spyOn(auth, 'authenticatedFetch').mockImplementation(async (url) => new Response(JSON.stringify({
       data: String(url).includes('/api/weather/preflight-check') ? weather : null,
     }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
-    const accept = vi.spyOn(checkData, 'acceptWeatherCheck').mockResolvedValue({ ...weather, inspectorAccepted: true })
+    // Keep the acceptance response pending until the test observes the locked state.
+    const accepted = { ...weather, inspectorAccepted: true }
+    let confirm!: (value: typeof accepted) => void
+    const pending = new Promise<typeof accepted>((resolve) => {
+      confirm = resolve
+    })
+    const accept = vi.spyOn(checkData, 'acceptWeatherCheck').mockReturnValue(pending)
     const start = vi.spyOn(missionApi, 'startMission').mockResolvedValue({} as never)
     render(<MissionDetailPage missionId="m" />)
     fireEvent.click(await screen.findByRole('button', { name: /Kiểm tra (lại )?thời tiết/ }))
@@ -661,11 +719,16 @@ describe('Inspector weather-to-start workflow', () => {
     expect(await screen.findByText('1.0 / 2.0 m/s')).toBeInTheDocument()
     expect(start).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'Bắt đầu nhiệm vụ' })).not.toBeInTheDocument()
-    const confirm = await screen.findByRole('button', { name: 'Xác nhận quyết định bay' })
-    // Accepting the weather refreshes permissions and can remount the Start button.
-    await act(async () => { fireEvent.click(confirm) })
-    expect(accept).toHaveBeenCalledWith('m', 'weather-qa')
+    const confirmButton = await screen.findByRole('button', { name: 'Xác nhận quyết định bay' })
+    fireEvent.click(confirmButton)
+    await waitFor(() => expect(accept).toHaveBeenCalledWith('m', 'weather-qa'))
     const startButton = () => screen.getByRole('button', { name: 'Bắt đầu nhiệm vụ' })
+    expect(screen.queryByRole('button', { name: 'Bắt đầu nhiệm vụ' })).not.toBeInTheDocument()
+    // Accepting the weather refreshes permissions and can remount the Start button.
+    await act(async () => {
+      confirm(accepted)
+      await pending
+    })
     await waitFor(() => expect(startButton()).toBeEnabled())
     expect(start).not.toHaveBeenCalled()
     fireEvent.click(startButton())

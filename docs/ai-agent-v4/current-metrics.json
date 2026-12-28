@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-01T03:36:33.883Z",
+  "timestamp": "2026-12-26T07:30:36.333Z",
   "label": "current",
   "totalScenarios": 520,
   "devCount": 352,
@@ -18,8 +18,8 @@
     "correctionHandling": 90.2,
     "unnecessaryClarificationRate": 0,
     "falseSuccessRate": 0.2,
-    "avgLatencyMs": 1.717,
-    "p95LatencyMs": 3.752,
+    "avgLatencyMs": 0.438,
+    "p95LatencyMs": 0.551,
     "avgEstimatedTokens": 143
   },
   "dev": {
@@ -36,8 +36,8 @@
     "correctionHandling": 89.9,
     "unnecessaryClarificationRate": 0,
     "falseSuccessRate": 0,
-    "avgLatencyMs": 1.815,
-    "p95LatencyMs": 4.016,
+    "avgLatencyMs": 0.462,
+    "p95LatencyMs": 0.535,
     "avgEstimatedTokens": 143
   },
   "heldout": {
@@ -54,8 +54,8 @@
     "correctionHandling": 90.9,
     "unnecessaryClarificationRate": 0,
     "falseSuccessRate": 0.6,
-    "avgLatencyMs": 1.514,
-    "p95LatencyMs": 3.751,
+    "avgLatencyMs": 0.388,
+    "p95LatencyMs": 0.569,
     "avgEstimatedTokens": 143
   },
   "byCategory": {
@@ -386,7 +386,7 @@
       "category": "api_failures",
       "input": "Đặt lịch bay từ 25/12/2026 đến 20/12/2026",
       "reasons": [
-        "dateFrom:expected=,got=2026-12-08"
+        "dateFrom:expected=,got=2027-01-02"
       ]
     },
     {
@@ -395,7 +395,7 @@
       "category": "api_failures",
       "input": "Đặt lịch bay từ 30/12/2026 đến 10/12/2026",
       "reasons": [
-        "dateFrom:expected=,got=2026-12-08"
+        "dateFrom:expected=,got=2027-01-02"
       ]
     },
     {

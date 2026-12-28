@@ -1,8 +1,17 @@
+import { useMemo, useState } from 'react'
+import { DownOutlined } from '@ant-design/icons'
 import { pricingLabel } from '../../../../shared/lib/pricingPresentation'
+import { formatVnd } from '../../../../shared/lib/formatVnd'
 import type { ChecklistReviewStatus } from '../../types'
 import type { Dispatch, SetStateAction, RefObject } from 'react'
 import type { PricingChecklistItem, PricingReview } from '../../types'
-import type { Draft } from '../pricingHelpers'
+import {
+  amount,
+  initialManagerPrice,
+  isManagerPriced,
+  liveSystemPrice,
+  type Draft,
+} from '../pricingHelpers'
 import { ChecklistRow } from './ChecklistRow'
 import { useI18n } from '../../../../shared/i18n'
 import { pricingMessages } from '../pricing.messages'
@@ -68,6 +77,40 @@ export function ChecklistReview({
   data: PricingReview
 }) {
   const { t } = useI18n(pricingMessages)
+  const [collapsedGroups, setCollapsedGroups] = useState<
+    Record<string, boolean>
+  >({})
+  const hasObjectGroups = useMemo(
+    () =>
+      data.checklistItems.some((item) =>
+        Boolean(item.objectId || item.objectName),
+      ),
+    [data.checklistItems],
+  )
+  const objectGroups = useMemo(() => {
+    if (!hasObjectGroups) return []
+    const map = new Map<
+      string,
+      {
+        key: string
+        label: string
+        items: PricingChecklistItem[]
+      }
+    >()
+    for (const item of visibleItems) {
+      const key = item.objectId || item.objectName || '__general__'
+      const label = item.objectName || t.objectGroupFallback
+      const existing = map.get(key)
+      if (existing) {
+        existing.items.push(item)
+      } else {
+        map.set(key, { key, label, items: [item] })
+      }
+    }
+    return [...map.values()]
+  }, [hasObjectGroups, visibleItems, t.objectGroupFallback])
+  const toggleGroup = (key: string) =>
+    setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }))
   return (
     <section
       className="odm-or-card finance-panel"
@@ -124,38 +167,149 @@ export function ChecklistReview({
           ))}
         </div>
       </div>
-      <div
-        className="finance-checklist finance-checklist-scroll"
-        role="region"
-        aria-labelledby="manager-pricing-title"
-        tabIndex={0}
-      >
-        <div className="finance-table-head" aria-hidden="true">
-          <span>#</span>
-          <span>{t.colContent}</span>
-          <span>{t.colPricing}</span>
-          <span>{t.colSurcharge}</span>
-          <span>{t.colStatus}</span>
-          <span>{t.colNote}</span>
+      {hasObjectGroups ? (
+        <div
+          className="finance-checklist finance-checklist-grouped"
+          role="region"
+          aria-labelledby="manager-pricing-title"
+          tabIndex={0}
+        >
+          {objectGroups.length === 0 ? (
+            <p className="finance-object-empty">{t.emptyFilter}</p>
+          ) : (
+            objectGroups.map((group) => {
+              const isCollapsed = Boolean(collapsedGroups[group.key])
+              const groupReviewed = group.items.filter(
+                (i) => i.reviewStatus !== 'PENDING',
+              ).length
+              const groupImages = group.items.reduce(
+                (sum, i) => sum + (i.requestedImageCount ?? 0),
+                0,
+              )
+              const groupVideos = group.items.reduce(
+                (sum, i) => sum + (i.requestedVideoCount ?? 0),
+                0,
+              )
+              const groupTotal = group.items.reduce((sum, item) => {
+                if (
+                  item.reviewStatus === 'REJECTED' ||
+                  item.reviewStatus === 'DUPLICATE'
+                ) {
+                  return sum
+                }
+                const sys = liveSystemPrice(item, data.systemCalculation?.items)
+                if (isManagerPriced(item)) {
+                  const val =
+                    draft.prices[item.id] ?? String(initialManagerPrice(item, sys))
+                  return sum + amount(val)
+                }
+                return sum + sys
+              }, 0)
+              return (
+                <section key={group.key} className="finance-object-group">
+                  <button
+                    type="button"
+                    className="finance-object-group__header"
+                    aria-expanded={!isCollapsed}
+                    onClick={() => toggleGroup(group.key)}
+                  >
+                    <div className="finance-object-group__title">
+                      <span className="finance-object-group__icon">
+                        <OrderIcon name="target" size={16} />
+                      </span>
+                      <strong>{group.label}</strong>
+                    </div>
+                    <div className="finance-object-group__meta">
+                      <span
+                        className={`finance-object-group__pill ${
+                          groupReviewed === group.items.length
+                            ? 'is-complete'
+                            : 'is-pending'
+                        }`}
+                      >
+                        {t.objectGroupSummary(group.items.length, groupReviewed)}
+                      </span>
+                      {groupImages + groupVideos > 0 ? (
+                        <span className="finance-object-group__pill">
+                          {t.customerRequested(groupImages, groupVideos)}
+                        </span>
+                      ) : null}
+                      {groupTotal > 0 ? (
+                        <span className="finance-object-group__price">
+                          {formatVnd(groupTotal)}
+                        </span>
+                      ) : null}
+                      <span
+                        className={`finance-object-group__toggle${isCollapsed ? '' : ' is-open'}`}
+                        aria-hidden="true"
+                      >
+                        <DownOutlined />
+                      </span>
+                    </div>
+                  </button>
+                  {!isCollapsed ? (
+                    <div className="finance-object-group__body">
+                      {group.items.map((item, idx) => (
+                        <ChecklistRow
+                          key={item.id}
+                          item={item}
+                          rowIndex={idx + 1}
+                          hideObjectTag
+                          minimal
+                          onEditGuidance={onEditGuidance}
+                          data={data}
+                          accepted={accepted}
+                          updateReview={updateReview}
+                          draft={draft}
+                          setDraft={setDraft}
+                          dirtyPriceIds={dirtyPriceIds}
+                          dirtyPriceReasonIds={dirtyPriceReasonIds}
+                          priceRange={priceRange}
+                          openNote={openNote}
+                          setOpenNote={setOpenNote}
+                        />
+                      ))}
+                    </div>
+                  ) : null}
+                </section>
+              )
+            })
+          )}
         </div>
-        {visibleItems.map((item) => (
-          <ChecklistRow
-            key={item.id}
-            item={item}
-            onEditGuidance={onEditGuidance}
-            data={data}
-            accepted={accepted}
-            updateReview={updateReview}
-            draft={draft}
-            setDraft={setDraft}
-            dirtyPriceIds={dirtyPriceIds}
-            dirtyPriceReasonIds={dirtyPriceReasonIds}
-            priceRange={priceRange}
-            openNote={openNote}
-            setOpenNote={setOpenNote}
-          />
-        ))}
-      </div>
+      ) : (
+        <div
+          className="finance-checklist finance-checklist-scroll"
+          role="region"
+          aria-labelledby="manager-pricing-title"
+          tabIndex={0}
+        >
+          <div className="finance-table-head" aria-hidden="true">
+            <span>#</span>
+            <span>{t.colContent}</span>
+            <span>{t.colPricing}</span>
+            <span>{t.colSurcharge}</span>
+            <span>{t.colStatus}</span>
+            <span>{t.colNote}</span>
+          </div>
+          {visibleItems.map((item) => (
+            <ChecklistRow
+              key={item.id}
+              item={item}
+              onEditGuidance={onEditGuidance}
+              data={data}
+              accepted={accepted}
+              updateReview={updateReview}
+              draft={draft}
+              setDraft={setDraft}
+              dirtyPriceIds={dirtyPriceIds}
+              dirtyPriceReasonIds={dirtyPriceReasonIds}
+              priceRange={priceRange}
+              openNote={openNote}
+              setOpenNote={setOpenNote}
+            />
+          ))}
+        </div>
+      )}
     </section>
   )
 }

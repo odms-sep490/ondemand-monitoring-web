@@ -128,12 +128,12 @@ export default function InFlightControl({
   const finishFlightBlockedReason = missionFailureRequested
     ? t.status.failurePending
     : !hasAssignedChecklist
-    ? 'Phải gắn checklist trước khi hoàn thành chuyến bay.'
+    ? 'Phải gắn hạng mục trước khi hoàn thành chuyến bay.'
     : completionMonitoring.loading
-      ? 'Đang kiểm tra trạng thái checklist và evidence.'
+      ? 'Đang kiểm tra trạng thái hạng mục và bằng chứng.'
       : completionMonitoring.error
-        ? 'Không thể xác minh checklist. Hãy tải lại và thử lại.'
-        : 'Phải hoàn thành checklist, tải lên và gắn đủ ảnh/video riêng biệt.'
+        ? 'Không thể xác minh hạng mục. Hãy tải lại và thử lại.'
+        : 'Phải hoàn thành hạng mục, tải lên và gắn đủ ảnh/video riêng biệt.'
 
   const thermalEnabled = controlStatus?.thermalEnabled === true
   const streamUrl = useMemo(

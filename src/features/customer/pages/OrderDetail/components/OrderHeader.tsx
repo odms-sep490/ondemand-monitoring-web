@@ -15,11 +15,15 @@ export function OrderHeader({
   onUpdated,
   onRefresh,
   refreshing = false,
+  objectBased: _objectBased = false,
+  orderAction,
 }: {
   order: OrderDetailView
   onUpdated?: () => void
   onRefresh?: () => void
   refreshing?: boolean
+  objectBased?: boolean
+  orderAction?: import("react").ReactNode
 }) {
   const { t, lang } = useI18n(orderHeaderMessages)
   const title = getDisplayTitle(order, t.orderTitleFallback, lang)
@@ -43,7 +47,7 @@ export function OrderHeader({
               {t.refresh}
             </Button>
           )}
-          <OrderActions order={order} onUpdated={onUpdated} />
+          {orderAction ?? <OrderActions order={order} onUpdated={onUpdated} />}
         </>
       }
       subtitle={
@@ -67,7 +71,11 @@ export function OrderHeader({
 }
 
 export function getDisplayTitle(order: OrderDetailView, fallbackLabel: string, lang: Parameters<typeof localizeServiceName>[1] = 'vi') {
-  const context = [localizeServiceName(order.serviceName, lang), order.address]
+  const serviceText =
+    order.serviceName ||
+    order.serviceSummary?.serviceNames?.filter(Boolean).join(', ') ||
+    ''
+  const context = [localizeServiceName(serviceText, lang), order.address]
     .map((value) => value?.trim())
     .filter((value): value is string => Boolean(value))
 

@@ -1,0 +1,21 @@
+.osp-checks ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.osp-checks ol > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.osp-checks li + li {
+  border-top: 1px solid #e4ebf5;
+}
+.osp-checks li .ant-tag {
+  flex-shrink: 0;
+  margin: 0;
+}

@@ -1,3 +1,4 @@
+import { orderServices } from '../../../shared/lib/orderServices'
 import { timeWindowLabel } from '../../customer/lib/createOrder/customPreferredTime'
 import { coverageRadiusMeters } from '../../../shared/lib/coverageArea'
 import { ApiError, apiRequest } from '../../../shared/api/httpClient'
@@ -96,6 +97,9 @@ function filesFromDeliverables(
 
 function toOrderDetail(order: OrderCreateResponse): OrderDetail {
   return {
+    serviceModel: order.serviceModel,
+    serviceSummary: order.serviceSummary,
+    managerReview: order.managerReview,
     informationSubmittedAt: order.informationSubmittedAt ?? null,
     cancellationNote: order.cancellationNote ?? null,
     executionPlanRevision: order.executionPlanRevision,
@@ -112,7 +116,7 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
         order.customerCitizenIdentificationNumber ?? null,
       companyTaxCode: order.customerCompanyTaxCode ?? null,
     },
-    serviceName: order.serviceName,
+    serviceName: orderServices(order).serviceName,
     serviceDescription: order.serviceDescription ?? null,
     preferredDate: order.preferredDateFrom,
     preferredDateFrom: order.preferredDateFrom,
@@ -126,6 +130,8 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
         ? { lat: order.latitude, lon: order.longitude }
         : null,
     radiusM: coverageRadiusMeters(order.coverageArea, order.radiusM ?? radiusFromDeliverables(order)),
+    scopeRevisionId: order.scopeRevisionId,
+    ...(order.workflow && { workflow: order.workflow }),
     coverageArea: order.coverageArea ?? null,
     nearestBase: null,
     mediaRequirements:
@@ -158,6 +164,7 @@ function toOrderDetail(order: OrderCreateResponse): OrderDetail {
     deliverables: order.deliverables ?? null,
     legalReviewStatus: order.legalReviewStatus ?? 'NOT_REVIEWED',
     flightAreaReviewReason: order.flightAreaReviewReason ?? null,
+    monitoringAreaWarning: order.monitoringAreaWarning,
     flightAreaReviewNote: order.flightAreaReviewNote ?? null,
     requestedScopeFeasible: order.requestedScopeFeasible ?? null,
     flightAreaReviewedById: order.flightAreaReviewedById ?? null,
@@ -194,7 +201,7 @@ export const ordersApi = {
   getQueue(signal?: AbortSignal): Promise<OrderCreateResponse[]> {
     return apiRequest<OrderCreateResponse[]>('/api/orders/pending', {
       signal,
-    })
+    }).then(rows => rows.map(orderServices))
   },
 
   /** `GET /api/orders/managed?status=` [BE]: every order, newest first. */
@@ -205,14 +212,14 @@ export const ordersApi = {
     return apiRequest<OrderCreateResponse[]>('/api/orders/managed', {
       query: status ? { status } : undefined,
       signal,
-    })
+    }).then(rows => rows.map(orderServices))
   },
 
   /** `GET /api/orders/approved` [BE]. */
   getApproved(signal?: AbortSignal): Promise<OrderCreateResponse[]> {
     return apiRequest<OrderCreateResponse[]>('/api/orders/approved', {
       signal,
-    })
+    }).then(rows => rows.map(orderServices))
   },
 
   /** `GET /api/orders/{id}` [TK]. */

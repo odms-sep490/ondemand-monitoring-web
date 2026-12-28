@@ -83,9 +83,13 @@ export function missionsColumns({
           )[0]
 
         return (
-          <span className="mgr-cell-stack">
+          <span className="mgr-cell-stack mgr-status-stack">
             <MissionStatusTag mission={m} />
-            {actions.filter(action => action.missionId === m.id).map(action => <Tag key={action.id} color="orange">{t.actionLabels[action.kind]}</Tag>)}
+            {actions.filter(action => action.missionId === m.id).map(action => (
+              <Tag key={action.id} className="mgr-action-tag" color="orange">
+                {t.actionLabels[action.kind]}
+              </Tag>
+            ))}
             {currentMainDeviceAssignment?.replacementRequestedAt ? (
               <small
                 className="mgr-cell-sub"

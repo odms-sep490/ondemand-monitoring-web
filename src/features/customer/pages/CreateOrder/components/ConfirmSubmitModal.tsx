@@ -113,22 +113,10 @@ export function ConfirmSubmitModal(p: Props) {
           <dd>{areaMetrics ? formatLengthM(areaMetrics.perimeterM) : '—'}</dd>
           <dt>{t.radius}</dt>
           <dd>{radiusM != null ? formatLengthM(radiusM) : '—'}</dd>
-          <dt>{t.altitude}</dt>
-          <dd>{`${form.altitudeM} m`}</dd>
           {(form.siteContactName.trim() || form.siteContactPhone.trim()) && (
             <>
               <dt>{t.contact}</dt>
               <dd>{[form.siteContactName.trim(), form.siteContactPhone.trim()].filter(Boolean).join(' · ')}</dd>
-            </>
-          )}
-          {form.permitStatus !== 'NONE' && (
-            <>
-              <dt>{t.permit}</dt>
-              <dd>
-                {form.permitStatus === 'HAVE_PERMIT'
-                  ? t.permitHave(form.permitNumber.trim())
-                  : t.permitSupport}
-              </dd>
             </>
           )}
           <dt>{t.retention}</dt>

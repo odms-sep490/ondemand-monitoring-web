@@ -1,25 +1,40 @@
+.delivery-customer-results.delivery-shell {
+  border: 1px solid var(--mgr-border, #e2e8f0);
+  border-radius: 14px;
+  background: var(--d-surface, #fff);
+  box-shadow: 0 1px 4px rgb(15 23 42 / 4%);
+}
+.delivery-customer-results :is(.ant-btn, .ui-btn) {
+  min-height: 38px;
+}
+.delivery-customer-results .ant-btn-link,
+.delivery-customer-results .ant-btn-sm {
+  min-height: auto;
+}
 .delivery-customer-results .delivery-hero {
   align-items: center;
   padding: 18px 20px;
   gap: 16px;
-  background: var(--d-surface);
+  border-bottom: 1px solid var(--mgr-border, #e2e8f0);
+  background: var(--d-surface, #fff);
 }
 .delivery-customer-results .delivery-hero__copy {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-columns: 42px minmax(0, 1fr);
   column-gap: 12px;
+  align-items: center;
 }
 .delivery-customer-results__icon {
   grid-row: 1 / 4;
   display: grid;
   place-items: center;
   align-self: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--d-border);
-  border-radius: 10px;
-  background: var(--d-blue-soft);
-  color: var(--d-blue);
+  width: 42px;
+  height: 42px;
+  border: 1px solid #dbeafe;
+  border-radius: 11px;
+  background: #eff6ff;
+  color: #1d4ed8;
   font-size: 20px;
 }
 .delivery-customer-results .delivery-eyebrow {
@@ -27,50 +42,94 @@
 }
 .delivery-customer-results .delivery-hero h2 {
   grid-column: 2;
-  font-size: 18px;
-  line-height: 1.45;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.35;
 }
 .delivery-customer-results .delivery-hero p {
   grid-column: 2;
-  margin: 3px 0 0;
+  margin: 2px 0 0;
   font-size: 13px;
+  color: #64748b;
 }
 .delivery-customer-results .delivery-status {
-  padding: 5px 10px;
-  font-weight: 600;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 650;
+  border-width: 1px;
+}
+.delivery-customer-results .delivery-status--info {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
 }
 .delivery-customer-results .delivery-status::before {
   box-shadow: none;
 }
 .delivery-customer-results .delivery-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 12px 20px;
-  gap: 12px;
-  background: var(--d-muted-surface);
+  gap: 10px;
+  border-bottom: 1px solid var(--mgr-border, #e2e8f0);
+  background: #f8fafc;
 }
 .delivery-customer-results .delivery-progress li {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 9px;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
   text-align: left;
-  padding: 0 12px;
 }
 .delivery-customer-results .delivery-progress li:not(:last-child)::after {
-  inset: 3px 0 3px auto;
-  width: 1px;
-  height: auto;
-  background: var(--d-border);
+  display: none;
 }
 .delivery-customer-results .delivery-progress__marker {
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
-  border-width: 1px;
-  font-size: 11px;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+}
+.delivery-customer-results .delivery-progress li.is-current {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+.delivery-customer-results .delivery-progress li.is-current .delivery-progress__marker {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: none;
+}
+.delivery-customer-results .delivery-progress li.is-complete {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
+  font-weight: 650;
+}
+.delivery-customer-results .delivery-progress li.is-complete .delivery-progress__marker {
+  border-color: #16a34a;
+  background: #16a34a;
+  color: #ffffff;
 }
 .delivery-customer-results .delivery-content {
-  gap: 18px;
+  gap: 16px;
   padding: 20px;
+  background: #fff;
 }
 .delivery-customer-results .delivery-complete-card {
   padding: 12px 14px;
@@ -159,11 +218,11 @@
   }
   .delivery-customer-results .delivery-progress {
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 8px;
     padding: 12px 16px;
   }
   .delivery-customer-results .delivery-progress li {
-    padding: 0;
+    padding: 8px 12px;
   }
   .delivery-customer-results .delivery-progress li::after {
     display: none;

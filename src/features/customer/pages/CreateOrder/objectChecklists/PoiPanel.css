@@ -1,0 +1,51 @@
+.od-poi-link,
+.od-pois,
+.od-poi-form,
+.od-poi-form fieldset,
+.od-poi-form label:not(.ant-checkbox-wrapper) {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.od-pois,
+.od-poi-form fieldset {
+  border: 1px solid #d9e4f2;
+  background: white;
+  border-radius: 14px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.od-pois header,
+.od-pois article {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.od-pois article {
+  border-top: 1px solid #e6edf6;
+  padding-top: 10px;
+}
+.od-pois header strong,
+.od-pois article > div {
+  flex: 1 1 180px;
+}
+.od-pois select,
+.od-poi-form select {
+  background: white;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 8px;
+  padding: 8px;
+  border: 1px solid #ccd9eb;
+}
+.od-poi-map {
+  width: 100%;
+  background: #f6f9fc;
+  border-radius: 10px;
+  cursor: crosshair;
+}
+.od-pois summary {
+  cursor: pointer;
+  color: #1456b8;
+}

@@ -24,6 +24,11 @@ export const customerDeliveryPanelMessages = defineMessages({
     evidenceCount: (count: number) => `${count} tệp`,
     checklistMedia: 'Ảnh và video của hạng mục',
     openImage: (name: string) => `Phóng to ảnh ${name}`,
+    objectSummary: (items: number, files: number) =>
+      `${items} hạng mục · ${files} tệp`,
+    objectOtherGroup: 'Hạng mục khác',
+    previewSummaryHint:
+      'Kiểm tra bản xem trước và yêu cầu của từng đối tượng, hạng mục bên dưới trước khi xác nhận.',
     download: 'Tải bản gốc',
     downloadAll: (n: number) => `Tải tất cả (${n} tệp)`,
     downloadingAll: 'Đang chuẩn bị tải…',
@@ -134,6 +139,9 @@ export const customerDeliveryPanelMessages = defineMessages({
     revisionNotAvailable:
       'Bạn chỉ có thể yêu cầu chỉnh sửa phần đang được xử lý trong đợt này.',
     resultHistory: 'Lịch sử các đợt bàn giao',
+    latestResultTab: 'Kết quả mới nhất',
+    historyTab: (count: number) => `Lịch sử các đợt (${count})`,
+    historyEmpty: 'Chưa có đợt bàn giao trước đó.',
     historyStatus: (status: string) => `Trạng thái: ${status}`,
     historyStatuses: {
       PUBLISHED: 'Đã công bố',
@@ -205,8 +213,13 @@ export const customerDeliveryPanelMessages = defineMessages({
     mediaFallbackVideo: (index: number) => `Result video #${index}`,
     zoomImage: 'Enlarge image',
     evidenceCount: (count: number) => `${count} files`,
-    checklistMedia: 'Checklist images and videos',
+    checklistMedia: 'Item images and videos',
     openImage: (name: string) => `Enlarge image ${name}`,
+    objectSummary: (items: number, files: number) =>
+      `${items} item${items === 1 ? '' : 's'} · ${files} file${files === 1 ? '' : 's'}`,
+    objectOtherGroup: 'Other items',
+    previewSummaryHint:
+      'Inspect preview media and requirements by object and item below before confirming.',
     download: 'Download original',
     downloadAll: (n: number) => `Download all (${n} files)`,
     downloadingAll: 'Preparing downloads…',
@@ -215,7 +228,7 @@ export const customerDeliveryPanelMessages = defineMessages({
     previewUnsupported: 'Preview is not supported for this file format.',
     mediaUnavailable: 'File is no longer available',
     noEvidence:
-      'No image or video was published for this checklist item. You can still report missing evidence.',
+      'No image or video was published for this item. You can still report missing evidence.',
     previewNote: 'Preview only · original not downloadable yet',
     previewPending: 'Preview is being prepared. Refresh in a moment.',
     managerNote: 'Note from the manager',
@@ -315,6 +328,9 @@ export const customerDeliveryPanelMessages = defineMessages({
     revisionNotAvailable:
       'You can request changes only for items being handled in this round.',
     resultHistory: 'Delivery round history',
+    latestResultTab: 'Latest results',
+    historyTab: (count: number) => `Round history (${count})`,
+    historyEmpty: 'No previous delivery rounds.',
     historyStatus: (status: string) => `Status: ${status}`,
     historyStatuses: {
       PUBLISHED: 'Published',

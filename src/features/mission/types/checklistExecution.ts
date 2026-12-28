@@ -10,7 +10,14 @@ export type MissionChecklistExecution = {
   fulfilledByMissionCode?: string | null
   id: string
   orderChecklistItemId: string
+  objectId?: string | null
+  objectName?: string | null
   content: string
+  customerRequestDescription?: string | null
+  customerExpectedOutputs?: string[] | null
+  customerAngles?: string | null
+  customerFocusLocation?: string | null
+  requestedVideoDurationSeconds?: number | null
   description?: string | null
   executionSteps?: string[] | null
   inputRequirements?: string[] | null

@@ -30,6 +30,8 @@ describe('multi-select evidence picker', () => {
       onClose={vi.fn()} onSelect={vi.fn()} loadCandidates={loadCandidates} />)
     expect(await screen.findByRole('checkbox', { name: 'owned.jpg' })).toBeDisabled()
     expect(screen.getByRole('checkbox', { name: 'free.jpg' })).toBeEnabled()
+    const checkboxes = screen.getAllByRole('checkbox').filter(el => el.getAttribute('aria-label'))
+    expect(checkboxes.map(el => el.getAttribute('aria-label'))).toEqual(['free.jpg', 'owned.jpg'])
     expect(screen.getByRole('dialog')).toHaveTextContent('Chụp mặt ngoài')
     expect(screen.getByText('Đã gắn')).toBeInTheDocument()
     expect(screen.getByTitle('Quay video quanh công trình')).toBeInTheDocument()

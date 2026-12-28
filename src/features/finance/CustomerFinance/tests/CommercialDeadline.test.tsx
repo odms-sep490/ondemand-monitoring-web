@@ -183,7 +183,7 @@ describe('commercial deadline presentation', () => {
       'Còn lại để đặt cọc: 23 Giờ 30 Phút 45 Giây',
     )
     expect(
-      container.querySelector('.customer-deadline-ring-progress'),
+      container.querySelector('.customer-deadline-progress-bar'),
     ).toBeInTheDocument()
     act(() => {
       vi.advanceTimersByTime(1_000)
@@ -193,7 +193,7 @@ describe('commercial deadline presentation', () => {
     )
   })
 
-  it('sets analog hands from the current local time, independently of the deadline', () => {
+  it('omits the analog clock svg in favor of the compact digital timer bar', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-11-01T03:15:30Z'))
     const { container } = render(
@@ -221,13 +221,8 @@ describe('commercial deadline presentation', () => {
       />,
     )
 
-    const secondHand = container.querySelector('.is-second')
-    const angle = Number(
-      secondHand?.getAttribute('transform')?.match(/rotate\(([-\d.]+)/)?.[1],
-    )
-    expect(angle).toBeCloseTo(new Date().getSeconds() * 6, 0)
-    expect(container.querySelector('.is-hour')).toHaveAttribute('transform')
-    expect(container.querySelector('.is-minute')).toHaveAttribute('transform')
+    expect(container.querySelector('.customer-deadline-clock')).not.toBeInTheDocument()
+    expect(screen.getByRole('timer')).toBeInTheDocument()
   })
 
   it('adds a day cell for deadlines beyond 99 hours and omits progress without a start timestamp', () => {
@@ -254,7 +249,7 @@ describe('commercial deadline presentation', () => {
       ),
     ).toEqual(['05Ngày', '03Giờ', '07Phút', '08Giây'])
     expect(
-      container.querySelector('.customer-deadline-ring-progress'),
+      container.querySelector('.customer-deadline-progress-bar'),
     ).not.toBeInTheDocument()
   })
 
@@ -289,5 +284,84 @@ describe('commercial deadline presentation', () => {
       vi.advanceTimersByTime(5_000)
     })
     expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('groups object-based BOQ items by monitoring object and renders Part I / Part II invoice summary', () => {
+    render(
+      <QuoteSection
+        quote={{
+          ...quote,
+          estimatedBaseAmount: 150_000,
+          approvedAdditionalServiceAmount: 480_000,
+          finalOrderAmount: 630_000,
+          items: [
+            {
+              id: 'l-1',
+              orderChecklistItemId: 'ci-1',
+              type: 'CHECKLIST',
+              description: 'Chụp tổng quan đối tượng · Giá cơ bản',
+              quantity: 1,
+              unitPrice: 200_000,
+              amount: 200_000,
+              displayOrder: 0,
+              objectId: 'obj-1',
+              objectName: 'Sân thể thao',
+            },
+            {
+              id: 'l-2',
+              orderChecklistItemId: 'ci-1',
+              type: 'RESOURCE',
+              description: 'Chụp tổng quan đối tượng · Cảm biến RTK',
+              quantity: 1,
+              unitPrice: 80_000,
+              amount: 80_000,
+              displayOrder: 1,
+              objectId: 'obj-1',
+              objectName: 'Sân thể thao',
+            },
+            {
+              id: 'l-3',
+              orderChecklistItemId: 'ci-2',
+              type: 'CHECKLIST',
+              description: 'Ghi nhận toàn cảnh · Giá cơ bản',
+              quantity: 1,
+              unitPrice: 200_000,
+              amount: 200_000,
+              displayOrder: 2,
+              objectId: 'obj-2',
+              objectName: 'Nhà và công trình',
+            },
+            {
+              id: 'l-4',
+              orderChecklistItemId: null,
+              type: 'RESOURCE',
+              description: 'Phí huy động & chuẩn bị đội bay On-Demand',
+              quantity: 1,
+              unitPrice: 150_000,
+              amount: 150_000,
+              displayOrder: 3,
+              objectId: null,
+              objectName: null,
+            },
+          ],
+        }}
+        legalReady
+        legalStatus="APPROVED"
+        invoice={null}
+        busy={false}
+        accept={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('Sân thể thao')).toBeInTheDocument()
+    expect(screen.getByText('Nhà và công trình')).toBeInTheDocument()
+    expect(
+      screen.getByText('Tổng chi phí đối tượng & hạng mục (Phần I)'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Chi phí triển khai & chính sách cấp đơn (Phần II)'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Cảm biến RTK')).toBeInTheDocument()
+    expect(screen.getByText('Phí huy động & chuẩn bị đội bay On-Demand')).toBeInTheDocument()
   })
 })

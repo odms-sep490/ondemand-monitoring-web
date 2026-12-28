@@ -7,23 +7,16 @@ import {
 } from './workflowModel'
 
 describe('Mission workflow', () => {
-  it('shows flight permit as step 2 before execution and completion', () => {
+  it('moves directly to execution and completion without a flight permit stage', () => {
     expect(MISSION_STAGES).toEqual([
-      'permit',
       'execute',
       'done',
     ])
     expect(MISSION_PLANNING_STAGES).toEqual([
-      'permit',
       'execute',
     ])
-    expect(missionProgress('READY').current).toBe('permit')
-    expect(missionProgress('SCHEDULED').current).toBe('permit')
-  })
-
-  it('does not jump back to preparation after a permit is approved', () => {
-    expect(
-      missionProgress('READY', 'APPROVED').current,
-    ).toBe('execute')
+    expect(missionProgress('READY').current).toBe('execute')
+    expect(missionProgress('SCHEDULED').current).toBe('execute')
+    expect(missionProgress('AWAITING_REVIEW').current).toBe('done')
   })
 })

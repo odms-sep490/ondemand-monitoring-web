@@ -1,3 +1,4 @@
+import { Alert } from 'antd'
 import { useEffect, useState } from 'react'
 import type { OrderReviewMessages } from '../OrderReviewPage.messages'
 import type { LegalReviewStatus, OrderDetail } from '../../../types/orders'
@@ -9,17 +10,26 @@ import { areaReviewFromOrder } from '../areaHelpers'
 import { useCachedAreaAssessment } from '../useCachedAreaAssessment'
 import { AreaReviewDialog } from './AreaReviewDialog'
 import { AreaAssessmentBody } from './AreaAssessmentBody'
+import { ScopeHistory } from '../../../../../shared/components/ScopeHistory'
+import { ChecklistHistory } from '../../../../../shared/components/ChecklistHistory'
 import { ManagerAreaReview } from './ManagerAreaReview'
 import { useI18n } from '../../../../../shared/i18n'
 import { orderAreaCheckMessages } from './OrderAreaCheck.messages'
+import { objectServices } from '../../../../../shared/lib/orderServices'
+import {
+  ManagerObjectScopeCard,
+  type ManagerScopeSnapshot,
+} from './ManagerObjectScopeCard'
 
 export function OrderAreaCheck({
   order,
   t,
+  scopeSnapshot = null,
   onReviewSaved,
 }: {
   order: OrderDetail
   t: OrderReviewMessages
+  scopeSnapshot?: ManagerScopeSnapshot | null
   onReviewSaved?: (status: LegalReviewStatus) => void
 }) {
   const { t: ta, lang } = useI18n(orderAreaCheckMessages)
@@ -66,8 +76,31 @@ export function OrderAreaCheck({
         </div>
       </div>
 
+      {order.monitoringAreaWarning && (
+        <Alert type="warning" showIcon message={order.monitoringAreaWarning === 'RESTRICTED'
+          ? (lang === 'vi' ? 'Khi gửi đơn, vùng giám sát giao với vùng hạn chế. Kiểm tra lại phạm vi bay.' : 'Restriction detected at submission. Recheck coverage.')
+          : (lang === 'vi' ? 'Chưa xác minh được vùng bay khi gửi đơn. Vui lòng kiểm tra lại.' : 'Airspace unverified at submission. Please recheck.')} />
+      )}
+      {scopeSnapshot ? (
+        <ManagerObjectScopeCard scope={scopeSnapshot} mode="area" />
+      ) : (
+        !objectServices(order) && (
+          <>
+            <ChecklistHistory order={order.id} legacy />
+            {order.scopeRevisionId && (
+              <ScopeHistory key={order.scopeRevisionId} order={order.id} current={order.scopeRevisionId} />
+            )}
+          </>
+        )
+      )}
       <div className="odm-or-area-check-grid">
-        <OrderLocationCard order={order} t={t} showAreaAddress showAreaFiles={false} />
+        <OrderLocationCard
+          order={order}
+          t={t}
+          showAreaAddress
+          showAreaFiles={false}
+          scopeSnapshot={scopeSnapshot}
+        />
         <section className="odm-or-card odm-or-area-result-card">
           <header className="odm-or-card-head">
             <span className="odm-or-card-title odm-or-area-title">

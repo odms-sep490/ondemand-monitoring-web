@@ -625,6 +625,7 @@ function UploadMediaContent({
                   attachFailures={attachFailures}
                   uploadPc={uploadPc}
                   showChecklistAttachment={!importingFiles}
+                  requireStartedChecklist={activeMission.data?.status === 'IN_PROGRESS'}
                   automaticAttach
                   serverOnly={importingFiles}
                   reviewMedia={

@@ -14,13 +14,13 @@ export const checklistEvidencePanelMessages = defineMessages({
     evidenceVideo: 'Video bằng chứng',
     evidenceImage: 'Ảnh bằng chứng',
     detachConfirm:
-      'Gỡ tệp này khỏi checklist? Nếu không còn được sử dụng, tệp sẽ tự xóa sau thời gian chờ. Gắn lại trước khi dọn để giữ tệp. Tệp đã bàn giao được giữ nguyên.',
+      'Gỡ tệp này khỏi hạng mục? Nếu không còn được sử dụng, tệp sẽ tự xóa sau thời gian chờ. Gắn lại trước khi dọn để giữ tệp. Tệp đã bàn giao được giữ nguyên.',
     ineligible:
       'Ảnh/video không phù hợp. Chọn đúng loại ảnh/video và nguồn bằng chứng được hỗ trợ.',
     updateFailed:
       'Không thể cập nhật bằng chứng. Vui lòng làm mới danh sách kiểm tra và thử lại.',
     unableDefault:
-      'Quy trình ngoại lệ: Không thể xác minh được miễn đính kèm bằng chứng (bắt buộc phải có lý do giải trình).',
+      'Miễn nộp bằng chứng khi báo cáo không thể thực hiện (bắt buộc nhập lý do).',
     assessmentOutOfSync:
       'Đánh giá đã được lưu nhưng danh sách kiểm tra chưa đồng bộ. Tải lại để cập nhật.',
     reload: 'Tải lại',
@@ -75,7 +75,7 @@ export const checklistEvidencePanelMessages = defineMessages({
     view: 'Xem',
     reasons: {
       EVIDENCE_MEDIA_QUANTITY_NOT_MET: 'Chưa đủ ảnh/video riêng biệt cho nhiệm vụ. Hãy chụp/quay và gắn bổ sung.',
-      CUSTOMER_MEDIA_ALREADY_SELECTED: 'Lựa chọn bàn giao đã thay đổi. Hãy tải lại checklist và chọn tệp thuộc mục này.',
+      CUSTOMER_MEDIA_ALREADY_SELECTED: 'Lựa chọn bàn giao đã thay đổi. Hãy tải lại danh sách hạng mục và chọn tệp thuộc mục này.',
       DELIVERY_MEDIA_QUANTITY_NOT_MET: 'Chưa đủ ảnh/video riêng biệt để bàn giao.',
       EVIDENCE_SOURCE_NOT_ELIGIBLE:
         'Nguồn ảnh/video không hợp lệ. Bằng chứng hỗ trợ máy ảnh trên drone và ảnh vệ tinh của hệ thống.',
@@ -91,7 +91,7 @@ export const checklistEvidencePanelMessages = defineMessages({
         'Cần hoàn tất mục danh sách kiểm tra trước khi gửi kết quả.',
       EXECUTION_NOT_TERMINAL:
         'Cần chọn trạng thái cuối cùng cho mục danh sách kiểm tra trước khi gửi kết quả.',
-      UNABLE_REASON_REQUIRED: 'Cần lý do không thể xác minh.',
+      UNABLE_REASON_REQUIRED: 'Cần nhập lý do không thể thực hiện.',
       CHECKLIST_INTEGRITY_INVALID:
         'Danh sách kiểm tra không khớp bản chụp dữ liệu đơn hàng.',
     },
@@ -101,7 +101,7 @@ export const checklistEvidencePanelMessages = defineMessages({
       MANUAL_UPLOAD: 'Tải lên thủ công',
     },
     unableWithReason: (reason: string) =>
-      `Quy trình ngoại lệ: Miễn nộp bằng chứng do không thể xác minh (Lý do: "${reason}").`,
+      `Miễn nộp bằng chứng do không thể thực hiện (Lý do: "${reason}").`,
     evidenceFor: (content: string) => `Bằng chứng: ${content}`,
     previewFile: (name: string) => `Xem trước ${name}`,
     page: (page: number) => `Trang ${page}`,
@@ -125,7 +125,7 @@ export const checklistEvidencePanelMessages = defineMessages({
     updateFailed:
       'Could not update evidence. Refresh the checklist and try again.',
     unableDefault:
-      'Evidence is waived when verification is not possible; an explanation is required.',
+      'Evidence is waived when reported as unable to perform (reason required).',
     assessmentOutOfSync:
       'The assessment was saved, but the checklist is not synchronized. Reload to update it.',
     reload: 'Reload',
@@ -198,7 +198,7 @@ export const checklistEvidencePanelMessages = defineMessages({
       EXECUTION_NOT_TERMINAL:
         'Choose a final status for this checklist item before submitting the result.',
       UNABLE_REASON_REQUIRED:
-        'Provide a reason why verification is not possible.',
+        'Provide a reason why this item cannot be performed.',
       CHECKLIST_INTEGRITY_INVALID:
         'The checklist does not match the order requirements.',
     },
@@ -208,7 +208,7 @@ export const checklistEvidencePanelMessages = defineMessages({
       MANUAL_UPLOAD: 'Manual upload',
     },
     unableWithReason: (reason: string) =>
-      `Evidence is waived because verification is not possible (reason: "${reason}").`,
+      `Evidence is waived because it cannot be performed (Reason: "${reason}").`,
     evidenceFor: (content: string) => `Evidence: ${content}`,
     previewFile: (name: string) => `Preview ${name}`,
     page: (page: number) => `Page ${page}`,

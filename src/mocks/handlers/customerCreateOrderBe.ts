@@ -106,6 +106,21 @@ const REQUIRED = [
 
 registerMockRoutes([
   {
+    method: 'POST',
+    path: '/api/orders/area-validation',
+    handler: ({ body }) => {
+      if (isRealApiRoute('POST', '/api/orders/area-validation')) return passThrough()
+      const { coverageArea } = body as { coverageArea: { coordinates: number[][][] } }
+      const vertices = coverageArea.coordinates[0].slice(0, -1)
+      const mean = (index: number) => vertices.reduce((sum, pair) => sum + pair[index], 0) / vertices.length
+      return ok({
+        status: 'VALID', warnings: [], errors: [], outside: [],
+        representativePoint: { latitude: mean(1), longitude: mean(0) },
+        operatingAreaName: 'HCMC', areaM2: null,
+      })
+    },
+  },
+  {
     method: 'GET',
     path: '/api/services/:serviceId/checklists',
     handler: ({ params }) => ok(mockServiceChecklist(params.serviceId)),

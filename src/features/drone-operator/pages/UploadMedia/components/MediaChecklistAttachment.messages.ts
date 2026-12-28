@@ -3,6 +3,7 @@ import { defineMessages } from '../../../../../shared/i18n'
 export const mediaChecklistAttachmentMessages = defineMessages({
   vi: {
     wrongType: 'Không phù hợp loại bằng chứng',
+    notStarted: 'Chưa bắt đầu',
     autoPending:
       'Xác nhận để tự tải tệp lên và gắn vào mục đã chọn. Tệp đã tải sẽ không được tải lại.',
     queued: 'Đã thêm vào hàng đợi gắn bằng chứng.',
@@ -10,12 +11,12 @@ export const mediaChecklistAttachmentMessages = defineMessages({
     removeConfirm:
       'Gỡ bằng chứng khỏi mục này? Tệp chỉ được dọn trên S3 khi không còn được sử dụng và chưa thuộc hồ sơ nghiệm thu cần giữ.',
     removed: 'Đã gỡ liên kết. Hệ thống tự dọn tệp nếu không còn được sử dụng.',
-    attach: 'Gắn vào danh sách kiểm tra',
-    edit: 'Chọn mục danh sách kiểm tra',
-    title: 'Gắn ảnh/video vào danh sách kiểm tra',
+    attach: 'Gắn vào hạng mục',
+    edit: 'Chọn hạng mục',
+    title: 'Gắn ảnh/video vào hạng mục',
     description:
-      'Chọn một mục danh sách kiểm tra cho tệp này.',
-    search: 'Tìm theo tên hoặc nội dung danh sách kiểm tra…',
+      'Chọn một hạng mục giám sát cho tệp này.',
+    search: 'Tìm theo đối tượng, tên hoặc nội dung hạng mục…',
     selected: (n: number) => `Đã chọn ${n} mục`,
     attached: (n: number) => `Đã gắn ${n} mục`,
     alreadyAttached: 'Đã gắn',
@@ -30,19 +31,20 @@ export const mediaChecklistAttachmentMessages = defineMessages({
     selectVisible: 'Chọn các mục đang hiển thị',
     clear: 'Bỏ lựa chọn',
     noResults: 'Không tìm thấy mục phù hợp.',
-    empty: 'Nhiệm vụ chưa có mục danh sách kiểm tra.',
+    empty: 'Nhiệm vụ chưa có hạng mục giám sát nào.',
     pending:
       'Tệp chưa tải lên. Các mục bạn chọn sẽ được gắn khi tải tệp lên thành công.',
     existing:
       'Xác nhận để gắn tệp đã tải lên.',
     failed:
       'Chưa gắn được bằng chứng. Lựa chọn của bạn được giữ lại; hãy thử lại.',
-    saved: 'Đã lưu lựa chọn danh sách kiểm tra.',
-    attachedSuccess: 'Đã gắn bằng chứng vào danh sách kiểm tra.',
+    saved: 'Đã lưu lựa chọn hạng mục.',
+    attachedSuccess: 'Đã gắn bằng chứng vào hạng mục.',
     more: (n: number) => `+${n} mục khác`,
   },
   en: {
     wrongType: 'Evidence type does not match',
+    notStarted: 'Not started',
     autoPending:
       'Confirm to upload this file and attach it to the selected item. Files already uploaded are reused.',
     queued: 'Evidence attachment queued.',

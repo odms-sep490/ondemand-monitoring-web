@@ -13,7 +13,7 @@ import { localizeServiceName } from '../../../lib/i18n/serviceNames'
 import type { OrderDetailView } from '../../../lib/orders/types'
 import { OrderIcon } from '../../../../manager/components/common/OrderIcon'
 
-function ReadonlyOrderMap({
+export function ReadonlyOrderMap({
   order,
   layerLabels,
 }: {
@@ -131,14 +131,21 @@ export function OrderOverviewVisualCard({ order }: { order: OrderDetailView }) {
   const layerLabels = en
     ? { street: 'Map', satellite: 'Satellite' }
     : { street: 'Bản đồ', satellite: 'Vệ tinh' }
+  const fallbackServiceName =
+    order.serviceName ?? order.serviceSummary?.serviceNames?.[0] ?? ''
   const services = useApiQuery((signal) => customerApi.listServices(signal), [])
   const service = useMemo(
-    () => services.data?.find((item) => item.id === order.serviceId),
-    [services.data, order.serviceId],
+    () =>
+      services.data?.find(
+        (item) =>
+          item.id === order.serviceId ||
+          (!!fallbackServiceName && item.name === fallbackServiceName),
+      ),
+    [services.data, order.serviceId, fallbackServiceName],
   )
   const [failed, setFailed] = useState<string[]>([])
   const drawnAreaM2 = coverageAreaSquareMeters(order.coverageArea)
-  const serviceNames = [order.serviceName, service?.name]
+  const serviceNames = [fallbackServiceName, service?.name]
   const isConstructionService =
     order.serviceId === 'svc-construction' ||
     service?.id === 'svc-construction' ||
@@ -165,9 +172,11 @@ export function OrderOverviewVisualCard({ order }: { order: OrderDetailView }) {
     (value): value is string => Boolean(value) && !failed.includes(value!),
   )
   const serviceName = localizeServiceName(
-    order.serviceId ?? order.serviceName ?? '',
+    order.serviceId ?? fallbackServiceName,
     lang,
-    order.serviceName ?? service?.name ?? '',
+    order.serviceSummary?.serviceNames?.filter(Boolean).join(', ') ||
+      service?.name ||
+      fallbackServiceName,
   )
 
   return (

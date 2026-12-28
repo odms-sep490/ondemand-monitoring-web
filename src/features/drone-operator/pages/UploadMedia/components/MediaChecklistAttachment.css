@@ -1,5 +1,7 @@
 .media-checklist-attachment {
-  margin-top: 12px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid #eef2f6;
 }
 .media-checklist-attachment__summary {
   display: grid;
@@ -93,6 +95,13 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
+}
+.media-checklist-picker__title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 .media-checklist-picker__heading strong {
   line-height: 1.5;

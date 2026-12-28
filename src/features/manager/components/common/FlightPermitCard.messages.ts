@@ -16,8 +16,9 @@ export const flightPermitCardMessages = defineMessages({
     updateFailed: 'Không thể cập nhật giấy phép bay.',
     ariaLabel: (code: string) => `Giấy phép bay ${code}`,
     title: (code: string) => `Giấy phép bay · ${code}`,
+    markSubmitted: 'Đã nộp hồ sơ',
     intro:
-      'Nhiệm vụ chỉ được bắt đầu sau khi giấy phép được xác nhận là đã cấp.',
+      'Quản lý chuẩn bị hồ sơ và xin phép bay cho nhiệm vụ này. Sau khi nộp hồ sơ, chọn “Đã nộp hồ sơ”. Khi được cấp phép, tải giấy phép lên trước khi cho bay.',
     resourcesTitle: 'Nguồn lực được phân công',
     devicesTitle: 'Thiết bị bay',
     staffTitle: 'Nhân sự thực hiện',
@@ -197,8 +198,9 @@ export const flightPermitCardMessages = defineMessages({
     updateFailed: 'Unable to update the flight permit.',
     ariaLabel: (code: string) => `Flight permit ${code}`,
     title: (code: string) => `Flight permit · ${code}`,
+    markSubmitted: 'Mark as filed',
     intro:
-      'The mission can only start after the permit is confirmed as granted.',
+      'The manager applies for the flight permit for this mission. Mark it as awaiting a permit after filing, then upload the issued permit before flight.',
     resourcesTitle: 'Assigned resources',
     devicesTitle: 'Flight equipment',
     staffTitle: 'Assigned staff',

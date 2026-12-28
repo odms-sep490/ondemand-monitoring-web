@@ -1,5 +1,16 @@
 import { useApiQuery } from '../../../../../shared/hooks/useApiQuery'
-import { SafetyCertificateOutlined, ArrowLeftOutlined, FileTextOutlined } from '@ant-design/icons'
+import {
+  ArrowLeftOutlined,
+  CloudOutlined,
+  DownOutlined,
+  EnvironmentOutlined,
+  FileTextOutlined,
+  OrderedListOutlined,
+  PictureOutlined,
+  SafetyCertificateOutlined,
+  ToolOutlined,
+  VideoCameraOutlined,
+} from '@ant-design/icons'
 import { ImagePreview } from '../../../../../shared/components/media/ImagePreview'
 import { VideoThumbnail } from '../../../../../shared/components/media/VideoThumbnail'
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -214,7 +225,7 @@ export function PostflightCompletedView({
       const summary = lang === 'vi'
         ? [
             `${missionLabel} · ${mission.serviceName || t.reviewService}: ${mission.address || t.reviewLocation}.`,
-            `Checklist công trình: ${checklistPassed}/${checklistRows.length} mục công việc được nghiệm thu.`,
+            `Hạng mục giám sát: ${checklistPassed}/${checklistRows.length} mục được nghiệm thu.`,
             `Kiểm tra trước bay: ${preflightPassed}/${preflightItems.length} mục đạt.`,
             `Thời tiết: ${weather?.status ?? 'chưa có dữ liệu'}${weather ? `, gió ${weather.windSpeedMps.toFixed(1)}/${weather.windGustMps.toFixed(1)} m/s, mưa ${weather.precipitationMmH.toFixed(1)} mm/h` : ''}.`,
             `Kiểm tra sau bay: ${postflightPassed}/${postflightItems.length} mục đạt${failedCount ? `, ${failedCount} mục không đạt` : ''}.`,
@@ -259,7 +270,7 @@ export function PostflightCompletedView({
         lang === 'vi'
           ? [
               notes.trim(),
-              `CHECKLIST CÔNG TRÌNH\n${checklistDetails.join('\n')}`,
+              `HẠNG MỤC GIÁM SÁT\n${checklistDetails.join('\n')}`,
               `KIỂM TRA THIẾT BỊ TRƯỚC BAY\n${preflightDetails.join('\n')}`,
               `THỜI TIẾT\n${weatherDetails}`,
               `KIỂM TRA THIẾT BỊ SAU BAY\n${postflightDetails.join('\n')}`,
@@ -388,6 +399,7 @@ export function PostflightCompletedView({
   const reviewTabs = [
     {
       id: 'checklist',
+      icon: <OrderedListOutlined aria-hidden="true" />,
       label: t.reviewTabChecklist,
       summary: monitoring.loading && !monitoring.data
         ? t.reviewTabLoading
@@ -399,6 +411,7 @@ export function PostflightCompletedView({
     },
     {
       id: 'preflight',
+      icon: <SafetyCertificateOutlined aria-hidden="true" />,
       label: t.reviewTabPreflight,
       summary: review.loading && !review.data
         ? t.reviewTabLoading
@@ -410,6 +423,7 @@ export function PostflightCompletedView({
     },
     {
       id: 'weather',
+      icon: <CloudOutlined aria-hidden="true" />,
       label: t.reviewWeather,
       summary: review.loading && !review.data
         ? t.reviewTabLoading
@@ -419,6 +433,7 @@ export function PostflightCompletedView({
     },
     {
       id: 'postflight',
+      icon: <ToolOutlined aria-hidden="true" />,
       label: t.reviewTabPostflight,
       summary: deviceChecks.length > 0
         ? (lang === 'vi' ? `${deviceChecks.length} thiết bị` : `${deviceChecks.length} devices`)
@@ -432,6 +447,7 @@ export function PostflightCompletedView({
     },
     {
       id: 'media',
+      icon: <PictureOutlined aria-hidden="true" />,
       label: t.reviewMedia,
       summary: review.loading && !review.data
         ? t.reviewTabLoading
@@ -511,7 +527,10 @@ export function PostflightCompletedView({
                 onClick={() => setActiveReviewTab(tab.id)}
                 onKeyDown={(event) => handleReviewTabKeyDown(event, index)}
               >
-                <span>{tab.label}</span>
+                <span className="postflight-review-tab-head">
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                </span>
                 <small>{tab.summary}</small>
               </button>
             ))}
@@ -557,6 +576,7 @@ export function PostflightCompletedView({
             hidden={activeReviewTab !== 'preflight'}
           >
             <ReviewSection
+              icon={<SafetyCertificateOutlined aria-hidden="true" />}
               title={t.reviewPreflight}
               detail={preflight ? t.reviewPassedCount(preflightPassed, preflight.items.length) : undefined}
             >
@@ -566,35 +586,39 @@ export function PostflightCompletedView({
                 </ReviewEmpty>
               ) : (
                 <div className="postflight-device-results">
-                  <details>
+                  <details open>
                     <summary>
-                      <strong>
-                        {deviceChecks.find(({ id }) => id === (preflight.deviceId ?? deviceId))?.label ?? t.reviewPreflight}
-                      </strong>
-                      {(preflight.status === 'PASSED' || preflight.status === 'FAILED') && (
-                        <ResultBadge
-                          label={preflight.status === 'PASSED' ? t.reviewPass : t.reviewFail}
-                          tone={preflight.status === 'PASSED' ? 'pass' : 'fail'}
-                        />
-                      )}
+                      <span className="postflight-device-summary-left">
+                        <strong>
+                          {deviceChecks.find(({ id }) => id === (preflight.deviceId ?? deviceId))?.label ?? t.reviewPreflight}
+                        </strong>
+                        {(preflight.completedAt || preflight.startedAt) && (
+                          <span className="postflight-device-time">
+                            {t.reviewCheckedAt}: {formatDate(preflight.completedAt ?? preflight.startedAt ?? '', lang)}
+                          </span>
+                        )}
+                      </span>
+                      <span className="postflight-device-summary-right">
+                        {(preflight.status === 'PASSED' || preflight.status === 'FAILED') && (
+                          <ResultBadge
+                            label={preflight.status === 'PASSED' ? t.reviewPass : t.reviewFail}
+                            tone={preflight.status === 'PASSED' ? 'pass' : 'fail'}
+                          />
+                        )}
+                        <DownOutlined aria-hidden="true" className="postflight-device-caret" />
+                      </span>
                     </summary>
-                  {(preflight.completedAt || preflight.startedAt) && (
-                    <ReviewTimestamp
-                      value={formatDate(preflight.completedAt ?? preflight.startedAt ?? '', lang)}
-                      label={t.reviewCheckedAt}
-                    />
-                  )}
-                  <ResultList>
-                    {preflight.items.map((item) => (
-                      <ResultLine
-                        key={item.checkType}
-                        title={item.checkName}
-                        detail={item.message ?? undefined}
-                        label={resultStatusLabel(item.status, t)}
-                        tone={item.status === 'PASSED' ? 'pass' : item.status === 'FAILED' ? 'fail' : 'pending'}
-                      />
-                    ))}
-                  </ResultList>
+                    <ResultList>
+                      {preflight.items.map((item) => (
+                        <ResultLine
+                          key={item.checkType}
+                          title={item.checkName}
+                          detail={item.message ?? undefined}
+                          label={resultStatusLabel(item.status, t)}
+                          tone={item.status === 'PASSED' ? 'pass' : item.status === 'FAILED' ? 'fail' : 'pending'}
+                        />
+                      ))}
+                    </ResultList>
                   </details>
                 </div>
               )}
@@ -609,7 +633,11 @@ export function PostflightCompletedView({
             tabIndex={0}
             hidden={activeReviewTab !== 'weather'}
           >
-            <ReviewSection title={t.reviewWeather} detail={currentWeather?.summary}>
+            <ReviewSection
+              icon={<CloudOutlined aria-hidden="true" />}
+              title={t.reviewWeather}
+              detail={currentWeather?.summary}
+            >
               {!currentWeather ? (
                 <ReviewEmpty>
                   {sectionLoadErrors?.weather ? t.reviewWeatherLoadFailed : t.reviewNoWeather}
@@ -621,7 +649,7 @@ export function PostflightCompletedView({
                       label={currentWeather.safeToFly ? t.reviewPass : t.reviewWarn}
                       tone={currentWeather.safeToFly ? 'pass' : 'warning'}
                     />
-                    <time>{formatDate(currentWeather.checkedAt, lang)}</time>
+                    <time>{t.reviewCheckedAt}: {formatDate(currentWeather.checkedAt, lang)}</time>
                   </div>
                   <div className="postflight-review-weather-grid">
                     <WeatherMetric label={t.reviewWind} value={`${currentWeather.windSpeedMps.toFixed(1)} / ${currentWeather.windGustMps.toFixed(1)} m/s`} />
@@ -629,7 +657,13 @@ export function PostflightCompletedView({
                     <WeatherMetric label={t.reviewVisibility} value={`${currentWeather.visibilityKm.toFixed(1)} km`} />
                     <WeatherMetric label={t.reviewTemperature} value={`${currentWeather.temperatureC.toFixed(1)} °C`} />
                     <WeatherMetric label={t.reviewHumidity} value={`${currentWeather.humidityPercent}%`} />
-                    <WeatherMetric label={t.reviewWeatherLocation} value={weatherLocation} wide />
+                  </div>
+                  <div className="postflight-review-location-row">
+                    <EnvironmentOutlined aria-hidden="true" />
+                    <div>
+                      <span>{t.reviewWeatherLocation}</span>
+                      <strong>{weatherLocation}</strong>
+                    </div>
                   </div>
                   {!currentWeather.safeToFly &&
                     currentWeather.advisories.length > 0 && (
@@ -653,6 +687,7 @@ export function PostflightCompletedView({
             hidden={activeReviewTab !== 'postflight'}
           >
             <ReviewSection
+              icon={<ToolOutlined aria-hidden="true" />}
               title={t.reviewPostflight}
               detail={!deviceChecks.length && postflight ? t.reviewPassedCount(postflightPassed, postflightItems.length) : undefined}
             >
@@ -661,11 +696,21 @@ export function PostflightCompletedView({
                   {deviceChecks.map(({ id, label, check }) => (
                     <details key={id}>
                       <summary>
-                        <strong>{label}</strong>
-                        {check?.completedAt && (
-                          <ResultBadge label={check.overallOk ? t.reviewPass : t.reviewFail}
-                            tone={check.overallOk ? 'pass' : 'fail'} />
-                        )}
+                        <span className="postflight-device-summary-left">
+                          <strong>{label}</strong>
+                          {check?.checkedAt && (
+                            <span className="postflight-device-time">
+                              {t.reviewCheckedAt}: {formatDate(check.checkedAt, lang)}
+                            </span>
+                          )}
+                        </span>
+                        <span className="postflight-device-summary-right">
+                          {check?.completedAt && (
+                            <ResultBadge label={check.overallOk ? t.reviewPass : t.reviewFail}
+                              tone={check.overallOk ? 'pass' : 'fail'} />
+                          )}
+                          <DownOutlined aria-hidden="true" className="postflight-device-caret" />
+                        </span>
                       </summary>
                       {check?.completedAt ? (
                         <ResultList>
@@ -706,7 +751,7 @@ export function PostflightCompletedView({
                       label={postflight.overallOk ? t.reviewPass : t.reviewFail}
                       tone={postflight.overallOk ? 'pass' : 'fail'}
                     />
-                    <time>{formatDate(postflight.checkedAt, lang)}</time>
+                    <time>{t.reviewCheckedAt}: {formatDate(postflight.checkedAt, lang)}</time>
                   </div>
                   <ResultList>
                     {postflightItems.map((item, index) => (
@@ -720,7 +765,9 @@ export function PostflightCompletedView({
                     ))}
                   </ResultList>
                   {typeof postflight.landingBatteryPercent === 'number' && (
-                    <WeatherMetric label={t.landingBattery} value={`${postflight.landingBatteryPercent.toFixed(1)}%`} />
+                    <div className="postflight-review-telemetry">
+                      <WeatherMetric label={t.landingBattery} value={`${postflight.landingBatteryPercent.toFixed(1)}%`} />
+                    </div>
                   )}
                 </>
               )}
@@ -730,8 +777,6 @@ export function PostflightCompletedView({
                   {telemetrySnapshot && (
                     <div className="postflight-review-telemetry">
                       <WeatherMetric label={t.landingBattery} value={formatMetric(telemetrySnapshot.batteryPercent, '%', 1)} />
-
-
                     </div>
                   )}
                   <p className="postflight-review-notes">{notes.trim() || t.reviewNoNotes}</p>
@@ -748,7 +793,11 @@ export function PostflightCompletedView({
             tabIndex={0}
             hidden={activeReviewTab !== 'media'}
           >
-            <ReviewSection title={t.reviewMedia} detail={t.reviewTabMediaCount(media.length)}>
+            <ReviewSection
+              icon={<PictureOutlined aria-hidden="true" />}
+              title={t.reviewMedia}
+              detail={t.reviewTabMediaCount(media.length)}
+            >
               {media.length === 0 ? (
                 <ReviewEmpty>
                   {sectionLoadErrors?.media ? t.reviewMediaLoadFailed : t.reviewNoMedia}
@@ -762,25 +811,48 @@ export function PostflightCompletedView({
                     const mediaType = isVideo ? 'VIDEO' : item.contentType?.startsWith('image/') ? 'IMAGE' : item.type?.toUpperCase() ?? ''
                     const mediaLabel = getUploadMediaTypeLabel(mediaType, lang)
                     const previewUrl = item.previewUrl ?? null
+                    const statusLabelText = item.status ? getUploadMediaStatusLabel(item.status, lang) : t.reviewPending
+                    const statusTone: 'pass' | 'fail' | 'warning' | 'pending' =
+                      item.status === 'AVAILABLE'
+                        ? 'pass'
+                        : item.status === 'REJECTED'
+                          ? 'fail'
+                          : item.status === 'PENDING_MANAGER_APPROVAL'
+                            ? 'warning'
+                            : 'pending'
+                    const hasPreview = Boolean(isVideo ? previewUrl : item.thumbnailUrl || previewUrl)
                     const mediaPreview = isVideo ? previewUrl ? (
                       <VideoThumbnail src={previewUrl} poster={item.thumbnailUrl} fileName={mediaLabel} />
                     ) : (
-                      <span className="postflight-review-file-placeholder">{t.reviewPreviewPending}</span>
+                      <div className="postflight-review-file-placeholder">
+                        <VideoCameraOutlined aria-hidden="true" />
+                        <span>{t.reviewPreviewPending}</span>
+                      </div>
                     ) : item.contentType?.startsWith('image/') || item.type?.toUpperCase() === 'IMAGE' ? (
                       item.thumbnailUrl || previewUrl ? (
                         <ImagePreview src={item.thumbnailUrl ?? previewUrl!} previewSrc={previewUrl ?? undefined} fileName={`${missionLabel} ${mediaLabel}`} />
                       ) : (
-                        <span className="postflight-review-file-placeholder">{t.reviewPreviewPending}</span>
+                        <div className="postflight-review-file-placeholder">
+                          <PictureOutlined aria-hidden="true" />
+                          <span>{t.reviewPreviewPending}</span>
+                        </div>
                       )
                     ) : (
-                      <span className="postflight-review-file-placeholder">{mediaLabel}</span>
+                      <div className="postflight-review-file-placeholder">
+                        <span>{mediaLabel}</span>
+                      </div>
                     )
                     return (
                       <article className="postflight-review-media-card" key={item.id}>
-                        {mediaPreview}
+                        <div className={`postflight-review-media-thumb${!hasPreview ? ' is-placeholder' : ''}`}>
+                          {mediaPreview}
+                          <span className="postflight-review-media-type-chip">{mediaLabel}</span>
+                        </div>
                         <div className="postflight-review-media-caption">
-                          <strong>{mediaLabel}</strong>
-                          <span>{t.reviewMediaStatus}: {item.status ? getUploadMediaStatusLabel(item.status, lang) : t.reviewPending}</span>
+                          <div className="postflight-review-media-caption-head">
+                            <strong>{mediaLabel}</strong>
+                            <ResultBadge label={statusLabelText} tone={statusTone} />
+                          </div>
                           {item.capturedAt && <time>{formatDate(item.capturedAt, lang)}</time>}
                         </div>
                       </article>
@@ -882,21 +954,26 @@ export function PostflightCompletedView({
 }
 
 function ReviewSection({
+  icon,
   title,
   detail,
   className = '',
   children,
 }: {
+  icon?: ReactNode
   title: string
   detail?: string
   className?: string
-      children: ReactNode
+  children: ReactNode
 }) {
   return (
     <section className={`postflight-review-section ${className}`.trim()}>
       <header>
-        <h2>{title}</h2>
-        {detail && <span>{detail}</span>}
+        <div className="postflight-review-section-title">
+          {icon ? <span className="postflight-review-section-icon">{icon}</span> : null}
+          <h2>{title}</h2>
+        </div>
+        {detail && <span className="postflight-review-section-detail">{detail}</span>}
       </header>
       <div className="postflight-review-section-body">{children}</div>
     </section>
@@ -946,15 +1023,6 @@ function ResultBadge({
 function WeatherMetric({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
   return (
     <div className={`postflight-review-weather-metric${wide ? ' is-wide' : ''}`}>
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
-  )
-}
-
-function ReviewTimestamp({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="postflight-review-timestamp">
       <span>{label}</span>
       <strong>{value}</strong>
     </div>

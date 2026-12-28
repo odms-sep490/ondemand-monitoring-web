@@ -12,7 +12,7 @@ import type { MissionPermissions } from '../../../mission/types/permissions'
 import { authenticatedFetch } from '../../../auth/api/authApi'
 import { env } from '../../../../config/env'
 import type { WeatherPreflightStatus } from './types'
-import { isWeatherCheckFreshAfterPermit } from './weatherReadiness'
+import { isWeatherCheckFresh } from './weatherReadiness'
 import { acceptWeatherCheck } from './checkData'
 
 const missionDetailActionMessages = defineMessages({
@@ -192,9 +192,6 @@ export function useMissionDetailActions({
     setSubmitting(true)
     setActionError(null)
     try {
-      if (mission.flightPermitStatus !== 'APPROVED') {
-        throw new Error(flightPermitNotApprovedMessage)
-      }
       await fetchCurrentWeatherCheck()
     } catch (error) {
       setActionError(
@@ -215,13 +212,7 @@ export function useMissionDetailActions({
     setSubmitting(true)
     setActionError(null)
     try {
-      if (mission.flightPermitStatus !== 'APPROVED') {
-        throw new Error(flightPermitNotApprovedMessage)
-      }
-      const weatherIsFresh = isWeatherCheckFreshAfterPermit(
-        weatherStatus,
-        mission.flightPermitUpdatedAt,
-      )
+      const weatherIsFresh = isWeatherCheckFresh(weatherStatus)
       if (!weatherIsFresh) {
         await fetchCurrentWeatherCheck()
         // Let the assigned crew member review the measured conditions before starting.
@@ -248,14 +239,7 @@ export function useMissionDetailActions({
 
   async function handleAcceptWeather() {
     const t = missionDetailActionMessages[getLanguage()]
-    if (
-      !weatherStatus?.id ||
-      mission.flightPermitStatus !== 'APPROVED' ||
-      !isWeatherCheckFreshAfterPermit(
-        weatherStatus,
-        mission.flightPermitUpdatedAt,
-      )
-    ) {
+    if (!weatherStatus?.id || !isWeatherCheckFresh(weatherStatus)) {
       setActionError(t.weatherFreshnessRequired)
       return
     }

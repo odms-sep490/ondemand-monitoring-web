@@ -311,7 +311,7 @@ export function OrderSectionEditor({
     try {
       await apiRequest(`/api/orders/${encodeURIComponent(order.id)}`, {
         method: 'PATCH',
-        body,
+        body: { ...body, baseScopeRevisionId: order.scopeRevisionId },
       })
       onSaved()
     } catch (cause) {

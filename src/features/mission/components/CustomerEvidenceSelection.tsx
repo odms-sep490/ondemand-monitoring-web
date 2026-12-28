@@ -2,7 +2,7 @@ import { subscribeImageQualityEvents, subscribeMissionWorkspaceEvents } from '..
 import { mediaIdentity } from '../lib/evidenceIdentity'
 import { useEffect, useId, useState } from 'react'
 import { Alert, Button, Checkbox, Empty, Tag } from 'antd'
-import { CheckOutlined, SendOutlined } from '@ant-design/icons'
+import { CheckCircleOutlined, CheckOutlined, ExclamationCircleOutlined, EyeOutlined, PictureOutlined, SendOutlined } from '@ant-design/icons'
 import { useLanguage } from '../../../shared/i18n'
 import { ApiError } from '../../../shared/api/httpClient'
 import { InspectorEvidencePreview } from './InspectorEvidencePreview'
@@ -46,7 +46,7 @@ export function CustomerEvidenceSelection({
       .map((link) => link.evidenceId),
   )
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [conflict, setConflict] = useState(false)
   const [saved, setSaved] = useState(false)
   const [suggestion, setSuggestion] = useState<{
@@ -91,7 +91,7 @@ export function CustomerEvidenceSelection({
     )
       return
     setBusy(true)
-    setError(false)
+    setError(null)
     try {
       await checklistEvidenceApi.selectForCustomer(missionId, item.id, {
         expectedVersion: item.version,
@@ -108,7 +108,7 @@ export function CustomerEvidenceSelection({
           cause.status === 409 &&
           (!cause.code || cause.code === 'CONCURRENT_UPDATE'),
       )
-      setError(true)
+      setError(cause instanceof ApiError && cause.code ? cause.code : 'UNKNOWN')
       refresh()
     } finally {
       setBusy(false)
@@ -126,9 +126,13 @@ export function CustomerEvidenceSelection({
   ).length
   const locked = readOnly || busy || mutationBusy || conflict || saved
   const duplicateSelection = new Set(selected.map(mediaIdentity)).size !== selected.length
-  const failureText = vi
-    ? 'Không thể lưu lựa chọn. Tải lại checklist và kiểm tra điều kiện bằng chứng trước khi thử lại.'
-    : 'Unable to save the selection. Reload the checklist and review the evidence requirements before retrying.'
+  const failureText = error === 'CUSTOMER_MEDIA_ALREADY_SELECTED'
+    ? vi
+      ? 'Không thể lưu lựa chọn: Tệp ảnh/video bị trùng nội dung với tệp đã chọn bàn giao ở hạng mục khác hoặc nhiệm vụ gốc. Hãy chọn tệp khác.'
+      : 'Unable to save the selection: this file duplicates content already selected for delivery in another checklist item or mission. Choose a different file.'
+    : vi
+      ? 'Không thể lưu lựa chọn. Tải lại checklist và kiểm tra điều kiện bằng chứng trước khi thử lại.'
+      : 'Unable to save the selection. Reload the checklist and review the evidence requirements before retrying.'
   const suggestionText = deliverySuggestionMessages[lang]
   const needsImageSuggestions =
     item.evidencePolicyVersion === 3
@@ -277,6 +281,22 @@ export function CustomerEvidenceSelection({
   }
 
   const typeLabel = (video: boolean) => (video ? 'Video' : vi ? 'Ảnh' : 'Image')
+  const eligibleImages = item.eligibleImageCount ?? 0
+  const reqImages = item.minimumImageCount ?? 0
+  const eligibleVideos = item.eligibleVideoCount ?? 0
+  const reqVideos = item.minimumVideoCount ?? 0
+  const eligibleTotal = item.eligibleEvidenceCount ?? 0
+  const reqTotal = item.minimumEvidenceCount ?? 0
+  const eligibleMet =
+    item.evidencePolicyVersion === 3
+      ? eligibleImages >= reqImages && eligibleVideos >= reqVideos
+      : eligibleTotal >= reqTotal
+  const eligibleText =
+    item.evidencePolicyVersion === 3
+      ? vi
+        ? `${eligibleImages}/${reqImages} ảnh · ${eligibleVideos}/${reqVideos} video`
+        : `${eligibleImages}/${reqImages} images · ${eligibleVideos}/${reqVideos} videos`
+      : `${eligibleTotal}/${reqTotal}`
   const minimum =
     item.evidencePolicyVersion === 3
       ? vi
@@ -301,7 +321,7 @@ export function CustomerEvidenceSelection({
       <header className="customer-evidence-selection__header">
         <div>
           <h4>
-            <SendOutlined aria-hidden="true" />{' '}
+            {readOnly ? <PictureOutlined aria-hidden="true" /> : <SendOutlined aria-hidden="true" />}{' '}
             {readOnly
               ? vi
                 ? 'Ảnh/video bằng chứng'
@@ -320,6 +340,7 @@ export function CustomerEvidenceSelection({
         </div>
         <div className="customer-evidence-selection__header-meta">
           <Tag
+            icon={readOnly ? <EyeOutlined aria-hidden="true" /> : undefined}
             color={
               readOnly
                 ? undefined
@@ -357,7 +378,7 @@ export function CustomerEvidenceSelection({
         role="status"
         aria-atomic="true"
       >
-        <div>
+        <div className="customer-evidence-selection__summary-item">
           <span className="customer-evidence-selection__metric-label">
             {readOnly
               ? vi
@@ -369,12 +390,12 @@ export function CustomerEvidenceSelection({
           </span>
           <strong>{minimum}</strong>
         </div>
-        <div>
+        <div className="customer-evidence-selection__summary-item">
           <span className="customer-evidence-selection__metric-label">
             {readOnly
               ? vi
-                ? 'Đã gắn vào checklist'
-                : 'Attached to checklist'
+                ? 'Đã gắn vào hạng mục'
+                : 'Attached to item'
               : vi
                 ? 'Đang chọn gửi khách'
                 : 'Selected for delivery'}
@@ -385,21 +406,22 @@ export function CustomerEvidenceSelection({
               : `${imageCount} images · ${videoCount} videos`}
           </strong>
         </div>
-      </div>
-      <details className="customer-evidence-selection__details">
-        <summary>
-          {vi ? 'Thông tin bằng chứng hợp lệ' : 'Eligible evidence details'}
-        </summary>
-        <div className="customer-evidence-selection__evidence-count">
-          {vi
-            ? item.evidencePolicyVersion === 3
-              ? `Bằng chứng hợp lệ: ảnh ${item.eligibleImageCount ?? 0}/${item.minimumImageCount ?? 0} · video ${item.eligibleVideoCount ?? 0}/${item.minimumVideoCount ?? 0}`
-              : `Bằng chứng hợp lệ: ${item.eligibleEvidenceCount ?? 0}/${item.minimumEvidenceCount ?? 0}`
-            : item.evidencePolicyVersion === 3
-              ? `Eligible evidence: images ${item.eligibleImageCount ?? 0}/${item.minimumImageCount ?? 0} · videos ${item.eligibleVideoCount ?? 0}/${item.minimumVideoCount ?? 0}`
-              : `Eligible evidence: ${item.eligibleEvidenceCount ?? 0}/${item.minimumEvidenceCount ?? 0}`}
+        <div
+          className={`customer-evidence-selection__summary-item is-eligible ${eligibleMet ? 'is-met' : 'is-short'}`}
+        >
+          <span className="customer-evidence-selection__metric-label">
+            {vi ? 'Bằng chứng hợp lệ' : 'Eligible evidence'}
+          </span>
+          <strong>
+            {eligibleMet ? (
+              <CheckCircleOutlined aria-hidden="true" />
+            ) : (
+              <ExclamationCircleOutlined aria-hidden="true" />
+            )}{' '}
+            <span>{eligibleText}</span>
+          </strong>
         </div>
-      </details>
+      </div>
       {showSuggestions && (
         <div className="customer-evidence-selection__suggestion">
           <div className="customer-evidence-selection__actions">
@@ -665,8 +687,8 @@ export function CustomerEvidenceSelection({
           image={Empty.PRESENTED_IMAGE_SIMPLE}
           description={
             vi
-              ? 'Chưa có media được gắn vào checklist.'
-              : 'No media attached to this checklist.'
+              ? 'Chưa có ảnh/video được gắn vào hạng mục.'
+              : 'No media attached to this item.'
           }
         />
       )}

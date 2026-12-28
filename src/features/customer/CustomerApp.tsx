@@ -8,7 +8,7 @@ import { CustomerLayout } from './CustomerLayout'
 import { customerHref, parseCustomerRoute, type CustomerRoute } from './routes'
 import { env } from '../../config/env'
 import { apiRequest } from '../../shared/api/httpClient'
-import { setOperatingBoundaries } from '../../shared/lib/serviceArea'
+import { setOperatingBoundaries, type OperatingBoundary } from '../../shared/lib/serviceArea'
 import { useApiQuery } from '../../shared/hooks/useApiQuery'
 
 const CreateOrderPage = lazy(() =>
@@ -72,7 +72,7 @@ export function CustomerApp() {
 function OperatingAreaGate({ children }: { children: React.ReactNode }) {
   const { lang } = useI18n(customerAppMessages)
   const query = useApiQuery(async (signal) => {
-    const areas = await apiRequest<Array<{ geometry: { coordinates: number[][][] } }>>(
+    const areas = await apiRequest<OperatingBoundary[]>(
       '/api/customer/operating-areas', { signal },
     )
     if (!signal.aborted) setOperatingBoundaries(areas)

@@ -7,11 +7,13 @@ import { reviewStageAreaMessages } from './ReviewStageArea.messages'
 import type { OrderDetail, LegalReviewStatus } from '../../../types/orders'
 import type { Dispatch, SetStateAction } from 'react'
 import type { ReviewStep } from '../reviewTypes'
+import type { ManagerScopeSnapshot } from './ManagerObjectScopeCard'
 
 export function ReviewStageArea({
   readOnly,
   canContinueHistory = false,
   order,
+  scopeSnapshot = null,
   setAreaReviewStatus,
   goToStep,
   areaReviewStatus,
@@ -19,6 +21,7 @@ export function ReviewStageArea({
   readOnly: boolean
   canContinueHistory?: boolean
   order: OrderDetail
+  scopeSnapshot?: ManagerScopeSnapshot | null
   setAreaReviewStatus: Dispatch<SetStateAction<LegalReviewStatus | null>>
   goToStep: (step: ReviewStep) => void
   areaReviewStatus: LegalReviewStatus | null
@@ -31,6 +34,7 @@ export function ReviewStageArea({
         <OrderAreaCheck
           order={order}
           t={t}
+          scopeSnapshot={scopeSnapshot}
           onReviewSaved={setAreaReviewStatus}
         />
       </ReadOnlyScope>

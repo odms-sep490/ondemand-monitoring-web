@@ -73,7 +73,8 @@ export type OrderAttachment = {
  * `OrderReviewPage` renders an explicit "Chưa có dữ liệu" marker per block
  * when its field is `null`.
  */
-export type OrderDetail = {
+export type OrderDetail = import('../../../shared/lib/orderServices').OrderServices & {
+  scopeRevisionId?: string
   informationSubmittedAt?: string | null
   executionPlanRevision?: number
   checklistItems?: OrderChecklistSnapshot[]
@@ -127,6 +128,7 @@ export type OrderDetail = {
   deliverables?: OrderDeliverableResponse[] | null
   legalReviewStatus?: LegalReviewStatus | null
   flightAreaReviewReason?: string | null
+  monitoringAreaWarning?: string | null
   flightAreaReviewNote?: string | null
   requestedScopeFeasible?: boolean | null
   flightAreaReviewedById?: string | null
@@ -209,7 +211,8 @@ export type OrderDeliverableResponse = {
 }
 
 /** BE actual response for `GET /api/orders/pending` and related order-detail endpoints. */
-export type OrderCreateResponse = {
+export type OrderCreateResponse = import('../../../shared/lib/orderServices').OrderServices & {
+  scopeRevisionId?: string
   informationSubmittedAt?: string | null
   cancellationNote?: string | null
   executionPlanRevision?: number
@@ -226,7 +229,7 @@ export type OrderCreateResponse = {
   customerCompanyName?: string | null
   customerCitizenIdentificationNumber?: string | null
   customerCompanyTaxCode?: string | null
-  serviceId: string
+  serviceId: string | null
   serviceName: string
   serviceDescription?: string | null
   description: string
@@ -263,6 +266,7 @@ export type OrderCreateResponse = {
   reviewAt: string | null
   legalReviewStatus?: LegalReviewStatus | null
   flightAreaReviewReason?: string | null
+  monitoringAreaWarning?: string | null
   flightAreaReviewNote?: string | null
   requestedScopeFeasible?: boolean | null
   flightAreaReviewedById?: string | null
@@ -279,9 +283,13 @@ export type OrderChecklistSnapshot = {
   duplicateOfItemId?: string | null
   duplicateOfItemContent?: string | null
   id: string
+  objectId?: string | null
+  objectName?: string | null
   sourceChecklistId: string | null
-  sourceType: 'SERVICE_TEMPLATE' | 'CUSTOMER_CUSTOM'
+  sourceType: 'SERVICE_TEMPLATE' | 'CUSTOMER_SELECTED' | 'CUSTOMER_CUSTOM'
   content: string
+  customerRequestDescription?: string | null
+  customerExpectedOutputs?: string[] | null
   description?: string | null
   executionSteps?: string[] | null
   inputRequirements?: string[] | null
@@ -293,4 +301,6 @@ export type OrderChecklistSnapshot = {
   /** Evidence policy V3: independent minimums when the type is IMAGE_AND_VIDEO. */
   minimumImageCount?: number
   minimumVideoCount?: number
+  requestedImageCount?: number
+  requestedVideoCount?: number
 }

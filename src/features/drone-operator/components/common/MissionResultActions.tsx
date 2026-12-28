@@ -49,6 +49,11 @@ export function missionResultActions(
     ? t.verifying
     : data.checklist.evidenceQuantity?.ready === false
       ? t.distinctEvidence
+    : data.checklist.blockingReasons?.includes('CUSTOMER_MEDIA_ALREADY_SELECTED')
+      ? t.duplicateCustomerMedia
+    : data.checklist.deliveryQuantity?.ready === false ||
+        data.checklist.blockingReasons?.includes('DELIVERY_MEDIA_QUANTITY_NOT_MET')
+      ? t.distinctDelivery
     : remaining > 0
       ? t.remaining(remaining)
       : data.checklist.executions.some(
@@ -86,6 +91,8 @@ export function staffResultError(error: unknown) {
     if (error.code === 'MISSION_STATUS_INVALID') return t.errorStatusInvalid
     if (error.code === 'CHECKLIST_EXECUTION_LOCKED') return t.errorLocked
     if (error.code === 'EVIDENCE_MEDIA_QUANTITY_NOT_MET') return t.distinctEvidence
+    if (error.code === 'CUSTOMER_MEDIA_ALREADY_SELECTED') return t.duplicateCustomerMedia
+    if (error.code === 'ORDER_MEDIA_QUANTITY_NOT_MET') return t.distinctDelivery
     if (error.code === 'CHECKLIST_NOT_READY')
       return error.message.includes('EVIDENCE_TYPE_NOT_ELIGIBLE')
         ? t.errorWrongType

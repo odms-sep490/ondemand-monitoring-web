@@ -74,11 +74,11 @@ describe('StepTabs', () => {
 describe('CreateOrderPage header', () => {
   it('keeps one shared navigation bar available outside the step cards', async () => {
     render(<CreateOrderPage />)
-    await screen.findByRole('button', { name: /Giám sát công trình/ })
+    await screen.findByRole('button', { name: 'Đa giác' })
     const nav = screen.getByRole('navigation', {
       name: 'Điều hướng tạo yêu cầu',
     })
-    expect(within(nav).getByRole('button', { name: /Tiếp tục:/ })).toBeEnabled()
+    expect(within(nav).getByRole('button', { name: 'Xác nhận khu vực' })).toBeDisabled()
     expect(
       screen.getAllByRole('navigation', { name: 'Điều hướng tạo yêu cầu' }),
     ).toHaveLength(1)

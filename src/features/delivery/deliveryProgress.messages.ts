@@ -8,6 +8,11 @@ export const deliveryProgressMessages = defineMessages({
       { label: 'Khách hàng duyệt', shortLabel: 'Duyệt' },
       { label: 'Bàn giao dữ liệu', shortLabel: 'Bàn giao' },
     ],
+    customerSteps: [
+      { label: 'Kiểm tra kết quả', shortLabel: 'Kiểm tra' },
+      { label: 'Duyệt kết quả', shortLabel: 'Duyệt' },
+      { label: 'Bàn giao dữ liệu', shortLabel: 'Bàn giao' },
+    ],
     unknownStatus: 'Trạng thái bàn giao chưa được hỗ trợ',
     status: {
       PROCESSING: 'Đang xử lý kết quả',
@@ -20,12 +25,20 @@ export const deliveryProgressMessages = defineMessages({
       READY_FOR_DELIVERY: 'Sẵn sàng bàn giao',
       DELIVERED: 'Đã bàn giao',
     },
+    customerStatus: {
+      CUSTOMER_REVIEW: 'Chờ duyệt',
+    } as Record<string, string>,
   },
   en: {
     ariaLabel: 'Delivery progress',
     steps: [
       { label: 'Result check', shortLabel: 'Check' },
       { label: 'Customer approval', shortLabel: 'Approval' },
+      { label: 'Data delivery', shortLabel: 'Delivery' },
+    ],
+    customerSteps: [
+      { label: 'Result check', shortLabel: 'Check' },
+      { label: 'Review & approve', shortLabel: 'Approve' },
       { label: 'Data delivery', shortLabel: 'Delivery' },
     ],
     unknownStatus: 'Delivery status is not supported yet',
@@ -40,5 +53,8 @@ export const deliveryProgressMessages = defineMessages({
       READY_FOR_DELIVERY: 'Ready for delivery',
       DELIVERED: 'Delivered',
     },
+    customerStatus: {
+      CUSTOMER_REVIEW: 'Awaiting approval',
+    } as Record<string, string>,
   },
 })

@@ -2580,3 +2580,79 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.odm-master-group {
+  display: grid;
+  gap: 6px;
+}
+.odm-master-group + .odm-master-group {
+  margin-top: 10px;
+}
+.odm-master-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+.odm-master-group-head > small {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.odm-checklist-object-group {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--bd, #e2e8f0);
+  border-radius: 12px;
+  background: #f8fafc;
+}
+.odm-checklist-object-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.odm-checklist-object-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.odm-checklist-object-title > strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.odm-checklist-object-title > span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.odm-mcard-ch-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.odm-mcard-ch-obj {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 650;
+}

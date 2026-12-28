@@ -7,7 +7,7 @@ import { useI18n } from '../../../../shared/i18n'
 import { checklistMessages } from '../../../customer/lib/checklist/messages'
 import { pricingMessages } from '../../ManagerPricing/pricing.messages'
 import { guidanceMessages } from '../../ManagerPricing/guidance.messages'
-import { DownOutlined, FileTextOutlined, UpOutlined } from '@ant-design/icons'
+import { DownOutlined, EnvironmentOutlined, FileTextOutlined, UpOutlined } from '@ant-design/icons'
 import './QuoteGuidance.css'
 import type { CustomerQuote } from '../../types'
 
@@ -115,34 +115,104 @@ export function QuoteGuidance({ quote }: { quote: CustomerQuote }) {
         <p className="finance-quote-guidance__empty">{t.empty}</p>
       ) : expanded ? (
         <div className="finance-quote-guidance__list">
-          {items.map((item, index) => (
-            <article className="finance-quote-guidance__item" key={item.itemId}>
-              <div className="finance-quote-guidance__item-heading">
-                <span className="finance-quote-guidance__number" aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <h4>
-                  {quote.items.find(
-                    (line) => line.orderChecklistItemId === item.itemId,
-                  )?.description ?? t.quoteItem(index + 1)}
-                </h4>
-              </div>
-              {hasChecklistGuidance(item) ? (
-                <ChecklistGuidance
-                  guidance={item}
-                  collapsible={false}
-                  sectionLabels={{
-                    description: t.quoteDescription,
-                    steps: t.quoteSteps,
-                    inputs: t.quoteInputs,
-                    outputs: t.quoteOutputs,
-                  }}
-                />
-              ) : (
-                <p>{t.empty}</p>
-              )}
-            </article>
-          ))}
+          {(() => {
+            type GuidanceEntry = {
+              item: (typeof items)[number]
+              title: string
+              objectKey: string
+              objectName: string | null
+            }
+            const entries: GuidanceEntry[] = items.map((item, index) => {
+              const matched = quote.items.find(
+                (line) => line.orderChecklistItemId === item.itemId,
+              )
+              const title = matched?.description
+                ? matched.description.split(' · ')[0] || matched.description
+                : t.quoteItem(index + 1)
+              const objectName = matched?.objectName?.trim() || null
+              const objectKey = matched?.objectId || objectName || '__default__'
+              return { item, title, objectKey, objectName }
+            })
+
+            const groupsMap = new Map<
+              string,
+              { key: string; objectName: string | null; entries: GuidanceEntry[] }
+            >()
+            for (const entry of entries) {
+              const existing = groupsMap.get(entry.objectKey)
+              if (existing) existing.entries.push(entry)
+              else {
+                groupsMap.set(entry.objectKey, {
+                  key: entry.objectKey,
+                  objectName: entry.objectName,
+                  entries: [entry],
+                })
+              }
+            }
+            const groups = [...groupsMap.values()]
+            const hasNamedObjects = groups.some((g) => Boolean(g.objectName))
+
+            const renderItemCard = (
+              entry: GuidanceEntry,
+              displayIndex: number,
+            ) => (
+              <article
+                className="finance-quote-guidance__item"
+                key={entry.item.itemId}
+              >
+                <div className="finance-quote-guidance__item-heading">
+                  <span
+                    className="finance-quote-guidance__number"
+                    aria-hidden="true"
+                  >
+                    {String(displayIndex + 1).padStart(2, '0')}
+                  </span>
+                  <h4>{entry.title}</h4>
+                </div>
+                {hasChecklistGuidance(entry.item) ? (
+                  <ChecklistGuidance
+                    guidance={entry.item}
+                    collapsible={false}
+                    sectionLabels={{
+                      description: t.quoteDescription,
+                      steps: t.quoteSteps,
+                      inputs: t.quoteInputs,
+                      outputs: t.quoteOutputs,
+                    }}
+                  />
+                ) : (
+                  <p>{t.empty}</p>
+                )}
+              </article>
+            )
+
+            if (!hasNamedObjects) {
+              return entries.map((entry, index) => renderItemCard(entry, index))
+            }
+
+            return groups.map((group) => (
+              <section
+                key={group.key}
+                className="finance-quote-guidance__object-group"
+                aria-label={group.objectName ?? r.objectGroupFallback}
+              >
+                <header className="finance-quote-guidance__object-head">
+                  <span className="finance-quote-guidance__object-title">
+                    <EnvironmentOutlined aria-hidden="true" />
+                    <strong>
+                      {group.objectName ?? r.objectGroupFallback}
+                    </strong>
+                  </span>
+                  <span className="finance-quote-guidance__object-count">
+                    {c.itemCount(group.entries.length)}
+                  </span>
+                </header>
+                <div className="finance-quote-guidance__object-body">
+                  {group.entries.map((entry, idx) => renderItemCard(entry, idx))}
+                </div>
+              </section>
+            ))
+          })()}
         </div>
       ) : null}
     </section>

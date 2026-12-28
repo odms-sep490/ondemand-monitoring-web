@@ -56,6 +56,7 @@ export function validateStep(
   form: FormState,
   location: LocationCheck,
   msg: ValidationMessages,
+  areaFirst = false,
 ): FormErrors {
   const errors: FormErrors = {}
   const latitude = Number(form.latitude)
@@ -69,14 +70,14 @@ export function validateStep(
     Number.isFinite(longitude) &&
     Math.abs(longitude) <= 180
 
-  if (targetStep >= 1) {
+  if (targetStep >= (areaFirst ? 2 : 1)) {
     if (!form.serviceId) errors.serviceId = msg.serviceId
     if (!form.flightPurpose) errors.flightPurpose = msg.flightPurpose
     if (form.flightPurpose === 'OTHER' && !form.otherFlightPurpose.trim()) {
       errors.otherFlightPurpose = msg.otherFlightPurpose
     }
   }
-  if (targetStep >= 2) {
+  if (targetStep >= (areaFirst ? 1 : 2)) {
     if (form.locationStatus !== 'confirmed' || !form.locationConfirmedAt) {
       errors.address = msg.locationUnconfirmed
     }
@@ -101,13 +102,6 @@ export function validateStep(
     }
   }
   if (targetStep >= 4) {
-    if (
-      !Number.isFinite(form.altitudeM) ||
-      form.altitudeM < ALTITUDE_MIN ||
-      form.altitudeM > ALTITUDE_MAX
-    ) {
-      errors.altitudeM = msg.altitudeM
-    }
     const phone = form.siteContactPhone.trim()
     if (!form.siteContactName.trim())
       errors.siteContactName = msg.siteContactName
@@ -138,22 +132,6 @@ export function validateStep(
     ) {
       errors.monitoringAuthorizationDocuments =
         msg.monitoringAuthorizationDocuments
-    }
-    if (
-      validLatitude &&
-      validLongitude &&
-      form.permitStatus === 'HAVE_PERMIT'
-    ) {
-      if (!form.permitNumber.trim()) errors.permitNumber = msg.permitNumber
-      if (form.permitDocuments.length === 0)
-        errors.permitDocuments = msg.permitDocuments
-      if (!form.permitExpiresOn) errors.permitExpiresOn = msg.permitExpiresOn
-      else if (
-        form.preferredDateTo &&
-        form.permitExpiresOn < form.preferredDateTo
-      ) {
-        errors.permitExpiresOn = msg.permitExpired
-      }
     }
   }
   if (targetStep >= 5) {

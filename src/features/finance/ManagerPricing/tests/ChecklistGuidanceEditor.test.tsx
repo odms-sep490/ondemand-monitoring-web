@@ -65,24 +65,21 @@ describe('ChecklistGuidanceEditor', () => {
       }),
     )
   })
-  it('requires all three sections for confirmation and allows a complete confirmation', async () => {
+  it('requires at least one non-empty field for confirmation and allows optional partial confirmation', async () => {
     const save = vi
       .spyOn(financeApi, 'saveChecklistGuidance')
       .mockResolvedValue(item)
     render(<ChecklistGuidanceEditor {...props} />)
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận hướng dẫn' }))
     expect(
-      await screen.findAllByText('Nhập ít nhất một dòng trước khi xác nhận.'),
-    ).toHaveLength(3)
+      await screen.findByText(
+        'Nhập mô tả hoặc ít nhất một dòng hướng dẫn trước khi xác nhận.',
+      ),
+    ).toBeInTheDocument()
     expect(save).not.toHaveBeenCalled()
-    for (const label of [
-      'Các bước thực hiện',
-      'Đầu vào cần có',
-      'Đầu ra cần nộp',
-    ])
-      fireEvent.change(screen.getByLabelText(`${label} 1`), {
-        target: { value: `  ${label}  ` },
-      })
+    fireEvent.change(screen.getByLabelText('Các bước thực hiện 1'), {
+      target: { value: '  Các bước thực hiện  ' },
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận hướng dẫn' }))
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith(

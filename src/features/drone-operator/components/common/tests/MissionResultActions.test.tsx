@@ -178,7 +178,7 @@ describe('Exact Mission result actions', () => {
           path: '/result',
         }),
       ),
-    ).toBe('Checklist chưa hoàn tất hoặc chưa đủ bằng chứng hợp lệ.')
+    ).toBe('Các hạng mục chưa hoàn tất hoặc chưa đủ bằng chứng hợp lệ.')
   })
   it('explains wrong evidence type and insufficient evidence from backend blockers', () => {
     expect(
@@ -234,4 +234,23 @@ it('blocks completion despite stale ready flags when distinct Pilot evidence is 
   expect(state.completeReady).toBe(false)
   expect(state.submitReady).toBe(false)
   expect(state.readinessReason).toContain('riêng biệt')
+})
+
+it('explains duplicate customer selection conflict across checklist items or supplemental missions', () => {
+  expect(
+    staffResultError(
+      new ApiError('duplicate', {
+        code: 'CUSTOMER_MEDIA_ALREADY_SELECTED',
+        status: 409,
+        method: 'POST',
+        path: '/complete',
+      }),
+    ),
+  ).toContain('trùng nội dung')
+
+  const monitoring = query(true, true)
+  monitoring.data!.checklist.blockingReasons = ['CUSTOMER_MEDIA_ALREADY_SELECTED']
+  monitoring.data!.checklist.readyForFinalApproval = false
+  const state = missionResultActions('m1', 'IN_PROGRESS', monitoring)
+  expect(state.readinessReason).toContain('trùng nội dung')
 })

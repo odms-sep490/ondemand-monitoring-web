@@ -23,7 +23,7 @@ export const orderMissionPlanningSectionMessages = defineMessages({
     missionFallback: 'Nhiệm vụ',
     finalizeTitle: 'Chốt kế hoạch?',
     finalizeBody:
-      'Sau khi chốt, kế hoạch được khóa và bạn sẽ chuyển sang bước cấp phép bay. Hãy kiểm tra lịch, nhân sự và thiết bị trước khi tiếp tục.',
+      'Sau khi chốt, kế hoạch được khóa và nhiệm vụ sẽ chuyển sang giai đoạn thực hiện. Hãy kiểm tra lịch, nhân sự và thiết bị trước khi tiếp tục.',
     finalizeAction: 'Chốt kế hoạch',
     finalizeBlockedHint:
       'Cần phân công toàn bộ công việc mới có thể chốt kế hoạch',
@@ -84,7 +84,7 @@ export const orderMissionPlanningSectionMessages = defineMessages({
     missionFallback: 'Mission',
     finalizeTitle: 'Finalize the plan?',
     finalizeBody:
-      'Finalizing locks the plan and opens flight permits. Check the schedule, crew and equipment before continuing.',
+      'Finalizing locks the plan and moves the missions to execution. Check the schedule, crew and equipment before continuing.',
     finalizeAction: 'Finalize plan',
     finalizeBlockedHint:
       'Every task must be assigned before the plan can be finalized',

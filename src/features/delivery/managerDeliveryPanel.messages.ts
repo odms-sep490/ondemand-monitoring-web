@@ -1,5 +1,24 @@
 import { defineMessages } from '../../shared/i18n'
 
+function formatChecklistMediaSummary(
+  images: number,
+  minImages: number,
+  videos: number,
+  minVideos: number,
+  minTotal: number,
+  labels: { image: string; video: string; file: string },
+) {
+  const parts: string[] = []
+  if (minImages > 0 || images > 0) {
+    parts.push(`${images}${minImages > 0 ? `/${minImages}` : ''} ${labels.image}`)
+  }
+  if (minVideos > 0 || videos > 0) {
+    parts.push(`${videos}${minVideos > 0 ? `/${minVideos}` : ''} ${labels.video}`)
+  }
+  if (parts.length > 0) return parts.join(' · ')
+  return `${images + videos}${minTotal > 0 ? `/${minTotal}` : ''} ${labels.file}`
+}
+
 export const managerDeliveryPanelMessages = defineMessages({
   vi: {
     customerFeedback: 'Phản hồi khách hàng',
@@ -47,7 +66,9 @@ export const managerDeliveryPanelMessages = defineMessages({
     deliveredTitle: 'Bàn giao hoàn tất',
     deliveredText: (n: number) =>
       `${n} tệp gốc đã sẵn sàng cho khách hàng tải xuống.`,
-    checklistHeading: 'Kết quả theo checklist',
+    checklistHeading: 'Kết quả theo hạng mục',
+    objectOtherGroup: 'Hạng mục khác',
+    objectSummary: (count: number) => `${count} hạng mục`,
     checklistHelp:
       'Chọn media phù hợp trong từng hạng mục. Media dự phòng chỉ được gửi khi bạn xác nhận.',
     checklistReadOnlyHelp: 'Xem ảnh/video đã bàn giao trong từng hạng mục.',
@@ -85,9 +106,21 @@ export const managerDeliveryPanelMessages = defineMessages({
         : `Tối thiểu ${total} ${type}`,
     selectedRequirements: (images: number, videos: number) =>
       `${images} ảnh · ${videos} video đã chọn`,
+    checklistMediaSummary: (
+      images: number,
+      minImages: number,
+      videos: number,
+      minVideos: number,
+      minTotal: number,
+    ) =>
+      formatChecklistMediaSummary(images, minImages, videos, minVideos, minTotal, {
+        image: 'ảnh',
+        video: 'video',
+        file: 'tệp',
+      }),
     missingImages: (count: number) => `Thiếu ${count} ảnh`,
     missingVideos: (count: number) => `Thiếu ${count} video`,
-    selectChecklistMedia: 'Chọn media cho mọi checklist trước khi gửi.',
+    selectChecklistMedia: 'Chọn media cho mọi hạng mục trước khi gửi.',
     publishChecklistResults: 'Gửi kết quả cho khách hàng',
     confirmingSurplus: 'Xác nhận gửi media vượt mức tối thiểu?',
     confirmingSurplusBody:
@@ -128,7 +161,8 @@ export const managerDeliveryPanelMessages = defineMessages({
     feedbackNote: 'Ghi chú khách hàng',
     feedbackRound: (round: number) => `Đợt kết quả ${round}`,
     flaggedMedia: 'Ảnh/video khách hàng đã đánh dấu',
-    customerFlaggedCount: (count: number) => `Khách đánh dấu ${count} media`,
+    customerFlaggedCount: (count: number) =>
+      count > 0 ? `Khách đánh dấu ${count} tệp` : 'Khách yêu cầu chỉnh sửa',
     noFlaggedMedia:
       'Khách hàng phản ánh hạng mục, không đánh dấu ảnh/video cụ thể.',
     flaggedMediaExpired: 'Ảnh/video đã hết thời hạn lưu trữ.',
@@ -192,7 +226,9 @@ export const managerDeliveryPanelMessages = defineMessages({
     deliveredTitle: 'Delivery complete',
     deliveredText: (n: number) =>
       `${n} original file(s) are ready for the customer to download.`,
-    checklistHeading: 'Results by checklist',
+    checklistHeading: 'Results by item',
+    objectOtherGroup: 'Other items',
+    objectSummary: (count: number) => `${count} item${count === 1 ? '' : 's'}`,
     checklistHelp:
       'Choose suitable media for each item. Reserve media is sent only after confirmation.',
     checklistReadOnlyHelp:
@@ -231,6 +267,18 @@ export const managerDeliveryPanelMessages = defineMessages({
         : `Minimum ${total} ${type}`,
     selectedRequirements: (images: number, videos: number) =>
       `${images} images · ${videos} videos selected`,
+    checklistMediaSummary: (
+      images: number,
+      minImages: number,
+      videos: number,
+      minVideos: number,
+      minTotal: number,
+    ) =>
+      formatChecklistMediaSummary(images, minImages, videos, minVideos, minTotal, {
+        image: 'images',
+        video: 'videos',
+        file: 'files',
+      }),
     missingImages: (count: number) => `${count} more image(s) required`,
     missingVideos: (count: number) => `${count} more video(s) required`,
     selectChecklistMedia: 'Select media for every checklist before publishing.',
@@ -275,7 +323,7 @@ export const managerDeliveryPanelMessages = defineMessages({
     feedbackRound: (round: number) => `Result round ${round}`,
     flaggedMedia: 'Media flagged by the customer',
     customerFlaggedCount: (count: number) =>
-      `Customer flagged ${count} file(s)`,
+      count > 0 ? `Customer flagged ${count} file(s)` : 'Revision requested',
     noFlaggedMedia:
       'The customer reported this checklist without flagging specific media.',
     flaggedMediaExpired:

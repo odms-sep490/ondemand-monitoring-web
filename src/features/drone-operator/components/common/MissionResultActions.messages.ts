@@ -2,6 +2,8 @@ import { defineMessages } from '../../../../shared/i18n'
 export const missionResultActionsMessages = defineMessages({
   vi: {
     distinctEvidence: 'Chưa đủ ảnh/video riêng biệt. Hãy chụp/quay và gắn bổ sung trước khi hoàn tất nhiệm vụ.',
+    duplicateCustomerMedia: 'Có tệp ảnh/video bị trùng nội dung giữa các hạng mục hoặc giữa nhiệm vụ gốc và nhiệm vụ bổ sung. Hãy chọn tệp khác nhau cho từng hạng mục.',
+    distinctDelivery: 'Chưa đủ số lượng ảnh/video riêng biệt gửi khách hàng theo định mức.',
     verifying: 'Đang xác nhận danh mục kiểm tra và quyền thao tác.',
     remaining: (count: number) => `Còn ${count} mục danh mục kiểm tra chưa hoàn tất.`,
     unableReason: 'Cần bổ sung lý do cho mục không thể xác minh.',
@@ -11,7 +13,7 @@ export const missionResultActionsMessages = defineMessages({
       'Có ảnh/video bằng chứng bị từ chối. Cần bổ sung bằng chứng hợp lệ.',
     unvalidated: 'Ảnh/video bằng chứng chưa xác thực thành công.',
     notReady:
-      'Cần nghiệm thu đạt yêu cầu và chọn đủ ảnh/video gửi khách hàng cho từng mục checklist.',
+      'Cần nghiệm thu đạt yêu cầu và chọn đủ ảnh/video gửi khách hàng cho từng hạng mục.',
     awaiting: 'Hồ sơ đang chờ xác nhận nghiệm thu.',
     completed: 'Nhiệm vụ đã hoàn thành.',
     afterFlight:
@@ -39,12 +41,14 @@ export const missionResultActionsMessages = defineMessages({
       'Một hoặc nhiều mục có media sai loại. Thay bằng đúng loại ảnh/video theo yêu cầu của từng mục.',
     errorInsufficient:
       'Chưa đủ bằng chứng hợp lệ theo số lượng yêu cầu. Kiểm tra tiến độ từng mục và bổ sung phần còn thiếu.',
-    errorNotReady: 'Checklist chưa hoàn tất hoặc chưa đủ bằng chứng hợp lệ.',
+    errorNotReady: 'Các hạng mục chưa hoàn tất hoặc chưa đủ bằng chứng hợp lệ.',
     errorFallback:
       'Không thể thực hiện thao tác. Dữ liệu mới đang được cập nhật; vui lòng kiểm tra và thử lại.',
   },
   en: {
     distinctEvidence: 'Capture and attach enough distinct evidence files before finishing the mission.',
+    duplicateCustomerMedia: 'Duplicate image or video content is selected across checklist items or supplemental missions. Select distinct files for each item.',
+    distinctDelivery: 'Not enough distinct customer images or videos are selected to satisfy the delivery quota.',
     verifying: 'Checking checklist data and permissions.',
     remaining: (count: number) => `${count} checklist item(s) are incomplete.`,
     unableReason: 'Provide a reason for items that cannot be verified.',

@@ -19,12 +19,12 @@ export const uploadMediaPageMessages = defineMessages({
     localUnavailable:
       'Tệp chưa có trên S3 và không còn bản trên thiết bị. Cần khôi phục bản sao hợp lệ trước khi gắn.',
     previewPending: 'Bản xem trước đang được tạo từ ảnh/video đã tải lên.',
-    checklistTitle: 'Danh sách kiểm tra thực hiện',
+    checklistTitle: 'Hạng mục giám sát thực hiện',
     mediaTitle: 'Danh sách ảnh/video',
     workspaceNav: 'Bằng chứng của nhiệm vụ',
-    missingChecklistItem: 'Mục danh sách kiểm tra không còn thuộc nhiệm vụ này.',
+    missingChecklistItem: 'Hạng mục này không còn thuộc nhiệm vụ.',
     autoAttachHint:
-      'Chọn “Gắn vào danh sách kiểm tra” trên ảnh/video. Hệ thống tự tải và gắn bằng chứng sau khi xác nhận.',
+      'Chọn “Gắn vào hạng mục” trên ảnh/video. Hệ thống tự tải và gắn bằng chứng sau khi xác nhận.',
     mediaLibraryFailed: 'Không tải được thư viện ảnh/video. ',
     transferDetails: 'Trạng thái tải lên và khôi phục',
     queueHint:
@@ -38,11 +38,11 @@ export const uploadMediaPageMessages = defineMessages({
     queueStages: {
       QUEUED: 'Đang chờ',
       PREPARING: 'Đang chuẩn bị',
-      ATTACHING: 'Đang gắn danh sách kiểm tra',
+      ATTACHING: 'Đang gắn vào hạng mục',
       TRANSFERRING: 'Đang tải tệp',
       VALIDATING: 'Đang chờ xác thực',
       FAILED: 'Cần thử lại',
-      DONE: 'Đã chuyển tệp; kiểm tra trạng thái xác thực trong danh sách kiểm tra',
+      DONE: 'Đã chuyển tệp; kiểm tra trạng thái xác thực trong hạng mục',
     } as Record<string, string>,
     uploadPermissionNote: 'Bạn không có quyền tải ảnh/video lên cho nhiệm vụ này.',
     enlargePreview: 'Xem ảnh lớn',
@@ -65,7 +65,7 @@ export const uploadMediaPageMessages = defineMessages({
     mediaProgress: (uploaded: number, total: number) =>
       total ? `Đã tải lên ${uploaded} trên ${total} ảnh/video` : 'Chưa có ảnh/video',
     sendBlocked:
-      'Hoàn tất danh sách kiểm tra và tải đủ bằng chứng lên trước khi xác nhận nghiệm thu.',
+      'Hoàn tất các hạng mục và tải đủ bằng chứng lên trước khi xác nhận nghiệm thu.',
     mediaList: 'Danh sách ảnh/video',
     fileCount: (n: number) => `${n} tệp`,
     sortNewest: 'Mới nhất',

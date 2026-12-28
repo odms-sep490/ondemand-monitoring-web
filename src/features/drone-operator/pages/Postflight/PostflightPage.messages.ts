@@ -25,7 +25,7 @@ export const postflightPageMessages = defineMessages({
     fleetRetry: 'Tải lại dữ liệu',
 
     postflightFinishedTitle: 'Đã hoàn tất kiểm tra sau bay',
-    postflightFinishedHint: 'Chuyển sang nghiệm thu nhiệm vụ. Người được phân công nghiệm thu sẽ đánh giá checklist và chọn media bàn giao.',
+    postflightFinishedHint: 'Chuyển sang nghiệm thu nhiệm vụ. Người được phân công nghiệm thu sẽ đánh giá hạng mục và chọn media bàn giao.',
     postflightOpenInspection: 'Mở nghiệm thu nhiệm vụ',
 
     inspectionPageTitle: 'Nghiệm thu nhiệm vụ',
@@ -121,9 +121,9 @@ export const postflightPageMessages = defineMessages({
     reviewInspectorOnlyTitle: 'Chỉ nghiệm thu viên được truy cập',
     reviewInspectorOnlyDescription:
       'Trang rà soát kết quả chỉ dành cho nhân sự được giao vai trò nghiệm thu của nhiệm vụ này.',
-    reviewSubtitle: 'Đánh giá công trình và rà soát bằng chứng trước khi gửi.',
-    reviewMissionChecklist: 'Danh mục công trình',
-    reviewTabChecklist: 'Công trình',
+    reviewSubtitle: 'Nghiệm thu từng hạng mục giám sát và rà soát bằng chứng trước khi gửi.',
+    reviewMissionChecklist: 'Hạng mục giám sát',
+    reviewTabChecklist: 'Hạng mục',
     reviewMissionInfo: 'Thông tin nhiệm vụ',
     reviewPreflight: 'Kiểm tra trước bay',
     reviewTabPreflight: 'Trước bay',
@@ -150,7 +150,7 @@ export const postflightPageMessages = defineMessages({
     reviewAllDataRequired:
       'Thiếu dữ liệu kiểm tra bắt buộc.',
     reviewRetry: 'Tải lại kết quả',
-    reviewNoChecklist: 'Nhiệm vụ chưa có danh mục công trình.',
+    reviewNoChecklist: 'Nhiệm vụ chưa có hạng mục giám sát.',
     reviewNoPreflight: 'Không tìm thấy kết quả kiểm tra trước bay đã lưu.',
     reviewNoWeather: 'Không tìm thấy lần kiểm tra thời tiết đã lưu.',
     reviewNoPostflight: 'Không tìm thấy kết quả kiểm tra sau bay đã lưu.',
@@ -190,9 +190,9 @@ export const postflightPageMessages = defineMessages({
     reviewSending: 'Đang xác nhận…',
     reviewWaitingPermission:
       'Chờ nghiệm thu viên được giao.',
-    reviewWaitingChecklist: 'Hoàn tất danh mục kiểm tra và bằng chứng.',
+    reviewWaitingChecklist: 'Hoàn tất hạng mục giám sát và bằng chứng.',
     reviewWaitingAssessment:
-      'Đánh giá đủ danh mục kiểm tra và chọn ảnh/video gửi khách.',
+      'Đánh giá đủ hạng mục giám sát và chọn ảnh/video gửi khách.',
     reviewRestorePostflight: 'Lưu lại kết quả kiểm tra sau bay hiện có',
     reviewRestoringPostflight: 'Đang lưu lại kết quả kiểm tra sau bay…',
     reviewSent: 'Chờ Inspector xác nhận nghiệm thu',
@@ -360,9 +360,9 @@ export const postflightPageMessages = defineMessages({
     reviewInspectorOnlyTitle: 'Inspector access only',
     reviewInspectorOnlyDescription:
       'The result review page is available only to the staff member assigned as inspector for this mission.',
-    reviewSubtitle: 'Assess the site and review evidence before submitting.',
-    reviewMissionChecklist: 'Work acceptance checklist',
-    reviewTabChecklist: 'Site checklist',
+    reviewSubtitle: 'Assess monitoring items and review evidence before submitting.',
+    reviewMissionChecklist: 'Monitoring items',
+    reviewTabChecklist: 'Items',
     reviewMissionInfo: 'Mission details',
     reviewPreflight: 'Device precheck',
     reviewTabPreflight: 'Preflight',
@@ -389,7 +389,7 @@ export const postflightPageMessages = defineMessages({
     reviewAllDataRequired:
       'Required inspection data is missing.',
     reviewRetry: 'Reload results',
-    reviewNoChecklist: 'This mission has no site checklist.',
+    reviewNoChecklist: 'This mission has no monitoring items.',
     reviewNoPreflight: 'No saved precheck result was found.',
     reviewNoWeather: 'No saved weather check was found.',
     reviewNoPostflight: 'No saved postcheck result was found.',

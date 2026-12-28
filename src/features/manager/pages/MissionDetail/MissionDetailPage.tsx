@@ -23,7 +23,6 @@ import { type MissionDetailTab } from './missionDetailTypes'
 import { useMissionDetailLoad } from './useMissionDetailLoad'
 import { deriveMissionDetailView } from './deriveMissionDetailView'
 import { MissionDetailHeader } from './components/MissionDetailHeader'
-import { MissionPermitPanel } from './components/MissionPermitPanel'
 import { MissionPlanPanel } from './components/MissionPlanPanel'
 import { MissionDetailTabs } from './components/MissionDetailTabs'
 import { OverviewTab } from './components/OverviewTab'
@@ -59,7 +58,6 @@ const missionDetailTabs: readonly MissionDetailTab[] = [
   'checklist',
   'route',
   'plan',
-  'permit',
   'resources',
   'checks',
   'finance',
@@ -332,12 +330,6 @@ function MissionDetail({
 
             {activeTab === 'plan' && (
               <MissionPlanPanel mission={mission} onUpdated={refreshDetail} />
-            )}
-
-            {(activeTab === 'permit') && (
-              <div className="mgr-mission-documents">
-                <MissionPermitPanel mission={mission} onUpdated={refreshDetail} />
-              </div>
             )}
 
             {activeTab === 'checks' ? (
