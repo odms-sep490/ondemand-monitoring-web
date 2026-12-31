@@ -76,13 +76,20 @@ export function areaToHectares(
   return Number((metrics.areaM2 / 10_000).toFixed(4))
 }
 
-/** An item is priceable once it has a type, a positive height and non-negative quantities. */
+/** Height as sent to the server: null when the customer ticked "no height". */
+export function itemHeight(item: MonitoringItemDraft): number | null {
+  return item.noHeight ? null : item.heightM
+}
+
+function hasValidHeight(item: MonitoringItemDraft): boolean {
+  return Boolean(item.noHeight) || (item.heightM !== null && Number.isFinite(item.heightM) && item.heightM > 0)
+}
+
+/** An item is priceable once it has a type, a positive height (or "no height") and non-negative quantities. */
 export function isItemPriceable(item: MonitoringItemDraft): boolean {
   return (
     Boolean(item.observationTypeCode) &&
-    item.heightM !== null &&
-    Number.isFinite(item.heightM) &&
-    item.heightM > 0 &&
+    hasValidHeight(item) &&
     Number.isInteger(item.photoCount) &&
     item.photoCount >= 0 &&
     item.photoCount <= ITEM_LIMITS.photoMax &&
@@ -127,7 +134,7 @@ export function buildPreviewPlan(
       ...(areaPolygon ? { areaPolygon } : { areaHa }),
       items: priceable.map((item) => ({
         observationTypeCode: item.observationTypeCode,
-        heightM: item.heightM as number,
+        heightM: itemHeight(item),
         photoCount: item.photoCount,
         photos: toPhotoPayload(item),
         clips: toClipPayload(item.clips),
@@ -180,9 +187,9 @@ export function validateItem(
       !catalog.observationTypes.some((t) => t.code === item.observationTypeCode))
   )
     issues.push('type')
-  if (item.heightM === null || !Number.isFinite(item.heightM) || item.heightM <= 0)
+  if (!hasValidHeight(item))
     issues.push('height')
-  else if (catalog && item.heightM > catalog.parameters.heightMaxM)
+  else if (!item.noHeight && catalog && item.heightM !== null && item.heightM > catalog.parameters.heightMaxM)
     issues.push('heightMax')
   if (!item.pin && !item.footprint) issues.push('geometry')
   if (item.pin && !isPinInsideArea(item.pin, area)) issues.push('pinOutside')
@@ -314,7 +321,7 @@ export function toOrderItems(items: MonitoringItemDraft[]) {
     return {
       name: item.name.trim(),
       observationTypeCode: item.observationTypeCode,
-      heightM: item.heightM as number,
+      heightM: itemHeight(item),
       pinLatitude: position?.[1],
       pinLongitude: position?.[0],
       footprint: footprintToGeoJson(item.footprint),

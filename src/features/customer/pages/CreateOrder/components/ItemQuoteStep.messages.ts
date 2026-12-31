@@ -72,6 +72,8 @@ export const itemQuoteStepMessages = defineMessages({
     basePrice: 'Giá nền',
     fieldHeight: 'Chiều cao ước tính của đối tượng (m)',
     fieldHeightHint: (max: string) => `Tối đa ${max} m.`,
+    noHeight: 'Không có chiều cao',
+    noHeightHint: 'Đối tượng nằm sát mặt đất (bãi đất, mặt đường…): không tính phụ phí chiều cao.',
     fieldDescription: 'Cần giám sát như thế nào?',
     fieldDescriptionPlaceholder:
       'Ví dụ: chụp toàn cảnh mái, cận cảnh các mối nối, quay chậm quanh chân cột...',
@@ -234,6 +236,8 @@ export const itemQuoteStepMessages = defineMessages({
     basePrice: 'Base price',
     fieldHeight: 'Estimated object height (m)',
     fieldHeightHint: (max: string) => `Up to ${max} m.`,
+    noHeight: 'No height',
+    noHeightHint: 'The object lies at ground level (a plot, a road…): no height surcharge.',
     fieldDescription: 'How should it be monitored?',
     fieldDescriptionPlaceholder:
       'E.g. overall roof shot, close-ups of joints, slow orbit around the pole base...',

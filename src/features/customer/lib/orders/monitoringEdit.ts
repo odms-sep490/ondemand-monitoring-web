@@ -49,6 +49,7 @@ export function toItemDrafts(order: OrderDetailView): MonitoringItemDraft[] {
       name: item.name ?? '',
       observationTypeCode: item.observationTypeCode,
       heightM: item.heightM,
+      noHeight: item.heightM == null,
       pin:
         item.pinLatitude != null && item.pinLongitude != null
           ? [item.pinLongitude, item.pinLatitude]

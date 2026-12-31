@@ -203,7 +203,7 @@ export function ItemEditor(p: Props) {
                     </fieldset>
 
                     <div className="iq-grid">
-                      <label className="iq-field">
+                      <div className="iq-field">
                         <span>{t.fieldHeight}</span>
                         <input
                           className="co-input"
@@ -211,15 +211,28 @@ export function ItemEditor(p: Props) {
                           inputMode="decimal"
                           min={0}
                           step="any"
-                          value={item.heightM ?? ''}
+                          aria-label={t.fieldHeight}
+                          disabled={Boolean(item.noHeight)}
+                          value={item.noHeight ? '' : (item.heightM ?? '')}
                           onChange={(e) =>
                             p.onPatch(item.id, { heightM: e.target.value === '' ? null : Number(e.target.value) })
                           }
                         />
-                        <small className="iq-hint">{t.fieldHeightHint(formatQuantity(catalog.parameters.heightMaxM))}</small>
+                        <span className="iq-check">
+                          <input
+                            id={`no-height-${item.id}`}
+                            type="checkbox"
+                            checked={Boolean(item.noHeight)}
+                            onChange={(e) => p.onPatch(item.id, { noHeight: e.target.checked, heightM: e.target.checked ? null : item.heightM })}
+                          />
+                          <label htmlFor={`no-height-${item.id}`}>{t.noHeight}</label>
+                        </span>
+                        <small className="iq-hint">
+                          {item.noHeight ? t.noHeightHint : t.fieldHeightHint(formatQuantity(catalog.parameters.heightMaxM))}
+                        </small>
                         <FieldError show={visible.includes('height')} text={t.issues.height} />
                         <FieldError show={visible.includes('heightMax')} text={t.issues.heightMax} />
-                      </label>
+                      </div>
                       <label className="iq-field">
                         <span>{t.fieldPhotos}</span>
                         <input

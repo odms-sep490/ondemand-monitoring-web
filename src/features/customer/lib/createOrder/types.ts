@@ -71,6 +71,8 @@ export type MonitoringItemDraft = {
   observationTypeCode: string
   /** Estimated object height in metres; null until the customer enters it. */
   heightM: number | null
+  /** The object has no height (a field, a road surface…): no height is sent and none is priced. */
+  noHeight?: boolean
   /** WGS84 [longitude, latitude] of the pin; null when the item is marked by a footprint only. */
   pin: GeoPosition | null
   /** Optional outline drawn inside the monitoring area; its area is informational and never priced. */

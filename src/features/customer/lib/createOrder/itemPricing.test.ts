@@ -157,6 +157,15 @@ describe('validateItem', () => {
     expect(validateItem(item(), square, catalog)).toEqual([])
   })
 
+  it('accepts "no height" instead of a height and sends the height as null', () => {
+    const flat = item({ heightM: null, noHeight: true })
+    expect(validateItem(flat, square, catalog)).toEqual([])
+    expect(validateItem(item({ heightM: null }), square, catalog)).toContain('height')
+    expect(toOrderItems([flat])[0].heightM).toBeNull()
+    // A height typed before ticking is not sent once "no height" is on.
+    expect(buildPreviewPlan(square, [item({ heightM: 30, noHeight: true })])?.request.items[0].heightM).toBeNull()
+  })
+
   it('requires a description for every photo and every clip', () => {
     expect(validateItem(item({ photoDescriptions: ['mái', ' '] }), square, catalog)).toContain('photoDescription')
     expect(validateItem(item({ photoDescriptions: ['mái'] }), square, catalog)).toContain('photoDescription')

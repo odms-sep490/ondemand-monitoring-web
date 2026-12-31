@@ -47,7 +47,8 @@ export type FootprintPolygon = { type: 'Polygon'; coordinates: number[][][] }
 
 export type PreviewItem = {
   observationTypeCode: string
-  heightM: number
+  /** Null = the object has no height (no height surcharge). */
+  heightM: number | null
   photoCount: number
   photos?: Array<{ description: string }>
   clips: Clip[]

@@ -20,7 +20,8 @@ export type MonitoringAreaPayload = { name?: string; polygon: GeoJsonPolygon }
 export type MonitoringItemPayload = {
   name: string
   observationTypeCode: string
-  heightM: number
+  /** Null = the object has no height. */
+  heightM: number | null
   pinLatitude?: number
   pinLongitude?: number
   /** Optional outline inside the area (GeoJSON Polygon [lon, lat]); informational only. */
