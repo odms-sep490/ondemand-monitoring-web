@@ -68,10 +68,6 @@ export function QuoteBill({ breakdown, itemIds, items, meta, reference, issuedAt
               <dd>{reference}</dd>
             </div>
           )}
-          <div>
-            <dt>{t.priceList}</dt>
-            <dd>{t.priceListVersion(breakdown.configVersion)}</dd>
-          </div>
         </dl>
       </header>
 

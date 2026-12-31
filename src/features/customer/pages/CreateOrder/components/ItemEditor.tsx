@@ -298,18 +298,6 @@ export function ItemEditor(p: Props) {
                       <FieldError show={visible.includes('descriptionTooLong')} text={t.issues.descriptionTooLong} />
                     </label>
 
-                    <label className="iq-field">
-                      <span>{t.fieldReference}</span>
-                      <input
-                        className="co-input"
-                        type="url"
-                        maxLength={1000}
-                        placeholder={t.fieldReferencePlaceholder}
-                        value={item.referenceImageUrl}
-                        onChange={(e) => p.onPatch(item.id, { referenceImageUrl: e.target.value })}
-                      />
-                    </label>
-
                     <fieldset className="iq-field">
                       <legend>{t.fieldClips}</legend>
                       {item.clips.length === 0 && <p className="iq-hint">{t.noClips}</p>}

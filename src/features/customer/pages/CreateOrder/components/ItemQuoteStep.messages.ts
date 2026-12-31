@@ -77,8 +77,6 @@ export const itemQuoteStepMessages = defineMessages({
     fieldDescription: 'Cần giám sát như thế nào?',
     fieldDescriptionPlaceholder:
       'Ví dụ: chụp toàn cảnh mái, cận cảnh các mối nối, quay chậm quanh chân cột...',
-    fieldReference: 'Ảnh tham khảo (tuỳ chọn)',
-    fieldReferencePlaceholder: 'Dán đường dẫn ảnh (https://...)',
     fieldPhotos: 'Số ảnh',
     fieldPhotosHint: (min: string) => `Tối thiểu ${min} ảnh cho mỗi item.`,
     fieldClips: 'Video clip',
@@ -241,8 +239,6 @@ export const itemQuoteStepMessages = defineMessages({
     fieldDescription: 'How should it be monitored?',
     fieldDescriptionPlaceholder:
       'E.g. overall roof shot, close-ups of joints, slow orbit around the pole base...',
-    fieldReference: 'Reference image (optional)',
-    fieldReferencePlaceholder: 'Paste an image link (https://...)',
     fieldPhotos: 'Photos',
     fieldPhotosHint: (min: string) => `At least ${min} photos per item.`,
     fieldClips: 'Video clips',

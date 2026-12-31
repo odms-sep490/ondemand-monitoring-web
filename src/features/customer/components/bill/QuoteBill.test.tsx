@@ -40,7 +40,7 @@ describe('QuoteBill', () => {
       />,
     )
     expect(screen.getByRole('heading', { name: 'Hoá đơn tạm tính' })).toBeTruthy()
-    expect(screen.getByText('Phiên bản 4')).toBeTruthy()
+    expect(screen.queryByText('Phiên bản 4')).toBeNull()
     expect(screen.getByText('REQ-1')).toBeTruthy()
     expect(screen.getByText('Kho A')).toBeTruthy()
     expect(screen.getByText('Chi phí chung của đơn (tính 1 lần)')).toBeTruthy()
