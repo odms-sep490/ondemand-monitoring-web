@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { ApiError } from '../../../../../../shared/api/httpClient'
 import { itemPricingApi } from '../../../../api/itemPricingApi'
 import { ItemPricingTab } from './ItemPricingTab'
-import { CONFIG_V1, LEVEL_BASIC, LEVEL_HARD, LINE_CODE_INFOS, LINE_TEMPLATES, PARAMS, TYPE_ROOF } from './testFixtures'
+import { CONFIG_V1, LEVEL_BASIC, LEVEL_HARD, LINE_CODE_INFOS, PARAMS, TYPE_ROOF } from './testFixtures'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -69,7 +69,6 @@ describe('ItemPricingTab', () => {
         ...PARAMS,
         deployFee: 150,
         changeNote: 'Raise fee',
-        lineTemplates: LINE_TEMPLATES,
         supplementary: {
           deployFee: null,
           areaStepPrice: null,
@@ -83,80 +82,7 @@ describe('ItemPricingTab', () => {
     )
   })
 
-  it('inserts a placeholder chip at the cursor and renders the example', async () => {
-    mockApi()
-    render(<ItemPricingTab />)
-    const card = await screen.findByTestId('ip-template-CLIPS')
-    const spec = within(card).getByLabelText('Quy cách (VI)') as HTMLTextAreaElement
-    fireEvent.change(spec, { target: { value: 'Quay:  hết' } })
-    spec.focus()
-    spec.setSelectionRange(6, 6)
-    fireEvent.click(await within(card).findByRole('button', { name: '{clipDescriptions}' }))
-    expect(spec).toHaveValue('Quay: {clipDescriptions} hết')
-    expect(spec.selectionStart).toBe('Quay: {clipDescriptions}'.length)
-    expect(screen.getByTestId('ip-preview-CLIPS')).toHaveTextContent(
-      'Quay: 1) Toàn cảnh mái nhà; 2) Bay dọc tường phía Đông hết',
-    )
-  })
-
-  it('blocks saving while a template has an unknown placeholder or a stray brace', async () => {
-    mockApi()
-    const create = vi.spyOn(itemPricingApi, 'createConfigVersion')
-    render(<ItemPricingTab />)
-    const card = await screen.findByTestId('ip-template-DEPLOY')
-    await within(card).findByRole('button', { name: '{amount}' })
-    const spec = within(card).getByLabelText('Quy cách (VI)')
-    fireEvent.change(spec, { target: { value: '{typeName}' } })
-    expect(within(card).getByText('Biến không hợp lệ: {typeName}')).toBeInTheDocument()
-    fireEvent.change(spec, { target: { value: 'còn {' } })
-    expect(within(card).getByText('Dấu ngoặc nhọn không đúng cú pháp.')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText(/Ghi chú thay đổi/), { target: { value: 'x' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu phiên bản mới' }))
-    expect(create).not.toHaveBeenCalled()
-    expect(screen.queryByTestId('ip-diff')).not.toBeInTheDocument()
-  })
-
-  it('lists template changes in the confirm dialog and saves them trimmed', async () => {
-    mockApi()
-    const create = vi
-      .spyOn(itemPricingApi, 'createConfigVersion')
-      .mockResolvedValue({ ...CONFIG_V1, configVersion: 2 })
-    render(<ItemPricingTab />)
-    const card = await screen.findByTestId('ip-template-DEPLOY')
-    fireEvent.change(within(card).getByLabelText('Quy cách (VI)'), {
-      target: { value: ' Một lần mỗi đơn ' },
-    })
-    fireEvent.change(screen.getByLabelText(/Ghi chú thay đổi/), { target: { value: 'Text' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu phiên bản mới' }))
-    const diff = await screen.findByTestId('ip-diff')
-    expect(diff).toHaveTextContent('Thay đổi nhãn & quy cách')
-    expect(diff).toHaveTextContent('Số lượng {quantity}')
-    expect(diff).toHaveTextContent('Một lần mỗi đơn')
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận lưu' }))
-    await waitFor(() => expect(create).toHaveBeenCalled())
-    expect(create.mock.calls[0][0].lineTemplates.DEPLOY.specTemplateVi).toBe('Một lần mỗi đơn')
-  })
-
-  it('shows in the history whether a version changed the templates', async () => {
-    mockApi()
-    const changed = {
-      ...LINE_TEMPLATES,
-      DEPLOY: { ...LINE_TEMPLATES.DEPLOY, labelVi: 'Khác' },
-    }
-    vi.spyOn(itemPricingApi, 'getConfig').mockResolvedValue({
-      current: { ...CONFIG_V1, id: 'c3', configVersion: 3, lineTemplates: changed },
-      versions: [
-        { ...CONFIG_V1, id: 'c3', configVersion: 3, lineTemplates: changed },
-        { ...CONFIG_V1, id: 'c2', configVersion: 2, active: false },
-        { ...CONFIG_V1, active: false, lineTemplates: {} },
-      ],
-    })
-    render(<ItemPricingTab />)
-    expect(await screen.findByText('Đã đổi 1 dòng')).toBeInTheDocument()
-    expect(screen.getByText('Có mẫu lần đầu')).toBeInTheDocument()
-  })
-
-  it('shows the server field errors on their inputs until they are edited', async () => {
+  it('shows the server field errors and no line text editor', async () => {
     mockApi()
     vi.spyOn(itemPricingApi, 'createConfigVersion').mockRejectedValue(
       new ApiError('Dữ liệu không hợp lệ', {
@@ -164,7 +90,6 @@ describe('ItemPricingTab', () => {
         method: 'POST',
         path: '/api/admin/item-pricing/config',
         errors: {
-          'lineTemplates.PHOTOS.unitVi': 'Đơn vị bị từ chối',
           deployFee: 'Phí bị từ chối',
         },
       }),
@@ -176,16 +101,8 @@ describe('ItemPricingTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Lưu phiên bản mới' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận lưu' }))
 
-    const card = screen.getByTestId('ip-template-PHOTOS')
-    const unit = within(card).getByLabelText('Đơn vị (VI)')
-    await waitFor(() => expect(unit).toHaveAttribute('aria-invalid', 'true'))
-    expect(within(card).getByText('Đơn vị bị từ chối')).toBeInTheDocument()
-    expect(screen.getByText('Phí bị từ chối')).toBeInTheDocument()
-    await waitFor(() => expect(unit).toHaveFocus())
-
-    fireEvent.change(unit, { target: { value: 'tấm' } })
-    expect(within(card).queryByText('Đơn vị bị từ chối')).not.toBeInTheDocument()
-    expect(screen.getByText('Phí bị từ chối')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('Phí bị từ chối')).toBeInTheDocument())
+    expect(screen.queryByText('Nhãn & Quy cách dòng báo giá')).not.toBeInTheDocument()
   })
 
   it('shows an error state with retry when the config fails to load', async () => {

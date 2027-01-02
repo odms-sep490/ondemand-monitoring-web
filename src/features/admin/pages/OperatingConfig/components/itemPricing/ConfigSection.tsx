@@ -26,19 +26,6 @@ import {
   type ParamKey,
 } from './itemPricingForm'
 import { itemPricingMessages } from './ItemPricingTab.messages'
-import {
-  changedCodeCount,
-  diffTemplates,
-  templatesToForm,
-  templatesToRequest,
-  validateTemplates,
-  type LineCode,
-  type TemplateError,
-  type TemplateField,
-  type TemplatesForm,
-} from './lineTemplates'
-import { LineTemplatesSection } from './LineTemplatesSection'
-import { lineTemplateMessages } from './LineTemplatesSection.messages'
 import { PriceExample } from './PriceExample'
 import {
   diffExtras,
@@ -101,20 +88,12 @@ function paramsOf(view: ItemPricingConfigView): ItemPricingParams {
 
 export function ConfigSection({ types, levels }: Props) {
   const { t, locale } = useI18n(itemPricingMessages)
-  const { t: tt } = useI18n(lineTemplateMessages)
   const toast = useToast()
-  const lineCodes = useApiQuery(
-    (signal) => itemPricingApi.getLineCodes(signal),
-    [],
-  )
   const query = useApiQuery((signal) => itemPricingApi.getConfig(signal), [])
   const current = query.data?.current ?? null
   const versions = query.data?.versions ?? []
 
   const [form, setForm] = useState<ConfigFormState | null>(null)
-  const [templates, setTemplates] = useState<TemplatesForm>(() =>
-    templatesToForm(undefined),
-  )
   const [extras, setExtras] = useState<ExtrasForm>(() => extrasToForm(null))
   const [confirming, setConfirming] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -131,7 +110,6 @@ export function ConfigSection({ types, levels }: Props) {
         ? paramsToForm(paramsOf(query.data.current))
         : emptyConfigForm(),
     )
-    setTemplates(templatesToForm(query.data.current?.lineTemplates))
     setExtras(extrasToForm(query.data.current))
     setTouched(false)
     setServerErrors({})
@@ -142,29 +120,14 @@ export function ConfigSection({ types, levels }: Props) {
     () => (form ? validateConfigForm(form) : {}),
     [form],
   )
-  const templateErrors = useMemo(
-    () =>
-      validateTemplates(
-        templates,
-        Object.fromEntries(
-          (lineCodes.data ?? []).map((item) => [
-            item.code,
-            item.placeholders.map((p) => p.name),
-          ]),
-        ),
-      ),
-    [templates, lineCodes.data],
-  )
-  const templateErrorCount = Object.keys(templateErrors).length
   const paramsRequest = form ? formToConfigRequest(form) : null
   const extrasErrors = validateExtras(extras)
   const extrasRequest = extrasToRequest(extras)
-  const request = paramsRequest && templateErrorCount === 0 && extrasRequest
-    ? { ...paramsRequest, lineTemplates: templatesToRequest(templates), ...extrasRequest }
+  const request = paramsRequest && extrasRequest
+    ? { ...paramsRequest, ...extrasRequest }
     : null
   const extrasChanges: ExtrasChange[] = extrasRequest ? diffExtras(current, extrasRequest) : []
   const extrasInvalid = Object.values(extrasErrors).some(Boolean)
-  const templateChanges = diffTemplates(current?.lineTemplates, templates)
   const paramErrors = Object.entries(errors).some(
     ([key, code]) => key !== 'changeNote' && Boolean(code),
   )
@@ -175,11 +138,9 @@ export function ConfigSection({ types, levels }: Props) {
   const dirty =
     form !== null &&
     (paramErrors ||
-      templateErrorCount > 0 ||
       changes.length > 0 ||
       extrasInvalid ||
-      extrasChanges.length > 0 ||
-      templateChanges.length > 0)
+      extrasChanges.length > 0)
   const showError = (key: ParamKey | 'changeNote') =>
     serverErrors[key] ??
     (form !== null && (touched || form[key] !== '')
@@ -223,32 +184,9 @@ export function ConfigSection({ types, levels }: Props) {
     return code ? t.errors[code] : undefined
   }
 
-  function updateTemplate(
-    code: LineCode,
-    field: TemplateField,
-    value: string,
-  ) {
-    clearServerError(`lineTemplates.${code}.${field}`)
-    setTemplates((previous) => ({
-      ...previous,
-      [code]: { ...previous[code], [field]: value },
-    }))
-  }
-
-  function templateError(code: LineCode, field: TemplateField) {
-    const rejected = serverErrors[`lineTemplates.${code}.${field}`]
-    if (rejected) return rejected
-    const error = templateErrors[`${code}.${field}`]
-    const value = templates[code][field]
-    const edited = value !== (current?.lineTemplates?.[code]?.[field] ?? '')
-    if (!error || !(touched || edited || value !== '')) return undefined
-    return templateErrorText(error, tt.errors)
-  }
-
   function reset() {
     if (!current) return
     setForm(paramsToForm(paramsOf(current)))
-    setTemplates(templatesToForm(current.lineTemplates))
     setExtras(extrasToForm(current))
     setTouched(false)
     setServerErrors({})
@@ -258,7 +196,7 @@ export function ConfigSection({ types, levels }: Props) {
     setTouched(true)
     if (
       !request ||
-      (changes.length === 0 && templateChanges.length === 0 && extrasChanges.length === 0)
+      (changes.length === 0 && extrasChanges.length === 0)
     )
       return
     setConfirming(true)
@@ -308,20 +246,6 @@ export function ConfigSection({ types, levels }: Props) {
       : field === 'depositPercent'
         ? `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)}%`
         : formatVnd(value)
-
-  function templateHistory(
-    version: ItemPricingConfigView,
-    previous: ItemPricingConfigView | undefined,
-  ) {
-    const count = changedCodeCount(
-      version.lineTemplates,
-      previous?.lineTemplates,
-    )
-    if (count === null) return '—'
-    if (!Object.keys(previous?.lineTemplates ?? {}).length)
-      return tt.history.first
-    return count === 0 ? tt.history.unchanged : tt.history.changed(count)
-  }
 
   if (query.loading && !query.data) {
     return (
@@ -407,17 +331,6 @@ export function ConfigSection({ types, levels }: Props) {
             <PriceExample params={paramsNow} types={types} levels={levels} />
           </div>
 
-          <LineTemplatesSection
-            templates={templates}
-            onChange={updateTemplate}
-            errorOf={templateError}
-            lineCodes={lineCodes.data}
-            lineCodesFailed={Boolean(lineCodes.error)}
-            reloadLineCodes={lineCodes.reload}
-            params={paramsNow}
-            types={types}
-            levels={levels}
-          />
 
             <FormField
               id="ip-changeNote"
@@ -437,12 +350,6 @@ export function ConfigSection({ types, levels }: Props) {
                 {t.params.changeNoteHint}
               </small>
             </FormField>
-
-            {touched && templateErrorCount > 0 ? (
-              <p className="adm-ip-error" role="alert">
-                {tt.errors.summary(templateErrorCount)}
-              </p>
-            ) : null}
 
             <div className="adm-ip-actions">
               <Button type="submit" variant="primary" disabled={!dirty}>
@@ -480,11 +387,10 @@ export function ConfigSection({ types, levels }: Props) {
                   <th>{t.history.to}</th>
                   <th>{t.history.by}</th>
                   <th>{t.history.note}</th>
-                  <th>{tt.history.column}</th>
                 </tr>
               </thead>
               <tbody>
-                {versions.map((version, index) => (
+                {versions.map((version) => (
                   <tr key={version.id}>
                     <td>
                       <span className="odm-mono">v{version.configVersion}</span>{' '}
@@ -498,9 +404,6 @@ export function ConfigSection({ types, levels }: Props) {
                     <td>{formatDate(version.effectiveTo)}</td>
                     <td>{version.changedBy ?? '—'}</td>
                     <td>{version.changeNote ?? '—'}</td>
-                    <td>
-                      {templateHistory(version, versions[index + 1])}
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -582,35 +485,6 @@ export function ConfigSection({ types, levels }: Props) {
                 </table>
               </>
             ) : null}
-            {templateChanges.length > 0 ? (
-              <>
-                <h4>{tt.diff.title}</h4>
-                <table className="adm-ip-table adm-ip-template-diff">
-                  <thead>
-                    <tr>
-                      <th />
-                      <th>{t.params.confirmBefore}</th>
-                      <th>{t.params.confirmAfter}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {templateChanges.map((change) => (
-                      <tr key={`${change.code}.${change.field}`}>
-                        <th scope="row">
-                          {tt.codes[change.code].title}
-                          <br />
-                          <small>{tt.fields[change.field]}</small>
-                        </th>
-                        <td>{change.before || '—'}</td>
-                        <td>
-                          <strong>{change.after}</strong>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </>
-            ) : null}
           </div>
           <p className="adm-ip-muted">
             {t.params.confirmNote}: {request.changeNote}
@@ -626,20 +500,6 @@ function errorMessage(
   texts: Record<FieldErrorCode, string>,
 ): string | undefined {
   return code ? texts[code] : undefined
-}
-
-function templateErrorText(
-  error: TemplateError,
-  texts: (typeof lineTemplateMessages)['vi']['errors'],
-): string {
-  switch (error.kind) {
-    case 'tooLong':
-      return texts.tooLong(error.max)
-    case 'unknownPlaceholder':
-      return texts.unknownPlaceholder(error.names.join(', '))
-    default:
-      return texts[error.kind]
-  }
 }
 
 /** Parses the numeric fields of the form without the note rules. */

@@ -6,7 +6,22 @@ import type {
   LineTemplates,
   ObservationTypeView,
 } from '../../../../api/itemPricingApi'
-import { LINE_CODES } from './lineTemplates'
+
+const LINE_CODES = [
+  'DEPLOY',
+  'AREA_SURCHARGE',
+  'ITEM_BASE',
+  'HEIGHT_SURCHARGE',
+  'DIFFICULTY_SURCHARGE',
+  'PHOTOS',
+  'PHOTOS_EXTRA',
+  'CLIPS',
+  'CLIPS_EXTRA',
+  'CLIP_DURATION',
+  'CLIP_DURATION_EXTRA',
+  'AREA_EXPANSION',
+  'DEPLOY_EXTRA',
+] as const
 
 /** Small synthetic numbers used only by tests; they are not real prices. */
 export const PARAMS: ItemPricingParams = {

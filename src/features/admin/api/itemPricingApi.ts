@@ -53,7 +53,6 @@ export type SupplementaryRates = {
 
 export type ItemPricingConfigRequest = ItemPricingParams & {
   changeNote?: string
-  lineTemplates: LineTemplates
   supplementary?: SupplementaryRates | null
   /** Deposit taken when the invoice is issued, in percent; null uses the server default. */
   depositPercent?: number | null
